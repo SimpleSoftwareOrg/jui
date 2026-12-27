@@ -102,6 +102,8 @@ not look inside the lines. An `agentFunctionResponse` comes back on the stream o
   extensions) up to 256 bytes; trailers are read and ignored. `GET` and `POST` send `Connection: close`.
 - **Two sources, one protocol**: the stream and an action response feed the same `Protocol`. A source that leaves a message
   half-read keeps the protocol until that message ends; the other waits. Action `POST`s go one at a time, in order.
+- **Number of the session**: `transport_number_presses`, called once after `transport_open`, takes 8 bytes from `getrandom`, so that every
+  action carries the number of its press ([records.md](records.md#kinds)). False: there is no random number, and the actions go without.
 - **WebSocket**: a random 16-byte key from `getrandom`, the accept checked, client frames masked with random keys, text and
   continuation frames fed as they arrive (a message boundary is a line boundary: a newline is fed after a message that does not end
   with one), ping answered with pong, pongs ignored, a close answered. Refused: binary frames, masked server frames, reserved bits,
@@ -184,6 +186,7 @@ the core draws placeholders. `tools/catalog/tests/gen_test.sh` fails when a cata
 | `proto_act_lost()` | queues one message with an `error` record of code `ACT_LOST` for the core, between two messages of the agent only. Returns its length at `proto_outbox_address()`; 0 when a message is half-read or the outbox has no room |
 | `proto_discard()` | drops the partial input of a source that ended or failed in the middle of a message |
 | `proto_idle()` | 1 between messages: no partial input in the glue or the protocol, no restart pending |
+| `proto_press_session(high, low)` | the number of the session in two halves of 32 bits; 0 is none ([records.md](records.md#kinds)). `numberPresses(exports)` of `transport.js` gives it once after `proto_start()`, from the browser's random numbers |
 | `proto_capabilities()` | writes the renderer capabilities of `proto_start`'s configuration (`protocol_capabilities`, [limits.md](limits.md#advertising-the-caps): the catalog ids, `org_simplesoftware_jui_limits`, `_window` and `_basic`, JUI's Basic extension properties) as one JSON line at `proto_json_inbox_address()` and returns its length; read it before the next `proto_feed` |
 
 How it holds the native contract:

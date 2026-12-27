@@ -8,11 +8,11 @@ import { layoutHash } from '../../js/records_layout.js';
 import { pathToFileURL } from 'node:url';
 
 const wasm = new WebAssembly.Module(readFileSync(process.argv[2]));
-const { openTransport } = await import(process.argv[3] ? pathToFileURL(process.argv[3]).href : '../transport.js');
+const { openTransport, numberPresses } = await import(process.argv[3] ? pathToFileURL(process.argv[3]).href : '../transport.js');
 const encoder = new TextEncoder();
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const restart = Symbol('restart');
-const kinds = { hello: 1, commit: 2, catalog: 3, create: 4, delete: 5, component: 6, action: 11, error: 12, agentCall: 23, functionResult: 21 };
+const kinds = { hello: 1, commit: 2, catalog: 3, create: 4, delete: 5, component: 6, action: 11, error: 12, agentCall: 23, functionResult: 21, answered: 27 };
 let failed = 0;
 
 function check(name, ok, detail = '') {
@@ -200,6 +200,15 @@ const routes = {
   },
   '/live/actions': (request, response) => response.writeHead(200, jsonl).end(answer),
   '/live/waits': () => {},
+  '/live/answers': (request, response) => {
+    let body = '';
+    request.on('data', (chunk) => (body += chunk));
+    request.on('end', () => {
+      const number = JSON.parse(body).action.metadata?.extensions?.org_simplesoftware_jui_press;
+      const told = number ? `{"version":"1.0","juiAnswered":{"press":"${number}"}}\n` : '';
+      response.writeHead(200, jsonl).end(answer + told);
+    });
+  },
   '/live/empty': (request, response) => response.writeHead(200).end(),
   '/live/none': (request, response) => response.writeHead(204).end(),
   '/blank.jsonl': (request, response) => {
@@ -622,6 +631,47 @@ async function a_call_from_before_again_takes_no_press_with_it(where) {
   run.transport.close();
 }
 
+const pressNumber = 'org_simplesoftware_jui_press';
+
+async function pressWithNumbers(numbers) {
+  const kept = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+  const run = live('/live.jsonl', '/live/answers');
+  await until(() => run.bytes().length === reference(screen).length);
+  Object.defineProperty(globalThis, 'crypto', { configurable: true, value: numbers });
+  numberPresses(run.exports);
+  Object.defineProperty(globalThis, 'crypto', kept);
+  const first = requests.length;
+  press(run);
+  await until(() => run.transport.status().actionsSent === 1);
+  await settled();
+  return { run, body: requests.slice(first).map(({ body }) => body).join('') };
+}
+
+async function whoever_writes_a_number_understands_the_answer() {
+  const name = 'whoever_writes_a_number_understands_the_answer';
+  const { run, body } = await pressWithNumbers(crypto);
+  const number = JSON.parse(body).action.metadata?.extensions?.[pressNumber];
+  check(`${name}: the first action has a number`, /^(?!0{16})[0-9a-f]{16}-0$/.test(number), body);
+  check(`${name}: the answer comes after the changes, before its commit`, kindList(run.bytes()).slice(-4).join(' ') === [kinds.component + 1, kinds.commit, kinds.answered, kinds.commit].join(' '), kindList(run.bytes()).join(' '));
+  check(`${name}: no error line`, run.exports.proto_failures() === 0 && lostRecords(run) === 0);
+  run.transport.close();
+}
+
+async function the_number_of_the_session_is_the_random_one_of_the_browser() {
+  const name = 'the_number_of_the_session_is_the_random_one_of_the_browser';
+  const asked = [];
+  const given = (...words) => ({ getRandomValues: (out) => { asked.push(out.length * out.BYTES_PER_ELEMENT); out.set(words); return out; } });
+  const known = await pressWithNumbers(given(0x01234567, 0x89abcdef));
+  check(`${name}: all 64 bits`, known.body.includes(`"${pressNumber}":"0123456789abcdef-0"`) && asked.join() === '8', known.body);
+  known.run.transport.close();
+  for (const [without, numbers] of Object.entries({ 'no random numbers': undefined, 'no function for them': {}, 'zero is no number': given(0, 0) })) {
+    const plain = await pressWithNumbers(numbers);
+    check(`${name}: ${without}, the action as before`, plain.body === `${expectedAction}\n`, plain.body);
+    check(`${name}: ${without}, the page goes on`, plain.run.transport.status().actionsLost === 0 && plain.run.exports.proto_failures() === 0 && !kindList(plain.run.bytes()).includes(kinds.answered));
+    plain.run.transport.close();
+  }
+}
+
 async function records_held_at_the_close_of_a_socket_are_told() {
   const name = 'records_held_at_the_close_of_a_socket_are_told';
   const run = start(at('/ws/halves').replace('http', 'ws'), { config: { retryFirst: 50 } });
@@ -947,6 +997,8 @@ for (const test of [every_action_names_the_stream_it_belongs_to, an_action_of_a_
   () => a_call_from_before_again_takes_no_press_with_it('inside a message'),
   () => a_call_from_before_again_takes_no_press_with_it('inside a message that never ends'),
   records_held_at_the_close_of_a_socket_are_told,
+  whoever_writes_a_number_understands_the_answer,
+  the_number_of_the_session_is_the_random_one_of_the_browser,
   a_press_from_before_again_is_told_after_the_message, a_refused_sign_in_is_not_tried_again, a_300_and_a_304_are_no_sign_in, a_sign_in_inside_a_message_is_told, a_redirect_as_a_browser_tells_it, a_204_with_a_body_as_chrome_gives_it, only_the_own_server_hears_of_the_page, empty_lines_change_nothing,
   an_answer_without_a_body, a_file_that_ends_is_as_before, an_end_is_told_and_no_cut, again_starts_one_new_session, again_from_the_program_that_is_told,
   a_lost_action_is_told_after_a_restart_that_waits, again_with_an_action_in_flight, a_page_can_close_while_it_asks_for_a_sign_in,

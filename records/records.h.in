@@ -67,6 +67,7 @@ extern const RecordsLayout records_layouts[records_kind_count];
 extern const char *const records_code_names[records_code_count];
 
 uint32_t records_check(const uint8_t *bytes, uint32_t available);
+bool records_from_protocol(uint32_t kind);
 bool records_hello_matches(const RecordsHello *hello);
 const uint8_t *records_span_bytes(const RecordsHeader *header, RecordsSpan span);
 bool records_child(const RecordsChildren *children, uint32_t position, uint32_t *component);

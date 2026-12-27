@@ -11,6 +11,9 @@ const cleanClose = (code) => code === 1000 || code === 1005;
 const signInStatus = [301, 302, 303, 307, 308, 401, 403];
 const wantsSignIn = ({ type, status }) => type === 'opaqueredirect' || signInStatus.includes(status);
 const bodyless = ({ status }) => status === 204 || status === 205; // Chrome gives these a body too, an empty one
+// The number of the session, which makes a press unique and gives no right. Without the browser's random numbers there is none: 0 is no number.
+export const numberPresses = (exports) => exports.proto_press_session(...(globalThis.crypto?.getRandomValues?.(new Uint32Array(2)) ?? []));
+
 const freshNumber = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 function recordsEnd(bytes, offset, capacity) {

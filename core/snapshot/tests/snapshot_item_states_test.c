@@ -46,6 +46,7 @@ static StateMember state_members[] = {
     {STATE_NAME(surface), STATE_OFFSET(surface), STATE_SIZE(surface), STATE_ALIGNMENT(surface)},
     {STATE_NAME(focus), STATE_OFFSET(focus), STATE_SIZE(focus), STATE_ALIGNMENT(focus)},
     {STATE_NAME(input_cause), STATE_OFFSET(input_cause), STATE_SIZE(input_cause), STATE_ALIGNMENT(input_cause)},
+    {STATE_NAME(answered), STATE_OFFSET(answered), STATE_SIZE(answered), STATE_ALIGNMENT(answered)},
     {STATE_NAME(outbox_sequence), STATE_OFFSET(outbox_sequence), STATE_SIZE(outbox_sequence), STATE_ALIGNMENT(outbox_sequence)},
     {STATE_NAME(windows_asked), STATE_OFFSET(windows_asked), STATE_SIZE(windows_asked), STATE_ALIGNMENT(windows_asked)},
     {STATE_NAME(rows), STATE_OFFSET(rows), STATE_SIZE(rows), STATE_ALIGNMENT(rows)},

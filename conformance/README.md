@@ -22,7 +22,7 @@ wrong shapes refused with `VALIDATION_FAILED` at the property's path, and the ca
 A JUI case may also list `catalogPaths` `catalogs/<name>/catalog.json` of this repository: that is the protocol's generated table of
 the package, `protocol_catalog_<name>`, with its package layout. `jui/package_catalogs.yaml`: a package enumeration value goes as
 its index plus one while a Basic one keeps its name; one connection names all nine known catalogs (Basic and the eight packages);
-the 17th distinct catalog of a connection is refused with `VALIDATION_FAILED` (`records_cap_catalog` is 16).
+the 17th distinct catalog of a connection is refused with `VALIDATION_FAILED` (`records_cap_catalog` is 16). `jui/press_answered.yaml`: the message `juiAnswered` in strict mode, and a broken number refused.
 
 ## Evaluation
 

@@ -40,7 +40,7 @@ static uint32_t require_active(Protocol *protocol) {
     return fail_path(protocol, records_code_integrity_error, text, surface_path);
 }
 
-static uint32_t outbox_full(Protocol *protocol) {
+uint32_t outbox_full(Protocol *protocol) {
     ProtocolText empty = {NULL, 0};
     return protocol_fail_at(protocol, records_code_validation_failed, limit_message, &empty);
 }
@@ -176,6 +176,8 @@ static uint32_t commit_kind(Protocol *protocol) {
         return commit_call(protocol);
     case message_agent_function_response:
         return commit_response(protocol);
+    case message_answered:
+        return press_commit(protocol);
     case message_none:
         return fail_path(protocol, records_code_validation_failed, "Message has no message kind", (const uint8_t *)"");
     default:

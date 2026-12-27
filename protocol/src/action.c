@@ -140,6 +140,9 @@ static bool action_line(Protocol *protocol, const ConstantTree *tree, const Acti
     write_action_tail(&writer, tree, parts);
     line_close(&writer, protocol);
     json_commit(protocol, &writer);
+    if (!writer.failed) {
+        press_sent(protocol, parts->input);
+    }
     return !writer.failed;
 }
 

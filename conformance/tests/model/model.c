@@ -243,6 +243,8 @@ static bool header_kind(Model *model, const void *view, uint32_t kind) {
     case records_kind_error:
         error_record(model, view);
         return true;
+    case records_kind_answered:
+        return true;
     default:
         return false;
     }

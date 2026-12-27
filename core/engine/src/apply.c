@@ -24,7 +24,8 @@ static void note_input(JuiEngine *engine, const RecordsHeader *header) {
     if (settle_first(engine, header)) {
         frame_now(engine);
     }
-    if (header->kind == records_kind_log_append || (header->kind >= records_kind_commit && header->kind < records_kind_action)) {
+    bool model = header->kind >= records_kind_commit && header->kind < records_kind_action;
+    if (model || header->kind == records_kind_log_append || header->kind == records_kind_answered) {
         engine->protocol_sequence = header->sequence;
     } else if (header->kind >= records_kind_pointer) {
         engine->input_cause = header->sequence;
@@ -119,6 +120,7 @@ void jui_engine_init(JuiEngine *engine) {
     overlays_reset(engine);
     engine->input_cause = 0;
     engine->protocol_sequence = 0;
+    engine->answered = 0;
     jui_frame_content_changed(engine);
     host_records_reset(engine);
     window_reset(engine);

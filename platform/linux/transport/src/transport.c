@@ -48,6 +48,17 @@ bool transport_open(Transport *transport, const TransportConfig *config) {
     return stream && action;
 }
 
+bool transport_number_presses(Transport *transport) {
+    uint8_t bytes[sizeof(uint64_t)];
+    uint64_t number = 0;
+    if (!random_fill(transport, bytes, sizeof bytes)) {
+        return false;
+    }
+    memcpy(&number, bytes, sizeof number);
+    protocol_press_session(&transport->protocol, number);
+    return number != 0;
+}
+
 void transport_close(Transport *transport) {
     link_reset(&transport->stream, link_stream);
     link_reset(&transport->action, link_action);

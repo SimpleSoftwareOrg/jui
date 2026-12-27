@@ -279,6 +279,7 @@ typedef struct {
     uint32_t log_slot;
     uint32_t log_record;
     uint32_t log_count;
+    uint32_t answered_input;
     bool active;
     bool failed;
     bool has_version;
@@ -299,6 +300,7 @@ typedef struct {
     bool log_named;
     bool log_lines;
     bool log_clear;
+    bool answered;
     ProtocolName call_id;
     ProtocolName surface_id;
     ProtocolName key;
@@ -370,7 +372,9 @@ typedef struct {
 
 typedef struct {
     uint64_t session;
+    uint32_t newest;
     bool numbered;
+    bool sent;
     bool lost;
 } ProtocolPress;
 

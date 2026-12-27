@@ -203,7 +203,8 @@ enum {
     records_kind_route = 24,
     records_kind_log_append = 25,
     records_kind_open_url = 26,
-    records_kind_count = 27
+    records_kind_answered = 27,
+    records_kind_count = 28
 };
 
 typedef struct {
@@ -446,6 +447,12 @@ typedef struct {
     RecordsHeader header;
     RecordsSpan url;
 } RecordsOpenUrl;
+
+typedef struct {
+    RecordsHeader header;
+    uint32_t input;
+    uint32_t padding;
+} RecordsAnswered;
 enum {
     records_size_span = 8,
     records_size_word = 4,
@@ -481,6 +488,7 @@ extern const RecordsLayout records_layouts[records_kind_count];
 extern const char *const records_code_names[records_code_count];
 
 uint32_t records_check(const uint8_t *bytes, uint32_t available);
+bool records_from_protocol(uint32_t kind);
 bool records_hello_matches(const RecordsHello *hello);
 const uint8_t *records_span_bytes(const RecordsHeader *header, RecordsSpan span);
 bool records_child(const RecordsChildren *children, uint32_t position, uint32_t *component);

@@ -147,6 +147,7 @@ typedef struct {
 } Transport;
 
 bool transport_open(Transport *transport, const TransportConfig *config);
+bool transport_number_presses(Transport *transport);
 void transport_close(Transport *transport);
 void transport_step(Transport *transport, uint64_t now);
 uint32_t transport_descriptors(const Transport *transport, struct pollfd *descriptors, uint32_t capacity);
