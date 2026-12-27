@@ -1065,7 +1065,7 @@ node demo/agent/server.mjs --stdio till     # the messages on stdout, then one a
 
 Answers are A2UI JSONL. The HTTP side allows any origin and sends `Cross-Origin-Resource-Policy: cross-origin`, so an isolated page
 can read it. Theme and density are the renderer's choice, not the agent's: the drivers pick a `theme/matrix.json` entry.
-`scenarios/demo` drives both screens, the agent's answers included.
+`scenarios/demo` drives both screens, the agent's answers included, and also holds recorded screens such as `team.jsonl` (a small bicycle workshop showing the `work` theme: side menu with count, sign and foot entry on a wide window and bottom bar at 390 px, `juiRows` on Today and Repairs with tones and right-edge sums, a Customer form, and two one-sentence pages).
 
 ## In the browser
 
