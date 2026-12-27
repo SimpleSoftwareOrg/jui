@@ -623,6 +623,7 @@ static void timeout_backs_off(ctest_t *test) {
     CHECK(test, start("http", "/silent", false));
     CHECK(test, pump_until(got_head));
     CHECK_EQ_U64(test, transport_wake_at(&transport), now + open_timeout);
+    CHECK_EQ_U64(test, transport_retry_delay(&transport), 0);
     uint64_t gaps[4] = {retry_first, 2 * retry_first, retry_cap, retry_cap};
     for (uint32_t i = 0; i < 4; i++) {
         now = transport.stream.started_at + open_timeout;
@@ -630,8 +631,10 @@ static void timeout_backs_off(ctest_t *test) {
         CHECK_EQ_U64(test, status()->failures, i + 1);
         CHECK_EQ_U64(test, status()->error, transport_error_timeout);
         CHECK_EQ_U64(test, status()->retry_at - now, gaps[i]);
+        CHECK_EQ_U64(test, transport_retry_delay(&transport), gaps[i]);
         next_connection();
         CHECK(test, pump_until(got_head));
+        CHECK_EQ_U64(test, transport_retry_delay(&transport), 0);
     }
     CHECK_EQ_U64(test, server.accepted, 5);
     server_close(&server);

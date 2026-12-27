@@ -44,7 +44,7 @@ void app_status_format(uint32_t phase, uint32_t seconds, char *out, uint32_t cap
         return;
     }
     if (phase == app_status_waiting && seconds > 0) {
-        (void)snprintf(out, capacity, "Disconnected, retrying in %u s", seconds);
+        (void)snprintf(out, capacity, "Disconnected, retrying every %u s", seconds);
     } else if (phase == app_status_connecting) {
         (void)snprintf(out, capacity, "Disconnected, connecting...");
     } else {
@@ -64,7 +64,7 @@ const char *app_status_access_text(uint32_t phase) {
 
 bool app_status_step(struct app_status_view *view, const struct app_status_input *input, bool *access_changed) {
     uint32_t phase = app_status_phase_of(input->exit_on_disconnect, input->transport_state, input->failures, input->seconds);
-    uint32_t shown_seconds = phase == app_status_waiting ? input->seconds : 0u;
+    uint32_t shown_seconds = phase == app_status_waiting ? input->interval_seconds : 0u;
     bool phase_changed = phase != view->phase;
     bool text_changed = phase_changed || (phase == app_status_waiting && shown_seconds != view->seconds);
     *access_changed = phase_changed;
