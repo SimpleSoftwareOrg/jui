@@ -442,6 +442,55 @@ static void server_value_change_moves_mark_and_month(ctest_t *test) {
     CHECK(test, hour != 0 && (hour->flags & sdk_a11y_selected) != 0);
 }
 
+static void send_key(uint32_t named) {
+    RecordsWriter writer;
+    open_writer(&writer);
+    RecordsKey *key = records_writer_start(&writer, records_kind_key, 0);
+    key->phase = records_key_down;
+    key->code = records_key_named_base + named;
+    apply(&writer);
+    jui_engine_frame(&engine);
+}
+
+static void click_field(void) {
+    send_pointer(records_pointer_down, 100, 40);
+    send_pointer(records_pointer_up, 100, 40);
+}
+
+static void check_open_close_preserves(ctest_t *test, const char *initial) {
+    setup_bound(initial, true, false);
+    prop_num(slot_step, 15);
+    jui_engine_frame(&engine);
+    click_field();
+    CHECK(test, data_flag("/open"));
+    click_field();
+    CHECK(test, !data_flag("/open"));
+    CHECK(test, data_is("/when", initial));
+    CHECK_EQ_U64(test, engine.action_count, 0);
+    click_field();
+    CHECK(test, data_flag("/open"));
+    press_key(sdk_key_right, 0);
+    press_key(sdk_key_page_down, 0);
+    send_key(records_named_escape);
+    CHECK(test, !data_flag("/open"));
+    CHECK(test, data_is("/when", initial));
+    CHECK_EQ_U64(test, engine.action_count, 0);
+    click_field();
+    CHECK(test, data_flag("/open"));
+    jui_frame_enter(&engine);
+    (void)form_package()->components[when_kind].event(0, sdk_event_dismiss, 0);
+    jui_engine_frame(&engine);
+    CHECK(test, !data_flag("/open"));
+    CHECK(test, data_is("/when", initial));
+    CHECK_EQ_U64(test, engine.action_count, 0);
+}
+
+static void open_close_without_choosing_preserves_value(ctest_t *test) {
+    check_open_close_preserves(test, "2027-01-09T20:00");
+    check_open_close_preserves(test, "2027-01-09T20:07");
+    check_open_close_preserves(test, "not-a-date");
+}
+
 static void disabled_refuses_input_and_no_clock_used(ctest_t *test) {
     setup_bound("2027-01-09T11:30", true, false);
     prop_bool(slot_disabled, true);
@@ -469,5 +518,6 @@ CTEST_SUITE("when",
             { "escape_changes_nothing_and_one_action_per_choice", escape_changes_nothing_and_one_action_per_choice },
             { "time_false_ignores_ten_letters_and_closes_on_day", time_false_ignores_ten_letters_and_closes_on_day },
             { "server_value_change_moves_mark_and_month", server_value_change_moves_mark_and_month },
+            { "open_close_without_choosing_preserves_value", open_close_without_choosing_preserves_value },
             { "disabled_refuses_input_and_no_clock_used", disabled_refuses_input_and_no_clock_used },
             { "today_marks_only_when_set", today_marks_only_when_set })
