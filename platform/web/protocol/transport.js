@@ -14,6 +14,14 @@ const bodyless = ({ status }) => status === 204 || status === 205; // Chrome giv
 // The number of the session, which makes a press unique and gives no right. Without the browser's random numbers there is none: 0 is no number.
 export const numberPresses = (exports) => exports.proto_press_session(...(globalThis.crypto?.getRandomValues?.(new Uint32Array(2)) ?? []));
 
+// Starts the protocol and gives what it can do (docs/limits.md, "Advertising the caps").
+export function startProtocol(exports) {
+  exports.proto_start();
+  numberPresses(exports);
+  const length = exports.proto_capabilities();
+  return JSON.parse(decoder.decode(new Uint8Array(exports.memory.buffer, exports.proto_json_inbox_address(), length)));
+}
+
 const freshNumber = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
 function recordsEnd(bytes, offset, capacity) {

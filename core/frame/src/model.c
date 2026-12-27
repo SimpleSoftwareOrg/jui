@@ -1,12 +1,5 @@
 #include "context.h"
 
-static uint32_t content_clock;
-
-void jui_frame_content_changed(JuiEngine *engine) {
-    content_clock++;
-    engine->content_revision = content_clock;
-}
-
 _Static_assert(records_kind_count <= 32, "every record kind has a bit");
 
 void jui_frame_record_applied(JuiEngine *engine, uint32_t kind) {

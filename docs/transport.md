@@ -188,7 +188,7 @@ the core draws placeholders. `tools/catalog/tests/gen_test.sh` fails when a cata
 | `proto_act_lost()` | queues one message with an `error` record of code `ACT_LOST` for the core, between two messages of the agent only. Returns its length at `proto_outbox_address()`; 0 when a message is half-read or the outbox has no room |
 | `proto_discard()` | drops the partial input of a source that ended or failed in the middle of a message |
 | `proto_idle()` | 1 between messages: no partial input in the glue or the protocol, no restart pending |
-| `proto_press_session(high, low)` | the number of the session in two halves of 32 bits; 0 is none ([records.md](records.md#kinds)). `numberPresses(exports)` of `transport.js` gives it once after `proto_start()`, from the browser's random numbers |
+| `proto_press_session(high, low)` | the number of the session in two halves of 32 bits; 0 is none ([records.md](records.md#kinds)). `startProtocol(exports)` of `transport.js` calls `proto_start()`, gives this number once, from the browser's random numbers, and returns the capabilities |
 | `proto_capabilities()` | writes the renderer capabilities of `proto_start`'s configuration (`protocol_capabilities`, [limits.md](limits.md#advertising-the-caps): the catalog ids, `org_simplesoftware_jui_limits`, `_window` and `_basic`, JUI's Basic extension properties) as one JSON line at `proto_json_inbox_address()` and returns its length; read it before the next `proto_feed` |
 
 How it holds the native contract:

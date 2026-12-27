@@ -8,7 +8,7 @@ import { layoutHash } from '../../js/records_layout.js';
 import { pathToFileURL } from 'node:url';
 
 const wasm = new WebAssembly.Module(readFileSync(process.argv[2]));
-const { openTransport, numberPresses } = await import(process.argv[3] ? pathToFileURL(process.argv[3]).href : '../transport.js');
+const { openTransport, numberPresses, startProtocol } = await import(process.argv[3] ? pathToFileURL(process.argv[3]).href : '../transport.js');
 const encoder = new TextEncoder();
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const restart = Symbol('restart');
@@ -658,6 +658,20 @@ async function whoever_writes_a_number_understands_the_answer() {
   run.transport.close();
 }
 
+function the_start_numbers_the_presses_and_says_what_the_page_can_do() {
+  const name = 'the_start_numbers_the_presses_and_says_what_the_page_can_do';
+  const { exports } = new WebAssembly.Instance(wasm, {});
+  const own = startProtocol(exports);
+  check(`${name}: what it can do`, JSON.stringify(own).includes('org_simplesoftware_jui_limits'), JSON.stringify(own));
+  const out = [];
+  feedAll(exports, screen, out);
+  const pressed = actionRecords(componentSlot(join(out), 'go'), 1, records(join(out)).length);
+  view(exports, exports.proto_record_inbox_address(), pressed.length).set(pressed);
+  const length = exports.proto_actions(pressed.length);
+  const line = new TextDecoder().decode(view(exports, exports.proto_json_outbox_address(), length));
+  check(`${name}: a press has its number`, line.includes(`"${pressNumber}":"`) && !line.includes(`"${pressNumber}":"${'0'.repeat(16)}`), line);
+}
+
 async function the_number_of_the_session_is_the_random_one_of_the_browser() {
   const name = 'the_number_of_the_session_is_the_random_one_of_the_browser';
   const asked = [];
@@ -999,7 +1013,7 @@ for (const test of [every_action_names_the_stream_it_belongs_to, an_action_of_a_
   () => a_call_from_before_again_takes_no_press_with_it('inside a message that never ends'),
   records_held_at_the_close_of_a_socket_are_told,
   whoever_writes_a_number_understands_the_answer,
-  the_number_of_the_session_is_the_random_one_of_the_browser,
+  the_start_numbers_the_presses_and_says_what_the_page_can_do, the_number_of_the_session_is_the_random_one_of_the_browser,
   a_press_from_before_again_is_told_after_the_message, a_refused_sign_in_is_not_tried_again, a_300_and_a_304_are_no_sign_in, a_sign_in_inside_a_message_is_told, a_redirect_as_a_browser_tells_it, a_204_with_a_body_as_chrome_gives_it, only_the_own_server_hears_of_the_page, empty_lines_change_nothing,
   an_answer_without_a_body, a_file_that_ends_is_as_before, an_end_is_told_and_no_cut, again_starts_one_new_session, again_from_the_program_that_is_told,
   a_lost_action_is_told_after_a_restart_that_waits, again_with_an_action_in_flight, a_page_can_close_while_it_asks_for_a_sign_in,

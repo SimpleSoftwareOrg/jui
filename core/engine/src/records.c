@@ -238,7 +238,9 @@ static JuiApplyStatus data_record(JuiEngine *engine, const void *view, uint32_t 
 
 static JuiApplyStatus answered(JuiEngine *engine, const RecordsAnswered *record) {
     bool newer = engine->answered == 0 || record->input - engine->answered <= INT32_MAX;
-    engine->answered = newer ? record->input : engine->answered;
+    if (newer) {
+        engine->answered = record->input;
+    }
     return jui_apply_ok;
 }
 
