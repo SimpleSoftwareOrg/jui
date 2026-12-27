@@ -1,4 +1,4 @@
-{"scenario": {"title": "The items of a NavBar share its width in equal parts (#1313): at 320 px and 200 % text a long label ends in an ellipsis inside its part and nothing is cut at the edge, a finger at the far side of a part presses that item; over 1,200 px five items stay 168 px wide each, centred", "pointer": "touch", "matrix": ["ant-light-touch", "material-light-touch"]}}
+{"scenario": {"title": "The items of a NavBar share its width in equal parts (#1313): at 320 px and 200 % text a long label leaves the icons alone with the word of the chosen item and nothing is cut at the edge, a finger at the far side of a part presses that item; over 1,200 px five items stay 168 px wide each, centred", "pointer": "touch", "matrix": ["ant-light-touch", "material-light-touch"]}}
 {"viewport": [320, 200]}
 {"preferences": {"textScale": 200}, "time": 1000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
