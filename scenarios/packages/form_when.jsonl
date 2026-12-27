@@ -1,0 +1,30 @@
+{"scenario": {"title": "WhenInput: closed words, empty placeholder, desktop open side-by-side, choosing a time, days and times outside min/max, phone bottom sheet at 390 x 700, and 320 px at 200 % text", "matrix": ["ant-light-comfortable", "material-light-touch", "work-dark-touch", "work-dark-comfortable"], "page": true}}
+{"viewport": [720, 560]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"when": "2027-01-09T20:00", "open": false, "min": "2027-01-05", "max": "2027-01-25"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["note", "when"]}, {"id": "note", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": "Harbour time (no zone stored)", "juiTone": "quiet"}, {"id": "when", "component": "WhenInput", "label": "Lantern night", "value": {"@path": "/when"}, "min": {"@path": "/min"}, "max": {"@path": "/max"}, "today": "2027-01-08", "placeholder": "Choose a slot", "open": {"@path": "/open"}, "action": {"event": {"name": "picked"}}}]}}
+{"expect": {"golden": "closed"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/when", "value": ""}}
+{"expect": {"golden": "empty"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/when", "value": "2027-01-09T20:00"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/open", "value": true}}
+{"expect": {"golden": "open_desk"}}
+{"pointer": ["down", 320, 250]}
+{"pointer": ["up", 320, 250]}
+{"pointer": ["down", 405, 300]}
+{"pointer": ["up", 405, 300]}
+{"expect": {"data": {"/when": "2027-01-09T19:45", "/open": false}, "actions": [{"name": "picked"}], "golden": "chosen"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/min", "value": "2027-01-09T18:00"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/max", "value": "2027-01-18T12:00"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/when", "value": "2027-01-09T18:00"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/open", "value": true}}
+{"expect": {"golden": "days_off"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/min", "value": "2027-01-05"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/max", "value": "2027-01-25"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/when", "value": "2027-01-09T20:00"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/open", "value": true}}
+{"viewport": [390, 700]}
+{"expect": {"golden": "phone"}}
+{"preferences": {"textScale": 200}}
+{"viewport": [320, 700]}
+{"expect": {"golden": "large"}}
