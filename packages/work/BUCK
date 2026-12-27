@@ -10,6 +10,8 @@ c_library(
         "src/sparkline.c",
         "src/tree_list.c",
         "src/palette.c",
+        "src/palette_draw.c",
+        "src/palette_rows.c",
         "src/move_list.c",
     ],
     headers = ["work.h", "src/catalog.h"],
@@ -58,6 +60,12 @@ c_test(
 c_test(
     name = "palette_test",
     srcs = ["tests/palette_test.c"],
+    deps = [":work", "//packages/shared:scene"],
+)
+
+c_test(
+    name = "palette_rows_test",
+    srcs = ["tests/palette_rows_test.c"],
     deps = [":work", "//packages/shared:scene"],
 )
 
