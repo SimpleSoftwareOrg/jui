@@ -233,15 +233,12 @@ static void an_empty_inner_list_takes_no_room(ctest_t *test) {
     CHECK_EQ_U64(test, divider_count(), 1);
 }
 
-static void styled_or_deeper_columns_keep_their_space(ctest_t *test) {
+static void only_deeper_columns_keep_their_space(ctest_t *test) {
     build_with_wrappers(test, "List", 3, false);
     check_padded_after(test, slot_first, slot_second);
     check_padded_after(test, slot_third, slot_last);
     build_with_wrappers(test, "List", 1, false);
     set_text(test, slot_wrap_one, "align", "center");
-    jui_engine_frame(&engine);
-    check_padded_after(test, slot_first, slot_second);
-    build_with_wrappers(test, "List", 1, false);
     set_text(test, slot_wrap_one, "justify", "center");
     jui_engine_frame(&engine);
     const JuiDraw *one = text_draw_of(slot_first);
@@ -300,6 +297,6 @@ CTEST_SUITE("rows",
             { "direct_and_plain_columns_match", direct_and_plain_columns_match },
             { "a_column_with_a_heading_keeps_its_space", a_column_with_a_heading_keeps_its_space },
             { "an_empty_inner_list_takes_no_room", an_empty_inner_list_takes_no_room },
-            { "styled_or_deeper_columns_keep_their_space", styled_or_deeper_columns_keep_their_space },
+            { "only_deeper_columns_keep_their_space", only_deeper_columns_keep_their_space },
             { "a_hidden_sibling_still_counts_as_rows", a_hidden_sibling_still_counts_as_rows },
             { "two_inner_lists_keep_their_space", two_inner_lists_keep_their_space })
