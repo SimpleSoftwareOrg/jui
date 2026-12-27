@@ -765,11 +765,8 @@ async function startProtocol(message) {
   ]);
   wire.wireCatalogs = catalogs;
   wire.transportOpen = transport.openTransport;
-  if (protocol) {
-    wire.protoExports = compiled.instance.exports;
-    wire.protoExports.proto_start();
-  }
-  const own = wire.protoExports && JSON.parse(decoder.decode(view(wire.protoExports.proto_json_inbox_address(), wire.protoExports.proto_capabilities())));
+  wire.protoExports = compiled?.instance.exports;
+  const own = protocol && transport.startProtocol(wire.protoExports);
   wire.capabilities = wire.wireCatalogs && JSON.stringify({ ...own, '1.0': { supportedCatalogIds: wire.wireCatalogs } });
   wire.wireActions.reader.arm(answerActions);
   postMessage({ type: 'ready', at: now(), json: !!wire.protoExports });

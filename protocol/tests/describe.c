@@ -259,6 +259,10 @@ static void put_call_record(Line *line, const RecordsHeader *header) {
         put_program(line, metadata->metadata);
     } else if (header->kind == records_kind_log_append) {
         put_log(line, view);
+    } else if (header->kind == records_kind_answered) {
+        const RecordsAnswered *answered = view;
+        put(line, " ");
+        put_unsigned(line, answered->input);
     } else if (header->kind == records_kind_error) {
         const RecordsError *error = view;
         put_slot(line, error->surface);
@@ -269,7 +273,8 @@ static void put_call_record(Line *line, const RecordsHeader *header) {
 static void put_record(Line *line, const RecordsHeader *header) {
     static const char *const kinds[] = {"?",      "hello",  "commit", "catalog", "create",     "delete", "component", "property",
                                         "children", "write", "remove", "action",  "error",      "pointer", "key",      "text",
-                                        "viewport", "frame", "preferences", "a11y", "call", "result", "metadata", "agent", "route", "log"};
+                                        "viewport", "frame", "preferences", "a11y", "call", "result", "metadata", "agent", "route", "log",
+                                        "link",     "answered"};
     const void *view = header;
     put(line, kinds[header->kind]);
     put_call_record(line, header);

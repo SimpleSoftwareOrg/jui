@@ -202,8 +202,9 @@ async function play(server, profileDir, trouble) {
     if (fault) throw new Error(fault);
     const fields = await evaluate(session, fieldTexts);
     const actions = server.posts.join('').split('\n').filter(Boolean)
-      // without the time, and the digest of the picture the person saw: a caret blinks, so two quiet runs differ in it
-      .map((line) => line.replace(/"timestamp":"[^"]*",?/g, '').replace(/,?"metadata":\{"extensions":\{"org_simplesoftware_jui_digest":"[0-9a-f]*"\}\}/, ''));
+      // without the time, the digest of the picture the person saw (a caret blinks, so two quiet runs differ in it), and the number of the press,
+      // which holds the random number of the session
+      .map((line) => line.replace(/"timestamp":"[^"]*",?/g, '').replace(/,?"metadata":\{"extensions":\{("org_simplesoftware_jui_(digest|press)":"[0-9a-f-]*",?)*\}\}/, ''));
     const errors = await evaluate(session, `JSON.stringify(window.juiMessages.filter((message) => message.type === 'error' || message.type === 'rejected').map((message) => String(message.error ?? message.type)))`);
     return { done: done.join(' '), after: after.join('; '), fields, actions: JSON.stringify(actions), picture: last, errors };
   } finally {

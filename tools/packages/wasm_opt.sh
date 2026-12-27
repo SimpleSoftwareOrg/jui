@@ -21,7 +21,7 @@ if [ -f "$kept" ]; then
   cp "$kept" "$work/wasm-opt"
   holds "$work/wasm-opt" "$program_sha256" "$kept"
 else
-  curl -fsSL --retry "${WASM_OPT_RETRIES:-5}" --retry-all-errors -o "$work/archive.tar.gz" "$url" || { echo "wasm_opt: $url does not come, and there is no $kept" >&2; exit 1; }
+  curl -fsSL --retry "${WASM_OPT_RETRIES:-5}" --retry-all-errors --connect-timeout 20 -o "$work/archive.tar.gz" "$url" || { echo "wasm_opt: $url does not come, and there is no $kept" >&2; exit 1; }
   holds "$work/archive.tar.gz" "$archive_sha256" "$url"
   tar -xzf "$work/archive.tar.gz" -C "$work" --no-same-owner --strip-components=2 "binaryen-$version/bin/wasm-opt"
   holds "$work/wasm-opt" "$program_sha256" "wasm-opt of $url"

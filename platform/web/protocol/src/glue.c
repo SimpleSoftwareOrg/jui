@@ -38,6 +38,11 @@ void proto_start(void) {
     glue.restarting = false;
 }
 
+void proto_press_session(uint32_t high, uint32_t low) {
+    enum { word_bits = 32 };
+    protocol_press_session(&glue.protocol, (uint64_t)high << word_bits | low);
+}
+
 uint32_t proto_json_inbox_capacity(void) {
     return glue_json_inbox_bytes;
 }

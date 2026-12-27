@@ -1,0 +1,14 @@
+{"scenario": {"title": "The agent says that a press is answered, with and without a change of the page: the message itself draws nothing"}}
+{"viewport": [320, 80]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Row", "children": ["pay", "note"]}, {"id": "pay", "component": "Button", "variant": "primary", "child": "pay_label", "action": {"event": {"name": "pay"}}}, {"id": "pay_label", "component": "Text", "text": "Pay"}, {"id": "note", "component": "Text", "text": "Open"}]}}
+{"tap": "pay"}
+{"expect": {"golden": "sent", "actions": [{"name": "pay"}]}}
+{"version": "1.0", "juiAnswered": {"press": "0123456789abcdef-7"}}
+{"expect": {"golden": "sent", "actions": [], "told": []}}
+{"tap": "pay"}
+{"expect": {"actions": [{"name": "pay"}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "note", "component": "Text", "text": "Paid"}]}}
+{"version": "1.0", "juiAnswered": {"press": "0123456789abcdef-9"}}
+{"expect": {"golden": "paid", "actions": [], "told": []}}

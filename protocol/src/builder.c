@@ -20,6 +20,7 @@ enum {
     field_log_component = 8192,
     field_lines = 16384,
     field_log_clear = 32768,
+    field_answered_press = 65536,
     kind_create = 2,
     kind_components = 4,
     kind_data = 8,
@@ -27,41 +28,44 @@ enum {
     kind_call = 32,
     kind_response = 64,
     kind_log = 128,
+    kind_answered = 256,
     kind_surface = kind_create | kind_components | kind_data | kind_delete | kind_log,
-    payload_slot_count = 16
+    payload_slot_count = 17
 };
 
 typedef struct {
+    uint32_t field;
+    uint16_t kinds;
     uint8_t slot;
-    uint16_t field;
-    uint8_t kinds;
 } NamedSlot;
 
 static const char payload_slot_names[] =
     "surfaceId\0catalogId\0sendDataModel\0components\0dataModel\0metadata\0path\0value\0juiWindow\0functionCallId\0"
-    "callFunction\0value\0error\0componentId\0lines\0clear\0";
+    "callFunction\0value\0error\0componentId\0lines\0clear\0press\0";
 
 static const NamedSlot payload_slots[payload_slot_count] = {
-    {slot_surface_id, field_surface_id, kind_surface | kind_call},
-    {slot_catalog_id, field_catalog_id, kind_create},
-    {slot_send_data_model, field_send_data_model, kind_create},
-    {slot_components, field_components, kind_create | kind_components},
-    {slot_data_model, field_data_model, kind_create},
-    {slot_metadata, field_metadata, kind_create},
-    {slot_path, field_path, kind_data},
-    {slot_value, field_value, kind_data},
-    {slot_window, field_window, kind_data},
-    {slot_call_id, field_call_id, kind_call | kind_response},
-    {slot_call_function, field_call_function, kind_call},
-    {slot_response_value, field_value, kind_response},
-    {slot_response_error, field_error, kind_response},
-    {slot_log_component, field_log_component, kind_log},
-    {slot_lines, field_lines, kind_log},
-    {slot_log_clear, field_log_clear, kind_log},
+    {field_surface_id, kind_surface | kind_call, slot_surface_id},
+    {field_catalog_id, kind_create, slot_catalog_id},
+    {field_send_data_model, kind_create, slot_send_data_model},
+    {field_components, kind_create | kind_components, slot_components},
+    {field_data_model, kind_create, slot_data_model},
+    {field_metadata, kind_create, slot_metadata},
+    {field_path, kind_data, slot_path},
+    {field_value, kind_data, slot_value},
+    {field_window, kind_data, slot_window},
+    {field_call_id, kind_call | kind_response, slot_call_id},
+    {field_call_function, kind_call, slot_call_function},
+    {field_value, kind_response, slot_response_value},
+    {field_error, kind_response, slot_response_error},
+    {field_log_component, kind_log, slot_log_component},
+    {field_lines, kind_log, slot_lines},
+    {field_log_clear, kind_log, slot_log_clear},
+    {field_answered_press, kind_answered, slot_answered_press},
 };
 
 static const char *const kind_names[message_kind_count] = {
     "", "createSurface", "updateComponents", "updateDataModel", "deleteSurface", "callRendererFunction", "agentFunctionResponse", "juiAppendLog",
+    "juiAnswered",
 };
 
 ProtocolFrame *frame_push(Protocol *protocol, uint32_t context, bool is_array) {
