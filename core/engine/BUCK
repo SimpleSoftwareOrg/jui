@@ -34,6 +34,7 @@ c_library(
         "src/property.c",
         "src/records.c",
         "src/route.c",
+        "src/row_keys.c",
         "src/rows.c",
         "src/scopes.c",
         "src/scroll.c",
@@ -401,6 +402,20 @@ c_test(
     ],
     deps = [
         ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "row_keys_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/row_keys_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:host",
         "//core/host:text",
     ],
 )
