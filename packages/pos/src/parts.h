@@ -12,8 +12,7 @@ enum {
     pos_line_width = 320,
     pos_icon_add = 1,
     pos_icon_back = 2,
-    pos_icon_check = 8,
-    pos_icon_count = 59
+    pos_icon_check = 8
 };
 
 uint32_t pos_less(uint32_t first, uint32_t second);

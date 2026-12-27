@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "parts.h"
+#include "packages/shared/shared.h"
 
 enum {
     mark_word_bytes = 8,
@@ -108,10 +109,10 @@ static void paint_ring(const ItemPlan *plan, SdkPoint point, SdkSize size) {
 }
 
 static void paint_sign(SdkNode node, const ItemPlan *plan) {
-    int32_t icon = sdk_number(node, nav_nav_item_icon);
-    if (icon > 0) {
+    int32_t sign = shared_icon_of(sdk_number(node, nav_nav_item_icon));
+    if (sign != shared_icon_none) {
         uint32_t style = is_current(plan->state) ? sdk_style_chosen : sdk_style_body;
-        sdk_icon(plan->sign, sdk_size(plan->icon, plan->icon), icon <= nav_icon_count ? (uint32_t)icon - 1 : 0, style);
+        sdk_icon(plan->sign, sdk_size(plan->icon, plan->icon), (uint32_t)sign, style);
     }
 }
 
