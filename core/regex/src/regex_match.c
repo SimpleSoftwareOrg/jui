@@ -151,7 +151,7 @@ static void expand(RegexMachine *machine, const RegexCursor *cursor, uint32_t ad
     }
 }
 
-__attribute__((minsize)) static void follow(RegexMachine *machine, const RegexCursor *cursor, uint32_t address) {
+static void follow(RegexMachine *machine, const RegexCursor *cursor, uint32_t address) {
     uint32_t depth = 0;
     enter(machine, address, &depth);
     for (uint32_t i = 0; i < regex_program_cap && depth > 0; i++) {
@@ -242,7 +242,7 @@ static void retreat(RegexCursor *cursor) {
     }
 }
 
-__attribute__((minsize)) bool regex_run(RegexSpace *space, JuiBytes value, uint32_t length) {
+bool regex_run(RegexSpace *space, JuiBytes value, uint32_t length) {
     if (!regex_compile(space, length)) {
         return false;
     }
