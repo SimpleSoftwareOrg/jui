@@ -266,10 +266,12 @@ __attribute__((minsize)) void history_replay(JuiEngine *engine, const uint8_t *b
             const RecordsDataWrite *write = (const void *)header;
             (void)jui_frame_typed(engine, write, true);
             status = jui_frame_data_write(engine, write);
+            if (status != jui_apply_ok && write->flags != 0) {
+                jui_frame_history_forget(engine, engine->history.surface);
+            }
         }
         if (status != jui_apply_ok) {
             engine->frame.refused++;
-            jui_frame_history_forget(engine, engine->history.surface);
         }
         offset += header->length;
     }
