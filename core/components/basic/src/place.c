@@ -9,3 +9,9 @@ SdkPoint basic_place_next(BasicPlace *place, uint32_t span) {
     place->placed = true;
     return corner;
 }
+
+void basic_put_text(const char *text) {
+    for (uint32_t i = 0; text[i] != '\0'; i++) {
+        sdk_scratch_put((uint8_t)text[i]);
+    }
+}

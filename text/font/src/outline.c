@@ -21,7 +21,7 @@ enum {
 };
 
 static const uint32_t byte_sign = 0x80u;
-static const int32_t byte_span = 0x100;
+static const uint32_t word_sign = 0x8000u;
 static const uint32_t transform_flags = component_scale | component_scales | component_matrix;
 
 struct cursor {
@@ -57,14 +57,12 @@ static uint32_t take8(struct cursor *cursor) {
     return value;
 }
 
-static int32_t signed8(uint32_t value) {
-    return (value & byte_sign) != 0 ? (int32_t)value - byte_span : (int32_t)value;
+static int32_t signed_value(uint32_t value, uint32_t sign_bit) {
+    return (int32_t)(value ^ sign_bit) - (int32_t)sign_bit;
 }
 
 static int32_t signed16(struct cursor *cursor) {
-    int32_t value = font_signed16(cursor->face, cursor->offset);
-    take16(cursor);
-    return value;
+    return signed_value(take16(cursor), word_sign);
 }
 
 static uint32_t glyph_start(const struct font_face *face, uint32_t glyph) {
@@ -137,8 +135,9 @@ static bool read_simple(const struct font_face *face, const struct pending *entr
     outline->point_count = outline->ends[outline->contour_count - 1] + 1;
     glyph.cursor.offset += take16(&glyph.cursor);
     read_flags(&glyph.cursor, outline, glyph.first);
-    read_axis(&glyph, axis_column);
-    read_axis(&glyph, axis_row);
+    for (uint32_t axis = 0; axis < axis_count; axis++) {
+        read_axis(&glyph, axis);
+    }
     return !glyph.cursor.failed;
 }
 
@@ -153,13 +152,10 @@ static void push_glyph(struct walk *walk, const struct font_face *face, uint32_t
 }
 
 static void read_offsets(struct cursor *cursor, uint32_t flags, int32_t offset[axis_count]) {
-    if ((flags & component_words) != 0) {
-        offset[axis_column] = signed16(cursor);
-        offset[axis_row] = signed16(cursor);
-        return;
+    bool words = (flags & component_words) != 0;
+    for (uint32_t axis = 0; axis < axis_count; axis++) {
+        offset[axis] = words ? signed16(cursor) : signed_value(take8(cursor), byte_sign);
     }
-    offset[axis_column] = signed8(take8(cursor));
-    offset[axis_row] = signed8(take8(cursor));
 }
 
 static void next_component(struct walk *walk, const struct font_face *face) {
