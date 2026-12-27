@@ -230,6 +230,15 @@ static void unwrap_event(RecordsProgramWriter *program) {
     }
 }
 
+static bool unwrapped(Protocol *protocol, uint32_t role) {
+    bool sends = role == role_action || role == role_second_action;
+    if (!sends || !event_wrapped(protocol)) {
+        return false;
+    }
+    unwrap_event(&protocol->program);
+    return role == role_action;
+}
+
 uint32_t property_finish(Protocol *protocol) {
     bool converted = false;
     uint32_t role = protocol->message.component.key_role;
@@ -238,10 +247,7 @@ uint32_t property_finish(Protocol *protocol) {
     if (code != 0 || converted) {
         return code;
     }
-    bool event = role == role_action && event_wrapped(protocol);
-    if (event) {
-        unwrap_event(&protocol->program);
-    }
+    bool event = unwrapped(protocol, role);
     RecordsProperty *record = property_start(protocol, records_value_program);
     if (record == NULL) {
         return outbox_is_full(protocol);

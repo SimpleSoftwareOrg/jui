@@ -11,7 +11,6 @@ enum {
     palette_wide_width = 640,
     palette_max_rows = 100,
     palette_max_drawn = 48,
-    palette_guard_ms = 200,
     palette_throttle_ms = 120,
     palette_wait_ms = 2000,
     palette_step_ms = 16,
@@ -27,8 +26,10 @@ enum {
     palette_halves = 2,
     palette_thirds = 3,
     palette_decimal = 10,
-    palette_group_max = 24,
-    palette_name_cap = 80
+    palette_kept_bytes = 160,
+    palette_query_bytes = 48,
+    palette_letter_mask = 0xC0,
+    palette_letter_inside = 0x80
 };
 
 enum {
@@ -40,13 +41,13 @@ enum {
     pal_flag_query_time = 1u << 5,
     pal_flag_chosen = 1u << 6,
     pal_flag_spoke = 1u << 7,
-    pal_flag_reveal = 1u << 8
+    pal_flag_reveal = 1u << 8,
+    pal_flag_moved = 1u << 9
 };
 
 enum {
     pal_word_choice_hash = 0,
     pal_word_choice_len = 1,
-    pal_word_rows_at = 2,
     pal_word_rows_hash = 3,
     pal_word_valid_count = 4,
     pal_word_query_at = 5,
@@ -56,7 +57,8 @@ enum {
     pal_word_revision = 9,
     pal_word_line_count = 10,
     pal_word_last_q_hash = 11,
-    pal_word_last_q_len = 12
+    pal_word_last_q_len = 12,
+    pal_word_choice_raw = 13
 };
 
 typedef struct {
@@ -128,6 +130,10 @@ void palette_reveal(SdkNode node, const PaletteLayout *layout);
 uint32_t palette_row_by_part(SdkNode node, uint32_t part, bool *found);
 bool palette_hit(SdkNode node, const PaletteLayout *layout, SdkPoint where, PaletteItem *out);
 SdkSize palette_span(SdkNode node, const PaletteLayout *layout, uint32_t start, uint32_t room);
-bool palette_can_take(SdkNode node);
+bool palette_can_enter(SdkNode node, uint32_t raw);
+uint32_t palette_shown_word(SdkNode node);
+uint8_t *palette_bytes(void);
+uint32_t palette_copy(SdkNode node, uint32_t slot, uint32_t start, uint32_t end);
+void palette_put(uint32_t length);
 
 #endif

@@ -59,7 +59,7 @@ static bool row_valid(SdkNode node, uint32_t raw) {
 
 void palette_iter_start(SdkNode node, PaletteIter *iter) {
     uint32_t count = sdk_list_count(node, work_palette_rows);
-    *iter = (PaletteIter){0, (uint16_t)palette_less(count, palette_max_rows), 0, 0, {0, 0}, false};
+    *iter = (PaletteIter){0, palette_less(count, palette_max_rows) & UINT16_MAX, 0, 0, {0, 0}, false};
 }
 
 static bool next_valid(SdkNode node, PaletteIter *iter) {
@@ -95,25 +95,30 @@ static PaletteHash chosen_key(SdkNode node) {
     return key;
 }
 
-static void keep_choice(SdkNode node, PaletteHash key) {
+static void keep_choice(SdkNode node, uint32_t raw) {
+    PaletteHash key = palette_field_hash(node, raw, "key");
     (void)sdk_set_word(node, pal_word_choice_hash, key.hash);
     (void)sdk_set_word(node, pal_word_choice_len, key.len);
+    (void)sdk_set_word(node, pal_word_choice_raw, raw);
     palette_set_flag(node, pal_flag_chosen, true);
 }
 
 bool palette_is_chosen(SdkNode node, uint32_t raw) {
-    return palette_flag(node, pal_flag_chosen) && same_hash(palette_field_hash(node, raw, "key"), chosen_key(node));
+    return palette_flag(node, pal_flag_chosen) && sdk_word(node, pal_word_choice_raw) == raw;
 }
 
 typedef struct {
     uint32_t hash;
     uint32_t valid;
     uint32_t lines;
-    PaletteHash first;
     PaletteHash group;
-    bool has_first;
-    bool found;
+    uint32_t first;
+    uint32_t found;
 } SyncState;
+
+static uint32_t mixed(uint32_t hash, PaletteHash text) {
+    return palette_mix(palette_mix(hash, text.hash), text.len);
+}
 
 static void scan_row(SdkNode node, uint32_t raw, SyncState *scan, PaletteHash wanted) {
     PaletteHash key = palette_field_hash(node, raw, "key");
@@ -123,37 +128,40 @@ static void scan_row(SdkNode node, uint32_t raw, SyncState *scan, PaletteHash wa
         return;
     }
     PaletteHash group = palette_field_hash(node, raw, "group");
-    scan->hash = palette_mix(palette_mix(scan->hash, key.hash), key.len);
-    scan->hash = palette_mix(palette_mix(scan->hash, label.hash), label.len);
-    scan->hash = palette_mix(palette_mix(scan->hash, group.hash), group.len);
+    scan->hash = mixed(mixed(mixed(scan->hash, key), label), group);
     if (group.len > 0 && !same_hash(group, scan->group)) {
         scan->lines++;
     }
     scan->group = group;
     scan->lines++;
     scan->valid++;
-    if (!scan->has_first) {
-        scan->first = key;
-        scan->has_first = true;
+    scan->first = palette_less(scan->first, raw);
+    bool here = same_hash(key, wanted) && (scan->found == palette_max_rows || raw == sdk_word(node, pal_word_choice_raw));
+    scan->found = here ? raw : scan->found;
+}
+
+static void note_change(SdkNode node, const SyncState *scan) {
+    bool known = palette_flag(node, pal_flag_rows_time) && scan->valid == sdk_word(node, pal_word_valid_count);
+    if (known && scan->hash == sdk_word(node, pal_word_rows_hash)) {
+        return;
     }
-    scan->found = scan->found || same_hash(key, wanted);
+    palette_set_flag(node, pal_flag_waiting, false);
+    palette_set_flag(node, pal_flag_rows_time | pal_flag_reveal, true);
+}
+
+static void choose_again(SdkNode node, const SyncState *scan, bool had_choice) {
+    if (scan->valid == 0) {
+        palette_set_flag(node, pal_flag_chosen, false);
+        return;
+    }
+    bool kept = had_choice && scan->found < palette_max_rows;
+    keep_choice(node, kept ? scan->found : scan->first);
+    palette_set_flag(node, kept ? 0 : pal_flag_reveal, true);
 }
 
 static void sync_apply(SdkNode node, const SyncState *scan, bool had_choice) {
-    bool had_time = palette_flag(node, pal_flag_rows_time);
-    bool changed = !had_time || scan->hash != sdk_word(node, pal_word_rows_hash) || scan->valid != sdk_word(node, pal_word_valid_count);
-    if (changed) {
-        (void)sdk_set_word(node, pal_word_rows_at, sdk_now_ms());
-        palette_set_flag(node, pal_flag_rows_time, true);
-        palette_set_flag(node, pal_flag_waiting, false);
-        palette_set_flag(node, pal_flag_reveal, true);
-    }
-    if (!scan->has_first) {
-        palette_set_flag(node, pal_flag_chosen, false);
-    } else if (!had_choice || !scan->found) {
-        keep_choice(node, scan->first);
-        palette_set_flag(node, pal_flag_reveal, true);
-    }
+    note_change(node, scan);
+    choose_again(node, scan, had_choice);
     (void)sdk_set_word(node, pal_word_rows_hash, scan->hash);
     (void)sdk_set_word(node, pal_word_valid_count, scan->valid);
     (void)sdk_set_word(node, pal_word_line_count, scan->lines);
@@ -167,7 +175,7 @@ void palette_sync(SdkNode node, bool force) {
     uint32_t count = palette_less(sdk_list_count(node, work_palette_rows), palette_max_rows);
     bool had_choice = palette_flag(node, pal_flag_chosen);
     PaletteHash wanted = had_choice ? chosen_key(node) : (PaletteHash){0, 0};
-    SyncState scan = {fnv_basis, 0, 0, {0, 0}, {0, 0}, false, false};
+    SyncState scan = {fnv_basis, 0, 0, {0, 0}, palette_max_rows, palette_max_rows};
     for (uint32_t i = 0; i < count; i++) {
         scan_row(node, i, &scan, wanted);
     }
@@ -179,10 +187,9 @@ bool palette_chosen_item(SdkNode node, PaletteItem *out) {
         return false;
     }
     PaletteIter iter;
-    PaletteHash wanted = chosen_key(node);
     palette_iter_start(node, &iter);
     while (palette_iter_next(node, &iter, out)) {
-        if (!out->is_heading && same_hash(palette_field_hash(node, out->raw, "key"), wanted)) {
+        if (!out->is_heading && palette_is_chosen(node, out->raw)) {
             return true;
         }
     }
@@ -211,8 +218,8 @@ void palette_move(SdkNode node, int32_t delta) {
     palette_iter_start(node, &iter);
     while (palette_iter_next(node, &iter, &item)) {
         if (!item.is_heading && item.ordinal == next) {
-            keep_choice(node, palette_field_hash(node, item.raw, "key"));
-            palette_set_flag(node, pal_flag_reveal, true);
+            keep_choice(node, item.raw);
+            palette_set_flag(node, pal_flag_reveal | pal_flag_moved, true);
             return;
         }
     }
@@ -250,27 +257,24 @@ static uint32_t line_bottom(SdkNode node, const PaletteLayout *layout, uint32_t 
     return total;
 }
 
-static uint32_t reveal_scroll(SdkNode node, const PaletteLayout *layout, uint32_t chosen_line, bool grouped) {
-    uint32_t scroll = sdk_word(node, pal_word_scroll);
-    uint32_t lines = sdk_word(node, pal_word_line_count);
-    scroll = lines > 0 && scroll < lines ? scroll : 0;
-    uint32_t want = grouped && chosen_line > 0 ? chosen_line - 1 : chosen_line;
-    if (want < scroll) {
-        return want;
-    }
+static uint32_t first_with_room(SdkNode node, const PaletteLayout *layout, uint32_t chosen_line) {
     uint32_t bottom = line_bottom(node, layout, chosen_line);
     uint32_t need = bottom > layout->body_h ? bottom - layout->body_h : 0;
     uint32_t top = 0;
     PaletteIter iter;
-    PaletteItem item;
+    PaletteItem item = {0};
     palette_iter_start(node, &iter);
-    while (palette_iter_next(node, &iter, &item) && item.line < chosen_line) {
-        if (top >= need) {
-            return palette_more(scroll, item.line);
-        }
+    while (palette_iter_next(node, &iter, &item) && item.line < chosen_line && top < need) {
         top += line_height(layout, item.is_heading);
     }
-    return palette_more(scroll, chosen_line);
+    return palette_less(item.line, chosen_line);
+}
+
+static uint32_t reveal_scroll(SdkNode node, const PaletteLayout *layout, uint32_t chosen_line, bool grouped) {
+    uint32_t scroll = sdk_word(node, pal_word_scroll);
+    scroll = scroll < sdk_word(node, pal_word_line_count) ? scroll : 0;
+    uint32_t want = grouped && chosen_line > 0 ? chosen_line - 1 : chosen_line;
+    return want < scroll ? want : palette_more(scroll, first_with_room(node, layout, chosen_line));
 }
 
 void palette_reveal(SdkNode node, const PaletteLayout *layout) {
@@ -287,30 +291,21 @@ void palette_reveal(SdkNode node, const PaletteLayout *layout) {
 
 bool palette_hit(SdkNode node, const PaletteLayout *layout, SdkPoint where, PaletteItem *out) {
     uint32_t body_top = layout->field_h + layout->div_h;
-    uint32_t rel_y = sdk_top(where);
-    if (rel_y < body_top || rel_y >= body_top + layout->body_h) {
-        return false;
-    }
-    uint32_t start = sdk_word(node, pal_word_scroll);
-    uint32_t used = body_top;
-    uint32_t drawn = 0;
+    uint32_t bottom = 0;
     PaletteIter iter;
     PaletteItem item;
     palette_iter_start(node, &iter);
-    while (palette_iter_next(node, &iter, &item) && drawn < palette_max_drawn) {
-        if (item.line < start) {
-            continue;
-        }
-        uint32_t tall = line_height(layout, item.is_heading);
-        if (used + tall > body_top + layout->body_h) {
-            return false;
-        }
-        if (rel_y < used + tall) {
+    if (sdk_top(where) < body_top) {
+        return false;
+    }
+    uint32_t start = sdk_word(node, pal_word_scroll);
+    uint32_t end = start + sdk_width(palette_span(node, layout, start, layout->body_h));
+    while (palette_iter_next(node, &iter, &item) && item.line < end) {
+        bottom += item.line >= start ? line_height(layout, item.is_heading) : 0;
+        if (sdk_top(where) - body_top < bottom) {
             *out = item;
             return true;
         }
-        used += tall;
-        drawn += item.is_heading ? 0 : 1;
     }
     return false;
 }
@@ -335,9 +330,6 @@ SdkSize palette_span(SdkNode node, const PaletteLayout *layout, uint32_t start, 
     return sdk_size(shown, used);
 }
 
-bool palette_can_take(SdkNode node) {
-    if (!palette_flag(node, pal_flag_rows_time)) {
-        return false;
-    }
-    return (uint32_t)(sdk_now_ms() - sdk_word(node, pal_word_rows_at)) >= palette_guard_ms;
+uint32_t palette_shown_word(SdkNode node) {
+    return palette_mix(sdk_word(node, pal_word_rows_hash), sdk_word(node, pal_word_scroll)) | 1;
 }

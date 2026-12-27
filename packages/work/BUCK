@@ -12,6 +12,7 @@ c_library(
         "src/palette.c",
         "src/palette_draw.c",
         "src/palette_rows.c",
+        "src/palette_text.c",
         "src/move_list.c",
     ],
     headers = ["work.h", "src/catalog.h"],
@@ -57,16 +58,30 @@ c_test(
     deps = [":work", "//packages/shared:scene"],
 )
 
+c_library(
+    name = "kit",
+    srcs = ["tests/kit.c"],
+    headers = ["tests/kit.h"],
+    deps = ["//packages/shared:scene"],
+    exported_deps = [":work", "//core/engine:engine", "//records:records"],
+)
+
+c_test(
+    name = "palette_take_test",
+    srcs = ["tests/palette_take_test.c"],
+    deps = [":kit"],
+)
+
 c_test(
     name = "palette_test",
     srcs = ["tests/palette_test.c"],
-    deps = [":work", "//packages/shared:scene"],
+    deps = [":kit"],
 )
 
 c_test(
     name = "palette_rows_test",
     srcs = ["tests/palette_rows_test.c"],
-    deps = [":work", "//packages/shared:scene"],
+    deps = [":kit"],
 )
 
 c_test(

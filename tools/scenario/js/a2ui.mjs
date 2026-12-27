@@ -231,7 +231,7 @@ export class Compiler {
     } else if (value === null) {
       this.emit('property', { ...base, value: values.value_null });
     } else {
-      this.emit('property', { ...base, value: values.value_program, text: this.program(value) });
+      this.emit('property', { ...base, value: values.value_program, text: this.program(wrappedEvent(key, value) ? actionValue(value) : value) });
     }
   }
 
@@ -320,6 +320,12 @@ export class Compiler {
     if (typeof value === 'string') return { value: values.value_string, text: value };
     return { value: Array.isArray(value) ? values.value_array : values.value_object };
   }
+}
+
+// a second action of a component, such as `queryAction`: `{"event": {...}}` and nothing beside it is written as the event, as the protocol does
+function wrappedEvent(key, value) {
+  const { event } = value;
+  return key !== 'action' && key.endsWith('Action') && Object.keys(value).length === 1 && event !== null && typeof event === 'object' && !Array.isArray(event);
 }
 
 function actionValue(action) {

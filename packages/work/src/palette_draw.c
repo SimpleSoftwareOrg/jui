@@ -17,50 +17,28 @@ typedef struct {
 } RowSpoken;
 
 static const uint8_t sign_icons[shared_sign_count] = {0, 19, 52, 13, 58, 14, 8, 21, 33, 42, 18, 61};
-static const char word_result[] = " result";
-static const char word_results[] = " results";
+static const uint8_t word_results[] = " results";
 
 uint32_t palette_centered(uint32_t outer, uint32_t inner) {
     return outer > inner ? (outer - inner) / palette_halves : 0;
 }
 
-typedef struct {
-    uint8_t buf[palette_name_cap];
-    uint32_t used;
-    uint32_t raw;
-} NameBuf;
-
-static void add_part(SdkNode node, NameBuf *out, const char *field, uint32_t max_part) {
-    uint32_t slot = shared_row_field(node, work_palette_rows, out->raw, field);
-    uint32_t next = out->used;
-    if (next > 0 && next + palette_halves <= palette_name_cap) {
-        out->buf[next++] = ',';
-        out->buf[next++] = ' ';
+static uint32_t speak_part(SdkNode node, uint32_t raw, const char *field, uint32_t used) {
+    uint32_t next = used > 0 && used + palette_halves < palette_kept_bytes ? used + palette_halves : used;
+    if (next > used) {
+        palette_bytes()[used] = ',';
+        palette_bytes()[used + 1] = ' ';
     }
-    uint32_t cap = palette_less(palette_name_cap, next + max_part);
-    uint32_t left = cap > next ? cap - next : 0;
-    SdkTextSpan span = {out->buf + next, left, 0};
-    uint32_t len = left > 0 ? palette_less(sdk_text_copy(node, slot, &span), left) : 0;
-    if (len > 0) {
-        out->used = next + len;
-    }
+    uint32_t length = palette_copy(node, shared_row_field(node, work_palette_rows, raw, field), next, palette_kept_bytes);
+    return length > 0 ? next + length : used;
 }
 
 static void speak_row(SdkNode node, uint32_t raw, const RowSpoken *spoken, uint32_t entry) {
-    NameBuf out = {{0}, 0, raw};
-    if (spoken->starts_group) {
-        add_part(node, &out, "group", palette_group_max);
-    }
-    add_part(node, &out, "label", palette_name_cap);
-    if (spoken->has_note) {
-        add_part(node, &out, "note", palette_group_max);
-    }
-    if (spoken->has_keys) {
-        add_part(node, &out, "keys", palette_group_max);
-    }
-    sdk_scratch_clear();
-    for (uint32_t i = 0; i < out.used && sdk_scratch_put(out.buf[i]) != 0; i++) {
-    }
+    uint32_t used = spoken->starts_group ? speak_part(node, raw, "group", 0) : 0;
+    used = speak_part(node, raw, "label", used);
+    used = spoken->has_note ? speak_part(node, raw, "note", used) : used;
+    used = spoken->has_keys ? speak_part(node, raw, "keys", used) : used;
+    palette_put(used);
     sdk_a11y_row_text(entry, sdk_ref_scratch);
 }
 
@@ -124,25 +102,35 @@ static bool paint_note(SdkNode node, uint32_t raw, SdkPoint point, SdkSize room)
     return true;
 }
 
-static void paint_row(SdkNode node, const PaletteItem *item, const RowBox *box) {
-    if (palette_is_chosen(node, item->raw)) {
+static void paint_ground(const RowBox *box, bool chosen) {
+    if (chosen) {
         sdk_rect(box->point, box->size, sdk_box_selection);
         sdk_rect(box->point, box->size, sdk_box_focus_ring);
     } else if (box->hovered) {
         sdk_rect(box->point, box->size, sdk_box_button_borderless | sdk_variant_hover << sdk_variant_shift);
     }
+}
+
+static bool paint_words(SdkNode node, uint32_t raw, SdkPoint point, SdkSize room) {
+    uint32_t style = sdk_style_body | sdk_text_one_line;
+    uint32_t label = shared_row_field(node, work_palette_rows, raw, "label");
+    uint32_t label_w = sdk_width(sdk_text_size(node, label, style, 0));
+    uint32_t avail = sdk_width(room);
+    uint32_t top = sdk_top(point) + palette_centered(sdk_height(room), sdk_token(sdk_token_line_height_body));
+    sdk_text_draw_width(node, label, sdk_point(sdk_left(point), top), style | palette_less(label_w, avail) << sdk_text_width_shift);
+    SdkPoint after = sdk_point(sdk_left(point) + label_w, sdk_top(point));
+    return label_w <= avail && paint_note(node, raw, after, sdk_size(avail - label_w, sdk_height(room)));
+}
+
+static void paint_row(SdkNode node, const PaletteItem *item, const RowBox *box) {
+    paint_ground(box, palette_is_chosen(node, item->raw));
     uint32_t lead = paint_sign(node, item->raw, box->point, sdk_height(box->size));
     uint32_t tail = paint_keys(node, item->raw, box);
     uint32_t pad = sdk_token(sdk_token_control_padding);
     uint32_t taken = pad * palette_halves + lead + tail;
-    uint32_t avail = sdk_width(box->size) > taken ? sdk_width(box->size) - taken : 0;
-    uint32_t label = shared_row_field(node, work_palette_rows, item->raw, "label");
-    uint32_t label_w = sdk_width(sdk_text_size(node, label, sdk_style_body | sdk_text_one_line, 0));
-    uint32_t draw_w = palette_less(label_w, avail);
-    uint32_t text_top = sdk_top(box->point) + palette_centered(sdk_height(box->size), sdk_token(sdk_token_line_height_body));
-    SdkPoint text_pt = sdk_point(sdk_left(box->point) + pad + lead, text_top);
-    sdk_text_draw_width(node, label, text_pt, sdk_style_body | sdk_text_one_line | draw_w << sdk_text_width_shift);
-    bool has_note = label_w <= avail && paint_note(node, item->raw, sdk_point(sdk_left(text_pt) + label_w, sdk_top(box->point)), sdk_size(avail - label_w, sdk_height(box->size)));
+    uint32_t avail = palette_more(sdk_width(box->size), taken) - taken;
+    SdkPoint point = sdk_point(sdk_left(box->point) + pad + lead, sdk_top(box->point));
+    bool has_note = paint_words(node, item->raw, point, sdk_size(avail, sdk_height(box->size)));
     RowSpoken spoken = {item->starts_group, has_note, tail > 0};
     expose_row(node, item, box, &spoken);
 }
@@ -166,34 +154,38 @@ static void paint_item(const PaletteDrawCtx *ctx, const PaletteItem *item, SdkPo
     paint_row(ctx->node, item, &box);
 }
 
-static void paint_rows(const PaletteDrawCtx *ctx) {
-    const PaletteLayout *layout = ctx->layout;
-    SdkPoint body_pt = sdk_point(sdk_left(layout->box), sdk_top(layout->box) + layout->field_h + layout->div_h);
-    SdkSize body_sz = sdk_size(sdk_width(layout->size), layout->body_h);
-    uint32_t list = sdk_a11y_row(ctx->node, palette_list_row, 0, sdk_role_listbox);
+static void expose_list(SdkNode node, SdkPoint point, SdkSize size) {
+    uint32_t list = sdk_a11y_row(node, palette_list_row, 0, sdk_role_listbox);
     if (list != sdk_node_none) {
-        sdk_a11y_row_box(list, body_pt, body_sz);
+        sdk_a11y_row_box(list, point, size);
         sdk_a11y_row_text(list, work_palette_label);
     }
-    uint32_t start = sdk_word(ctx->node, pal_word_scroll);
-    uint32_t top = sdk_top(body_pt);
-    uint32_t drawn = 0;
+}
+
+static void paint_lines(const PaletteDrawCtx *ctx, SdkPoint point, uint32_t start, uint32_t shown) {
+    uint32_t top = sdk_top(point);
     PaletteIter iter;
     PaletteItem item;
     palette_iter_start(ctx->node, &iter);
-    while (palette_iter_next(ctx->node, &iter, &item) && drawn < palette_max_drawn) {
-        uint32_t tall = item.is_heading ? layout->heading_h : layout->row_h;
-        if (item.line >= start && top + tall > sdk_top(body_pt) + layout->body_h) {
-            break;
-        }
+    while (palette_iter_next(ctx->node, &iter, &item) && item.line < start + shown) {
         if (item.line >= start) {
-            paint_item(ctx, &item, sdk_point(sdk_left(body_pt), top), tall);
-            drawn += item.is_heading ? 0 : 1;
+            uint32_t tall = item.is_heading ? ctx->layout->heading_h : ctx->layout->row_h;
+            paint_item(ctx, &item, sdk_point(sdk_left(point), top), tall);
             top += tall;
         }
     }
-    SdkRows rows = {start, sdk_width(palette_span(ctx->node, layout, start, layout->body_h)), sdk_word(ctx->node, pal_word_line_count)};
-    sdk_scroll_rows(ctx->node, body_pt, body_sz, &rows);
+}
+
+static void paint_rows(const PaletteDrawCtx *ctx) {
+    const PaletteLayout *layout = ctx->layout;
+    SdkPoint point = sdk_point(sdk_left(layout->box), sdk_top(layout->box) + layout->field_h + layout->div_h);
+    SdkSize size = sdk_size(sdk_width(layout->size), layout->body_h);
+    uint32_t start = sdk_word(ctx->node, pal_word_scroll);
+    uint32_t shown = sdk_width(palette_span(ctx->node, layout, start, layout->body_h));
+    expose_list(ctx->node, point, size);
+    paint_lines(ctx, point, start, shown);
+    SdkRows rows = {start, shown, sdk_word(ctx->node, pal_word_line_count)};
+    sdk_scroll_rows(ctx->node, point, size, &rows);
 }
 
 static void paint_empty(SdkNode node, const PaletteLayout *layout) {
@@ -224,29 +216,36 @@ static void put_number(uint32_t value) {
     }
 }
 
+static uint32_t spoken_count(SdkNode node, uint32_t count) {
+    if (palette_flag(node, pal_flag_waiting) && palette_flag(node, pal_flag_spoke)) {
+        return sdk_word(node, pal_word_spoke_count);
+    }
+    (void)sdk_set_word(node, pal_word_spoke_count, count);
+    palette_set_flag(node, pal_flag_spoke, true);
+    return count;
+}
+
+static void put_count(uint32_t count) {
+    sdk_scratch_clear();
+    put_number(count);
+    uint32_t length = sizeof word_results - 1 - (count == 1 ? 1 : 0);
+    for (uint32_t i = 0; i < length; i++) {
+        (void)sdk_scratch_put(word_results[i]);
+    }
+}
+
 static void expose_status(SdkNode node, const PaletteLayout *layout) {
     uint32_t count = sdk_word(node, pal_word_valid_count);
     if (count == 0 && sdk_text_length(node, work_palette_query) == 0) {
         return;
     }
-    bool waiting = palette_flag(node, pal_flag_waiting);
-    uint32_t spoke = palette_flag(node, pal_flag_spoke) ? sdk_word(node, pal_word_spoke_count) : count;
-    if (!waiting) {
-        spoke = count;
-        (void)sdk_set_word(node, pal_word_spoke_count, count);
-        palette_set_flag(node, pal_flag_spoke, true);
-    }
+    uint32_t spoke = spoken_count(node, count);
     uint32_t entry = sdk_a11y_row(node, palette_count_row, 0, sdk_role_status);
     if (entry == sdk_node_none) {
         return;
     }
     sdk_a11y_row_box(entry, layout->box, 0);
-    sdk_scratch_clear();
-    put_number(spoke);
-    const char *tail = spoke == 1 ? word_result : word_results;
-    for (uint32_t i = 0; tail[i] != 0; i++) {
-        (void)sdk_scratch_put((uint8_t)tail[i]);
-    }
+    put_count(spoke);
     sdk_a11y_row_text(entry, sdk_ref_scratch);
     sdk_a11y_row_state(entry, sdk_a11y_live_polite);
 }

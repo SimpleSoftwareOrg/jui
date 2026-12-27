@@ -82,11 +82,11 @@ TreeList	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#171
 TreeList	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
 TreeList	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
 
-Palette	row to row	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	-	palette#part@50,25	data:/open=true slide:0,48*	nothing tap_acts	S1 S2	each row is its own part; sliding across rows cancels the press
-Palette	-	swipe_away	nothing	none	-	-	-	-	palette#part@50,25	data:/open=true slide:0,150*	seen:part	S9	modal panel as Dialog
+Palette	row to row	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	-	palette#part@50,30	data:/open=true slide:0,48*	nothing tap_acts	S1 S2	each row is its own part; sliding across rows cancels the press
+Palette	-	swipe_away	nothing	none	-	-	-	-	palette#part@50,30	data:/open=true slide:0,150*	seen:part	S9	modal panel as Dialog
 Palette	field	hold	selects the word	native	native	-	-	-	palette#part@50,15	data:/open=true data:/query="costs" hold:700*	selects	J1	the query field is a core text editor
 Palette	field	double_tap	selects the word	native	native	-	-	-	palette#part@50,15	data:/open=true data:/query="costs" double*	selects	J1	the query field is a core text editor
-Palette	list	enter	takes the chosen row	native	native	-	-	-	palette#part@50,15	data:/open=true key:Enter*	data:/open=false	J5	Enter takes the chosen row after 200 ms, never while composing
+Palette	list	enter	takes the chosen row	native	native	-	-	-	palette#part@50,15	data:/open=true key:Enter*	data:/open=false	J5	Enter takes the chosen row, never while composing
 
 MoveList	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
 MoveList	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)

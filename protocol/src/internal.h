@@ -78,7 +78,8 @@ enum {
     role_children = 2,
     role_action = 3,
     role_metadata = 4,
-    role_accessibility = 5
+    role_accessibility = 5,
+    role_second_action = 6
 };
 
 enum {

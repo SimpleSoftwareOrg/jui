@@ -77,7 +77,7 @@ printf '  %s\n' 'tiles: page({ two: 1 }),' '' 'one: page(),' '' 'two: page(),' '
 sed 's/^  three:/\n&/' "$work/tight.mjs" > "$work/apart.mjs"
 check "two entries with a blank line between them merge" merges "$work/apart.mjs" one two three
 check "two entries without one collide, also when another entry has a property of that name" fails merges "$work/tight.mjs" one two three
-mapfile -t parts < <(for name in work code track mark; do jq -r '.components | keys_unsorted[]' "$root/catalogs/$name/catalog.json"; done)
+mapfile -t parts < <(for name in work code track mark; do jq -r '.components | keys_unsorted[]' "$root/catalogs/$name/catalog.json"; done | grep -Ff <(sed -nE 's/^    \{[A-Z]+, "(.*)"\},$/\1/p' "$root/protocol/src/undrawn.c") -x)
 mapfile -t pages < <(printf '%s\n' "${parts[@]}" | sed -E 's/([a-z])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]')
 for file in catalogs/hover.tsv catalogs/motion.tsv tools/scenario/gestures.tsv tools/scenario/settings.tsv tools/scenario/explore/settings_base.mjs protocol/src/undrawn.c; do
   check "two branches that fill two parts merge in $file" merges "$root/$file" "${parts[@]}"

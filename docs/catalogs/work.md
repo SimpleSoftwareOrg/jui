@@ -91,8 +91,10 @@ A modal field over the page that finds pages, panels and actions, with its answe
 - **Choice and taking.** The first valid row starts chosen, marked with `sdk_box_selection` and `sdk_box_focus_ring`. New rows keep the choice
   on the same `key` when it is still present (the first match if duplicated); otherwise it resets to the first row. `Up`, `Down`, `PageUp`
   and `PageDown` move the choice (stopping at the ends) and keep it in sight; `Home`, `End`, `Left` and `Right` stay with the text editor.
-  Hovering a row draws hover feedback without moving the choice. `Enter` (unless an IME composition is active) or clicking a row takes it only
-  after the rows have stood unchanged for 200 ms: `chosen` is written (when bound), `action` is sent, and `open` becomes `false`.
+  Hovering a row draws hover feedback without moving the choice. `Enter` (unless an IME composition is active) or clicking a row takes it:
+  `chosen` is written (when bound), `action` is sent, and `open` becomes `false`. A press or `Enter` on rows that have just been replaced under
+  the person's hand does nothing, as everywhere in JUI. While no answer to the typed text has come, `Enter` takes a row only when the person
+  has moved the choice or the row's label holds the text.
 - **Asking.** Editing writes `query`. `queryAction` fires at once for the first edit and at most once every 120 ms afterward, always sending
   the final text. Old rows stay visible while awaiting a response, and a thin bar under the field moves until `rows` changes or 2 s pass
   (stationary under reduced motion).
