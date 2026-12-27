@@ -7,9 +7,11 @@
 enum {
     icon_warning_index = 58,
     icon_error_index = 14,
+    bar_item_icon = 21,
     error_pill = sdk_box_button_primary | sdk_variant_error << sdk_variant_shift,
     warning_badge_style = sdk_style_badge | sdk_tone_warning << sdk_text_tone_shift,
-    error_badge_style = sdk_style_badge | sdk_tone_on_error << sdk_text_tone_shift
+    error_badge_style = sdk_style_badge | sdk_tone_on_error << sdk_text_tone_shift,
+    chosen_word_style = sdk_style_chosen_caption | sdk_text_strong
 };
 
 static void a_warning_count_is_not_red(ctest_t *test) {
@@ -176,6 +178,219 @@ static void a_badge_from_before_is_drawn_as_before(ctest_t *test) {
     CHECK(test, kit_description_is(node, "3"));
 }
 
+static void add_five_bar(const char *route, const char *last_label) {
+    uint32_t kids[] = {2, 3, 4, 5, 6};
+    (void)kit_bar_scene(320, route);
+    kit_set_children(1, kids, 5);
+    kit_add_item(2, "One", "a", bar_item_icon);
+    kit_add_item(3, "Alerts", "b", bar_item_icon);
+    kit_add_item(4, "Longername", "c", bar_item_icon);
+    kit_add_item(5, "Four", "d", bar_item_icon);
+    kit_add_item(6, last_label, "e", bar_item_icon);
+}
+
+static void check_word_style(ctest_t *test, uint32_t slot, const char *label, uint32_t style) {
+    const JuiDraw *word = kit_find_text(kit_node_for(slot), label);
+    CHECK(test, word != 0 && (word->style & sdk_pack_mask) == style);
+}
+
+static void check_chosen_in(ctest_t *test, uint32_t kind, uint32_t route_slot) {
+    uint32_t root[] = {1};
+    uint32_t kids[] = {2, 3};
+    kit_setup_tree(400, 200);
+    kit_add_basic(0, kind == nav_nav_bar ? "Column" : "Row");
+    kit_set_children(0, root, 1);
+    kit_add_nav(1, kind);
+    kit_set_text(1, route_slot, "a");
+    kit_set_children(1, kids, 2);
+    kit_add_item(2, "One", "a", bar_item_icon);
+    kit_add_item(3, "Two", "b", bar_item_icon);
+    jui_engine_frame(&kit_engine);
+    CHECK_EQ_U64(test, kit_refused, 0);
+    check_word_style(test, 2, "One", kind == nav_nav_bar ? chosen_word_style : sdk_style_chosen_caption);
+    check_word_style(test, 3, "Two", sdk_style_caption);
+}
+
+static void the_chosen_word_in_a_bar_is_semibold(ctest_t *test) {
+    check_chosen_in(test, nav_nav_bar, nav_nav_bar_route);
+}
+
+static void the_chosen_word_in_a_rail_keeps_its_weight(ctest_t *test) {
+    check_chosen_in(test, nav_navigation_rail, nav_navigation_rail_route);
+}
+
+static void check_only_slot(ctest_t *test, uint32_t kept, const char *const labels[]) {
+    for (uint32_t i = 0; i < 5; i++) {
+        CHECK(test, kit_any_text(kit_node_for(i + 2)) == 0);
+        CHECK(test, (kit_find_text(kit_node_for(1), labels[i]) != 0) == (i + 2 == kept));
+    }
+}
+
+static void check_places(ctest_t *test) {
+    for (uint32_t i = 0; i < 5; i++) {
+        uint32_t node = kit_node_for(i + 2);
+        CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[node]), 64 * i);
+        CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[node]), 64);
+    }
+}
+
+static void words_that_do_not_fit_leave_the_chosen_one(ctest_t *test) {
+    const char *labels[] = {"One", "Alerts", "Longername", "Four", "Verylongentryname"};
+    add_five_bar(0, labels[4]);
+    kit_put_data("/route", "c");
+    jui_engine_frame(&kit_engine);
+    check_only_slot(test, 4, labels);
+    check_places(test);
+    const JuiDraw *middle = kit_find_text(kit_node_for(1), labels[2]);
+    CHECK(test, middle != 0 && sdk_left(middle->point) == 160 - 10 * 8 / 2);
+    kit_put_data("/route", "e");
+    jui_engine_frame(&kit_engine);
+    check_only_slot(test, 6, labels);
+    check_places(test);
+    const JuiDraw *last = kit_find_text(kit_node_for(1), labels[4]);
+    CHECK(test, last != 0 && sdk_left(last->point) == 320 - jui_host_token(sdk_token_gap) / 2 - 17 * 8);
+}
+
+static void two_entries_of_one_route_show_one_word(ctest_t *test) {
+    const char *labels[] = {"One", "Alerts", "Longername", "Four", "Verylongentryname"};
+    add_five_bar(0, labels[4]);
+    kit_add_item(6, labels[4], "c", bar_item_icon);
+    kit_put_data("/route", "c");
+    jui_engine_frame(&kit_engine);
+    check_only_slot(test, 4, labels);
+}
+
+static void without_a_chosen_entry_only_icons(ctest_t *test) {
+    add_five_bar("missing", "Five");
+    jui_engine_frame(&kit_engine);
+    for (uint32_t i = 0; i < 5; i++) {
+        uint32_t node = kit_node_for(i + 2);
+        CHECK(test, kit_any_text(node) == 0);
+        CHECK(test, kit_find_icon(node, bar_item_icon - 1) != 0);
+        CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[node]), 320 / 5);
+    }
+}
+
+static void a_bar_that_fits_has_all_words(ctest_t *test) {
+    uint32_t kids[] = {2, 3, 4};
+    (void)kit_bar_scene(320, "a");
+    kit_set_children(1, kids, 3);
+    kit_add_item(2, "One", "a", bar_item_icon);
+    kit_add_item(3, "Two", "b", bar_item_icon);
+    kit_add_item(4, "Six", "c", bar_item_icon);
+    jui_engine_frame(&kit_engine);
+    check_word_style(test, 2, "One", chosen_word_style);
+    check_word_style(test, 3, "Two", sdk_style_caption);
+    check_word_style(test, 4, "Six", sdk_style_caption);
+    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[kit_node_for(2)]), 320 / 3);
+    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[kit_node_for(3)]), 320 / 3);
+    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[kit_node_for(4)]), 320 / 3);
+}
+
+static void an_icon_alone_keeps_its_name_for_a_reader(ctest_t *test) {
+    add_five_bar("a", "Five");
+    kit_set_text(3, nav_nav_item_badge, "3");
+    kit_set_num(3, nav_nav_item_mark, nav_nav_item_mark_warning);
+    kit_set_num(6, nav_nav_item_mark, nav_nav_item_mark_error);
+    jui_engine_frame(&kit_engine);
+    uint32_t warned = kit_node_for(3);
+    uint32_t broken = kit_node_for(6);
+    CHECK(test, kit_find_text(warned, "Alerts") == 0);
+    CHECK(test, kit_a11y_is(warned, sdk_role_link, "Alerts"));
+    CHECK(test, kit_description_is(warned, "3, needs you"));
+    CHECK(test, kit_find_text(broken, "Five") == 0);
+    CHECK(test, kit_a11y_is(broken, sdk_role_link, "Five"));
+    CHECK(test, kit_description_is(broken, "trouble"));
+}
+
+static void check_icon_line(ctest_t *test, uint32_t bar_height, uint32_t line_top) {
+    CHECK_EQ_U64(test, sdk_height(kit_engine.frame.size[kit_node_for(1)]), bar_height);
+    for (uint32_t i = 0; i < 5; i++) {
+        const JuiDraw *icon = kit_find_icon(kit_node_for(i + 2), bar_item_icon - 1);
+        CHECK(test, icon != 0 && sdk_top(icon->point) == line_top);
+    }
+}
+
+static void icons_stand_on_one_line_whichever_is_chosen(ctest_t *test) {
+    const char *routes[] = {"a", "c", "e", "missing"};
+    add_five_bar(0, "Five");
+    kit_put_data("/route", routes[0]);
+    jui_engine_frame(&kit_engine);
+    uint32_t bar_height = sdk_height(kit_engine.frame.size[kit_node_for(1)]);
+    const JuiDraw *first = kit_find_icon(kit_node_for(2), bar_item_icon - 1);
+    uint32_t line_top = first != 0 ? sdk_top(first->point) : 0;
+    CHECK(test, first != 0);
+    for (uint32_t i = 0; i < 4; i++) {
+        kit_put_data("/route", routes[i]);
+        jui_engine_frame(&kit_engine);
+        check_icon_line(test, bar_height, line_top);
+    }
+}
+
+static void a_bar_with_an_entry_without_icon_keeps_all_words(ctest_t *test) {
+    add_five_bar("a", "Five");
+    kit_set_num(3, nav_nav_item_icon, 0);
+    jui_engine_frame(&kit_engine);
+    for (uint32_t i = 0; i < 5; i++) {
+        CHECK(test, kit_any_text(kit_node_for(i + 2)) != 0);
+    }
+}
+
+static void the_choice_does_not_decide_whether_words_fit(ctest_t *test) {
+    add_five_bar(0, "Five");
+    kit_set_text(4, nav_nav_item_label, "Eightlet");
+    kit_put_data("/route", "a");
+    jui_engine_frame(&kit_engine);
+    bool words = kit_any_text(kit_node_for(5)) != 0;
+    kit_put_data("/route", "c");
+    jui_engine_frame(&kit_engine);
+    CHECK(test, (kit_any_text(kit_node_for(5)) != 0) == words);
+}
+
+static void check_inside(ctest_t *test, uint32_t slot) {
+    uint32_t node = kit_node_for(slot);
+    const JuiDraw *sign = kit_find_icon(node, icon_error_index);
+    uint32_t end = sdk_left(kit_engine.frame.point[node]) + sdk_width(kit_engine.frame.size[node]);
+    CHECK(test, sign != 0 && sdk_left(sign->point) + sdk_width(sign->size) <= end);
+}
+
+static void a_sign_stays_inside_its_entry(ctest_t *test) {
+    add_five_bar("a", "Five");
+    kit_set_num(5, nav_nav_item_mark, nav_nav_item_mark_error);
+    kit_set_num(6, nav_nav_item_mark, nav_nav_item_mark_error);
+    kit_set_text(6, nav_nav_item_badge, "123");
+    jui_engine_frame(&kit_engine);
+    check_inside(test, 5);
+    check_inside(test, 6);
+}
+
+static bool has_whole_target(uint32_t node) {
+    const JuiFrame *frame = &kit_engine.frame;
+    for (uint32_t i = 0; i < frame->target_count; i++) {
+        if (frame->targets[i].node == node) {
+            return frame->targets[i].rect.point == frame->point[node] && frame->targets[i].rect.size == frame->size[node];
+        }
+    }
+    return false;
+}
+
+static void every_entry_answers_in_its_whole_part(ctest_t *test) {
+    add_five_bar("c", "Five");
+    jui_engine_frame(&kit_engine);
+    for (uint32_t i = 0; i < 5; i++) {
+        CHECK(test, has_whole_target(kit_node_for(i + 2)));
+    }
+}
+
+static void the_ground_of_an_entry_ends_above_the_word(ctest_t *test) {
+    add_five_bar("c", "Five");
+    jui_engine_frame(&kit_engine);
+    const JuiDraw *word = kit_find_text(kit_node_for(1), "Longername");
+    const JuiDraw *ground = kit_find_rect(kit_node_for(5), sdk_box_button_borderless);
+    CHECK(test, word != 0 && ground != 0);
+    CHECK(test, word != 0 && ground != 0 && sdk_top(ground->point) + sdk_height(ground->size) <= sdk_top(word->point));
+}
+
 CTEST_SUITE("menu",
             { "a_warning_count_is_not_red", a_warning_count_is_not_red },
             { "a_mark_without_a_number_is_a_sign", a_mark_without_a_number_is_a_sign },
@@ -183,4 +398,17 @@ CTEST_SUITE("menu",
             { "a_long_label_ends_before_the_mark", a_long_label_ends_before_the_mark },
             { "dense_entries_are_one_control_high", dense_entries_are_one_control_high },
             { "the_foot_stands_at_the_end_and_follows_when_it_is_low", the_foot_stands_at_the_end_and_follows_when_it_is_low },
-            { "a_badge_from_before_is_drawn_as_before", a_badge_from_before_is_drawn_as_before })
+            { "a_badge_from_before_is_drawn_as_before", a_badge_from_before_is_drawn_as_before },
+            { "the_chosen_word_in_a_bar_is_semibold", the_chosen_word_in_a_bar_is_semibold },
+            { "words_that_do_not_fit_leave_the_chosen_one", words_that_do_not_fit_leave_the_chosen_one },
+            { "two_entries_of_one_route_show_one_word", two_entries_of_one_route_show_one_word },
+            { "without_a_chosen_entry_only_icons", without_a_chosen_entry_only_icons },
+            { "a_bar_that_fits_has_all_words", a_bar_that_fits_has_all_words },
+            { "an_icon_alone_keeps_its_name_for_a_reader", an_icon_alone_keeps_its_name_for_a_reader },
+            { "icons_stand_on_one_line_whichever_is_chosen", icons_stand_on_one_line_whichever_is_chosen },
+            { "a_bar_with_an_entry_without_icon_keeps_all_words", a_bar_with_an_entry_without_icon_keeps_all_words },
+            { "the_choice_does_not_decide_whether_words_fit", the_choice_does_not_decide_whether_words_fit },
+            { "a_sign_stays_inside_its_entry", a_sign_stays_inside_its_entry },
+            { "every_entry_answers_in_its_whole_part", every_entry_answers_in_its_whole_part },
+            { "the_chosen_word_in_a_rail_keeps_its_weight", the_chosen_word_in_a_rail_keeps_its_weight },
+            { "the_ground_of_an_entry_ends_above_the_word", the_ground_of_an_entry_ends_above_the_word })

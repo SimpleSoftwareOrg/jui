@@ -34,6 +34,9 @@ const JuiDraw *kit_find_rect(uint32_t node, uint32_t box);
 const JuiDraw *kit_find_icon(uint32_t node, uint32_t icon);
 bool kit_description_is(uint32_t node, const char *wanted);
 bool kit_has_a11y_flag(uint32_t node, uint32_t flag);
+bool kit_a11y_is(uint32_t node, uint32_t role, const char *wanted);
+const JuiDraw *kit_any_text(uint32_t node);
 uint32_t kit_drawer_scene(uint32_t height, bool dense);
+uint32_t kit_bar_scene(uint32_t width, const char *route);
 
 #endif

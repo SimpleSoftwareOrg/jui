@@ -294,6 +294,28 @@ bool kit_has_a11y_flag(uint32_t node, uint32_t flag) {
     return false;
 }
 
+bool kit_a11y_is(uint32_t node, uint32_t role, const char *wanted) {
+    for (uint32_t i = 0; i < kit_engine.frame.a11y_count; i++) {
+        const JuiA11y *entry = &kit_engine.frame.a11y[i];
+        if (entry->node != node) {
+            continue;
+        }
+        JuiBytes bytes = jui_frame_name(&kit_engine, entry->node, entry->text_offset, entry->text_length);
+        return entry->role == role && bytes.length == strlen(wanted) && memcmp(bytes.bytes, wanted, bytes.length) == 0;
+    }
+    return false;
+}
+
+const JuiDraw *kit_any_text(uint32_t node) {
+    for (uint32_t i = 0; i < kit_engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &kit_engine.frame.draws[i];
+        if (draw->node == node && draw->kind == jui_draw_text) {
+            return draw;
+        }
+    }
+    return 0;
+}
+
 uint32_t kit_drawer_scene(uint32_t height, bool dense) {
     uint32_t root[] = {1};
     kit_setup_tree(400, height);
@@ -304,6 +326,20 @@ uint32_t kit_drawer_scene(uint32_t height, bool dense) {
     kit_set_text(1, nav_drawer_route, "a");
     if (dense) {
         kit_set_flag(1, nav_drawer_dense, true);
+    }
+    return 1;
+}
+
+uint32_t kit_bar_scene(uint32_t width, const char *route) {
+    uint32_t root[] = {1};
+    kit_setup_tree(width, 200);
+    kit_add_basic(0, "Column");
+    kit_set_children(0, root, 1);
+    kit_add_nav(1, nav_nav_bar);
+    if (route != 0) {
+        kit_set_text(1, nav_nav_bar_route, route);
+    } else {
+        kit_set_bound(1, nav_nav_bar_route, "/route");
     }
     return 1;
 }
