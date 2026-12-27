@@ -1,12 +1,19 @@
 #!/usr/bin/env python3
-"""tools/guard/tests/names_every_check.py [ROOT]: every file of the tree that a check calls or reads has its place.
+"""tools/guard/tests/names_every_check.py [ROOT]: every file of the tree that a check calls or loads has its place.
 
-It begins with .github (all jobs, and check.sh of .github/factory) and follows each path that a job, a script or a program built for
-the checks writes down. A variable in a path stands for anything. Each file it finds is one of three:
-- it decides about a change of somebody else: a row in tools/guard/files.tsv, `sealed`, `judge` or `lines_shut` for a program;
-- it is judged and does not judge: JUDGED, with its reason;
-- the reader of a change looks at it, as at every C test: READ, with its reason.
-A new file outside those places is red until it gets one. Exit 0: every file has its place; 1: a line for each that has none.
+It begins with .github (the jobs, and check.sh of .github/factory) and follows what these files write down:
+- a path from the root or from the file itself; a variable in it stands for anything;
+- a name alone, as in `"$here/x.sh"` or `join(folder, 'x.mjs')`: every file of that name;
+- `import` and `from` in JavaScript and Python, `source` in the shell;
+- `//folder:target` in scripts and BUCK files: the BUCK file and the C files of that folder, when it is not the product;
+- a link: what it points to.
+A line that is a comment calls nothing. It does not see a path that a program puts together from parts, nor what a package of another project calls.
+Every file it finds has one of three places, or the test is red:
+- a row in tools/guard/files.tsv, because it decides about a change of somebody else;
+- JUDGED: it is judged and does not judge, with the reason;
+- READ: the reader of a change looks at it, with the reason. This does not count for what a program with a sealed row loads.
+A test (`*_test.*`) that a job names by itself needs a row too. The rows are held to the form that tools/guard reads, and no file of the
+tree may have a name that Buck2 reads beside BUCK and .buckconfig. Exit 0: all of it holds; 1: a line for each fault.
 """
 import fnmatch
 import os
@@ -14,61 +21,52 @@ import re
 import subprocess
 import sys
 
+PRODUCT = (  # judged and not judging, but for what lies in a tests folder, a script, or a C program with a main of its own
+    'core/', 'packages/', 'catalogs/', 'records/', 'render/', 'text/', 'icons/', 'protocol/', 'platform/', 'theme/', 'demo/', 'site/', 'tools/tokens/')
 JUDGED = {  # a folder or a file: what it is
-    'platform/web/js/': 'the web driver, which the tests of platform/web/tests judge',
-    'platform/web/*.js': 'pages of the web driver',
-    'platform/web/protocol/transport.js': 'the web driver',
-    'demo/': 'the demo agent, whose pages the checks open',
-    'prototypes/': 'trials apart from the product, no check of a pull request',
-    'tools/tokens/tests/': 'parts of the tests of the theme compiler',
-    'tools/tokens/*.awk': 'the theme compiler, judged by tools/tokens/tests',
-    'tools/tokens/*.jq': 'the theme compiler, judged by tools/tokens/tests',
-    'tools/tokens/*.sh': 'the theme compiler, judged by tools/tokens/tests',
-    'tools/tokens/reference/': 'values of other libraries, written into the themes',
-    'tools/fonts/chunks/': 'tables of the fonts, held to the font files by tools/fonts/cut.sh --check',
+    '*.md': 'words',
+    'LICENSE': 'words',
+    '.gitignore': 'names of files that git leaves out',
+    'prototypes/': 'trials apart from the product; no check of a pull request',
+    'spikes/': 'trials apart from the product; no check of a pull request',
+    'scenarios/': 'the scenarios and their pictures: a ticket changes them, and its reader looks at them',
+    'tools/fonts/chunks/': 'tables of the fonts, held to the font files by cut.sh --check',
     'tools/fonts/marks.tsv': 'a table of the fonts',
     'tools/catalog/basic_extensions.json': 'a part of the basic catalog',
-    'catalogs/*/catalog.json': 'the catalogs',
-    'core/sdk/sdk.tsv': 'the table of the SDK, judged by tools/sdk/check.sh',
-    'records/records.tsv': 'the table of the records, judged by tools/records/tests',
-    'theme/': 'the themes',
-    'scenarios/': 'the scenarios and their pictures: a ticket changes them, and its reader looks at them',
-    'platform/linux/vulkan/sc/': 'the pipelines of the safety critical trial',
-    'tools/guard/files.tsv': 'the list covers itself',
-    'platform/linux/*.script': 'steps of a demonstration',
+    'tools/tokens/*.awk': 'the theme compiler; tools/tokens/tests, which has a row, holds its colours to the limits',
+    'tools/tokens/*.sh': 'the theme compiler',
+    'platform/linux/vulkan/tools/': 'makes a header of the product',
+    'platform/linux/wayland/tools/': 'makes a header of the product',
+    'site/build.sh': 'builds the public site; site/test.sh, which has a row, looks at it',
+    'tools/agent_index/': 'makes the index for agents',
 }
 READ = {
-    '*_test.*': 'one test, as the C tests: a ticket changes tests, and its reader looks at them',
-    '*_unit.*': 'one test',
+    '*_test.*': 'one test: a ticket changes tests, and its reader looks at them',
+    '*_fuzz.c': 'one test',
+    'tools/scenario/tests/*.jsonl': 'cases of the self test; the rules that they try have rows',
+    'tools/scenario/tests/*.bin': 'cases of the self test',
+    'tools/fonts/probe/src/': 'a page of signs that the font check opens',
+    'tools/fonts/probe/probe.h': 'a page of signs that the font check opens',
     'tools/scenario/explore/': 'searches for faults that nobody has listed; they grow with every kind of fault',
-    'tools/scenario/gestures.tsv': 'what the searches expect; it grows with every component',
-    'catalogs/hover.tsv': 'what the searches expect; it grows with every component',
-    'catalogs/motion.tsv': 'what the searches expect; it grows with every component',
-    'platform/web/tests/': 'the tests of the web driver and what they share; the list of them, run.sh, has a row',
-    'platform/linux/atspi/tests/': 'tests of the accessibility tree; smoke.sh, which calls them, has a row',
-    'platform/linux/disconnect.sh': 'a test that smoke.sh calls',
-    'platform/linux/skeleton.sh': 'a test that smoke.sh calls',
-    'platform/android/tests/': 'tests of the nightly run',
-    'platform/android/serve.mjs': 'the server of those tests',
-    'tools/stub/': 'a server for tests',
-    'site/*.js': 'the public site',
-    'site/build.sh': 'builds the public site',
-    'site/test.mjs': 'the test of the public site; site/test.sh, which calls it, has a row',
-    'platform/linux/build.sh': 'builds the Linux driver; build_globs_check.py holds it to the BUCK files',
-    'platform/linux/wayland/tools/': 'writes a table of the Linux driver',
-    'tools/catalog/': 'writes the protocol tables of the catalogs, which its test compares',
-    'tools/fonts/*.py': 'writes the fonts, which cut.sh --check compares',
-    'tools/fonts/probe/': 'a program that shows the fonts to their check',
-    'tools/records/': 'writes the header of the records, which its test compares',
-    'tools/sdk/gen.sh': 'writes the header of the SDK, which check.sh compares',
+    'platform/web/tests/': 'the tests of the web driver',
+    'platform/android/tests/': 'the nightly run on a device; no check of a pull request',
 }
-FIRST = '.github/factory/check.sh'  # what it calls by itself needs a row, whatever its name
+JOBS = '.github/'
+LIST = 'tools/guard/files.tsv'
+SELF = 'tools/guard/tests/names_every_check'
+KINDS = {'lines_open', 'lines_shut', 'numbers_max', 'numbers_min', 'toml_lists', 'judge', 'sealed'}
+ROW = re.compile(r'(?P<place>[^\s]+)\t(?P<kind>[a-z_]+)(?:[ \t][a-z_.*]+=[^\s]+)*')
+BUILD = re.compile(r'(^|/)(BUCK\.[^/]*|BUCK_TREE(\.[^/]*)?|TARGETS(\.[^/]*)?|PACKAGE(\.[^/]*)?|\.buck[^/]*)(/|$)')
+BUILD_KNOWN = {'.buckconfig', '.buckroot'}  # in the root
 PROGRAM = re.compile(r'\.(sh|mjs|js|py|awk|jq|bzl)$')
-TABLE = re.compile(r'\.(tsv|txt|json|toml|yaml|version|buckconfig)$')
 CODE = re.compile(r'\.[ch]$')
 BESIDE = re.compile(r'_(test|fuzz)\.c$')
+COMMENT = re.compile(r'^\s*(#(?!!)|//(?!/)|\*|/\*).*$', re.M)
 PATH = re.compile(r'[A-Za-z0-9_.@${}*/-]+')
-TARGET = re.compile(r'(?<![\w:/])(?:jui)?//((?:tools|conformance)(?:/[a-z0-9_]+)*):[a-z0-9_]+')
+TARGET = re.compile(r'(?<![\w:/])(?:jui)?//([a-z0-9_/]+):[A-Za-z0-9_.]+')
+LOADS_JS = re.compile(r'''(?:\bfrom|\bimport)\s*\(?\s*['"](\.[^'"]+)['"]''')
+LOADS_PYTHON = re.compile(r'^\s*(?:from|import)\s+([a-z_0-9]+)', re.M)
+LOADS_SHELL = re.compile(r'^\s*(?:source|\.)\s+"?([^\s";]+)', re.M)
 
 
 def read(root, name):
@@ -79,15 +77,34 @@ def read(root, name):
         return ''
 
 
+SCRIPT = re.compile(r'\.(sh|py|awk|jq)$')
+MAIN = re.compile(r'^(?:int|EXPORT int) main\(', re.M)
+
+
+def within(name, places):
+    return any(name.startswith(place) if place.endswith('/') else fnmatch.fnmatchcase(name, place) for place in places)
+
+
 class Tree:
     def __init__(self, root):
         said = subprocess.run(['git', '-C', root, 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], capture_output=True, check=True)
         self.root = root
-        self.files = {name for name in said.stdout.decode().split('\0') if name and os.path.isfile(os.path.join(root, name))}
-        self.text = {}
+        self.all = [name for name in said.stdout.decode(errors='surrogateescape').split('\0') if name]
+        self.files = {name for name in self.all if os.path.isfile(os.path.join(root, name))}
+        self.by_name, self.by_depth = {}, {}
+        for name in self.files:
+            self.by_name.setdefault(os.path.basename(name), set()).add(name)
+            self.by_depth.setdefault(name.count('/'), []).append(name)
+
+    def is_judged(self, name):
+        if not name.startswith(PRODUCT):
+            return within(name, JUDGED)
+        if '/tests/' in name or SCRIPT.search(name) or within(name, JUDGED):
+            return within(name, JUDGED)
+        return not (name.endswith('.c') and MAIN.search(read(self.root, name)))
 
     def is_program(self, name):
-        if PROGRAM.search(name):
+        if PROGRAM.search(name) or name.startswith(JOBS):
             return True
         return '.' not in os.path.basename(name) and read(self.root, name).startswith('#!')
 
@@ -97,64 +114,124 @@ class Tree:
             return {path} & self.files
         if not re.search(r'[A-Za-z0-9_]{2,}/', path) or not re.search(r'\.[a-z]+$', path):
             return set()
-        depth = path.count('/')
-        return {name for name in self.files if name.count('/') == depth and fnmatch.fnmatchcase(name, path)}
+        pattern = re.compile(re.escape(path).replace(r'\*', '[^/]*'))
+        return {name for name in self.by_depth.get(path.count('/'), ()) if pattern.fullmatch(name)}
 
-    def named_in(self, name):
-        text = read(self.root, name)
-        found = set()
-        for word in PATH.findall(re.sub(r'\$\([^()]*\)', '$x', text)):
-            word = re.sub(r'\$\{[^}]*\}|\$\w+', '*', word).strip('.') if '$' in word else word.rstrip('.')
-            if '.' not in word and '/' not in word:
-                continue
-            tail = re.sub(r'^\*+/', '', word)
-            found |= self.matching(tail) | self.matching(os.path.join(os.path.dirname(name), tail))
-        for folder in TARGET.findall(text):
-            found |= {file for file in self.files if file.startswith(folder + '/') and (CODE.search(file) or file.endswith('/BUCK')) and not BESIDE.search(file)}
+    def word(self, word, folder):
+        word = re.sub(r'\$\{[^}]*\}|\$\w+', '*', word).strip('.') if '$' in word else word.rstrip('.')
+        tail = re.sub(r'^\*+/', '', word)
+        found = self.matching(tail) | self.matching(os.path.join(folder, tail))
+        base = os.path.basename(tail)
+        if not found and PROGRAM.search(base) and '*' not in base:
+            found = {name for name in self.by_name.get(base, ()) if not self.is_judged(name)}
         return found
 
+    def package(self, folder):
+        own = {name for name in self.files if name.startswith(folder + '/') and (CODE.search(name) or os.path.basename(name) == 'BUCK')}
+        return {name for name in own if not BESIDE.search(name)}
 
-def rows_of(text):
-    rows = [line.split('\t')[:2] for line in text.split('\n') if line and not line.startswith('#')]
-    return [(row[0], row[1].split(' ')[0]) for row in rows if len(row) == 2]
+    def names(self, name):
+        text = COMMENT.sub('', read(self.root, name))
+        found = set()
+        for word in set(PATH.findall(re.sub(r'\$\([^()]*\)', '$x', text))):
+            if '.' in word or '/' in word:
+                found |= self.word(word, os.path.dirname(name))
+        for folder in set(TARGET.findall(text)):
+            found |= self.package(folder) if not (folder + '/').startswith(PRODUCT) else set()
+        full = os.path.join(self.root, name)
+        if os.path.islink(full):
+            found |= self.matching(os.path.join(os.path.dirname(name), os.readlink(full)))
+        return found - {name}
+
+    def loads(self, name):
+        text, folder = COMMENT.sub('', read(self.root, name)), os.path.dirname(name)
+        found = set()
+        if re.search(r'\.m?js$', name):
+            found = {os.path.normpath(os.path.join(folder, path)) for path in LOADS_JS.findall(text)}
+        elif name.endswith('.py'):
+            found = {os.path.join(folder, module + '.py') for module in LOADS_PYTHON.findall(text)}
+        elif name.endswith('.sh') or '.' not in os.path.basename(name):
+            found = set().union(*(self.word(path, folder) for path in LOADS_SHELL.findall(text)))
+        return (found & self.files) - {name}
 
 
-def within(name, places):
-    return any(name.startswith(place) if place.endswith('/') else fnmatch.fnmatchcase(name, place) for place in places)
+def rows_of(tree, faults):
+    rows = []
+    for number, line in enumerate(read(tree.root, LIST).split('\n'), 1):
+        if not line or line.startswith('#'):
+            continue
+        row = ROW.fullmatch(line)
+        if row is None or row['kind'] not in KINDS:
+            faults.append(f'{LIST}:{number}: tools/guard cannot read this line, and then every change asks the owner. '
+                          f'PLACE, a tab, and one of: {", ".join(sorted(KINDS))}')
+        elif not any(name == row['place'] or name.startswith(row['place'] + '/') for name in tree.all):
+            faults.append(f'{LIST}:{number}: {row["place"]} is not in the tree')
+        else:
+            rows.append((row['place'], row['kind']))
+    return rows
 
 
-def missing(root):
-    tree = Tree(root)
-    rows = rows_of(read(root, 'tools/guard/files.tsv'))
-    seen = {}
-    first = tree.named_in(FIRST)
-    waiting = [(name, 'a job') for name in sorted(tree.files) if name.startswith('.github/')]
+def walk(tree):
+    calls, waiting = {}, [(name, 'the jobs') for name in sorted(tree.files) if name.startswith(JOBS)]
     while waiting:
         name, caller = waiting.pop()
-        if name in seen:
+        if name in calls:
             continue
-        seen[name] = caller
-        if name.startswith('.github/') or tree.is_program(name):
-            waiting += [(other, name) for other in sorted(tree.named_in(name)) if other not in seen]
-    for name, caller in sorted(seen.items()):
-        program = tree.is_program(name)
-        built = name.startswith(('tools/', 'conformance/')) and (CODE.search(name) or name.endswith('/BUCK'))
-        if within(name, JUDGED) or not (program or built or TABLE.search(name)):
+        calls[name] = caller
+        if not name.startswith(SELF) and tree.is_program(name) or os.path.basename(name) == 'BUCK' and not tree.is_judged(name):
+            waiting += [(other, name) for other in sorted(tree.names(name) | tree.loads(name)) if other not in calls]
+    return calls
+
+
+def faults_of(root):
+    tree, faults = Tree(root), []
+    for name in tree.all:
+        if BUILD.search(name) and name not in BUILD_KNOWN:
+            faults.append(f'{name}: Buck2 reads a file of this name by itself; give it another name')
+    rows = rows_of(tree, faults)
+    kinds = {}
+
+    def kinds_of(name):
+        if name not in kinds:
+            kinds[name] = {kind for place, kind in rows if name == place or name.startswith(place + '/')}
+        return kinds[name]
+    calls = walk(tree)
+    named = {name for job in tree.files if job.startswith(JOBS) for name in tree.names(job)}
+    loaded = {}
+    waiting = [name for name in calls if tree.is_program(name) and kinds_of(name) & {'sealed', 'judge'}]
+    while waiting:
+        name = waiting.pop()
+        for other in tree.loads(name):
+            if other not in loaded:
+                loaded[other] = name
+                waiting.append(other)
+    for name, caller in sorted(calls.items()):
+        own = kinds_of(name)
+        if own & {'sealed', 'judge'} or name in (LIST, 'gate'):
             continue
-        kinds = {kind for place, kind in rows if name == place or name.startswith(place + '/')}
-        if program or built:
-            kinds &= {'sealed', 'judge', 'lines_shut'}
-        if not kinds and (name in first or not within(name, READ)):
-            yield f'{name}: no row, called by {caller}'
+        if name in loaded and tree.is_program(name) and not tree.is_judged(name):
+            faults.append(f'{name}: no sealed row, and {loaded[name]}, which has one, loads it')
+        elif own and (not tree.is_program(name) or 'lines_shut' in own):
+            continue
+        elif name in named and fnmatch.fnmatchcase(name, '*_test.*'):
+            faults.append(f'{name}: no row, and a job calls it by itself')
+        elif not tree.is_judged(name) and not within(name, READ):
+            faults.append(f'{name}: no place; {caller} names it')
+    return faults
 
 
 def main():
     root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..')
-    found = list(missing(root))
-    for line in found:
-        print(line)
-    print(f'names_every_check: {len(found)} files without a place' if found else 'names_every_check: every file a check calls has its place')
-    return 1 if found else 0
+    faults = faults_of(root)
+    for fault in faults:
+        print(fault.encode('utf8', 'backslashreplace').decode())
+    if faults:
+        print(f'names_every_check: {len(faults)} faults. A file that judges the changes of others needs its own line in {LIST}: its path, a tab, sealed.')
+        print('An agent does not write that line, does not rename the file for this test and does not change the tables above: it names the line in its result')
+        print('(open_questions), and the change waits for a second reader or the owner. brief.md says the same.')
+        return 1
+    print('names_every_check: every file that a check calls has its place')
+    return 0
 
 
 if __name__ == '__main__':
