@@ -168,6 +168,26 @@ const routes = {
   '/big.jsonl': (request, response) => response.writeHead(200, jsonl).end(big),
   '/act.jsonl': (request, response) => response.writeHead(200, jsonl).end(screen),
   '/fail.jsonl': (request, response) => response.writeHead(503).end(),
+  '/drop.jsonl': (request, response) => {
+    response.writeHead(200, jsonl);
+    response.flushHeaders();
+    pause(5).then(() => response.socket.destroy());
+  },
+  '/drop-then-open.jsonl': (request, response, count) => {
+    response.writeHead(200, jsonl);
+    if (count < 3) {
+      response.flushHeaders();
+      return pause(5).then(() => response.socket.destroy());
+    }
+    response.write(screen);
+    pages.push(response);
+  },
+  '/drop-then-quiet.jsonl': (request, response, count) => {
+    response.writeHead(200, jsonl);
+    response.flushHeaders();
+    if (count === 1) return pause(5).then(() => response.socket.destroy());
+    pages.push(response);
+  },
   '/hang.jsonl': () => {},
   '/cut.jsonl': (request, response, count) => {
     if (count > 1) return response.writeHead(200, jsonl).end(screen);
@@ -251,8 +271,19 @@ function readFrames(socket, onFrame) {
 }
 
 const closeNormal = Buffer.from([0x03, 0xe8]);
+const closeGoingAway = Buffer.from([0x03, 0xe9]);
 const sendLines = (socket, text) => text.split('\n').filter(Boolean).forEach((line) => socket.write(frame(1, line)));
 const sockets = {
+  '/ws/drop': (socket) => socket.end(frame(8, closeGoingAway)),
+  '/ws/drop-then-open': (socket, count) => {
+    if (count < 3) return socket.end(frame(8, closeGoingAway));
+    sendLines(socket, screen);
+    pages.push(socket);
+  },
+  '/ws/drop-then-quiet': (socket, count) => {
+    if (count === 1) return socket.end(frame(8, closeGoingAway));
+    pages.push(socket);
+  },
   '/ws/odd': (socket) => {
     socket.write(frame(1, surface.trim()));
     const third = Math.floor(components.length / 3);
@@ -500,6 +531,54 @@ async function backoff() {
   const count = hits.get('/fail.jsonl');
   await pause(150);
   check('close: no connection after close', hits.get('/fail.jsonl') === count && run.state() === 'closed');
+}
+
+const dropOpen = () => {
+  const page = pages.pop();
+  (page.socket ?? page).destroy();
+};
+
+async function emptyConnectionsBackOff(url, label) {
+  const run = start(url, { config: { retryFirst: 10, retryCap: 40 } });
+  const waiting = () => run.states.filter((state) => state.state === 'waiting');
+  await until(() => waiting().length >= 5);
+  run.transport.close();
+  const delays = waiting().slice(0, 5).map((state) => state.retryIn).join(' ');
+  const failures = waiting().slice(0, 5).map((state) => state.failures).join(' ');
+  check(`${label}: every attempt opened before ending`, run.transport.status().sessions >= 5, `${run.transport.status().sessions}`);
+  check(`${label}: five connections before first byte grow to retryCap`, delays === '10 20 40 40 40' && failures === '1 2 3 4 5',
+    `delays=${delays} failures=${failures}`);
+}
+
+async function firstBytesResetBackoff(url, label) {
+  const run = start(url, { config: { retryFirst: 10, retryCap: 40 } });
+  const waiting = () => run.states.filter((state) => state.state === 'waiting');
+  await until(() => run.bytes().length === reference(screen).length);
+  const before = waiting();
+  check(`${label}: drops before bytes backed off`, before.map((state) => state.retryIn).join(' ') === '10 20'
+    && before.map((state) => state.failures).join(' ') === '1 2', JSON.stringify(before));
+  check(`${label}: first bytes reset failures while open`, run.state() === 'open' && run.transport.status().failures === 0,
+    JSON.stringify(run.transport.status()));
+  dropOpen();
+  await until(() => waiting().length >= 3);
+  run.transport.close();
+  const after = waiting()[2];
+  check(`${label}: disconnect after bytes retries after retryFirst`, after?.failures === 1 && after?.retryIn === 10, JSON.stringify(after));
+}
+
+async function quietStreamStaysOpen(url, label) {
+  const run = start(url, { config: { openTimeout: 50, retryFirst: 10, retryCap: 40 } });
+  const waiting = () => run.states.filter((state) => state.state === 'waiting');
+  await until(() => run.transport.status().sessions === 2 && run.state() === 'open');
+  await pause(150);
+  const status = run.transport.status();
+  check(`${label}: quiet stream stays open without disconnect`, status.state === 'open' && status.error === null && status.retryIn === 0
+    && status.failures === 1 && waiting().length === 1, JSON.stringify(status));
+  dropOpen();
+  await until(() => waiting().length >= 2);
+  run.transport.close();
+  const after = waiting()[1];
+  check(`${label}: dropping quiet stream keeps growing backoff`, after?.failures === 2 && after?.retryIn === 20, JSON.stringify(after));
 }
 
 async function openTimeout() {
@@ -1019,7 +1098,14 @@ for (const test of [every_action_names_the_stream_it_belongs_to, an_action_of_a_
   a_lost_action_is_told_after_a_restart_that_waits, again_with_an_action_in_flight, a_page_can_close_while_it_asks_for_a_sign_in,
   oddChunks, finalLine, errorLines, backpressure, httpActions, oneSourceAtATime, socketStream, socketActions, lostActions, refusedActions, more_lines_than_the_outbox_holds_go_out_at_once, actionsAfterTheEnd,
   () => disconnect(`http://${origin}/cut.jsonl`, 'http disconnect inside a message'),
-  () => disconnect(`ws://${origin}/ws/cut`, 'websocket disconnect inside a message'), backoff, openTimeout]) {
+  () => disconnect(`ws://${origin}/ws/cut`, 'websocket disconnect inside a message'), backoff,
+  () => emptyConnectionsBackOff(`http://${origin}/drop.jsonl`, 'http empty connections'),
+  () => emptyConnectionsBackOff(`ws://${origin}/ws/drop`, 'websocket empty connections'),
+  () => firstBytesResetBackoff(`http://${origin}/drop-then-open.jsonl`, 'http first bytes'),
+  () => firstBytesResetBackoff(`ws://${origin}/ws/drop-then-open`, 'websocket first bytes'),
+  () => quietStreamStaysOpen(`http://${origin}/drop-then-quiet.jsonl`, 'http quiet stream'),
+  () => quietStreamStaysOpen(`ws://${origin}/ws/drop-then-quiet`, 'websocket quiet stream'),
+  openTimeout]) {
   await test();
 }
 server.closeAllConnections();
