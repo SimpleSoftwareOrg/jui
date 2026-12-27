@@ -46,10 +46,10 @@ static uint32_t row_height(SdkNode child, uint32_t pad) {
     return larger(larger(least, sdk_token(sdk_token_control_height)), sdk_height(sdk_child_size(child)) + pad);
 }
 
-static void place_row(SdkNode child, SdkPoint start, SdkSize size, uint32_t pad, uint32_t line) {
-    uint32_t lead = pad != 0 ? (sdk_height(size) - sdk_height(sdk_child_size(child))) / lead_halves : 0;
+static void place_row(SdkNode child, SdkPoint start, SdkSize size, uint32_t marks) {
+    uint32_t lead = (sdk_height(size) - sdk_height(sdk_child_size(child))) / lead_halves & jui_row_lead;
     uint32_t answers = sdk_kind(child) == jui_basic_button ? jui_row_answers : 0;
-    jui_frame_row(child, (lead & jui_row_lead) | answers | (line != 0 ? jui_row_line : 0));
+    jui_frame_row(child, ((lead | jui_row_line) & marks) | answers);
     sdk_place(child, start, size);
 }
 
@@ -65,7 +65,8 @@ SdkSize basic_rows_walk(SdkNode node, SdkPoint point, SdkSize size, bool place) 
         uint32_t height = sdk_child_size(child) == 0 ? 0 : row_height(child, pad);
         uint32_t line = used != 0 && height != 0 ? sdk_token(sdk_token_border_width) : 0;
         if (place) {
-            place_row(child, point + sdk_point(0, used + line), height == 0 ? 0 : sdk_size(sdk_width(size), height), pad, line);
+            uint32_t marks = (pad != 0 ? jui_row_lead : 0) | (line != 0 ? jui_row_line : 0);
+            place_row(child, point + sdk_point(0, used + line), height == 0 ? 0 : sdk_size(sdk_width(size), height), marks);
         }
         used += line + height;
         width = larger(width, sdk_width(sdk_child_size(child)));
