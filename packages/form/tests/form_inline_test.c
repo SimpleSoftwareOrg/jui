@@ -106,8 +106,8 @@ static void large_text_at_narrow_width_fills_form(ctest_t *test) {
 }
 
 static void add_text_item(uint32_t index, const char *label, const char *text) {
-    static const char *const item_names[] = {"i0", "i1"};
-    static const char *const text_names[] = {"t0", "t1"};
+    static const char *const item_names[] = {"i0", "i1", "i2"};
+    static const char *const text_names[] = {"t0", "t1", "t2"};
     uint32_t item = slot_item_base + index;
     uint32_t child = slot_field_base + index;
     inline_add_form(item, item_names[index], item_kind);
@@ -117,20 +117,33 @@ static void add_text_item(uint32_t index, const char *label, const char *text) {
     inline_set_children(item, &child, 1);
 }
 
+static bool draw_has_ellipsis(const JuiDraw *draw) {
+    JuiBytes text = jui_engine_draw_text(inline_engine(), draw);
+    for (uint32_t i = 0; i + 2 < text.length; i++) {
+        if (text.bytes[i] == 0xE2 && text.bytes[i + 1] == 0x80 && text.bytes[i + 2] == 0xA6) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void small_control_is_as_wide_as_its_label(ctest_t *test) {
     const char *const labels[] = {"Include the entries of last year", "Include the archived entries of last year and of the year before"};
     JuiEngine *engine = inline_engine();
-    uint32_t kids[] = {slot_item_base + 0, slot_item_base + 1};
+    uint32_t kids[] = {slot_item_base + 0, slot_item_base + 1, slot_item_base + 2};
     inline_open_form(1000, 400, 100);
     add_text_item(0, labels[0], "Hi");
     add_text_item(1, labels[1], "Ok");
-    inline_finish_form(kids, 2);
+    add_text_item(2, labels[0], "Yes");
+    inline_set_number(kids[2], 1, 1);
+    inline_finish_form(kids, 3);
     uint32_t whole = 0;
     for (uint32_t i = 0; i < engine->frame.draw_count; i++) {
-        whole += engine->frame.draws[i].kind == jui_draw_text && engine->frame.draws[i].text_length == (uint32_t)strlen(labels[0]);
+        const JuiDraw *draw = &engine->frame.draws[i];
+        whole += draw->kind == jui_draw_text && draw->text_length == (uint32_t)strlen(labels[0]) && !draw_has_ellipsis(draw);
     }
     uint32_t first = sdk_width(engine->frame.size[inline_node_of(kids[0])]);
-    CHECK_EQ_U64(test, whole, 1);
+    CHECK_EQ_U64(test, whole, 2);
     CHECK(test, first > inline_base_min && first < field_width);
     CHECK_EQ_U64(test, sdk_width(engine->frame.size[inline_node_of(kids[1])]), field_width);
 }
@@ -228,16 +241,6 @@ static void unlabeled_item_aligns_with_fields(ctest_t *test) {
     CHECK(test, sdk_top(engine->frame.point[item2]) >= item1_bottom);
 }
 
-static bool draw_has_ellipsis(const JuiDraw *draw) {
-    JuiBytes text = jui_engine_draw_text(inline_engine(), draw);
-    for (uint32_t i = 0; i + 2 < text.length; i++) {
-        if (text.bytes[i] == 0xE2 && text.bytes[i + 1] == 0x80 && text.bytes[i + 2] == 0xA6) {
-            return true;
-        }
-    }
-    return false;
-}
-
 static uint32_t check_node_text_bottom(ctest_t *test, uint32_t node, uint32_t bottom) {
     const JuiEngine *engine = inline_engine();
     uint32_t draws = 0;
@@ -268,11 +271,11 @@ static void long_text_field_does_not_overlap(ctest_t *test) {
     CHECK(test, sdk_top(engine->frame.point[inline_node_of(slot_button)]) >= field_bottom);
 }
 
-static void add_button_row(uint32_t row_slot, uint32_t *buttons) {
+static void add_buttons(uint32_t row_slot, const char *type, uint32_t *buttons) {
     static const char *const button_names[] = {"b0", "b1", "b2"};
     static const char *const text_names[] = {"bt0", "bt1", "bt2"};
     static const char *const labels[] = {"First action", "Second action", "Third action"};
-    inline_add_basic(row_slot, "actions", "Row");
+    inline_add_basic(row_slot, "actions", type);
     for (uint32_t i = 0; i < row_button_count; i++) {
         uint32_t btn = slot_row_button + i;
         uint32_t txt = slot_row_text + i;
@@ -290,7 +293,7 @@ static void row_of_buttons_wraps_in_narrow_form(ctest_t *test) {
     uint32_t row_slot = slot_row;
     uint32_t buttons[row_button_count];
     inline_open_form(320, 400, 100);
-    add_button_row(row_slot, buttons);
+    add_buttons(row_slot, "Row", buttons);
     inline_finish_form(&row_slot, 1);
     uint32_t first = inline_node_of(buttons[0]);
     uint32_t third = inline_node_of(buttons[2]);
@@ -355,7 +358,8 @@ static void check_select_beside_a_field(ctest_t *test, const char *choice, bool 
         if (draw->kind == jui_draw_text && sdk_left(draw->point) > left && sdk_top(draw->point) > sdk_top(engine->frame.point[select])) {
             words++;
             CHECK(test, draw->text_length > 0 && (draw->text_length == (uint32_t)strlen(choice)) == whole);
-            CHECK(test, sdk_left(draw->point) + sdk_width(draw->size) <= left + field_width);
+            uint32_t arrow = left + field_width - sdk_token(sdk_token_icon_size) - sdk_token(sdk_token_control_padding);
+            CHECK(test, sdk_left(draw->point) + sdk_width(draw->size) <= arrow);
         }
     }
     CHECK_EQ_U64(test, words, 1);
@@ -388,6 +392,34 @@ static void long_text_wraps_without_ellipsis(ctest_t *test) {
     CHECK(test, text_draws > 0);
 }
 
+static void text_beside_a_field_keeps_one_line(ctest_t *test) {
+    JuiEngine *engine = inline_engine();
+    uint32_t kids[] = {slot_item_base + 0, slot_row};
+    inline_open_form(1000, 400, 100);
+    inline_add_labeled_field(0, "Name", "/name", 0);
+    inline_add_basic(slot_row, "note", "Text");
+    inline_set_text(slot_row, 0, "text", "This note is longer than one field of the form is wide");
+    inline_finish_form(kids, 2);
+    uint32_t note = inline_node_of(slot_row);
+    CHECK(test, sdk_width(engine->frame.size[note]) > field_width);
+    CHECK_EQ_U64(test, sdk_height(engine->frame.size[note]), sdk_token(sdk_token_line_height_body));
+}
+
+static void tall_column_grows_its_line(ctest_t *test) {
+    JuiEngine *engine = inline_engine();
+    uint32_t buttons[row_button_count];
+    uint32_t kids[] = {slot_item_base + 0, slot_row, slot_item_base + 1};
+    inline_open_form(500, 600, 100);
+    inline_add_labeled_field(0, "Name", "/name", 0);
+    add_buttons(slot_row, "Column", buttons);
+    inline_add_labeled_field(1, "City", "/city", 0);
+    inline_finish_form(kids, 3);
+    uint32_t column = inline_node_of(slot_row);
+    uint32_t bottom = sdk_top(engine->frame.point[column]) + sdk_height(engine->frame.size[column]);
+    CHECK_EQ_U64(test, sdk_top(engine->frame.point[column]), sdk_top(engine->frame.point[inline_node_of(slot_field_base)]));
+    CHECK(test, sdk_top(engine->frame.point[inline_node_of(kids[2])]) >= bottom);
+}
+
 int main(int argc, char **argv) {
     static const ctest_case_t cases[] = {
         {"wide_form_puts_all_on_one_line", wide_form_puts_all_on_one_line},
@@ -405,8 +437,10 @@ int main(int argc, char **argv) {
         {"long_text_field_does_not_overlap", long_text_field_does_not_overlap},
         {"row_of_buttons_wraps_in_narrow_form", row_of_buttons_wraps_in_narrow_form},
         {"select_long_choice_does_not_overflow", select_long_choice_does_not_overflow},
-        { "select_beside_a_field_shows_its_word", select_beside_a_field_shows_its_word },
-            {"long_text_wraps_without_ellipsis", long_text_wraps_without_ellipsis},
+        {"select_beside_a_field_shows_its_word", select_beside_a_field_shows_its_word},
+        {"text_beside_a_field_keeps_one_line", text_beside_a_field_keeps_one_line},
+        {"tall_column_grows_its_line", tall_column_grows_its_line},
+        {"long_text_wraps_without_ellipsis", long_text_wraps_without_ellipsis},
     };
     return ctest_run(argc, argv, "form_inline_test", cases, sizeof cases / sizeof cases[0]);
 }
