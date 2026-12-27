@@ -13,6 +13,7 @@ static const SdkComponent form_components[form_kind_count] = {
     [form_form] = {form_layout_constrain, form_layout_measure, form_layout_paint, 0, sdk_value_form},
     [form_form_item] = {0, form_item_measure, form_item_paint, 0, 0},
     [form_calendar_entry] = {0, form_entry_measure, form_entry_paint, form_entry_event, 0},
+    [form_when_input] = {form_when_constrain, form_when_measure, form_when_paint, form_when_event, sdk_value_slot + form_when_input_value},
 };
 
 const SdkPackage form_descriptor = {

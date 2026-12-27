@@ -200,4 +200,123 @@ SdkSize form_entries_measure(SdkNode node, SdkSize max);
 void form_entries_paint(SdkNode node, SdkPoint point, SdkSize size, const FormDayMarks *marks);
 uint32_t form_entries_hit(SdkNode node, const FormDayMarks *marks, SdkPoint where);
 
+enum {
+    form_when_bytes = 16,
+    form_when_minutes_day = 1440,
+    form_when_default_minutes = 540,
+    form_when_default_step = 15,
+    form_when_time_none = 2047,
+    form_when_wide_min = 480,
+    form_when_hit_field = 3,
+    form_when_time_hit_base = 0x200000,
+    form_when_time_row_base = 100,
+    form_when_title_row = 97,
+    form_when_value_row = 98,
+    form_when_listbox_row = 99,
+    form_when_scrim_min = 44,
+    form_when_word_last = 0,
+    form_when_word_time = 1,
+    form_when_word_held = 2,
+    form_when_word_width = 3,
+    form_when_time_unset = 511,
+    form_when_in_times = 0x100000,
+    form_when_held_field = 0x200000,
+    form_when_held_previous = 0x400000,
+    form_when_held_next = 0x800000,
+    form_when_held_day = 0x1000000,
+    form_when_held_time = 0x2000000,
+    form_when_local_open = 0x4000000,
+    form_when_sheet_bit = 0x8000000,
+    form_when_row_min = 36,
+    form_when_keep_flags = form_when_in_times | form_when_local_open | form_when_sheet_bit,
+    form_when_kept = form_serial_mask | form_when_keep_flags
+};
+
+typedef struct {
+    uint32_t serial;
+    uint16_t minutes;
+    bool has_time;
+    bool valid;
+} WhenMoment;
+
+typedef struct {
+    WhenMoment least;
+    WhenMoment most;
+    uint16_t step;
+    uint16_t extra;
+} WhenRule;
+
+typedef struct {
+    uint16_t field_height;
+    uint16_t panel_left;
+    uint16_t panel_top;
+    uint16_t panel_width;
+    uint16_t panel_height;
+    uint16_t month_left;
+    uint16_t month_top;
+    uint16_t month_width;
+    uint16_t month_height;
+    uint16_t time_left;
+    uint16_t time_top;
+    uint16_t time_width;
+    uint16_t time_height;
+    uint16_t time_row_height;
+    uint16_t time_shown;
+    uint16_t content_height;
+    uint16_t scroll_offset;
+    bool sheet;
+    bool beside;
+    bool scrolls;
+    bool has_time;
+} WhenLayout;
+
+bool form_when_with_time(SdkNode node);
+bool form_when_disabled(SdkNode node);
+bool form_when_open(SdkNode node);
+uint32_t form_when_step(SdkNode node);
+uint16_t form_when_short(uint32_t value);
+bool form_when_parse(const uint8_t *text, uint32_t length, WhenMoment *out);
+WhenMoment form_when_read(SdkNode node, uint32_t slot, bool mark_unshown);
+WhenRule form_when_rule(SdkNode node, WhenMoment value);
+uint32_t form_when_pack(WhenMoment moment);
+uint32_t form_when_format_iso(WhenMoment moment, bool with_time, uint8_t *out);
+void form_when_scratch_words(WhenMoment moment, bool with_time);
+void form_when_scratch_time(uint32_t minutes);
+uint32_t form_when_time_count(uint32_t step, uint32_t extra);
+uint32_t form_when_time_at(uint32_t index, uint32_t step, uint32_t extra);
+uint32_t form_when_time_index(uint32_t minutes, uint32_t step, uint32_t extra);
+bool form_when_day_allowed(uint32_t serial, const WhenRule *rule);
+bool form_when_moment_allowed(uint32_t serial, uint32_t minutes, const WhenRule *rule);
+bool form_when_time_bounds(uint32_t serial, const WhenRule *rule, uint32_t *first, uint32_t *last);
+bool form_when_pick_minutes(uint32_t serial, uint32_t preferred, const WhenRule *rule, uint32_t *out);
+uint32_t form_when_fallback_serial(WhenMoment value, WhenMoment today, WhenMoment least);
+uint32_t form_when_base_serial(SdkNode node, WhenMoment value, WhenMoment least);
+
+void form_when_sync(SdkNode node, WhenMoment value);
+uint32_t form_when_cursor(SdkNode node, WhenMoment value, WhenMoment least);
+uint32_t form_when_time_cursor(SdkNode node);
+void form_when_set_time_cursor(SdkNode node, uint32_t index, uint32_t scroll);
+uint32_t form_when_time_scroll(SdkNode node);
+void form_when_set_time_scroll(SdkNode node, uint32_t scroll);
+uint32_t form_when_sheet_scroll(SdkNode node);
+void form_when_set_sheet_scroll(SdkNode node, uint32_t scroll);
+uint32_t form_when_kept_day(SdkNode node);
+void form_when_set_kept_day(SdkNode node, uint32_t serial);
+uint32_t form_when_kept_time(SdkNode node);
+void form_when_set_kept_time(SdkNode node, uint32_t index);
+void form_when_set_open(SdkNode node, bool open, WhenMoment value);
+uint32_t form_when_field_height(SdkNode node);
+void form_when_layout(SdkNode node, SdkSize area, bool sheet, WhenLayout *out);
+uint32_t form_when_time_first(SdkNode node, const WhenLayout *layout, const WhenRule *rule, WhenMoment value);
+uint32_t form_when_keep_visible(uint32_t index, uint32_t scroll, uint32_t shown, uint32_t total);
+uint32_t form_when_hit(SdkNode node, const FormDayMarks *marks, const WhenLayout *layout, SdkPoint where);
+
+void form_when_constrain(SdkNode node, SdkSize max);
+SdkSize form_when_measure(SdkNode node, SdkSize max);
+void form_when_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t form_when_event(SdkNode node, uint32_t kind, uint32_t argument);
+bool form_when_area_for_event(SdkNode node, SdkSize *area);
+SdkPoint form_when_adjust_point(const WhenLayout *layout, SdkPoint where);
+void form_when_marks_for(SdkNode node, WhenMoment value, const WhenRule *rule, FormDayMarks *marks);
+
 #endif

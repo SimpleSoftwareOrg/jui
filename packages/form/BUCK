@@ -30,6 +30,10 @@ c_library(
         "src/option.c",
         "src/select.c",
         "src/suggest.c",
+        "src/when.c",
+        "src/when_layout.c",
+        "src/when_paint.c",
+        "src/when_time.c",
     ],
     headers = ["form.h", "src/catalog.h", "src/parts.h"],
     deps = ["//core/frame:frame", "//packages/shared:shared"],
@@ -119,6 +123,17 @@ c_test(
 c_test(
     name = "select_open_test",
     srcs = ["tests/select_open_test.c"],
+    deps = [
+        ":form",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
+    name = "when_test",
+    srcs = ["tests/when_test.c"],
     deps = [
         ":form",
         "//core/engine:engine",
