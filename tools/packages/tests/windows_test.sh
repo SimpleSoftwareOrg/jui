@@ -77,11 +77,46 @@ printf '  %s\n' 'tiles: page({ two: 1 }),' '' 'one: page(),' '' 'two: page(),' '
 sed 's/^  three:/\n&/' "$work/tight.mjs" > "$work/apart.mjs"
 check "two entries with a blank line between them merge" merges "$work/apart.mjs" one two three
 check "two entries without one collide, also when another entry has a property of that name" fails merges "$work/tight.mjs" one two three
-mapfile -t parts < <(for name in work code track mark; do jq -r '.components | keys_unsorted[]' "$root/catalogs/$name/catalog.json"; done | grep -Ff <(sed -nE 's/^    \{[A-Z]+, "(.*)"\},$/\1/p' "$root/protocol/src/undrawn.c") -x)
+mapfile -t parts < <(for name in work code track mark; do jq -r '.components | keys_unsorted[]' "$root/catalogs/$name/catalog.json"; done)
 mapfile -t pages < <(printf '%s\n' "${parts[@]}" | sed -E 's/([a-z])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]')
-for file in catalogs/hover.tsv catalogs/motion.tsv tools/scenario/gestures.tsv tools/scenario/settings.tsv tools/scenario/explore/settings_base.mjs protocol/src/undrawn.c; do
+for file in catalogs/hover.tsv catalogs/motion.tsv tools/scenario/gestures.tsv tools/scenario/explore/settings_base.mjs; do
   check "two branches that fill two parts merge in $file" merges "$root/$file" "${parts[@]}"
 done
+# In these two a part has lines only for what it does not do yet: a branch that draws it takes them out. Every line that is there still has to merge.
+listed() { local part; for part in "${parts[@]}"; do if grep -qP "$(entry "$1" "$part")" "$1"; then echo "$part"; fi; done; } # listed FILE: the parts with a line in it
+for file in tools/scenario/settings.tsv protocol/src/undrawn.c; do
+  mapfile -t there < <(listed "$root/$file")
+  check "two branches that fill two parts merge in $file" merges "$root/$file" "${there[@]}"
+done
+# What is a stub and what is drawn is said once, in undrawn.c; no table may say it otherwise.
+has() { grep -qP "$(entry "$1" "$2")" "$1"; } # has FILE PART
+stub_in() { has "$1" "$2" && grep -P "$(entry "$1" "$2")" "$1" | grep -qi 'a stub that draws its label'; } # stub_in TABLE PART
+agree() { # agree NAMES UNDRAWN TABLE...: a part of NAMES is called a stub in every TABLE when UNDRAWN lists it, and in none when it does not
+  local names="$1" undrawn="$2" part table
+  shift 2
+  while read -r part; do
+    for table in "$@"; do
+      if has "$undrawn" "$part"; then stub_in "$table" "$part" || { echo "$table does not call $part a stub, undrawn.c lists it"; return 1; }
+      else ! stub_in "$table" "$part" || { echo "$table calls $part a stub, undrawn.c does not list it"; return 1; }; fi
+    done
+  done < "$names"
+}
+known() { ! sed -nE 's/^    \{[A-Z]+, "(.*)"\},$/\1/p' "$2" | grep -vxFf "$1"; } # known NAMES UNDRAWN: it lists parts of NAMES only
+printf 'One\nTwo\n' > "$work/names"
+printf '    {WORK, "One"},\n' > "$work/one.c"
+printf 'work\tOne\tA stub that draws its label only\n\nwork\tTwo\tfield\n' > "$work/right.tsv"
+printf 'work\tTwo\tfield\n' > "$work/lost.tsv"
+printf 'work\tOne\tA stub that draws its label only\n\nwork\tTwo\ta stub that draws its label only\n' > "$work/left.tsv"
+check "a stub and a drawn part, each called so, agree" agree "$work/names" "$work/one.c" "$work/right.tsv" "$work/right.tsv"
+check "a stub without a line in one table is found" fails agree "$work/names" "$work/one.c" "$work/right.tsv" "$work/lost.tsv"
+check "a drawn part that one table still calls a stub is found" fails agree "$work/names" "$work/one.c" "$work/right.tsv" "$work/left.tsv"
+check "a list of known names holds" known "$work/names" "$work/one.c"
+printf '    {WORK, "On"},\n' > "$work/on.c"
+check "a name in undrawn.c that no catalog has is found" fails known "$work/names" "$work/on.c"
+printf '%s\n' "${parts[@]}" > "$work/parts"
+tables=("$root/catalogs/hover.tsv" "$root/catalogs/motion.tsv" "$root/tools/scenario/gestures.tsv" "$root/tools/scenario/settings.tsv")
+check "undrawn.c names parts of the catalogs only" known "$work/parts" "$root/protocol/src/undrawn.c"
+check "a part is a stub in every table or in none" agree "$work/parts" "$root/protocol/src/undrawn.c" "${tables[@]}"
 check "two branches that fill two parts merge in tools/scenario/explore/motion_pages.mjs" merges "$root/tools/scenario/explore/motion_pages.mjs" "${pages[@]}"
 hash="$("$catalog" hash "$work/catalog.json")"
 check "the hash is the first 8 bytes of the file's SHA-256" test "$hash" = "0x$(sha256sum < "$work/catalog.json" | cut -c1-16)"
