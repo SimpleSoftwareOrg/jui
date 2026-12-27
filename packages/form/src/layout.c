@@ -158,8 +158,17 @@ static uint32_t inline_fit(SdkNode child, uint32_t form, uint32_t want) {
     return form_less(form_more(want, least), form);
 }
 
+static uint32_t mark_width(SdkNode item) {
+    return sdk_number(item, form_form_item_required) != 0 ? sdk_token(sdk_token_font_size_caption) / mark_parts * form_halves : 0;
+}
+
 static uint32_t inline_width(SdkNode child, uint32_t form) {
-    return inline_fit(child, form, sdk_width(sdk_child_size(child)));
+    uint32_t want = sdk_width(sdk_child_size(child));
+    if (is_item(child) && want < form_field_width) {
+        uint32_t label = sdk_width(sdk_text_size(child, form_form_item_label, sdk_style_caption, 0)) + mark_width(child);
+        want = form_more(want, form_less(label, form_field_width));
+    }
+    return inline_fit(child, form, want);
 }
 
 void form_layout_constrain(SdkNode node, SdkSize max) {
@@ -204,11 +213,10 @@ static uint32_t inline_end(SdkNode node, uint32_t start, uint32_t form, uint32_t
 
 static void paint_label(SdkNode item, SdkPoint point, uint32_t width) {
     uint32_t dot = sdk_token(sdk_token_font_size_caption) / mark_parts;
-    uint32_t shift = 0;
-    if (sdk_number(item, form_form_item_required) != 0) {
+    uint32_t shift = mark_width(item);
+    if (shift > 0) {
         uint32_t middle = form_centered(sdk_token(sdk_token_line_height_caption), dot);
         sdk_rect(sdk_point(sdk_left(point), sdk_top(point) + middle), sdk_size(dot, dot), sdk_box_button_primary);
-        shift = dot * form_halves;
     }
     uint32_t inner = width > shift ? width - shift : 0;
     SdkPoint start = sdk_point(sdk_left(point) + shift, sdk_top(point));

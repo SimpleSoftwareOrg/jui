@@ -52,6 +52,17 @@ static void narrow_form_wraps_lines(ctest_t *test) {
     CHECK(test, sdk_left(engine->frame.point[button]) + sdk_width(engine->frame.size[button]) <= form_left + 360);
 }
 
+static void error_in_any_place_grows_its_line(ctest_t *test) {
+    const char *long_error = "This value is far too long to fit inside one line of the inline form field so it must wrap";
+    JuiEngine *engine = inline_engine();
+    for (uint32_t wrong = 0; wrong < 2; wrong++) {
+        inline_build_fields_form((FormCase){600, 100, four_fields, 0, long_error, wrong});
+        uint32_t item = inline_node_of(slot_item_base + wrong);
+        uint32_t next = inline_node_of(slot_item_base + 2);
+        CHECK(test, sdk_top(engine->frame.point[next]) >= sdk_top(engine->frame.point[item]) + sdk_height(engine->frame.size[item]));
+    }
+}
+
 static void error_grows_line_without_overlap(ctest_t *test) {
     const char *long_error = "This value is far too long to fit inside one line of the inline form field so it must wrap";
     JuiEngine *engine = inline_engine();
@@ -104,6 +115,24 @@ static void add_text_item(uint32_t index, const char *label, const char *text) {
     inline_add_basic(child, text_names[index], "Text");
     inline_set_text(child, 0, "text", text);
     inline_set_children(item, &child, 1);
+}
+
+static void small_control_is_as_wide_as_its_label(ctest_t *test) {
+    const char *const labels[] = {"Include the entries of last year", "Include the archived entries of last year and of the year before"};
+    JuiEngine *engine = inline_engine();
+    uint32_t kids[] = {slot_item_base + 0, slot_item_base + 1};
+    inline_open_form(1000, 400, 100);
+    add_text_item(0, labels[0], "Hi");
+    add_text_item(1, labels[1], "Ok");
+    inline_finish_form(kids, 2);
+    uint32_t whole = 0;
+    for (uint32_t i = 0; i < engine->frame.draw_count; i++) {
+        whole += engine->frame.draws[i].kind == jui_draw_text && engine->frame.draws[i].text_length == (uint32_t)strlen(labels[0]);
+    }
+    uint32_t first = sdk_width(engine->frame.size[inline_node_of(kids[0])]);
+    CHECK_EQ_U64(test, whole, 1);
+    CHECK(test, first > inline_base_min && first < field_width);
+    CHECK_EQ_U64(test, sdk_width(engine->frame.size[inline_node_of(kids[1])]), field_width);
 }
 
 static void short_items_take_minimum_scaled_width(ctest_t *test) {
@@ -363,8 +392,10 @@ int main(int argc, char **argv) {
     static const ctest_case_t cases[] = {
         {"wide_form_puts_all_on_one_line", wide_form_puts_all_on_one_line},
         {"narrow_form_wraps_lines", narrow_form_wraps_lines},
+        {"error_in_any_place_grows_its_line", error_in_any_place_grows_its_line},
         {"error_grows_line_without_overlap", error_grows_line_without_overlap},
         {"large_text_at_narrow_width_fills_form", large_text_at_narrow_width_fills_form},
+        {"small_control_is_as_wide_as_its_label", small_control_is_as_wide_as_its_label},
         {"short_items_take_minimum_scaled_width", short_items_take_minimum_scaled_width},
         {"tab_follows_reading_order", tab_follows_reading_order},
         {"alone_wider_than_form_clamps_to_form", alone_wider_than_form_clamps_to_form},
