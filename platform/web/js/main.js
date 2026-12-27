@@ -602,7 +602,8 @@ function applyName(element, { name, value, role, flags, description }) {
   const said = [name, !toldApart.has(role) && value].filter(Boolean).join(' ');
   const shown = valueIsText.has(role) ? value : content ? said : '';
   if (parent) writeOwnText(element, shown); else if (element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
-  const label = !content && said;
+  // An alert or a status that is a stop of its own (a toast) needs both: the text is what is announced, the label what the stop is called
+  const label = (!content || (liveText.has(role) && flags & flag.focusable)) && said;
   toggle(element, 'aria-label', label);
   // Chrome leaves the words of a group out of the name of the button around it, so what only holds others together is none
   if (role === groupRole) toggle(element, 'role', (label || description) && 'group');
