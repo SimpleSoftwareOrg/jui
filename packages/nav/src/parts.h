@@ -96,5 +96,9 @@ SdkSize nav_crumbs_measure(SdkNode node, SdkSize max);
 void nav_crumbs_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize nav_steps_measure(SdkNode node, SdkSize max);
 void nav_steps_paint(SdkNode node, SdkPoint point, SdkSize size);
+void nav_panes_constrain(SdkNode node, SdkSize max);
+SdkSize nav_panes_measure(SdkNode node, SdkSize max);
+void nav_panes_paint(SdkNode node, SdkPoint point, SdkSize size);
+uint32_t nav_panes_event(SdkNode node, uint32_t kind, uint32_t argument);
 
 #endif
