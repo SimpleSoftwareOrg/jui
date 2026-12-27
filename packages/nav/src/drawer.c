@@ -27,7 +27,9 @@ void nav_drawer_constrain(SdkNode node, SdkSize max) {
         sdk_overlay(node, sdk_overlay_modal);
         sdk_focus_scope(node, 1);
     }
-    nav_mark_items(node, nav_drawer_route, drawer_flags(node));
+    if (shown) {
+        nav_mark_items(node, nav_drawer_route, drawer_flags(node));
+    }
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         if (shown) {
             uint32_t aside = sdk_token(sdk_token_gap) + nav_child_inset(sdk_child(node, i));
