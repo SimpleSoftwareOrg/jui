@@ -1,8 +1,12 @@
 {"scenario": {"title": "DataGrid select-all clearing with a filter clears only the shown rows: with all five ticked and filter 'an' (Ana and Dana shown), the header box is checked; pressing it clears Ana and Dana and keeps Boris, Cara and Eli, and the box becomes off (#2096)", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [360, 240]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
-{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "1", "name": "Ana"}, {"id": "2", "name": "Boris"}, {"id": "3", "name": "Cara"}, {"id": "4", "name": "Dana"}, {"id": "5", "name": "Eli"}], "grid": {"filter": "name:contains:an", "selection": ["1", "2", "3", "4", "5"]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "1", "name": "Ana"}, {"id": "2", "name": "Boris"}, {"id": "3", "name": "Cara"}, {"id": "4", "name": "Dana"}, {"id": "5", "name": "Eli"}], "grid": {"filter": "", "selection": []}}}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "filter": {"@path": "/grid/filter"}, "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "selectAllLabel": "Select all rows", "children": ["name"], "@accessibility": {"label": "People"}}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Name", "width": 200}]}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 5}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "name:contains:an"}}
 {"expect": {"data": {"/grid/selection": {"$count": 5}}, "a11yRows": {"root": {"entries": [{"row": "header", "role": "checkbox", "name": "Select all rows", "flags": {"checked": true, "mixed": false}}]}}}}
 {"pointer": ["down", 20, 16]}
 {"pointer": ["up", 20, 16]}
