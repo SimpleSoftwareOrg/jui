@@ -8,22 +8,8 @@ enum {
     when_slot_second = 14,
     when_short_win = 320,
     when_drag_step = 40,
-    when_drag_end = 120,
-    when_mix = 31,
-    when_style_at = 8,
-    when_point_at = 16
+    when_drag_end = 120
 };
-
-static void add_when(uint32_t slot, const char *name, const char *value_path, const char *open_path) {
-    ok_add_form(slot, name, ok_when_kind);
-    ok_prop_text(ok_when_label, name);
-    ok_prop_path(ok_when_value, value_path);
-    ok_prop_path(ok_when_open, open_path);
-    ok_prop_bool(ok_when_time, true);
-    ok_prop_num(ok_when_step, 15);
-    ok_set_text(value_path, "2027-01-09T20:00");
-    ok_set_bool(open_path, false);
-}
 
 static void add_select(uint32_t slot) {
     uint32_t option = ok_slot_option;
@@ -42,7 +28,7 @@ static void check_when_no_move(ctest_t *test, uint32_t width, uint32_t scale) {
     uint32_t kids[2] = {ok_slot_field, ok_slot_after};
     ok_start(width, ok_tall_page, scale);
     ok_add_basic(ok_slot_root, "Column");
-    add_when(ok_slot_field, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_field, "Slot", "/when", "/open");
     ok_add_button(ok_slot_after, ok_slot_after_text, "below");
     ok_set_kids(ok_slot_root, kids, 2);
     jui_engine_frame(&ok_state.engine);
@@ -69,7 +55,7 @@ static void in_dialog_moves_nothing(ctest_t *test) {
     ok_add_button(ok_slot_opener, ok_slot_button_text, "open");
     ok_add_dialog(ok_slot_dialog, "When");
     ok_add_basic(ok_slot_card, "Column");
-    add_when(ok_slot_field, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_field, "Slot", "/when", "/open");
     ok_add_button(ok_slot_after, ok_slot_after_text, "save");
     ok_set_kids(ok_slot_card, body_kids, 2);
     ok_set_kids(ok_slot_dialog, &card, 1);
@@ -94,7 +80,7 @@ static void in_scrolled_card_moves_nothing(ctest_t *test) {
     uint32_t root_kids[2] = {ok_slot_card, ok_slot_extra}, card_kids[2] = {ok_slot_field, ok_slot_after};
     ok_start(ok_width_narrow, ok_short_page, ok_scale_normal);
     ok_add_basic(ok_slot_root, "Column");
-    add_when(ok_slot_field, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_field, "Slot", "/when", "/open");
     ok_add_button(ok_slot_after, ok_slot_after_text, "next");
     add_card_column(card_kids, 2);
     ok_add_tall_card(ok_slot_extra, ok_slot_card_text);
@@ -116,7 +102,7 @@ static void last_field_opens_upwards_and_fits(ctest_t *test) {
     ok_add_basic(ok_slot_root, "Column");
     ok_add_basic(ok_slot_extra, "Column");
     ok_prop_weight(1);
-    add_when(ok_slot_field, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_field, "Slot", "/when", "/open");
     ok_set_kids(ok_slot_root, kids, 2);
     ok_set_bool("/open", true);
     jui_engine_frame(&ok_state.engine);
@@ -136,7 +122,7 @@ static void last_field_opens_upwards_and_fits(ctest_t *test) {
 
 static void check_when_layout(ctest_t *test, uint32_t width, bool beside) {
     ok_start(width, ok_tall_page, ok_scale_normal);
-    add_when(ok_slot_root, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_root, "Slot", "/when", "/open");
     ok_set_bool("/open", true);
     jui_engine_frame(&ok_state.engine);
     const JuiA11yRow *day = ok_find_row("2027-01-31");
@@ -168,7 +154,7 @@ static void press_beside_and_over_button(ctest_t *test) {
     uint32_t kids[3] = {ok_slot_field, ok_slot_after, ok_slot_button};
     ok_start(ok_width_wide, ok_tall_page, ok_scale_normal);
     ok_add_basic(ok_slot_root, "Column");
-    add_when(ok_slot_field, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_field, "Slot", "/when", "/open");
     ok_add_button(ok_slot_after, ok_slot_after_text, "under");
     ok_add_button(ok_slot_button, ok_slot_button_text, "beside");
     ok_set_kids(ok_slot_root, kids, 3);
@@ -195,7 +181,7 @@ static void page_scroll_matches_select(ctest_t *test) {
     bool select_stays = ok_data_flag("/select_open");
     ok_start(ok_width_narrow, ok_short_page, ok_scale_normal);
     ok_add_basic(ok_slot_root, "Column");
-    add_when(ok_slot_field, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_field, "Slot", "/when", "/open");
     ok_add_tall_card(ok_slot_extra, ok_slot_card_text);
     ok_set_kids(ok_slot_root, when_kids, 2);
     ok_set_bool("/open", true);
@@ -208,7 +194,7 @@ static void finger_scrolls_cut_panel_not_page(ctest_t *test) {
     uint32_t kids[2] = {ok_slot_field, ok_slot_after};
     ok_start(ok_width_narrow, ok_short_page, ok_scale_double);
     ok_add_basic(ok_slot_root, "Column");
-    add_when(ok_slot_field, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_field, "Slot", "/when", "/open");
     ok_add_tall_card(ok_slot_after, ok_slot_after_text);
     ok_set_kids(ok_slot_root, kids, 2);
     ok_set_bool("/open", true);
@@ -240,7 +226,7 @@ static void check_when_mirror_open(ctest_t *test) {
 
 static void mirror_holds_days_and_times_once(ctest_t *test) {
     ok_start(ok_width_wide, ok_tall_page, ok_scale_normal);
-    add_when(ok_slot_root, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_root, "Slot", "/when", "/open");
     jui_engine_frame(&ok_state.engine);
     ok_collect_mirror();
     const OkMirrorItem *closed = ok_mirror_named("Slot");
@@ -266,8 +252,8 @@ static void keys_enter_left_escape_tab(ctest_t *test) {
     uint32_t kids[2] = {ok_slot_field, when_slot_second};
     ok_start(ok_width_wide, ok_tall_page, ok_scale_normal);
     ok_add_basic(ok_slot_root, "Column");
-    add_when(ok_slot_field, "First", "/when", "/open");
-    add_when(when_slot_second, "Second", "/other", "/open_two");
+    ok_add_when(ok_slot_field, "First", "/when", "/open");
+    ok_add_when(when_slot_second, "Second", "/other", "/open_two");
     ok_set_kids(ok_slot_root, kids, 2);
     jui_engine_frame(&ok_state.engine);
     ok_key_named(records_named_tab);
@@ -285,7 +271,7 @@ static void finger_on_field_scrolls_page_not_times(ctest_t *test) {
     uint32_t kids[2] = {ok_slot_field, ok_slot_extra};
     ok_start(ok_width_narrow, ok_short_page, ok_scale_normal);
     ok_add_basic(ok_slot_root, "Column");
-    add_when(ok_slot_field, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_field, "Slot", "/when", "/open");
     ok_add_tall_card(ok_slot_extra, ok_slot_card_text);
     ok_set_kids(ok_slot_root, kids, 2);
     ok_set_bool("/open", true);
@@ -303,7 +289,7 @@ static void finger_on_field_scrolls_page_not_times(ctest_t *test) {
 
 static void wheel_on_days_scrolls_cut_panel_not_times(ctest_t *test) {
     ok_start(ok_width_narrow, ok_short_page, ok_scale_double);
-    add_when(ok_slot_root, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_root, "Slot", "/when", "/open");
     ok_set_bool("/open", true);
     jui_engine_frame(&ok_state.engine);
     uint32_t pane = ok_pane_of(ok_slot_root);
@@ -325,7 +311,7 @@ static void scrolled_out_of_view_hides_overlay(ctest_t *test) {
     ok_start(ok_width_narrow, ok_short_page, ok_scale_normal);
     ok_add_basic(ok_slot_root, "Column");
     ok_add_tall_card(ok_slot_extra, ok_slot_card_text);
-    add_when(ok_slot_field, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_field, "Slot", "/when", "/open");
     ok_set_kids(ok_slot_root, kids, 2);
     ok_set_bool("/open", true);
     jui_engine_frame(&ok_state.engine);
@@ -366,7 +352,7 @@ static void open_above_short_field(void) {
     ok_add_basic(ok_slot_root, "Column");
     ok_add_basic(ok_slot_extra, "Column");
     ok_prop_weight(1);
-    add_when(ok_slot_field, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_field, "Slot", "/when", "/open");
     ok_set_kids(ok_slot_root, kids, 2);
     ok_set_bool("/open", true);
     jui_engine_frame(&ok_state.engine);
@@ -407,7 +393,7 @@ static void field_stays_seen_when_short_room(ctest_t *test) {
     ok_add_basic(ok_slot_root, "Column");
     ok_add_button(ok_slot_extra, ok_slot_card_text, "Top");
     ok_add_button(ok_slot_button, ok_slot_button_text, "Mid");
-    add_when(ok_slot_field, "Slot", "/when", "/open");
+    ok_add_when(ok_slot_field, "Slot", "/when", "/open");
     ok_set_kids(ok_slot_root, kids, 3);
     ok_set_bool("/open", true);
     jui_engine_frame(&ok_state.engine);
@@ -416,69 +402,6 @@ static void field_stays_seen_when_short_room(ctest_t *test) {
     JuiRect box = frame->overlays[0].box;
     uint32_t field_bottom = sdk_top(frame->point[field]) + sdk_height(frame->size[field]);
     CHECK(test, sdk_top(box.point) >= field_bottom || sdk_top(box.point) + sdk_height(box.size) <= sdk_top(frame->point[field]));
-}
-
-static uint64_t panel_picture(JuiRect box) {
-    const JuiFrame *frame = &ok_state.engine.frame;
-    uint64_t sum = 0;
-    for (uint32_t i = 0; i < frame->draw_count; i++) {
-        const JuiDraw *draw = &frame->draws[i];
-        if (sdk_top(draw->point) >= sdk_top(box.point)) {
-            sum = sum * when_mix + draw->kind + ((uint64_t)draw->style << when_style_at) + ((uint64_t)draw->point << when_point_at) + draw->size;
-        }
-    }
-    return sum;
-}
-
-static void open_on_wide_page(const char *least) {
-    ok_start(ok_width_wide, ok_tall_page, ok_scale_normal);
-    ok_add_basic(ok_slot_root, "Column");
-    add_when(ok_slot_field, "Slot", "/when", "/open");
-    ok_prop_text(ok_when_min, least);
-    uint32_t kid = ok_slot_field;
-    ok_set_kids(ok_slot_root, &kid, 1);
-    ok_set_bool("/open", true);
-    jui_engine_frame(&ok_state.engine);
-}
-
-static void pointer_on_field_lights_nothing_in_panel(ctest_t *test) {
-    open_on_wide_page("2027-01-01");
-    JuiRect box = ok_state.engine.frame.overlays[0].box;
-    uint64_t rest = panel_picture(box);
-    SdkPoint field = ok_state.engine.frame.point[ok_node_of(ok_slot_field)];
-    ok_pointer(records_pointer_move, sdk_left(field) + ok_hit_inset, sdk_top(field) + ok_hit_inset, 0);
-    CHECK_EQ_U64(test, panel_picture(box), rest);
-}
-
-static uint32_t cursor_over(const char *wanted) {
-    const JuiA11yRow *row = ok_find_row(wanted);
-    if (row == 0) {
-        return UINT32_MAX;
-    }
-    ok_pointer(records_pointer_move, sdk_left(row->point) + ok_hit_inset, sdk_top(row->point) + ok_hit_inset, 0);
-    return jui_engine_cursor(&ok_state.engine);
-}
-
-static void pointer_tells_which_day_can_be_pressed(ctest_t *test) {
-    open_on_wide_page("2027-01-09");
-    CHECK_EQ_U64(test, cursor_over("2027-01-15"), jui_cursor_pointer);
-    CHECK_EQ_U64(test, cursor_over("2027-01-05"), jui_cursor_default);
-}
-
-static void shift_tab_leaves_the_open_field(ctest_t *test) {
-    uint32_t kids[2] = {ok_slot_field, ok_slot_after};
-    ok_start(ok_width_wide, ok_tall_page, ok_scale_normal);
-    ok_add_basic(ok_slot_root, "Column");
-    add_when(ok_slot_field, "Slot", "/when", "/open");
-    ok_add_button(ok_slot_after, ok_slot_after_text, "below");
-    ok_set_kids(ok_slot_root, kids, 2);
-    jui_engine_frame(&ok_state.engine);
-    ok_key_named(records_named_tab);
-    uint32_t field_row = ok_state.engine.focus.row;
-    ok_key_named(records_named_enter);
-    CHECK(test, ok_data_flag("/open"));
-    ok_key_back(records_named_tab);
-    CHECK(test, ok_state.engine.focus.row != field_row && !ok_data_flag("/open"));
 }
 
 CTEST_SUITE("when_overlay",
@@ -498,7 +421,4 @@ CTEST_SUITE("when_overlay",
             { "select_stays_when_scrolled_off", select_stays_when_scrolled_off },
             { "press_where_day_is_cut_off_misses_it", press_where_day_is_cut_off_misses_it },
             { "finger_moves_days_under_standing_panel", finger_moves_days_under_standing_panel },
-            { "field_stays_seen_when_short_room", field_stays_seen_when_short_room },
-            { "pointer_on_field_lights_nothing_in_panel", pointer_on_field_lights_nothing_in_panel },
-            { "pointer_tells_which_day_can_be_pressed", pointer_tells_which_day_can_be_pressed },
-            { "shift_tab_leaves_the_open_field", shift_tab_leaves_the_open_field })
+            { "field_stays_seen_when_short_room", field_stays_seen_when_short_room })

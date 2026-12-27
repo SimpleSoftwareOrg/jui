@@ -457,3 +457,14 @@ bool ok_under_id(const OkMirrorItem *item, uint32_t target_id) {
     }
     return false;
 }
+
+void ok_add_when(uint32_t slot, const char *name, const char *value_path, const char *open_path) {
+    ok_add_form(slot, name, ok_when_kind);
+    ok_prop_text(ok_when_label, name);
+    ok_prop_path(ok_when_value, value_path);
+    ok_prop_path(ok_when_open, open_path);
+    ok_prop_bool(ok_when_time, true);
+    ok_prop_num(ok_when_step, 15);
+    ok_set_text(value_path, "2027-01-09T20:00");
+    ok_set_bool(open_path, false);
+}

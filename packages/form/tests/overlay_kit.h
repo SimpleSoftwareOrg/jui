@@ -87,6 +87,7 @@ extern OkState ok_state;
 void ok_start(uint32_t width, uint32_t height, uint32_t text_scale);
 void ok_add_basic(uint32_t slot, const char *type);
 void ok_add_form(uint32_t slot, const char *name, uint32_t type);
+void ok_add_when(uint32_t slot, const char *name, const char *value_path, const char *open_path);
 void ok_add_dialog(uint32_t slot, const char *title);
 void ok_set_kids(uint32_t slot, const uint32_t *kids, uint32_t count);
 void ok_prop_text(uint32_t key, const char *text);
