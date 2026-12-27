@@ -380,6 +380,7 @@ static void capabilities_name_the_basic_extensions(ctest_t *test) {
 
 static uint32_t call_record(void) {
     static uint8_t payload[256];
+    static RecordsProgramWriter program;
     records_program_reset(&program);
     records_program_emit(&program, records_op_object, 0, 0);
     records_program_text(&program, records_op_call, (const uint8_t *)"@index", 6);
