@@ -98,11 +98,13 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
         run: core/tests/records_only.sh "$RUNNER_TEMP/out/$TARGET".*.listing
-      - name: Package windows, a package past its window fails the link (tools/packages/tests/link_test.sh)
+      - name: Package windows, a package past its window fails the link, also after wasm-opt (link_test.sh and second_pass_test.sh of tools/packages/tests)
         if: matrix.target == 'wasm32'
         run: |
-          "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --show-full-output //tools/llvm:llvm > "$RUNNER_TEMP/llvm.listing"
+          "$BUCK2" build --config-file .github/ci/local.buckconfig --console none --show-full-output //tools/llvm:llvm //tools/packages:wasm_opt_used > "$RUNNER_TEMP/llvm.listing"
           tools/packages/tests/link_test.sh "$(awk '$1 == "jui//tools/llvm:llvm" { print $2 }' "$RUNNER_TEMP/llvm.listing")"
+          tools/packages/tests/second_pass_test.sh "$(awk '$1 == "jui//tools/llvm:llvm" { print $2 }' "$RUNNER_TEMP/llvm.listing")" \
+            "$(awk '$1 == "jui//tools/packages:wasm_opt_used" { print $2 }' "$RUNNER_TEMP/llvm.listing")"
       - name: Package window headroom and the free pool (tools/packages/headroom.sh)
         if: matrix.target == 'wasm32'
         run: |

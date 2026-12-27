@@ -49,7 +49,7 @@ check "The generated record header is current (tools/records/tests)" 'tools/reco
 check "The package catalogs' protocol tables are current" 'tools/catalog/tests/gen_test.sh'
 check "The build scripts compile what Buck2 builds (tools/build_globs_check.py)" 'python3 -I tools/build_globs_check.py'
 check "Every header is named by a BUCK file or on a list of known gaps (tools/headers_named.py)" 'python3 -I tools/headers_named/tests/headers_named_test.py; python3 -I tools/headers_named.py'
-check "Package windows and catalogs (tools/packages/tests)" 'tools/packages/tests/windows_test.sh'
+check "Package windows and catalogs (tools/packages/tests)" 'tools/packages/tests/windows_test.sh; tools/packages/tests/stack_test.sh; tools/packages/tests/wasm_opt_test.sh'
 check "Triage and ledger of the nightly fuzz campaign (tools/fuzz/tests)" 'tools/fuzz/tests/triage_test.sh > /dev/null'
 check "Shared numbers are used once and only appended (tools/registry)" '[ -z "${BASE:-}" ] || git cat-file -e "$BASE^{commit}" 2> /dev/null || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE"; tools/registry/tests/check_test.sh > /dev/null; tools/registry/check.sh'
 check "The list of the files that judge a change has a place for every file a check calls (tools/guard)" 'python3 -I tools/guard/tests/names_every_check_test.py; python3 -I tools/guard/tests/names_every_check.py'
