@@ -40,7 +40,7 @@ static bool stays_open(SdkNode node) {
     bool within = focus_within(node);
     if (open_now(node) && !within && sdk_state(node) != 0) {
         close_list(node);
-        return false;
+        return open_now(node);
     }
     if (sdk_state(node) != (within ? 1u : 0u) && open_now(node)) {
         sdk_set_state(node, within ? 1 : 0);

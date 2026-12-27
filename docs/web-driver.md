@@ -188,7 +188,7 @@ is broken, is not: its answer ends it for good. A script tells no status, so one
 the page says so (below).
 
 Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers, and for `text_input.js` from the page (source `render`, after each round of tries); when a worker's script never
-comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`). `main.js` and what it imports are the host's to load.
+comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`); `signs.js` also posts `{ type: 'signs', state: 'failed' }` (below, Signs in colour). `main.js` and what it imports are the host's to load.
 
 > **Changed for everybody who serves the web driver (#1997): serve `js/text_input.js` too.** `minify.sh` writes it beside `main.js`, where it
 > was inside it before. Without it a soft keyboard types nothing, and the host gets an `error` that names it.
@@ -297,6 +297,10 @@ core alone gives it its place, a square of 1.25 times the text size, so nothing 
 take it in one step. The picture comes from the browser: the first emoji of a page makes the core ask for `signs.js` (`sign` with length 0),
 which answers with `jui_web_signs_ready()`; from then on `sign` brings the new signs of a frame, each drawn with the system's `emoji` font on an
 `OffscreenCanvas` and written into the atlas as 48 × 48 texels. Until then, and when the file does not come, a box stands in the place.
+Once `signs.js` has loaded and can draw, the render side posts `{ type: 'signs', state: 'ready' }` to `onMessage` once for that renderer;
+when its last try fails, it posts `{ type: 'signs', state: 'failed' }` (and tries again when the person comes back to the page, posting
+the outcome of that round). A page without an emoji never asks for `signs.js` and gets no `signs` message; a renderer started anew
+reports it again when it sees its first emoji.
 
 The places are ten rows of ten below the letters, so signs never push letters out. `jui_web_signs_ready()` returns the new height of the
 page, 1,022 rows; `signs.js` makes the taller page and copies the letters into it. This takes 1 MB of texture memory more, and only a page
@@ -482,9 +486,11 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - Clipboard (#290): the browser's own `copy`, `cut` and `paste` events do the work, so Ctrl/Cmd + C, X, V (a hardware keyboard, an
   iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. While the textarea edits, the browser
   itself copies, cuts and pastes there, and the `input` event tells the core the piece that differs, as for a typed letter (#1199): a key
-  that comes before the core's answer meets the new text. Otherwise, and during a composition, the driver answers `copy` and `cut` with the
-  selection last published by the core, sends a Delete key record for a `cut` that copied something, and makes a `paste` a text commit at
-  the caret. In an obscured field, a password input, the browser neither copies nor cuts and leaves the clipboard as it is.
+  that comes before the core's answer meets the new text. Otherwise, the driver makes a `paste` a text commit at the caret, and answers
+  `copy` and `cut` with the selection last published by the core, sending a Delete key record for a `cut` that copied something — except
+  during a composition in the textarea, where it answers from the textarea's selection instead: `copy` writes it when not empty, `cut`
+  writes it and sends Delete before any letter has changed, and once a letter has changed `cut` leaves the clipboard and text alone. In an
+  obscured field, a password input, the browser neither copies nor cuts and leaves the clipboard as it is.
   A paste is one undo step (the core merges a
   commit into the typing step when it lands where typing goes on). The core's
   own clipboard requests (`jui_request_copy`, `jui_request_paste`: a menu or an SDK key, not the chords) come as `host_clipboard`

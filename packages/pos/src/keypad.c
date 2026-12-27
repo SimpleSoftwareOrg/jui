@@ -76,34 +76,39 @@ static void key_face(SdkNode node, uint32_t key, SdkPoint corner, uint32_t cell)
     sdk_text_draw_width(node, text, start, sdk_style_strong | sdk_text_one_line | sdk_text_uncut);
 }
 
-static void ok_key(SdkNode node, SdkPoint corner, uint32_t width, uint32_t pointed) {
+static uint32_t pressed_part(SdkNode node) {
+    return sdk_pressed(node) != 0 ? sdk_pressed_part() : 0;
+}
+
+static void ok_key(SdkPoint corner, uint32_t width, uint32_t pointed, uint32_t pressed) {
     uint32_t icon = sdk_token(sdk_token_icon_size);
-    uint32_t states = sdk_state(node) == pos_key_ok + 1 ? sdk_variant_pressed : 0;
+    uint32_t states = pressed == pos_key_ok + 1 ? sdk_variant_pressed : 0;
     states |= pointed == pos_key_ok ? sdk_variant_hover : 0;
     sdk_rect(corner, sdk_size(width, key_height()), sdk_box_button_primary | states << sdk_variant_shift);
     SdkPoint middle = sdk_point(sdk_left(corner) + pos_centered(width, icon), sdk_top(corner) + pos_centered(key_height(), icon));
     sdk_icon(middle, sdk_size(icon, icon), pos_icon_check, sdk_style_inverse);
 }
 
-static uint32_t pointed_key(SdkNode node) {
+static uint32_t pointed_key(SdkNode node, uint32_t pressed) {
     SdkPoint where = sdk_hover_point(node);
     uint32_t key = where == sdk_hover_none ? pos_key_none : key_at(sdk_child_size(node), where);
     if (key != pos_key_none) {
         sdk_hover_takes(node, 1);
     }
-    return sdk_state(node) != 0 && sdk_state(node) != key + 1 ? pos_key_none : key;
+    return pressed != 0 && pressed != key + 1 ? pos_key_none : key;
 }
 
 static void paint_keys(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t pointed = pointed_key(node);
+    uint32_t pressed = pressed_part(node);
+    uint32_t pointed = pointed_key(node, pressed);
     uint32_t cell = pos_grid_cell(sdk_width(size), pos_keypad_columns, sdk_token(sdk_token_gap));
     for (uint32_t key = 0; key < pos_keypad_keys_total; key++) {
         SdkPoint corner = key_corner(point, cell, key);
-        uint32_t states = (sdk_state(node) == key + 1 ? sdk_variant_pressed : 0) | (pointed == key ? sdk_variant_hover : 0);
+        uint32_t states = (pressed == key + 1 ? sdk_variant_pressed : 0) | (pointed == key ? sdk_variant_hover : 0);
         sdk_rect(corner, sdk_size(cell, key_height()), sdk_box_button | states << sdk_variant_shift);
         key_face(node, key, corner, cell);
     }
-    ok_key(node, key_corner(point, cell, pos_key_ok), sdk_width(size), pointed);
+    ok_key(key_corner(point, cell, pos_key_ok), sdk_width(size), pointed, pressed);
 }
 
 void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {

@@ -131,7 +131,9 @@ void session_opened(Transport *transport) {
     transport->status.state = transport_state_open;
     transport->status.error = transport_error_none;
     transport->status.http_status = transport->stream.status;
-    transport->status.failures = 0;
+    if (!transport->reset_pending) {
+        transport->status.failures = 0;
+    }
     transport->status.sessions++;
 }
 

@@ -109,6 +109,7 @@ static bool append_delete(Transport *transport) {
     transport->pending_delete.state = transport_delete_state_none;
     transport->pending_delete.length = 0;
     transport->reset_pending = false;
+    transport->status.failures = 0;
     return true;
 }
 
