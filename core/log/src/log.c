@@ -165,7 +165,7 @@ static uint32_t saturated(uint32_t value, uint32_t more) {
     return value > UINT32_MAX - more ? UINT32_MAX : value + more;
 }
 
-__attribute__((minsize)) JuiLogStatus jui_log_append(JuiLogs *logs, const RecordsLogAppend *record) {
+JuiLogStatus jui_log_append(JuiLogs *logs, const RecordsLogAppend *record) {
     JuiBytes span = {records_span_bytes(&record->header, record->lines), record->lines.length};
     if (!record_valid(record, span)) {
         return jui_log_malformed;
