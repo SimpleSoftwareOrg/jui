@@ -664,9 +664,10 @@ base of the PR or merge group (`known`, `knownInVariants`, `knownLive`, `knownRe
   and a page with all 2,048 values fits when they are short. A snapshot over 57,344 B can lose its start before the next one is due; until then a recording that dropped
   entries has no place to restart from. Reading refuses anything a page cannot hold; `core/engine/tests/snapshot_fuzz.c` tries it.
   The state entry starts with `jui_snapshot_layout_hash`, a layout marker (#618). The compiler makes it (`core/snapshot/src/layout.c`) from the
-  name, offset and size of every member of `JuiSnapshotState` and the sizes of the state and of what follows it (scopes, kept texts, item states, rows,
-  history, routing). Nobody writes the number: a new member gets a line there and in the snapshot test, which fails when a line is missing or
-  wrong. A change of meaning that no name, offset or size shows needs a new last name in the sum. What the saved item keys mean is part of it too (#999).
+  name, offset and size of every member of `JuiSnapshotState`, of every struct nested in it, and of every saved element and private local-text,
+  routing and told record (with the sizes of the state and of what follows it). Nobody writes the number: a new member or field gets a line there
+  and in `core/snapshot/tests/snapshot_layout_test.c`, which fails when a line is missing, reordered or wrong. A change of meaning that no name,
+  offset or size shows needs a new last name in the sum. What the saved item keys mean is part of it too (#999).
 
 ### A password in the log
 
@@ -1065,7 +1066,7 @@ node demo/agent/server.mjs --stdio till     # the messages on stdout, then one a
 
 Answers are A2UI JSONL. The HTTP side allows any origin and sends `Cross-Origin-Resource-Policy: cross-origin`, so an isolated page
 can read it. Theme and density are the renderer's choice, not the agent's: the drivers pick a `theme/matrix.json` entry.
-`scenarios/demo` drives both screens, the agent's answers included.
+`scenarios/demo` drives both screens, the agent's answers included, and also holds recorded screens such as `team.jsonl` (a small bicycle workshop showing the `work` theme: side menu with count, sign and foot entry on a wide window and bottom bar at 390 px, `juiRows` on Today and Repairs with tones and right-edge sums, a Customer form, and two one-sentence pages).
 
 ## In the browser
 
