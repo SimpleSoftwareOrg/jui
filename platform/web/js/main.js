@@ -548,6 +548,7 @@ export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 <
 const action = { focusAction: 1, activateAction: 2, longPress: 9 };
 const textboxRole = 6;
 const groupRole = 3;
+const itemRole = 8;
 const sliderRole = 23;
 const stepKeys = { ArrowUp: 4, ArrowRight: 4, ArrowDown: 5, ArrowLeft: 5 };
 const keyActions = { Escape: 6, PageDown: 7, PageUp: 8 };
@@ -581,7 +582,7 @@ export function decodeUpdate(bytes) {
 }
 
 function toggle(element, name, value) {
-  if (value === null) element.removeAttribute(name); else element.setAttribute(name, value);
+  if (value) element.setAttribute(name, value); else element.removeAttribute(name);
 }
 
 function writeOwnText(element, text) {
@@ -591,31 +592,35 @@ function writeOwnText(element, text) {
 
 // The name of a role in nameFromContent is the element's own text. Beside child elements only a text or a live region keeps it there (a
 // screen reader announces a changed text, not a changed label); a button's or a link's name becomes its label, so it is not read twice.
-function applyName(element, { name, value, role }) {
-  const parent = element.children.length > 0;
-  const content = nameFromContent.has(role) && !(parent && !liveText.has(role));
+// So does the name of a list item that can be pressed: Chrome takes none from the text of a list item.
+function applyName(element, { name, value, role, flags, description }) {
+  const parent = element.children.length;
+  const content = (parent || (role === itemRole && flags & flag.focusable) ? liveText : nameFromContent).has(role);
   const shown = role === textboxRole ? value : content ? name : '';
   if (parent) writeOwnText(element, shown); else if (element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
   // no reader says a group's value: it goes into its name
-  toggle(element, 'aria-label', (!content && [name, role === groupRole && value].filter(Boolean).join(' ')) || null);
+  const label = !content && [name, role === groupRole && value].filter(Boolean).join(' ');
+  toggle(element, 'aria-label', label);
+  // Chrome leaves the words of a group out of the name of the button around it, so what only holds others together is none
+  if (role === groupRole) toggle(element, 'role', (label || description) && 'group');
 }
 
 function applyState(element, node) {
   const { flags, value, role, description } = node;
-  toggle(element, 'aria-description', description || null);
-  toggle(element, 'aria-roledescription', flags & flag.protected ? 'protected text' : null);
-  attributes.forEach(([attribute, bit]) => toggle(element, attribute, flags & bit ? 'true' : null));
-  tristate.forEach(([attribute, on, has]) => toggle(element, attribute, flags & has ? String(!!(flags & on)) : null));
+  toggle(element, 'aria-description', description);
+  toggle(element, 'aria-roledescription', flags & flag.protected && 'protected text');
+  attributes.forEach(([attribute, bit]) => toggle(element, attribute, flags & bit && 'true'));
+  tristate.forEach(([attribute, on, has]) => toggle(element, attribute, flags & has && String(!!(flags & on))));
   if (flags & flag.mixed) toggle(element, 'aria-checked', 'mixed');
-  toggle(element, 'aria-live', flags & flag.liveAssertive ? 'assertive' : flags & flag.livePolite ? 'polite' : null);
-  toggle(element, 'tabindex', flags & flag.focusable ? '-1' : null);
-  toggle(element, 'contenteditable', role === textboxRole && !(flags & flag.shortened) ? 'plaintext-only' : null);
+  toggle(element, 'aria-live', flags & flag.liveAssertive ? 'assertive' : flags & flag.livePolite && 'polite');
+  toggle(element, 'tabindex', flags & flag.focusable && '-1');
+  toggle(element, 'contenteditable', role === textboxRole && !(flags & flag.shortened) && 'plaintext-only');
   applyName(element, node);
-  toggle(element, 'aria-valuetext', value && role !== textboxRole ? value : null);
+  toggle(element, 'aria-valuetext', role !== textboxRole && value);
 }
 
 function applyPosition(element, { flags, role, position: [row, rows, column, columns, level] }) {
-  const set = (target, values) => Object.entries(values).forEach(([name, word]) => toggle(target, `aria-${name}`, word || null));
+  const set = (target, values) => Object.entries(values).forEach(([name, word]) => toggle(target, `aria-${name}`, word));
   const owner = element.parentElement.closest('[tabindex]');
   const grid = role > 27 && role < 31 && element.parentElement.closest('[role=grid]');
   set(element, grid ? { rowindex: row, colindex: column, level } : { posinset: row, setsize: rows, level });
@@ -637,7 +642,7 @@ function createElement(role) {
 export function createA11y(canvas, send, editor, setValue, keys) {
   const host = document.createElement('div');
   host.setAttribute('data-jui-a11y', '');
-  Object.assign(host.style, { position: 'fixed', margin: '0', padding: '0', border: '0', overflow: 'clip', pointerEvents: 'none' });
+  Object.assign(host.style, boxStyle, { position: 'fixed' });
   canvas.after(host);
   keys?.(host);
   for (const type of ['keydown', 'click']) host.addEventListener(type, () => { state.leads = 1; }, true);
@@ -657,8 +662,8 @@ export function createA11y(canvas, send, editor, setValue, keys) {
   };
   const away = () => !host.contains(document.activeElement);
   const alignHost = () => {
-    const box = canvas.getBoundingClientRect();
-    Object.assign(host.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+    const { x, y, width, height } = canvas.getBoundingClientRect();
+    place(host, [x, y, width, height], 1);
   };
   const answer = (event, id, kindOfAction) => {
     event.preventDefault();
@@ -698,7 +703,7 @@ export function createA11y(canvas, send, editor, setValue, keys) {
   };
   const build = ({ id, role }) => {
     const element = createElement(role);
-    element.dataset.id = String(id);
+    element.dataset.id = id;
     connect(element, id);
     return element;
   };

@@ -718,8 +718,10 @@ its container. An entry wholly out of view stays in the tree with no size, at th
 a box 1 px, or a screen reader passes over it.
 Each mirror element sits inside its parent's element, so its `left` and `top` are its rect less the parent's (CSS pixels); when a node
 moves, its direct children are placed again. A node whose name comes from its content (button, link, heading, ...) gets that name as
-text only while it has no child elements, so an update of a button never wipes its label. The live scenarios check at every `expect`
-that every mirror element's box is its node's rect over the canvas (±1 CSS px).
+text only while it has no child elements, so an update of a button never wipes its label. A group without a name, a value or a description
+(a Row or Column that only holds others together) has no `role`: Chrome leaves the words inside a `role=group` out of the name of the button
+around it. A list item that can take the focus carries its name as `aria-label`, since Chrome takes none from a list item's text. The live
+scenarios check at every `expect` that every mirror element's box is its node's rect over the canvas (±1 CSS px).
 All roles are the SDK's `sdk_role_*`: 0 to 9 as before, 10 to 25 in the order of `js/main.js` (status, alert, dialog, tablist, tab, tabpanel, menu,
 menuitem, navigation, heading, link, radio, switch, slider, progressbar, tooltip) 26 `date_time`, 27 `grid`, 28 `row`, 29 `cell`, 30 `columnheader`, 31 `combobox`, 32 `listbox`, 33 `option`, 34 `tree`, 35 `treeitem`. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
 read-only, required, invalid, busy, hidden, removed, polite and assertive live region, `current` (`sdk_a11y_current`, aria-current: the

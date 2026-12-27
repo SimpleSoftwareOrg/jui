@@ -132,7 +132,7 @@ async function main() {
   if (!process.env.RUNNER) throw new Error('RUNNER: the scenario runner binary (tools/scenario/run.sh builds it)');
   mkdirSync(out, { recursive: true });
   const catalogs = loadCatalogs(root);
-  const context = { root, runner: process.env.RUNNER, out, ids: matrixIds(root, 'ant-light-comfortable'), table: { ...loadTable(join(root, 'records/records.tsv')), catalogs } };
+  const context = { root, runner: process.env.RUNNER, out: join(out, 'play'), ids: matrixIds(root, 'ant-light-comfortable'), table: { ...loadTable(join(root, 'records/records.tsv')), catalogs } };
   const all = componentsOf(catalogs, root);
   const asked = all.filter((each) => words.length === 0 || words.includes(each.name));
   let bad = 0;
