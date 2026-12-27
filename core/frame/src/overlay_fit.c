@@ -105,7 +105,7 @@ __attribute__((minsize)) void jui_frame_overlay_fit(JuiEngine *engine, uint32_t 
     int32_t rows = jui_frame_is_pane(frame, lifted->node) ? (jui_frame_faced(frame, lifted->node) ? 1 : fit_rows) : 0;
     tall = upright(engine, tall, (Span){from.down, (int32_t)sdk_height(frame->size[lifted->caller])}, rows);
     int32_t bar = (uint32_t)tall.length < sdk_height(box.size) ? (int32_t)jui_scroll_bar_room(engine) : 0;
-    wide.length += lifted->node > frame->first[lifted->caller] || rows == 1 ? bar : 0;
+    wide.length += lifted->node > frame->first[lifted->caller] ? bar : 0;
     wide.start = fitted(wide, (Span){from.across, (int32_t)sdk_width(frame->size[lifted->caller])}, (int32_t)sdk_width(engine->viewport));
     JuiShift step = {wide.start - (int32_t)sdk_left(box.point), tall.start - (int32_t)sdk_top(box.point)};
     lifted->box = (JuiRect){box.point, sdk_size(jui_unsigned_part(wide.length), jui_unsigned_part(tall.length))};
