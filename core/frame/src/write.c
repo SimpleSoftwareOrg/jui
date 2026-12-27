@@ -10,12 +10,6 @@ enum {
 
 static uint8_t resolved[resolved_cap][resolved_bytes];
 static uint32_t resolved_next;
-static uint32_t content_clock;
-
-void jui_frame_content_changed(JuiEngine *engine) {
-    content_clock++;
-    engine->content_revision = content_clock;
-}
 
 bool context_whole_path_raw(uint32_t node, const uint8_t *bytes, uint32_t length_in, JuiBytes *path) {
     const JuiEngine *engine = context_engine();
