@@ -1,0 +1,3 @@
+# Programs that a build or a check of JUI takes from outside; one row for each: PLACE, SHA-256 of the program, URL of the archive, MEMBER of it.
+# PLACE is the path below jui-tools/ in a folder that a machine without a network brings along. tools/outside/check.sh holds the rows to the scripts.
+esbuild-0.28.2/package/bin/esbuild	e1698a3d5c6c0798fee4fd3b5cc816651f460c63d390a7a26ea4beb0b1884100	https://registry.npmjs.org/@esbuild/linux-x64/-/linux-x64-0.28.2.tgz	package/bin/esbuild
