@@ -65,6 +65,9 @@ uint32_t form_read_text(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capa
 void form_write_text(SdkNode node, uint32_t slot, const uint8_t *text, uint32_t length);
 void form_scratch_of(const uint8_t *text, uint32_t length);
 void form_scratch_date(uint32_t serial);
+void form_put_bytes(const uint8_t *text, uint32_t length);
+void form_put_month(uint32_t month);
+void form_put_weekday(uint32_t day, uint32_t letters);
 void form_scratch_text(SdkNode node, uint32_t slot);
 void form_draw_bytes(SdkNode node, const uint8_t *text, uint32_t length, SdkPoint point);
 uint32_t form_editor_hit(SdkNode node, uint32_t slot, SdkPoint where);
@@ -118,7 +121,6 @@ void form_item_paint(SdkNode node, SdkPoint point, SdkSize size);
 enum {
     form_entry_main_bit = 0x100000,
     form_entry_wide_bit = 0x200000,
-    form_entry_inverse_bit = 0x400000,
     form_entry_time_shift = 23,
     form_entry_time_max = 511,
     form_icon_check = 8,
@@ -157,12 +159,13 @@ typedef struct {
     uint32_t width;
 } FormDayCell;
 
+void form_entry_sync(SdkNode node, bool wide);
 void form_entry_metrics(FormEntriesMetrics *metrics);
 uint32_t form_entry_tone(SdkNode entry);
 uint32_t form_entry_icon(SdkNode entry);
-uint32_t form_entry_tone_colour(uint32_t tone, bool inverse);
+uint32_t form_entry_tone_colour(uint32_t tone);
 void form_entry_bar(SdkPoint point, uint32_t height, SdkSize bar, uint32_t colour);
-void form_entry_sign(SdkNode entry, SdkPoint point, SdkSize height_flags, const FormEntriesMetrics *metrics);
+void form_entry_sign(SdkNode entry, SdkPoint point, uint32_t height, const FormEntriesMetrics *metrics);
 uint32_t form_entry_day_count(SdkNode node, uint32_t serial);
 uint32_t form_entry_day_worst(SdkNode node, uint32_t serial, uint32_t *main_tone, bool *has_main);
 uint32_t form_entry_sign_width(SdkNode child, const FormEntriesMetrics *metrics);
@@ -171,10 +174,14 @@ uint32_t form_entry_row_height(SdkNode entry, uint32_t width, const FormEntriesM
 void form_entry_hide_unplaced(SdkNode node, uint32_t from, uint32_t end, bool wide);
 void form_entry_emit_a11y(SdkNode node, uint32_t from, uint32_t end, bool wide);
 uint32_t form_entry_append_alerts(SdkNode node, uint32_t serial, uint32_t want_tone);
-void form_entry_put_slice(const uint8_t *bytes, uint32_t length);
 void form_entry_put_decimal(uint32_t value);
 void form_entry_put_comma(void);
 void form_entry_put_alert(bool is_error);
+void form_entry_put_today(void);
+void form_entry_put_nothing(void);
+void form_entry_put_more(uint32_t count);
+void form_entry_put_month(uint32_t month);
+void form_entry_heading(uint32_t serial);
 SdkSize form_entry_measure(SdkNode node, SdkSize max);
 void form_entry_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_entry_event(SdkNode node, uint32_t kind, uint32_t argument);

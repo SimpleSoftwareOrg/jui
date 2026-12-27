@@ -4,7 +4,8 @@ enum {
     calendar_least = 36,
     title_rows = 2,
     month_letters = 3,
-    weekday_letters = 2,
+    weekday_letters = 3,
+    weekday_short = 2,
     year_digits = 4,
     mark_side = 4,
     wide_day = 28,
@@ -14,7 +15,7 @@ enum {
 };
 
 static const uint8_t month_names[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
-static const uint8_t weekday_names[] = "MoTuWeThFrSaSu";
+static const uint8_t weekday_names[] = "MonTueWedThuFriSatSun";
 
 static uint32_t row_height(void) {
     return form_more(sdk_token(sdk_token_control_height), calendar_least);
@@ -70,10 +71,18 @@ void form_scratch_date(uint32_t serial) {
     form_scratch_of(text, form_date_format(form_date_of(serial), text));
 }
 
-static void put_bytes(const uint8_t *text, uint32_t length) {
+void form_put_bytes(const uint8_t *text, uint32_t length) {
     for (uint32_t i = 0; i < length; i++) {
         (void)sdk_scratch_put(text[i]);
     }
+}
+
+void form_put_month(uint32_t month) {
+    form_put_bytes(month_names + (month - 1) * month_letters, month_letters);
+}
+
+void form_put_weekday(uint32_t day, uint32_t letters) {
+    form_put_bytes(weekday_names + day % form_week_days * weekday_letters, letters);
 }
 
 static void title_text(uint32_t shown) {
@@ -81,9 +90,9 @@ static void title_text(uint32_t shown) {
     FormDate date = form_date_of(shown);
     (void)form_date_format(date, text);
     sdk_scratch_clear();
-    put_bytes(month_names + (date.month - 1) * month_letters, month_letters);
+    form_put_month(date.month);
     (void)sdk_scratch_put(' ');
-    put_bytes(text, year_digits);
+    form_put_bytes(text, year_digits);
 }
 
 static void centered_scratch(SdkNode node, SdkPoint cell, SdkSize box, uint32_t style) {
@@ -120,7 +129,7 @@ static void paint_heading(SdkNode node, const FormDayMarks *marks, SdkPoint poin
     paint_turn(marks, sdk_point(sdk_left(point) + column * (form_week_days - 1), sdk_top(point)), form_hit_next);
     for (uint32_t day = 0; day < form_week_days; day++) {
         sdk_scratch_clear();
-        put_bytes(weekday_names + (day + marks->start) % form_week_days * weekday_letters, cramped(column - sdk_token(sdk_token_gap)) ? 1 : weekday_letters);
+        form_put_weekday(day + marks->start, cramped(column - sdk_token(sdk_token_gap)) ? 1 : weekday_short);
         centered_scratch(node, sdk_point(sdk_left(point) + day * column, sdk_top(point) + side), sdk_size(column, side), sdk_style_caption);
     }
 }

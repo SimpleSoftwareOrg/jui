@@ -1,16 +1,11 @@
+#include "packages/shared/shared.h"
 #include "parts.h"
 
 enum {
     quarters = 4, base_body = 14, sign_num = 6, sign_den = 7, bar_num = 5,
     min_sign = 12, min_dot = 6, min_bar_w = 14, min_bar_h = 5, min_gap = 2,
     stacked_factor = 4, max_lines = 2, max_shown = 3, keep_more = 2,
-    digits_cap = 10, inv_bit = 1, main_bit = 2, dot_bit = 4, byte_shift = 8,
-    rank_error = 1, rank_warning = 2, rank_other = 3, len_five = 5, len_six = 6,
-    len_seven = 7, tone_limit = sdk_tone_count - 1, icon_limit = form_icon_count,
-    word_half = 28, quiet_lo = 0x5697571, quiet_hi = 0x0000746,
-    accent_lo = 0x5636361, accent_hi = 0x00746e6, success_lo = 0x3637573,
-    success_hi = 0x7373656, warning_lo = 0xe726177, warning_hi = 0x676e696,
-    error_lo = 0xf727265, error_hi = 0x0000726
+    rank_error = 1, rank_warning = 2, rank_other = 3
 };
 
 typedef struct {
@@ -26,65 +21,13 @@ static uint8_t byte_of(uint32_t value) {
     return form_less(value, UINT8_MAX) & UINT8_MAX;
 }
 
-void form_entry_put_slice(const uint8_t *bytes, uint32_t length) {
-    for (uint32_t i = 0; i < length; i++) {
-        if (sdk_scratch_put(bytes[i]) == 0) {
-            break;
-        }
-    }
-}
-
-void form_entry_put_decimal(uint32_t value) {
-    uint8_t digits[digits_cap];
-    uint32_t used = 0;
-    do {
-        digits[used] = byte_of('0' + value % form_decimal);
-        used++;
-        value /= form_decimal;
-    } while (value > 0 && used < digits_cap);
-    while (used > 0) {
-        used--;
-        (void)sdk_scratch_put(digits[used]);
-    }
-}
-
-void form_entry_put_comma(void) {
-    (void)sdk_scratch_put(',');
-    (void)sdk_scratch_put(' ');
-}
-
-static bool match_word(SdkNode entry, uint32_t len, uint32_t low, uint32_t high) {
-    if (sdk_text_length(entry, form_calendar_entry_jui_tone) != len) {
-        return false;
-    }
-    uint64_t packed = (uint64_t)low | ((uint64_t)high << word_half);
-    for (uint32_t i = 0; i < len; i++) {
-        if (sdk_text_byte(entry, form_calendar_entry_jui_tone, i) != ((packed >> (i * byte_shift)) & UINT8_MAX)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-static uint32_t tone_from_text(SdkNode entry) {
-    if (match_word(entry, len_five, quiet_lo, quiet_hi)) { return sdk_tone_quiet; }
-    if (match_word(entry, len_six, accent_lo, accent_hi)) { return sdk_tone_accent; }
-    if (match_word(entry, len_seven, success_lo, success_hi)) { return sdk_tone_success; }
-    if (match_word(entry, len_seven, warning_lo, warning_hi)) { return sdk_tone_warning; }
-    return match_word(entry, len_five, error_lo, error_hi) ? sdk_tone_error : sdk_tone_plain;
-}
-
 uint32_t form_entry_tone(SdkNode entry) {
-    int32_t listed = sdk_number(entry, form_calendar_entry_jui_tone);
-    if (listed > 0 && listed < tone_limit) {
-        return (uint32_t)listed;
-    }
-    return tone_from_text(entry);
+    return shared_tone(entry, form_calendar_entry_jui_tone);
 }
 
 uint32_t form_entry_icon(SdkNode entry) {
     int32_t listed = sdk_number(entry, form_calendar_entry_icon);
-    if (listed > 0 && listed <= icon_limit) {
+    if (listed > 0 && listed <= form_icon_count) {
         return (uint32_t)listed - 1;
     }
     uint32_t tone = form_entry_tone(entry);
@@ -94,10 +37,7 @@ uint32_t form_entry_icon(SdkNode entry) {
     return tone == sdk_tone_error ? form_icon_error : (tone == sdk_tone_success ? form_icon_check : form_icon_count);
 }
 
-uint32_t form_entry_tone_colour(uint32_t tone, bool inverse) {
-    if (inverse) {
-        return sdk_token(sdk_token_color_text_inverse);
-    }
+uint32_t form_entry_tone_colour(uint32_t tone) {
     uint32_t token = tone == sdk_tone_quiet ? sdk_token_color_text_secondary : sdk_token_color_text;
     token = tone == sdk_tone_accent ? sdk_token_color_link : (tone == sdk_tone_success ? sdk_token_color_success_text : token);
     return sdk_token(tone == sdk_tone_warning ? sdk_token_color_warning_text : (tone == sdk_tone_error ? sdk_token_color_error : token));
@@ -115,6 +55,32 @@ void form_entry_metrics(FormEntriesMetrics *metrics) {
     metrics->gap = byte_of(sdk_token(sdk_token_gap));
     metrics->line_body = byte_of(sdk_token(sdk_token_line_height_body));
     metrics->line_caption = byte_of(sdk_token(sdk_token_line_height_caption));
+}
+
+static bool has_earlier_main(SdkNode node, uint32_t limit, uint32_t serial) {
+    for (uint32_t j = 0; serial != 0 && j < limit; j++) {
+        if ((sdk_state(sdk_child(node, j)) & (form_serial_mask | form_entry_main_bit)) == (serial | form_entry_main_bit)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void form_entry_sync(SdkNode node, bool wide) {
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        SdkNode child = sdk_child(node, i);
+        uint32_t len = sdk_text_length(child, form_calendar_entry_day);
+        uint32_t serial = len == form_date_bytes ? form_serial_in(child, form_calendar_entry_day) : 0;
+        if (len != 0 && serial == 0) {
+            sdk_unshown(child);
+            sdk_unshown(node);
+        }
+        bool is_main = serial != 0 && sdk_number(child, form_calendar_entry_main) != 0 && !has_earlier_main(node, i, serial);
+        uint32_t next = serial | (is_main ? form_entry_main_bit : 0) | (wide ? form_entry_wide_bit : 0);
+        if (sdk_state(child) != next) {
+            sdk_set_state(child, next);
+        }
+    }
 }
 
 uint32_t form_entry_day_count(SdkNode node, uint32_t serial) {
@@ -180,9 +146,9 @@ static int32_t compare_entries(SdkNode node, uint32_t first_idx, uint32_t second
     SdkNode first = sdk_child(node, first_idx);
     SdkNode second = sdk_child(node, second_idx);
     if (!by_time) {
-        uint32_t r_a = rank_of(first);
-        uint32_t r_b = rank_of(second);
-        return r_a != r_b ? (r_a < r_b ? -1 : 1) : (first_idx < second_idx ? -1 : 1);
+        uint32_t rank_a = rank_of(first);
+        uint32_t rank_b = rank_of(second);
+        return rank_a != rank_b ? (rank_a < rank_b ? -1 : 1) : (first_idx < second_idx ? -1 : 1);
     }
     bool main_a = (sdk_state(first) & form_entry_main_bit) != 0;
     bool main_b = (sdk_state(second) & form_entry_main_bit) != 0;
@@ -313,21 +279,21 @@ void form_entry_bar(SdkPoint point, uint32_t height, SdkSize bar, uint32_t colou
     sdk_stroke(first, form_halves, colour, (bar_h * quarters) | (uint32_t)sdk_cap_round << sdk_pen_cap_shift);
 }
 
-void form_entry_sign(SdkNode entry, SdkPoint point, SdkSize height_flags, const FormEntriesMetrics *metrics) {
-    uint32_t height = sdk_width(height_flags);
-    uint32_t flags = sdk_height(height_flags);
-    uint32_t tone = form_entry_tone(entry);
-    bool inverse = (flags & inv_bit) != 0;
-    if ((flags & main_bit) != 0) {
-        form_entry_bar(point, height, sdk_size(metrics->bar_width, metrics->bar_height), form_entry_tone_colour(tone, inverse));
-        return;
-    }
+static bool draw_icon(SdkNode entry, SdkPoint point, uint32_t height, uint32_t side) {
     uint32_t icon = form_entry_icon(entry);
     if (icon < form_icon_count) {
-        sdk_icon(sdk_point(sdk_left(point), sdk_top(point) + form_centered(height, metrics->sign)), sdk_size(metrics->sign, metrics->sign), icon,
-                 inverse ? sdk_style_inverse : (sdk_style_body | tone << sdk_text_tone_shift));
-    } else if ((flags & dot_bit) != 0) {
-        form_entry_bar(point, height, sdk_size(metrics->dot, metrics->dot), form_entry_tone_colour(tone == sdk_tone_plain ? sdk_tone_quiet : tone, inverse));
+        SdkPoint corner = sdk_point(sdk_left(point), sdk_top(point) + form_centered(height, side));
+        sdk_icon(corner, sdk_size(side, side), icon, sdk_style_body | form_entry_tone(entry) << sdk_text_tone_shift);
+    }
+    return icon < form_icon_count;
+}
+
+void form_entry_sign(SdkNode entry, SdkPoint point, uint32_t height, const FormEntriesMetrics *metrics) {
+    uint32_t tone = form_entry_tone(entry);
+    if ((sdk_state(entry) & form_entry_main_bit) != 0) {
+        form_entry_bar(point, height, sdk_size(metrics->bar_width, metrics->bar_height), form_entry_tone_colour(tone));
+    } else if (!draw_icon(entry, point, height, metrics->sign)) {
+        form_entry_bar(point, height, sdk_size(metrics->dot, metrics->dot), form_entry_tone_colour(tone == sdk_tone_plain ? sdk_tone_quiet : tone));
     }
 }
 
@@ -371,13 +337,13 @@ SdkSize form_entry_measure(SdkNode node, SdkSize max) {
     return 0;
 }
 
-static void paint_interaction(SdkNode node, SdkPoint point, SdkSize size, bool inverse) {
+static void paint_interaction(SdkNode node, SdkPoint point, SdkSize size) {
     if (sdk_acts(node, form_calendar_entry_action, 0) == 0) {
         return;
     }
     uint32_t states = form_states(node);
     if (states != 0) {
-        sdk_rect(point, size, (inverse ? sdk_box_button_primary : sdk_box_button_borderless) | states << sdk_variant_shift);
+        sdk_rect(point, size, sdk_box_button_borderless | states << sdk_variant_shift);
     }
     if (sdk_focus_visible(node) != 0) {
         sdk_rect(point, size, sdk_box_focus_ring);
@@ -387,23 +353,17 @@ static void paint_interaction(SdkNode node, SdkPoint point, SdkSize size, bool i
 }
 
 static void paint_wide_text(SdkNode node, SdkPoint point, SdkSize size, const FormEntriesMetrics *metrics) {
-    uint32_t state = sdk_state(node);
-    bool is_main = (state & form_entry_main_bit) != 0;
-    bool inverse = (state & form_entry_inverse_bit) != 0;
-    uint32_t flags = (inverse ? inv_bit : 0) | (is_main ? main_bit : dot_bit);
-    form_entry_sign(node, point, sdk_size(sdk_height(size), flags), metrics);
+    bool is_main = (sdk_state(node) & form_entry_main_bit) != 0;
+    form_entry_sign(node, point, sdk_height(size), metrics);
     uint32_t shift = (is_main ? metrics->bar_width : metrics->sign) + metrics->sign_gap;
     uint32_t room = sdk_width(size) > shift ? sdk_width(size) - shift : 0;
-    uint32_t base = inverse ? sdk_style_inverse : (sdk_style_caption | form_entry_tone(node) << sdk_text_tone_shift);
+    uint32_t base = sdk_style_caption | form_entry_tone(node) << sdk_text_tone_shift | sdk_text_one_line;
     SdkPoint where = sdk_point(sdk_left(point) + shift, sdk_top(point) + form_centered(sdk_height(size), metrics->line_caption));
-    sdk_text_draw_width(node, form_calendar_entry_text, where, base | (is_main ? sdk_text_strong : 0) | sdk_text_one_line | room << sdk_text_width_shift);
+    sdk_text_draw_width(node, form_calendar_entry_text, where, base | (is_main ? sdk_text_strong : 0) | room << sdk_text_width_shift);
 }
 
 static void paint_state_meta(SdkNode node, SdkPoint right_point, const FormEntriesMetrics *metrics) {
-    uint32_t icon = form_entry_icon(node) < form_icon_count ? (uint32_t)metrics->sign + metrics->sign_gap : 0;
-    if (icon > 0) {
-        form_entry_sign(node, right_point, sdk_size(metrics->line_caption, 0), metrics);
-    }
+    uint32_t icon = draw_icon(node, right_point, metrics->line_caption, metrics->sign) ? (uint32_t)metrics->sign + metrics->sign_gap : 0;
     sdk_text_draw_width(node, form_calendar_entry_state, sdk_point(sdk_left(right_point) + icon, sdk_top(right_point)),
                         state_style(node) | sdk_text_one_line | sdk_text_uncut);
 }
@@ -433,9 +393,8 @@ void form_entry_paint(SdkNode node, SdkPoint point, SdkSize size) {
     }
     FormEntriesMetrics metrics;
     form_entry_metrics(&metrics);
-    bool wide = (state & form_entry_wide_bit) != 0;
-    paint_interaction(node, point, size, wide && (state & form_entry_inverse_bit) != 0);
-    if (wide) {
+    paint_interaction(node, point, size);
+    if ((state & form_entry_wide_bit) != 0) {
         paint_wide_text(node, point, size, &metrics);
     } else {
         paint_narrow_text(node, point, size, &metrics);

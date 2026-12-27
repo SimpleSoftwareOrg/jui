@@ -232,7 +232,7 @@
         },
         "marked": {
           "$ref": "common_types.json#/$defs/DynamicStringList",
-          "description": "Days that carry a mark (for example, days with reservations), ISO 8601."
+          "description": "Days that carry a mark (for example, days with reservations), ISO 8601. Not drawn beside entries, which mark their days themselves."
         },
         "action": {
           "$ref": "common_types.json#/$defs/Action",
@@ -266,7 +266,7 @@
         },
         "emptyText": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Shown under the chosen day's heading in the narrow list when it has no entries. Default: Nothing planned."
+          "description": "Shown under the chosen day's heading in the narrow list when it has no entries. Default: Nothing planned. Set it where a month can be without entries: then such a month keeps the shape of the others."
         },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
