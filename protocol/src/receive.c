@@ -25,6 +25,9 @@ static bool answer(Protocol *protocol, const uint8_t *record, uint32_t kind, boo
 }
 
 static uint32_t receive_one(Protocol *protocol, const uint8_t *record, uint32_t kind) {
+    if (page_gone(protocol, record, kind)) {
+        return receive_ok;
+    }
     if (kind == records_kind_agent_call) {
         return agent_receive(protocol, record);
     }
@@ -34,10 +37,6 @@ static uint32_t receive_one(Protocol *protocol, const uint8_t *record, uint32_t 
         return records_hello_matches(&hello) ? receive_ok : receive_bad;
     }
     if (kind == records_kind_open_url) {
-        return receive_ok;
-    }
-    if (kind == records_kind_action && action_outlived(protocol, record)) {
-        press_lose(protocol);
         return receive_ok;
     }
     bool valid = true;

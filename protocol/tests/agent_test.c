@@ -10,6 +10,7 @@ static Capture capture;
 static uint64_t inbound[512];
 static uint8_t program[512];
 static RecordsProgramWriter writer_program;
+static uint32_t agent_seen;
 
 static const char agent_strings[] = "Text\000ask\000q\000secret\000confirm\000fill\000o\000x\000\"d\"\000false";
 static const CatalogType agent_types[] = {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
@@ -29,10 +30,12 @@ static const ProtocolCatalog agents = {"agents", "1.0", agent_strings, NULL, age
 static const ProtocolCatalog *const agent_list[] = {&agents};
 
 #define CREATE "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"agents\"}}\n"
+#define GONE "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"s\"}}\n"
 #define SYNCED "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"agents\",\"sendDataModel\":true}}\n"
 #define RESPONSE "{\"version\":\"1.0\",\"agentFunctionResponse\":{"
 
 static void start(const char *input) {
+    agent_seen = 0;
     harness_open(&protocol, true, agent_list, 1);
     harness_reset(&capture);
     harness_run(&protocol, input, 0, &capture);
@@ -56,7 +59,7 @@ static uint32_t agent_flags;
 static uint32_t agent_call(const char *call_id, uint32_t program_length) {
     RecordsWriter writer;
     records_writer_open(&writer, (uint8_t *)inbound, sizeof inbound, 1);
-    RecordsAgentCall *call = records_writer_start(&writer, records_kind_agent_call, 0);
+    RecordsAgentCall *call = records_writer_start(&writer, records_kind_agent_call, agent_seen);
     if (call != NULL) {
         call->surface = 0;
         call->flags = agent_flags;
@@ -114,9 +117,10 @@ static void refusals_answer_the_core(ctest_t *test) {
                                                    "result 7 'r3' 'System functions are not routed to the agent'\ncommit 3\n"
                                                    "result 7 'r4' 'functionCallId is already pending'\ncommit 4\n");
     CHECK_EQ_U64(test, protocol.calls.used, 1);
-    harness_run(&protocol, "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"s\"}}\n", 0, &capture);
+    harness_run(&protocol, GONE, 0, &capture);
     CHECK_EQ_U64(test, protocol.calls.used, 0);
     harness_reset(&capture);
+    agent_seen = protocol.outbox.sequence;
     CHECK(test, send_call("r5", "ask", "late") > 0);
     CHECK_EQ_STR(test, harness_describe(&capture), "result 7 'r5' 'Surface is not active'\ncommit 6\n");
 }
@@ -211,7 +215,28 @@ static void schema_defaults_fill_the_arguments(ctest_t *test) {
     }
 }
 
+static void a_call_of_a_deleted_page_is_no_call_of_the_new_one(ctest_t *test) {
+    static const char *const told[] = {"", "error - 17\ncommit 3\n"};
+    for (uint32_t person = 0; person < 2; person++) {
+        start(CREATE);
+        uint32_t old = protocol.outbox.sequence - 1;
+        harness_run(&protocol, GONE CREATE, 0, &capture);
+        harness_reset(&capture);
+        agent_seen = old;
+        agent_flags = person * records_agent_activated;
+        CHECK(test, send_call("o1", "ask", "old") > 0);
+        CHECK_EQ_U64(test, capture.json_used + protocol.calls.used, 0);
+        CHECK_EQ_STR(test, harness_describe(&capture), told[person]);
+        agent_seen = protocol.outbox.sequence - 1;
+        CHECK(test, send_call("n1", "ask", "new") > 0);
+        CHECK(test, capture_has(&capture, "\"functionCallId\":\"n1\""));
+        CHECK_EQ_U64(test, protocol.refused, 0);
+    }
+    agent_flags = 0;
+}
+
 CTEST_SUITE("agent",
+            {"a_call_of_a_deleted_page_is_no_call_of_the_new_one", a_call_of_a_deleted_page_is_no_call_of_the_new_one},
             {"calls_reach_the_agent", calls_reach_the_agent},
             {"agent_errors_reach_the_core", agent_errors_reach_the_core},
             {"refusals_answer_the_core", refusals_answer_the_core},

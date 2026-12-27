@@ -229,8 +229,8 @@ Without `live` a page asks for its stream and sends its actions as above, and no
   What was in flight or waited at a cut is lost and told, never sent again under the new number. While the state is `connecting`, `waiting` or
   `signin` no action is sent.
 - **A press on the old page that arrives late.** A drawing that stalls over a cut or `again()` takes the person's waiting pointer input
-  before the agent's records, so its action can reach the transport after the old page was deleted. It is never sent, neither before the new
-  page is built nor as a press on the component that now has that slot, and the core is told `ACT_LOST`
+  before the agent's records, so its action, or its call of an agent function, can reach the transport after the old page was deleted. It is
+  never sent, neither before the new page is built nor as an act on the page that now has that slot, and the core is told `ACT_LOST`
   ([records.md](records.md#an-action-of-a-page-that-is-gone)). `actionsLost` does not count it. The same holds without `live` and on every host.
 - **Sign-in.** An answer that asks for a sign-in gives the state `signin`: the stream and an action in flight are let go, what was not sent is
   lost and told, the page stays as it is, and nothing is tried again. `error` is `status 401`. Redirects are not followed

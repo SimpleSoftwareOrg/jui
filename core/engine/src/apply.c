@@ -24,10 +24,10 @@ static void note_input(JuiEngine *engine, const RecordsHeader *header) {
     if (settle_first(engine, header)) {
         frame_now(engine);
     }
-    if (header->kind >= records_kind_pointer && header->kind != records_kind_log_append) {
-        engine->input_cause = header->sequence;
-    } else {
+    if (header->kind == records_kind_log_append || (header->kind >= records_kind_commit && header->kind < records_kind_action)) {
         engine->protocol_sequence = header->sequence;
+    } else if (header->kind >= records_kind_pointer) {
+        engine->input_cause = header->sequence;
     }
     jui_frame_enter(engine);
     engine->input_unsettled = engine->input_unsettled || user;

@@ -233,7 +233,32 @@ static void a_press_on_a_page_that_stands_outlives_the_others(ctest_t *test) {
     CHECK_EQ_U64(test, lost_told(), 0);
 }
 
+static void error_put(uint32_t seen) {
+    RecordsWriter writer;
+    records_writer_open(&writer, (uint8_t *)inbound, (uint32_t)sizeof inbound, 1);
+    RecordsError *error = records_writer_start(&writer, records_kind_error, seen);
+    error->code = records_code_data_error;
+    error->surface = 0;
+    error->component = RECORDS_NONE;
+    records_writer_finish(&writer);
+    inbound_used = writer.used;
+}
+
+static void an_error_of_a_deleted_page_names_no_new_page(ctest_t *test) {
+    open_with(OLD_PAGE);
+    uint32_t old = core_saw();
+    harness_run(&protocol, OLD_GONE NEW_PAGE, 0, &capture);
+    error_put(old);
+    CHECK(test, hand_over());
+    CHECK_EQ_U64(test, capture.json_used, 0);
+    CHECK_EQ_U64(test, lost_told(), 0);
+    error_put(core_saw());
+    CHECK(test, hand_over());
+    CHECK(test, capture_has(&capture, "\"surfaceId\":\"n\""));
+}
+
 CTEST_SUITE("press",
+            {"an_error_of_a_deleted_page_names_no_new_page", an_error_of_a_deleted_page_names_no_new_page},
             {"two_presses_held_back_keep_their_own_numbers", two_presses_held_back_keep_their_own_numbers},
             {"the_number_has_the_form_the_reader_expects", the_number_has_the_form_the_reader_expects},
             {"an_action_without_a_session_keeps_its_bytes", an_action_without_a_session_keeps_its_bytes},

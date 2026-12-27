@@ -145,7 +145,35 @@ static void an_action_says_what_of_the_agent_the_page_had_seen(ctest_t *test) {
     CHECK(test, action->input > action->seen);
 }
 
+static JuiApplyStatus hello_of_the_host(void) {
+    static _Alignas(8) uint8_t bytes[sizeof(RecordsHello)];
+    RecordsWriter writer;
+    records_writer_open(&writer, bytes, sizeof bytes, 1);
+    RecordsHello *hello = records_writer_start(&writer, records_kind_hello, 0);
+    hello->layout_hash = records_layout_hash;
+    hello->version = records_format;
+    hello->role = records_role_platform;
+    return kit_raw(&engine, bytes, records_writer_finish(&writer));
+}
+
+static void only_the_records_of_the_protocol_count_as_seen(ctest_t *test) {
+    page();
+    kit_data_number(&engine, "/form", 1);
+    uint32_t seen = engine.protocol_sequence;
+    CHECK(test, seen > 1);
+    CHECK_EQ_U64(test, hello_of_the_host(), jui_apply_ok);
+    CHECK_EQ_U64(test, engine.protocol_sequence, seen);
+    CHECK_EQ_U64(test, kit_act_lost(&engine), jui_apply_ok);
+    CHECK_EQ_U64(test, engine.protocol_sequence, seen);
+    frames_pass();
+    kit_click_at(&engine, middle_of(slot_send));
+    const RecordsAction *action = (const void *)jui_engine_outbox(&engine).bytes;
+    CHECK(test, jui_engine_outbox(&engine).length > 0);
+    CHECK_EQ_U64(test, action->seen, seen);
+}
+
 CTEST_SUITE("caused",
+            {"only_the_records_of_the_protocol_count_as_seen", only_the_records_of_the_protocol_count_as_seen},
             {"a_press_has_the_number_of_the_finger_that_lifts", a_press_has_the_number_of_the_finger_that_lifts},
             {"a_long_press_has_the_number_of_the_finger_that_stays", a_long_press_has_the_number_of_the_finger_that_stays},
             {"a_key_has_its_own_number", a_key_has_its_own_number},

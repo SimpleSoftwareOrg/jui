@@ -412,8 +412,7 @@ uint32_t response_value(Protocol *protocol, const JsonEvent *event);
 
 uint32_t commit_response(Protocol *protocol);
 
-bool action_outlived(const Protocol *protocol, const uint8_t *record);
-void press_lose(Protocol *protocol);
+bool page_gone(Protocol *protocol, const uint8_t *record, uint32_t kind);
 void press_tell(Protocol *protocol);
 bool action_json(Protocol *protocol, const uint8_t *record, bool *valid);
 bool error_json(Protocol *protocol, const uint8_t *record, bool *valid);
