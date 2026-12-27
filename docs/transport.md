@@ -66,8 +66,8 @@ for (;;) {
   actions keep going to the action URL. A final line without a newline is still a message.
 - **Anything else is a disconnect**: a connect or socket error, EOF inside a counted or chunked body or a frame, a non-2xx status
   (101 for a WebSocket), a malformed head or chunk, a failed handshake, a bad frame, a close with another code, or the open timeout.
-  The transport waits `retry_first`, doubling per failure in a row up to `retry_cap` (the count restarts once a connection opens), and
-  connects again.
+  The transport waits `retry_first`, doubling per failure in a row up to `retry_cap` (the count restarts once a connection opens with
+  no reset pending, or once the new session's first bytes arrive), and connects again.
 - **A message cut by a disconnect never reaches the render core**: records are exposed only per committed message, and the partial
   input is dropped (`protocol_discard`, which also ends a batch the cut message was in, so the next session starts outside it).
 - **A new connection is a new A2UI session.** At the disconnect the transport emits `surface_delete` for every open surface of the
@@ -112,7 +112,8 @@ not look inside the lines. An `agentFunctionResponse` comes back on the stream o
     in `sockaddr_un.sun_path`). Anything else after `unix:` (empty, relative, or 108 bytes or more) is refused by `transport_open`
     with error `transport_error_path` (`"path"`).
   - The client opens a non-blocking `AF_UNIX` `SOCK_STREAM` socket and connects to `PATH`. There is no name resolution, no handshake
-    and no head: once connected, `state` becomes `open`, `sessions` increments, `failures` resets and `http_status` stays 0. The open
+    and no head: once connected, `state` becomes `open`, `sessions` increments, `failures` resets when no reset is pending (otherwise
+    once the new session's first bytes arrive) and `http_status` stays 0. The open
     timeout covers the connect call until the connection completes. A failed connect (missing file, refused, permission) is
     `transport_error_connect` with the usual backoff.
   - **Framing, server to client**: raw JSONL, the same as an `http://` stream body—one A2UI message per line, fed into the protocol
