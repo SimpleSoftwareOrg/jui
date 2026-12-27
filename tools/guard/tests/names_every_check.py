@@ -53,8 +53,9 @@ READ = {
 JOBS = '.github/'
 LIST = 'tools/guard/files.tsv'
 SELF = 'tools/guard/tests/names_every_check'
-KINDS = {'lines_open', 'lines_shut', 'numbers_max', 'numbers_min', 'toml_lists', 'judge', 'sealed'}
-ROW = re.compile(r'(?P<place>[^\s]+)\t(?P<kind>[a-z_]+)(?:[ \t][a-z_.*]+=[^\s]+)*')
+KINDS = {'lines_open', 'lines_shut', 'numbers_max', 'numbers_min', 'judge', 'sealed'}
+ROWS_MAX = 256
+ROW = re.compile(r'(?P<place>[!-~]+)\t(?P<kind>[a-z_]+)')
 BUILD = re.compile(r'(^|/)(BUCK\.[^/]*|BUCK_TREE(\.[^/]*)?|TARGETS(\.[^/]*)?|PACKAGE(\.[^/]*)?|\.buck[^/]*)(/|$)')
 BUILD_KNOWN = {'.buckconfig', '.buckroot'}  # in the root
 PROGRAM = re.compile(r'\.(sh|mjs|js|py|awk|jq|bzl)$')
@@ -164,7 +165,14 @@ class Tree:
 
 def rows_of(tree, faults):
     rows = []
-    for number, line in enumerate(read(tree.root, LIST).split('\n'), 1):
+    with open(os.path.join(tree.root, LIST), 'rb') as file:
+        text = file.read().decode('latin-1')
+    lines = text.split('\n')
+    if lines.pop() != '':
+        faults.append(f'{LIST}: the last line has no end')
+    if sum(1 for line in lines if line and not line.startswith('#')) > ROWS_MAX:
+        faults.append(f'{LIST}: more than {ROWS_MAX} rows, tools/guard reads no more')
+    for number, line in enumerate(lines, 1):
         if not line or line.startswith('#'):
             continue
         row = ROW.fullmatch(line)

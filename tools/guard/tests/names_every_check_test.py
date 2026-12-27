@@ -82,9 +82,15 @@ class NamesEveryCheck(unittest.TestCase):
 
     def test_a_list_that_the_guard_cannot_read(self):
         for line in ('tools/unused.sh\tseald', 'tools/unused.sh sealed', 'tools/unused.sh\tsealed because', 'tools/unused.sh',
-                     'tools/gone.sh\tsealed', 'tools/unus\tsealed'):
+                     'tools/gone.sh\tsealed', 'tools/unus\tsealed', 'tools/unused.sh\tsealed numbers=1', 'tools/unused.sh\tjudge words=1',
+                     'tools/unused.sh\tnumbers_max except=a', 'tools/unused.sh\tlines_open numbers=x', 'tools/unused.sh\ttoml_lists a=b',
+                     'tools/unused.sh\tsealed ', 'tools/unused.sh\tsealed\r', '\r', ' ', 'tools/unused.sh\t\tsealed', 'tools//unused.sh\tsealed'):
             self.assertEqual(self.said(ROWS + line + '\n'), ['tools/guard/files.tsv'], line)
-        self.assertEqual(self.said(ROWS + 'tools/unused.sh\tnumbers_max except=a\n'), [])
+        self.assertEqual(self.said(ROWS + 'tools/unused.sh\tnumbers_max\n'), [])
+        self.assertEqual(self.said(ROWS + 'tools/unused.sh\tsealed'), ['tools/guard/files.tsv'])
+        more = 256 - sum(1 for line in ROWS.splitlines() if not line.startswith('#'))
+        self.assertEqual(self.said(ROWS + 'tools/unused.sh\tsealed\n' * more), [])
+        self.assertEqual(self.said(ROWS + 'tools/unused.sh\tsealed\n' * (more + 1)), ['tools/guard/files.tsv'])
 
     def test_a_file_that_buck2_would_read(self):
         for name in ('tools/play/BUCK.v2', 'tools/TARGETS', 'core/PACKAGE', 'docs/BUCK_TREE', '.buckconfig.local', '.buckconfig.d/more',
