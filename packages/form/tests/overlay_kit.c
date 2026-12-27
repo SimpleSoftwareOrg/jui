@@ -31,8 +31,17 @@ static void ok_apply(RecordsWriter *writer) {
     (void)jui_engine_apply(&ok_state.engine, bytes);
 }
 
+static uint32_t ok_len(const char *text) {
+    uint32_t length = 0;
+    while (text[length] != 0) {
+        length++;
+    }
+    return length;
+}
+
 static void ok_open(RecordsWriter *writer) {
-    records_writer_open(writer, ok_state.buffer, ok_buffer_bytes, ++ok_state.sequence);
+    ok_state.sequence += 1;
+    records_writer_open(writer, ok_state.buffer, ok_buffer_bytes, ok_state.sequence);
 }
 
 static void ok_set_viewport(uint32_t width, uint32_t height, uint32_t text_scale) {
@@ -55,7 +64,7 @@ static void ok_register(uint32_t slot, const SdkPackage *pkg, const char *id_tex
     RecordsCatalog *catalog = records_writer_start(&writer, records_kind_catalog, 0);
     catalog->catalog = slot;
     catalog->catalog_hash = pkg->catalog_hash;
-    catalog->catalog_id = records_writer_tail(&writer, id_text, (uint32_t)strlen(id_text));
+    catalog->catalog_id = records_writer_tail(&writer, id_text, ok_len(id_text));
     ok_apply(&writer);
     (void)jui_engine_register(&ok_state.engine, pkg);
 }
@@ -99,9 +108,9 @@ static void ok_add_node(uint32_t slot, uint32_t catalog, uint32_t type, const ch
     node->catalog = catalog;
     node->type = type;
     if (catalog == 0) {
-        node->type_name = records_writer_tail(&writer, name, (uint32_t)strlen(name));
+        node->type_name = records_writer_tail(&writer, name, ok_len(name));
     }
-    node->component_id = records_writer_tail(&writer, id_text, (uint32_t)strlen(id_text));
+    node->component_id = records_writer_tail(&writer, id_text, ok_len(id_text));
     ok_apply(&writer);
     ok_state.active_slot = slot;
 }
@@ -126,7 +135,7 @@ void ok_set_kids(uint32_t slot, const uint32_t *kids, uint32_t count) {
     RecordsChildren *children = records_writer_start(&writer, records_kind_children, 0);
     children->component = slot;
     children->template = RECORDS_NONE;
-    children->list = records_writer_tail(&writer, kids, count * (uint32_t)sizeof kids[0]);
+    children->list = records_writer_tail(&writer, kids, count * ok_word_bytes);
     ok_apply(&writer);
 }
 
@@ -143,9 +152,9 @@ static void ok_prop_text_named(uint32_t key, const char *key_name, const char *t
     RecordsWriter writer;
     RecordsProperty *prop = ok_prop(&writer, key, records_value_string);
     if (key_name != 0) {
-        prop->key_name = records_writer_tail(&writer, key_name, (uint32_t)strlen(key_name));
+        prop->key_name = records_writer_tail(&writer, key_name, ok_len(key_name));
     }
-    prop->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
+    prop->text = records_writer_tail(&writer, text, ok_len(text));
     ok_apply(&writer);
 }
 
@@ -189,7 +198,7 @@ static void ok_prop_program(uint32_t key, uint32_t flags, const uint8_t *code, u
 void ok_prop_path(uint32_t key, const char *path) {
     uint8_t code[ok_program_bytes];
     records_program_reset(&ok_state.program_writer);
-    records_program_text(&ok_state.program_writer, records_op_path, (const uint8_t *)path, (uint32_t)strlen(path));
+    records_program_text(&ok_state.program_writer, records_op_path, (const uint8_t *)path, ok_len(path));
     ok_prop_program(key, 0, code, records_program_finish(&ok_state.program_writer, code, ok_program_bytes));
 }
 
@@ -197,7 +206,7 @@ void ok_prop_action(const char *name) {
     uint8_t code[ok_program_bytes];
     records_program_reset(&ok_state.program_writer);
     records_program_text(&ok_state.program_writer, records_op_string, (const uint8_t *)"name", 4);
-    records_program_text(&ok_state.program_writer, records_op_string, (const uint8_t *)name, (uint32_t)strlen(name));
+    records_program_text(&ok_state.program_writer, records_op_string, (const uint8_t *)name, ok_len(name));
     records_program_emit(&ok_state.program_writer, records_op_object, 1, 0);
     ok_prop_program(1, records_property_event, code, records_program_finish(&ok_state.program_writer, code, ok_program_bytes));
 }
@@ -207,8 +216,8 @@ void ok_set_text(const char *path, const char *text) {
     ok_open(&writer);
     RecordsDataWrite *write = records_writer_start(&writer, records_kind_data_write, 0);
     write->value = records_value_string;
-    write->path = records_writer_tail(&writer, path, (uint32_t)strlen(path));
-    write->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
+    write->path = records_writer_tail(&writer, path, ok_len(path));
+    write->text = records_writer_tail(&writer, text, ok_len(text));
     ok_apply(&writer);
 }
 
@@ -218,7 +227,7 @@ void ok_set_bool(const char *path, bool flag) {
     RecordsDataWrite *write = records_writer_start(&writer, records_kind_data_write, 0);
     write->value = records_value_boolean;
     write->number = flag ? 1 : 0;
-    write->path = records_writer_tail(&writer, path, (uint32_t)strlen(path));
+    write->path = records_writer_tail(&writer, path, ok_len(path));
     ok_apply(&writer);
 }
 

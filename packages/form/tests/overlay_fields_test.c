@@ -186,21 +186,27 @@ static void finger_scrolls_cut_panel_not_page(ctest_t *test) {
     CHECK(test, panel != 0 && panel->offset > 0 && (page != 0 ? page->offset : 0) == page_before);
 }
 
+static void check_mirror_open(ctest_t *test) {
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    ok_collect_mirror();
+    const OkMirrorItem *open_field = ok_mirror_named("Stay");
+    const OkMirrorItem *day = ok_mirror_named("2026-12-15");
+    CHECK_EQ_U64(test, ok_mirror_count("Stay"), 1);
+    CHECK_EQ_U64(test, ok_mirror_count("2026-12-15"), 1);
+    CHECK(test, open_field != 0 && day != 0 && ok_under_id(day, open_field->node_id));
+}
+
 static void mirror_holds_days_under_field_once(ctest_t *test) {
     ok_start(ok_width_wide, ok_tall_page, ok_scale_normal);
     add_range(ok_slot_root);
     jui_engine_frame(&ok_state.engine);
     ok_collect_mirror();
     const OkMirrorItem *closed = ok_mirror_named("Stay");
-    CHECK(test, ok_state.engine.frame.a11y_count == 1 && ok_state.item_count == 1);
+    CHECK_EQ_U64(test, ok_state.engine.frame.a11y_count, 1);
+    CHECK_EQ_U64(test, ok_state.item_count, 1);
     CHECK(test, closed != 0 && strcmp(closed->value, "2026-12-24 - 2026-12-27") == 0);
-    ok_set_bool("/open", true);
-    jui_engine_frame(&ok_state.engine);
-    ok_collect_mirror();
-    const OkMirrorItem *open_field = ok_mirror_named("Stay");
-    const OkMirrorItem *day = ok_mirror_named("2026-12-15");
-    CHECK(test, open_field != 0 && ok_mirror_count("Stay") == 1 && ok_mirror_count("2026-12-15") == 1);
-    CHECK(test, open_field != 0 && day != 0 && ok_under_id(day, open_field->node_id));
+    check_mirror_open(test);
 }
 
 CTEST_SUITE("overlay_fields",

@@ -135,12 +135,14 @@ static void check_when_layout(ctest_t *test, uint32_t width, bool beside) {
     jui_engine_frame(&ok_state.engine);
     const JuiA11yRow *day = ok_find_row("2027-01-31");
     const JuiA11yRow *list = ok_find_row("Times");
-    CHECK(test, ok_state.engine.frame.overlay_count == 1 && day != 0 && list != 0);
-    if (day != 0 && list != 0 && beside) {
-        CHECK(test, sdk_left(list->point) > sdk_left(day->point) + sdk_width(day->size));
-    } else if (day != 0 && list != 0) {
-        CHECK(test, sdk_top(list->point) > sdk_top(day->point) + sdk_height(day->size));
+    CHECK_EQ_U64(test, ok_state.engine.frame.overlay_count, 1);
+    CHECK(test, day != 0 && list != 0);
+    if (day == 0 || list == 0) {
+        return;
     }
+    bool right = sdk_left(list->point) > sdk_left(day->point) + sdk_width(day->size);
+    bool below = sdk_top(list->point) > sdk_top(day->point) + sdk_height(day->size);
+    CHECK(test, beside ? right : below);
 }
 
 static void wide_side_by_side_narrow_below(ctest_t *test) {
@@ -215,23 +217,30 @@ static void finger_scrolls_cut_panel_not_page(ctest_t *test) {
     CHECK(test, panel != 0 && panel->offset > 0 && (page != 0 ? page->offset : 0) == page_before);
 }
 
-static void mirror_holds_days_and_times_once(ctest_t *test) {
-    ok_start(ok_width_wide, ok_tall_page, ok_scale_normal);
-    add_when(ok_slot_root, "Slot", "/when", "/open");
-    jui_engine_frame(&ok_state.engine);
-    ok_collect_mirror();
-    const OkMirrorItem *closed = ok_mirror_named("Slot");
-    CHECK(test, ok_state.item_count == 1 && closed != 0 && strcmp(closed->value, "Sat 9 Jan 2027, 20:00") == 0);
+static void check_when_mirror_open(ctest_t *test) {
     ok_set_bool("/open", true);
     jui_engine_frame(&ok_state.engine);
     ok_collect_mirror();
     const OkMirrorItem *field = ok_mirror_named("Slot");
     const OkMirrorItem *day = ok_mirror_named("2027-01-15");
     const OkMirrorItem *slot_time = ok_mirror_named("20:00");
-    CHECK(test, field != 0 && ok_mirror_count("Slot") == 1 && strcmp(field->value, "Sat 9 Jan 2027, 20:00") == 0);
-    CHECK(test, ok_mirror_count("2027-01-15") == 1 && ok_mirror_count("20:00") == 1);
+    CHECK_EQ_U64(test, ok_mirror_count("Slot"), 1);
+    CHECK_EQ_U64(test, ok_mirror_count("2027-01-15"), 1);
+    CHECK_EQ_U64(test, ok_mirror_count("20:00"), 1);
+    CHECK(test, field != 0 && strcmp(field->value, "Sat 9 Jan 2027, 20:00") == 0);
     CHECK(test, field != 0 && day != 0 && ok_under_id(day, field->node_id));
     CHECK(test, field != 0 && slot_time != 0 && ok_under_id(slot_time, field->node_id));
+}
+
+static void mirror_holds_days_and_times_once(ctest_t *test) {
+    ok_start(ok_width_wide, ok_tall_page, ok_scale_normal);
+    add_when(ok_slot_root, "Slot", "/when", "/open");
+    jui_engine_frame(&ok_state.engine);
+    ok_collect_mirror();
+    const OkMirrorItem *closed = ok_mirror_named("Slot");
+    CHECK_EQ_U64(test, ok_state.item_count, 1);
+    CHECK(test, closed != 0 && strcmp(closed->value, "Sat 9 Jan 2027, 20:00") == 0);
+    check_when_mirror_open(test);
 }
 
 static void check_active(ctest_t *test, const char *wanted) {
