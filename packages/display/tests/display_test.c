@@ -9,6 +9,15 @@
 enum {
     display_slot = 1,
     display_components = 6,
+    display_tree_item_kind = 1,
+    display_tree_item_label_slot = 0,
+    display_tree_item_icon_slot = 2,
+    icon_account_index = 0,
+    icon_warning_index = 58,
+    icon_local_bar_index = 62,
+    icon_warning_enum = 59,
+    icon_local_bar_enum = 60,
+    icon_unknown_enum = 61,
     buffer_bytes = 256,
     side_one = 21,
     codewords_one = 26,
@@ -242,7 +251,79 @@ static void qrcode_text_evals_do_not_grow_with_length(ctest_t *test) {
     CHECK_EQ_U64(test, long_evals, short_evals);
 }
 
+static void send_viewport(uint32_t seq) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, seq);
+    RecordsViewport *viewport = records_writer_start(&writer, records_kind_viewport, 0);
+    viewport->width = 400;
+    viewport->height = 300;
+    viewport->scale = jui_scale_unit;
+    apply(&writer);
+}
+
+static void send_icon(uint32_t seq, int32_t icon) {
+    if (icon < 0) {
+        return;
+    }
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, seq);
+    RecordsProperty *mark = records_writer_start(&writer, records_kind_property, 0);
+    mark->key = display_tree_item_icon_slot;
+    mark->value = records_value_number;
+    mark->number = icon;
+    apply(&writer);
+}
+
+static void send_item_label(uint32_t seq, const char *text) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, seq);
+    RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
+    record->key = display_tree_item_label_slot;
+    record->value = records_value_string;
+    record->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
+    apply(&writer);
+}
+
+static void paint_tree_item(int32_t icon) {
+    RecordsWriter writer;
+    open_surface();
+    send_viewport(3);
+    records_writer_open(&writer, buffer, buffer_bytes, 4);
+    RecordsComponent *component = records_writer_start(&writer, records_kind_component, 0);
+    component->catalog = display_slot;
+    component->type = display_tree_item_kind;
+    component->component_id = records_writer_tail(&writer, "root", 4);
+    apply(&writer);
+    send_item_label(5, "Bar");
+    send_icon(6, icon);
+    jui_engine_frame(&engine);
+}
+
+static void check_drawn_icon(ctest_t *test, int32_t icon, bool expects, uint32_t expected) {
+    paint_tree_item(icon);
+    uint32_t found = 0;
+    uint32_t drawn = 0;
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        if (engine.frame.draws[i].kind == jui_draw_icon) {
+            found++;
+            drawn = engine.frame.draws[i].style >> sdk_pack_shift;
+        }
+    }
+    CHECK_EQ_U64(test, found, expects ? 1 : 0);
+    CHECK(test, !expects || drawn == expected);
+}
+
+static void tree_item_signs_map_to_the_icon_font(ctest_t *test) {
+    check_drawn_icon(test, icon_local_bar_enum, true, icon_local_bar_index);
+    check_drawn_icon(test, icon_warning_enum, true, icon_warning_index);
+    check_drawn_icon(test, 1, true, icon_account_index);
+    check_drawn_icon(test, -1, false, 0);
+    check_drawn_icon(test, 0, false, 0);
+    check_drawn_icon(test, icon_unknown_enum, false, 0);
+}
+
 CTEST_SUITE("display",
+            { "tree_item_signs_map_to_the_icon_font", tree_item_signs_map_to_the_icon_font },
             { "qrcode_text_evals_do_not_grow_with_length", qrcode_text_evals_do_not_grow_with_length },
             { "the_descriptor_has_every_component", the_descriptor_has_every_component },
             { "the_core_binds_display_to_its_catalog", the_core_binds_display_to_its_catalog },

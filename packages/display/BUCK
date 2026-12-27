@@ -18,6 +18,7 @@ c_library(
     headers = ["display.h"],
     deps = [
         "//core/frame:frame",
+        "//packages/shared:shared",
     ],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],

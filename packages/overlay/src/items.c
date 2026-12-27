@@ -1,11 +1,13 @@
 #include "parts.h"
+#include "packages/shared/shared.h"
 
 static uint32_t item_box(SdkNode node) {
     return sdk_box_button_borderless | overlay_states(node) << sdk_variant_shift;
 }
 
 static uint32_t lead_width(SdkNode node) {
-    return sdk_number(node, overlay_menu_item_icon) > 0 ? sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_gap) : 0;
+    bool shown = shared_icon_of(sdk_number(node, overlay_menu_item_icon)) != shared_icon_none;
+    return shown ? sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_gap) : 0;
 }
 
 SdkSize overlay_item_measure(SdkNode node, SdkSize max) {
@@ -21,11 +23,10 @@ static uint32_t item_style(SdkNode node) {
     return overlay_shown(node, overlay_menu_item_destructive) ? sdk_style_error : sdk_style_body;
 }
 
-static void paint_icon(SdkNode node, SdkPoint point, SdkSize size) {
+static void paint_icon(SdkNode node, SdkPoint point, SdkSize size, uint32_t sign) {
     uint32_t icon = sdk_token(sdk_token_icon_size);
-    uint32_t mark = overlay_choice(node, overlay_menu_item_icon, overlay_icon_count);
     SdkPoint corner = sdk_point(sdk_left(point), sdk_top(point) + overlay_centered(sdk_height(size), icon));
-    sdk_icon(corner, sdk_size(icon, icon), mark, item_style(node));
+    sdk_icon(corner, sdk_size(icon, icon), sign, item_style(node));
 }
 
 static void paint_words(SdkNode node, SdkPoint point, SdkSize size) {
@@ -47,8 +48,9 @@ void overlay_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (sdk_focus_visible(node) != 0) {
         sdk_rect(point, size, sdk_box_focus_ring);
     }
-    if (sdk_number(node, overlay_menu_item_icon) > 0) {
-        paint_icon(node, sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), sdk_top(point)), size);
+    int32_t sign = shared_icon_of(sdk_number(node, overlay_menu_item_icon));
+    if (sign != shared_icon_none) {
+        paint_icon(node, sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), sdk_top(point)), size, (uint32_t)sign);
     }
     paint_words(node, point, size);
     sdk_focus(node, point, size);

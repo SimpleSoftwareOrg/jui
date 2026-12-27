@@ -135,12 +135,11 @@ void writer_key(ProtocolWriter *writer, const ProtocolText *name, bool *written)
 }
 
 void answer_names(ProtocolWriter *writer, const AnswerRows *rows) {
-    const ProtocolCatalog *catalog = rows->catalog;
     bool fits = true;
-    for (uint32_t i = rows->first; fits && i < rows->first + rows->count; i++) {
-        ProtocolText name = catalog_text(catalog, rows->listed ? catalog->names[i] : catalog->properties[i].name);
+    for (uint32_t i = 0; fits && i < rows->count; i++) {
+        ProtocolText name = catalog_listed_name(rows, i);
         fits = writer->capacity - writer->used > name.length + names_room;
-        writer_text(writer, i == rows->first ? "" : ", ");
+        writer_text(writer, i == 0 ? "" : ", ");
         writer_raw(writer, fits ? name.bytes : (const uint8_t *)"...", fits ? name.length : sizeof "..." - 1);
     }
 }

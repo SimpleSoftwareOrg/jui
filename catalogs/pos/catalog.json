@@ -162,7 +162,8 @@
             "volumeMute",
             "volumeOff",
             "volumeUp",
-            "warning"
+            "warning",
+            "localBar"
           ]
         },
         "badge": {
