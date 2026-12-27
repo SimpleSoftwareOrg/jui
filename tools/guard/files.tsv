@@ -127,6 +127,7 @@ tools/scenario/variants.sh	sealed
 tools/sdk/abi.sh	sealed
 tools/sdk/check.sh	sealed
 tools/sdk/gen.sh	sealed
+tools/sdk/short.sh	sealed
 tools/sdk/tests	sealed
 tools/stub	sealed
 tools/style/check.sh	sealed

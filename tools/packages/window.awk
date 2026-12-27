@@ -1,9 +1,31 @@
 # tools/packages/window.awk: whether a linked wasm module stays inside its window (tools/packages/windows.sh layout), from the module's
 # bytes as decimal numbers (od -An -v -tu1). Variables: first, end (its memory window), table_first, table_end (its table window), pages
-# (the memory every module imports). Reads the imports (memory and table must be imported, the memory with `pages` as its minimum and
-# maximum; every imported function must be an SDK function, env.sdk_*), the first global (__stack_pointer: wasm-ld places the stack after the data, so its initial value is the top of the module),
+# (the memory every module imports), names (optional LONG\tSHORT map, default catalogs/sdk_short.tsv). Reads the imports (memory and table
+# must be imported, the memory with `pages` as its minimum and maximum; every imported function must be an SDK function whose short name
+# is listed in `names`), the first global (__stack_pointer: wasm-ld places the stack after the data, so its initial value is the top of the module),
 # the data segments and the element segments. Prints `data_first data_end stack_top table_low table_high`, then exits 1 with a line per
 # problem on stderr when anything lies outside the window.
+function load_names(file,   line, count_fields, pair, found) {
+  if (file == "") file = "catalogs/sdk_short.tsv"
+  found = 0
+  while ((getline line < file) > 0) {
+    sub(/\r$/, "", line)
+    if (line == "") continue
+    count_fields = split(line, pair, "\t")
+    if (count_fields != 2 || pair[2] !~ /^[a-z][a-z]$/) {
+      problem("bad SDK short name row in " file ": " line)
+      continue
+    }
+    if (pair[2] in allowed) {
+      problem("duplicate SDK short name " pair[2] " in " file)
+      continue
+    }
+    allowed[pair[2]] = pair[1]
+    found++
+  }
+  close(file)
+  if (found == 0) problem("cannot read SDK short names from " file)
+}
 function leb(   value, shift, byte) {
   value = 0
   shift = 1
@@ -40,7 +62,7 @@ function imports(   count, i, kind, pair, module, field) {
     field = read_name()
     kind = bytes[at++]
     if (kind == 0) leb()
-    if (kind == 0 && (module != "env" || field !~ /^sdk_[a-z0-9_]+$/)) problem("imports " module "." field ", which is not an SDK function")
+    if (kind == 0 && (module != "env" || !(field in allowed))) problem("imports " module "." field ", which is not an SDK function")
     if (kind == 1) { at++; split(limits(), pair, " "); table_import = pair[1] }
     if (kind == 2) { split(limits(), pair, " "); memory_low = pair[1]; memory_high = pair[2] }
     if (kind == 3) at += 2
@@ -85,6 +107,7 @@ function problem(text) {
 }
 { for (field = 1; field <= NF; field++) bytes[count++] = $field }
 END {
+  load_names(names)
   data_first = -1
   data_end = 0
   stack_top = -1

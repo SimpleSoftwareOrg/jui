@@ -18,7 +18,9 @@ check() { # check NAME CONDITION...
   if "$@"; then echo "ok   $name"; else echo "FAIL $name"; failed=1; fi
 }
 fails() { ! "$@"; }
-asked=sdk_token
+asked=aa
+printf 'sdk_token\t%s\n' "$asked" > "$work/sdk_short.tsv"
+export NAMES="$work/sdk_short.tsv"
 printf 'name\tmemory_bytes\ttable_slots\tstack_bytes\ncore\t61440\t8\t1024\npackage\t4096\t4\t1024\n' > "$work/windows.tsv"
 compiled() { # compiled NAME SOURCE: the object of SOURCE, which may call sdk_token
   printf '#include <stdint.h>\nuint32_t sdk_token(uint32_t token) __asm__("%s");\n%s\n' "$asked" "$2" > "$work/$1.c"
