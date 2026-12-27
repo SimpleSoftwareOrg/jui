@@ -179,14 +179,14 @@ class Rows {
     return bottom - top < 2 ? null : [part[0] + Math.floor(part[2] / 2), Math.floor((top + bottom) / 2)];
   }
 
-  // the control of the component that lies under the point: [its name, [left, top], [width, height]]
+  // the control of the component that lies under the point: [its name, [left, top]]
   under(id, point) {
     const family = this.family(id);
     const found = this.now.places
       .filter(([slot, , left, top, width, height, hidden]) => family.has(this.idOf(slot)) && hidden === 0
         && point[0] >= left && point[0] < left + width && point[1] >= top && point[1] < top + height)
       .sort((one, other) => one[4] * one[5] - other[4] * other[5])[0];
-    return found ? [`${found[0]} ${found[1]}`, found.slice(2, 4), found.slice(4, 6)] : null;
+    return found ? [`${found[0]} ${found[1]}`, found.slice(2, 4)] : null;
   }
 
   async press(part, edge, point, again) {
@@ -194,11 +194,9 @@ class Rows {
     await this.play(`pressed${again} at the ${edge} edge`, part.id, [{ pointer: ['down', ...point] }, { pointer: ['up', ...point] }]);
     if (again || !before || mayMove.has(part.component)) return;
     // one that is gone (a page was left) did not move
-    const matches = this.now.places.filter(([slot, item, , , , , hidden]) => `${slot} ${item}` === before[0] && hidden === 0);
-    const same = matches.filter((entry) => entry[4] === before[2][0] && entry[5] === before[2][1]);
-    const candidates = same.length > 0 ? same : matches;
-    if (candidates.length > 0 && !candidates.some((entry) => String(entry.slice(2, 4)) === String(before[1]))) {
-      this.found('press_moves', part.component, part.id, `pressed at the ${edge} edge it went from ${before[1]} to ${candidates[0].slice(2, 4)}`);
+    const after = this.now.places.find(([slot, item, , , , , hidden]) => `${slot} ${item}` === before[0] && hidden === 0)?.slice(2, 4);
+    if (after && String(after) !== String(before[1])) {
+      this.found('press_moves', part.component, part.id, `pressed at the ${edge} edge it went from ${before[1]} to ${after}`);
     }
   }
 

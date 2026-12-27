@@ -300,18 +300,13 @@ export class Both extends Press {
 
   // `what` the agent writes and `when`: drawn just before the press, directly before it, between press and lift, or with the lift; all but
   // `drawn` and `between` come in one batch with the input, no frame is drawn between them.
-  placeOf(places, { slot, item, ordinal }) {
-    const matches = places.filter(([own, each]) => own === slot && each === item);
-    return matches[ordinal] ?? matches[0];
-  }
-
   async tap(control, pointer, page, what, when) {
     this.shifted = [];
     this.wide = new Map();
     const messages = what ? this[what](control.surfaceId) : [];
     if (!messages) return null;
     const { rest, lines } = await this.shown(pointer, page, what === 'grow' ? control.surfaceId : '');
-    const place = this.placeOf(rest.places, control);
+    const place = rest.places.find(([slot, item]) => slot === control.slot && item === control.item);
     const point = place ? control.inside.map((at, axis) => at + place[2 + axis]) : control.point;
     if (point.some((at, axis) => at >= viewport[axis])) return null;
     const batch = (at) => (when === at ? messages : []);
@@ -325,8 +320,8 @@ export class Both extends Press {
   }
 
   // Whether the point that was pressed still stands in the window, wherever the control went.
-  inWindow(control, point, rest, pushed) {
-    const [was, now] = [rest, pushed].map(({ places }) => this.placeOf(places, control));
+  inWindow({ slot, item }, point, rest, pushed) {
+    const [was, now] = [rest, pushed].map(({ places }) => places.find(([own, each]) => own === slot && each === item));
     return was !== undefined && now !== undefined && point.every((at, axis) => at + now[2 + axis] - was[2 + axis] < viewport[axis]);
   }
 
@@ -360,9 +355,7 @@ export class Both extends Press {
   async presses(controls, page, pointer) {
     for (const found of controls) {
       const { slot, index, point } = found;
-      const item = this.resting[index][1];
-      const ordinal = this.resting.slice(0, index).filter(([own, each]) => own === slot && each === item).length;
-      const control = { ...found, item, ordinal, inside: point.map((at, axis) => at - this.resting[index][2 + axis]), surfaceId: this.surfaceOf(found) };
+      const control = { ...found, item: this.resting[index][1], inside: point.map((at, axis) => at - this.resting[index][2 + axis]), surfaceId: this.surfaceOf(found) };
       const quiet = await this.tap(control, pointer, page, null, null);
       // The text of one line that grows has moved the control already; what no longer shows there cannot be pressed.
       const moved = await this.tap(control, pointer, page, 'grow', null);
@@ -379,10 +372,9 @@ export class Both extends Press {
   }
 
   // Five clicks, each followed by its answer.
-  async clicks(control, pointer, page, gap, answers) {
-    const { inside, point: seen } = control;
+  async clicks({ slot, item, inside, point: seen }, pointer, page, gap, answers) {
     const { rest, lines } = await this.shown(pointer, page, '');
-    const place = this.placeOf(rest.places, control);
+    const place = rest.places.find(([own, each]) => own === slot && each === item);
     const point = place ? inside.map((at, axis) => at + place[2 + axis]) : seen;
     const taps = Array.from({ length: quickClicks }, (_, index) => [
       this.at({ pointer: ['down', ...point] }, index === 0 ? restMicroseconds : gap), this.check,
@@ -438,9 +430,9 @@ export class Both extends Press {
   }
 
   // Whether the point that was pressed, carried with its control, fell off the control's end: a grid that shrinks to fit loses its last row.
-  clipped(control, { lifted }) {
-    const now = this.placeOf(lifted.places, control);
-    return now !== undefined && control.inside.some((at, axis) => at >= now[4 + axis]);
+  clipped({ slot, item, inside }, { lifted }) {
+    const now = lifted.places.find(([own, each]) => own === slot && each === item);
+    return now !== undefined && inside.some((at, axis) => at >= now[4 + axis]);
   }
 
   async judged(control, pointer, page, { what, when, quiet }) {
