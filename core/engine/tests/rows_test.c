@@ -252,6 +252,24 @@ static void a_column_of_less_than_two_texts_is_one_line(ctest_t *test) {
     use_density(JUI_THEME_DENSITY_COMFORTABLE, 100);
 }
 
+static void beside_screen(void) {
+    static const uint32_t cells[] = {slot_stack, slot_text};
+    entry_screen(two_lines, "Entry");
+    kit_component(&engine, slot_row, "row", "Row");
+    add_words(slot_text, "time", "21:30");
+    kit_children(&engine, slot_row, cells, 2);
+    kit_child_at(&engine, slot_act, "child", slot_row);
+    jui_engine_frame(&engine);
+}
+
+static void lines_beside_a_time_touch(ctest_t *test) {
+    use_density(JUI_THEME_DENSITY_TOUCH, 100);
+    beside_screen();
+    CHECK_EQ_U64(test, gap_of_lines(), jui_host_token(sdk_token_focus_width));
+    CHECK_EQ_U64(test, height_of(slot_act), close_lines_height());
+    use_density(JUI_THEME_DENSITY_COMFORTABLE, 100);
+}
+
 CTEST_SUITE("rows",
            { "each_item_has_its_own_index_and_text", each_item_has_its_own_index_and_text },
            { "an_offset_counts_from_it", an_offset_counts_from_it },
@@ -261,4 +279,5 @@ CTEST_SUITE("rows",
            { "large_text_does_not_overlap", large_text_does_not_overlap },
            { "other_stacks_keep_their_gap", other_stacks_keep_their_gap },
            { "a_heading_above_a_row_keeps_its_gap", a_heading_above_a_row_keeps_its_gap },
+           { "lines_beside_a_time_touch", lines_beside_a_time_touch },
            { "a_column_of_less_than_two_texts_is_one_line", a_column_of_less_than_two_texts_is_one_line })
