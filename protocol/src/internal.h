@@ -76,9 +76,9 @@ enum {
     role_plain = 0,
     role_child = 1,
     role_children = 2,
-    role_action = 3,
-    role_metadata = 4,
-    role_accessibility = 5,
+    role_metadata = 3,
+    role_accessibility = 4,
+    role_action = 5,
     role_second_action = 6
 };
 

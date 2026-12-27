@@ -65,29 +65,16 @@ bool component_key_taken(const Protocol *protocol, const ProtocolText *key) {
     return false;
 }
 
-static bool second_action(const ProtocolText *key) {
-    static const char ending[] = "Action";
-    uint32_t length = sizeof ending - 1;
-    return key->length > length && memcmp(key->bytes + key->length - length, ending, length) == 0;
-}
-
 static uint32_t role_of(const ProtocolText *key) {
-    if (text_is(key, "child")) {
-        return role_child;
+    static const char *const names[] = {"child", "children", "@metadata", "@accessibility", "action"};
+    static const char ending[] = "Action";
+    uint32_t role = role_action;
+    while (role > role_plain && !text_is(key, names[role - 1])) {
+        role--;
     }
-    if (text_is(key, "@metadata")) {
-        return role_metadata;
-    }
-    if (text_is(key, "@accessibility")) {
-        return role_accessibility;
-    }
-    if (text_is(key, "children")) {
-        return role_children;
-    }
-    if (text_is(key, "action")) {
-        return role_action;
-    }
-    return second_action(key) ? role_second_action : role_plain;
+    uint32_t length = sizeof ending - 1;
+    bool second = key->length > length && memcmp(key->bytes + key->length - length, ending, length) == 0;
+    return role == role_plain && second ? role_second_action : role;
 }
 
 static uint32_t property_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
