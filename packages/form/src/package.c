@@ -77,8 +77,12 @@ uint32_t form_text_lines(SdkNode node, uint32_t slot, uint32_t style, uint32_t w
     return form_more(line, sdk_height(sdk_text_size(node, slot, style, width)));
 }
 
+uint32_t form_field_height(SdkNode node, uint32_t label) {
+    return form_field_line(node, label) + sdk_token(sdk_token_control_height);
+}
+
 SdkSize form_field_measure(SdkNode node, uint32_t label, SdkSize max) {
-    return sdk_size(form_fill(max, form_field_width), form_field_line(node, label) + sdk_token(sdk_token_control_height));
+    return sdk_size(form_fill(max, form_field_width), form_field_height(node, label));
 }
 
 static SdkPoint framed(SdkNode node, uint32_t label, FormBox box, uint32_t extra) {

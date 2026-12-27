@@ -59,6 +59,7 @@ SdkPoint form_field_draw(SdkNode node, uint32_t label, SdkPoint point, SdkSize s
 SdkPoint form_field_marked(SdkNode node, uint32_t label, FormBox box, uint32_t extra);
 SdkPoint form_field_box_marked(SdkNode node, uint32_t label, FormBox box, uint32_t extra);
 uint32_t form_field_line(SdkNode node, uint32_t label);
+uint32_t form_field_height(SdkNode node, uint32_t label);
 uint32_t form_text_lines(SdkNode node, uint32_t slot, uint32_t style, uint32_t width);
 
 uint32_t form_read_text(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);
@@ -68,6 +69,9 @@ void form_scratch_date(uint32_t serial);
 void form_put_bytes(const uint8_t *text, uint32_t length);
 void form_put_month(uint32_t month);
 void form_put_weekday(uint32_t day, uint32_t letters);
+void form_put_times(void);
+void form_centered_scratch(SdkNode node, SdkPoint cell, SdkSize box, uint32_t style);
+uint32_t form_divider_thick(void);
 void form_scratch_text(SdkNode node, uint32_t slot);
 void form_draw_bytes(SdkNode node, const uint8_t *text, uint32_t length, SdkPoint point);
 uint32_t form_editor_hit(SdkNode node, uint32_t slot, SdkPoint where);
@@ -102,9 +106,13 @@ uint32_t form_serial_in(SdkNode node, uint32_t slot);
 void form_write_serial(SdkNode node, uint32_t slot, uint32_t serial, uint32_t length);
 bool form_allowed(const FormDayMarks *marks, uint32_t serial);
 uint32_t form_month_inset(SdkNode node);
+void form_paint_turn(SdkPoint cell, SdkSize box, uint32_t turn, uint32_t pointed);
+void form_paint_outline(SdkPoint cell, SdkSize size, uint32_t box);
+uint32_t form_day_a11y(SdkNode node, uint32_t serial, SdkPoint cell, const FormDayMarks *marks, uint32_t height);
 void form_month_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks);
 void form_month_a11y(SdkNode node, const FormDayMarks *marks, uint32_t label, uint32_t flags);
 uint32_t form_cursor_moved(uint32_t serial, uint32_t key, uint32_t start);
+uint32_t form_month_turn(SdkNode node, uint32_t cursor, uint32_t key, uint32_t start, uint32_t keep);
 uint32_t form_week_start(SdkNode node, uint32_t slot);
 uint32_t form_month_word(const FormDayMarks *marks);
 uint32_t form_month_hit(const FormDayMarks *marks, SdkPoint where);
@@ -251,6 +259,7 @@ typedef struct {
     uint32_t most;
     uint16_t step;
     uint16_t extra;
+    uint16_t extra_at;
 } WhenRule;
 
 typedef struct {
@@ -286,13 +295,12 @@ void form_when_rule(SdkNode node, uint32_t value, WhenRule *out);
 void form_when_scratch_iso(uint32_t moment, bool with_time);
 void form_when_scratch_words(uint32_t moment, bool with_time);
 void form_when_scratch_time(uint32_t minutes);
-uint32_t form_when_time_count(uint32_t step, uint32_t extra);
-uint32_t form_when_time_at(uint32_t index, uint32_t step, uint32_t extra);
-uint32_t form_when_time_index(uint32_t minutes, uint32_t step, uint32_t extra);
+uint32_t form_when_time_count(const WhenRule *rule);
+uint32_t form_when_time_at(uint32_t index, const WhenRule *rule);
+uint32_t form_when_time_index(uint32_t minutes, const WhenRule *rule);
 bool form_when_day_allowed(uint32_t serial, const WhenRule *rule);
 bool form_when_moment_allowed(uint32_t serial, uint32_t minutes, const WhenRule *rule);
-uint32_t form_when_time_bounds(uint32_t serial, const WhenRule *rule);
-uint32_t form_when_pick_minutes(uint32_t serial, uint32_t preferred, const WhenRule *rule);
+uint32_t form_when_time_scan(uint32_t serial, uint32_t preferred, const WhenRule *rule);
 uint32_t form_when_base_serial(SdkNode node, uint32_t value, uint32_t least);
 
 void form_when_sync(SdkNode node, uint32_t value);
@@ -301,7 +309,6 @@ void form_when_set_time_cursor(SdkNode node, uint32_t index, uint32_t scroll);
 void form_when_set_time_scroll(SdkNode node, uint32_t scroll);
 void form_when_set_kept_hit(SdkNode node, uint32_t hit);
 void form_when_set_open(SdkNode node, bool open, uint32_t value);
-uint32_t form_when_field_height(SdkNode node);
 void form_when_layout(SdkNode node, uint32_t width, WhenLayout *out);
 uint32_t form_when_time_first(SdkNode node, const WhenLayout *layout, const WhenRule *rule, uint32_t value);
 uint32_t form_when_keep_visible(uint32_t index, uint32_t scroll, uint32_t shown, uint32_t total);

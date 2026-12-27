@@ -7,9 +7,6 @@ enum {
     when_hour_at = 11,
     when_minute_at = 14,
     when_year_digits = 4,
-    when_month_at = 5,
-    when_day_at = 8,
-    when_century = 100,
     when_weekday_letters = 3,
     when_step_5 = 5,
     when_step_10 = 10,
@@ -48,55 +45,29 @@ uint32_t form_when_pack(uint32_t serial, uint32_t minutes, bool has_time) {
 }
 
 static uint16_t short_of(uint32_t value) {
-    return form_less(value, UINT16_MAX) & UINT16_MAX;
+    return (uint16_t)value;
 }
 
-static uint32_t read_digits(SdkNode node, uint32_t slot, uint32_t from, uint32_t count) {
-    uint32_t value = 0;
-    for (uint32_t i = 0; i < count; i++) {
-        uint32_t byte = sdk_text_byte(node, slot, from + i);
-        if (byte < '0' || byte > '9') {
-            return UINT32_MAX;
-        }
-        value = value * form_decimal + (byte - '0');
-    }
-    return value;
-}
-
-static bool valid_day(uint32_t year, uint32_t month, uint32_t day) {
-    bool year_ok = year > 0 && year != UINT32_MAX;
-    bool month_ok = month >= 1 && month <= form_year_months;
-    return year_ok && month_ok && day >= 1 && day <= form_days_in_month(year, month);
-}
-
-static uint32_t parse_serial(SdkNode node, uint32_t slot) {
-    bool dashes = sdk_text_byte(node, slot, when_year_digits) == '-' && sdk_text_byte(node, slot, when_day_at - 1) == '-';
-    if (!dashes) {
-        return 0;
-    }
-    uint32_t year = read_digits(node, slot, 0, when_year_digits);
-    uint32_t month = read_digits(node, slot, when_month_at, form_halves);
-    uint32_t day = read_digits(node, slot, when_day_at, form_halves);
-    return valid_day(year, month, day) ? form_serial((FormDate){year, month, day}) : 0;
-}
-
-static uint32_t parse_clock_at(SdkNode node, uint32_t slot, uint32_t serial) {
-    bool seps = sdk_text_byte(node, slot, form_date_bytes) == 'T' && sdk_text_byte(node, slot, when_minute_at - 1) == ':';
-    if (!seps) {
-        return 0;
-    }
-    uint32_t hour = read_digits(node, slot, when_hour_at, form_halves);
-    uint32_t minute = read_digits(node, slot, when_minute_at, form_halves);
-    return hour < when_hours_day && minute < when_hour_minutes ? form_when_pack(serial, hour * when_hour_minutes + minute, true) : 0;
+static uint32_t read_pair(const uint8_t *text) {
+    uint32_t high = (uint32_t)text[0] - '0', low = (uint32_t)text[1] - '0';
+    return high < form_decimal && low < form_decimal ? high * form_decimal + low : UINT32_MAX;
 }
 
 uint32_t form_when_read(SdkNode node, uint32_t slot, bool mark_unshown) {
+    uint8_t text[form_when_bytes];
     uint32_t full = sdk_text_length(node, slot);
     if (full == 0) {
         return 0;
     }
-    uint32_t serial = full == form_date_bytes || full == form_when_bytes ? parse_serial(node, slot) : 0;
-    uint32_t moment = serial == 0 ? 0 : (full == form_date_bytes ? form_when_pack(serial, 0, false) : parse_clock_at(node, slot, serial));
+    FormDate date = {0, 0, 0};
+    uint32_t used = full == form_date_bytes || full == form_when_bytes ? form_read_text(node, slot, text, form_when_bytes) : 0;
+    uint32_t serial = form_date_parse(text, form_less(used, form_date_bytes), &date) && date.year > 0 ? form_serial(date) : 0;
+    uint32_t moment = full == form_date_bytes ? form_when_pack(serial, 0, false) : 0;
+    if (serial != 0 && full == form_when_bytes && text[form_date_bytes] == 'T' && text[when_minute_at - 1] == ':') {
+        uint32_t hour = read_pair(text + when_hour_at);
+        uint32_t minute = read_pair(text + when_minute_at);
+        moment = hour < when_hours_day && minute < when_hour_minutes ? form_when_pack(serial, hour * when_hour_minutes + minute, true) : 0;
+    }
     if (moment == 0 && mark_unshown) {
         sdk_unshown(node);
     }
@@ -106,14 +77,16 @@ uint32_t form_when_read(SdkNode node, uint32_t slot, bool mark_unshown) {
 void form_when_rule(SdkNode node, uint32_t value, WhenRule *out) {
     uint32_t step = step_of(node);
     uint32_t minutes = form_when_minutes(value);
+    uint32_t extra = value != 0 && form_when_has_time(value) && minutes % step != 0 ? minutes : form_when_time_none;
     out->least = form_when_read(node, form_when_input_min, true);
     out->most = form_when_read(node, form_when_input_max, true);
     out->step = short_of(step);
-    out->extra = short_of(value != 0 && form_when_has_time(value) && minutes % step != 0 ? minutes : form_when_time_none);
+    out->extra = short_of(extra);
+    out->extra_at = short_of(extra < form_when_minutes_day ? extra / step + 1 : form_when_time_unset);
 }
 
 static void put_pair(uint32_t value) {
-    (void)sdk_scratch_put('0' + value / form_decimal % form_decimal);
+    (void)sdk_scratch_put('0' + value / form_decimal);
     (void)sdk_scratch_put('0' + value % form_decimal);
 }
 
@@ -137,7 +110,9 @@ void form_when_scratch_time(uint32_t minutes) {
 }
 
 void form_when_scratch_words(uint32_t moment, bool with_time) {
+    uint8_t text[form_date_bytes];
     FormDate date = form_date_of(form_when_serial(moment));
+    (void)form_date_format(date, text);
     sdk_scratch_clear();
     form_put_weekday(form_weekday(date), when_weekday_letters);
     (void)sdk_scratch_put(' ');
@@ -145,37 +120,24 @@ void form_when_scratch_words(uint32_t moment, bool with_time) {
     (void)sdk_scratch_put(' ');
     form_put_month(date.month);
     (void)sdk_scratch_put(' ');
-    put_pair(date.year / when_century);
-    put_pair(date.year % when_century);
+    form_put_bytes(text, when_year_digits);
     if (with_time && form_when_has_time(moment)) {
         form_entry_put_comma();
         put_time(form_when_minutes(moment));
     }
 }
 
-static bool has_extra(uint32_t step, uint32_t extra) {
-    return extra < form_when_minutes_day && extra % step != 0;
+uint32_t form_when_time_count(const WhenRule *rule) {
+    return form_when_minutes_day / rule->step + (rule->extra_at != form_when_time_unset ? 1u : 0u);
 }
 
-uint32_t form_when_time_count(uint32_t step, uint32_t extra) {
-    return form_when_minutes_day / step + (has_extra(step, extra) ? 1u : 0u);
+uint32_t form_when_time_at(uint32_t index, const WhenRule *rule) {
+    return index == rule->extra_at ? rule->extra : (index > rule->extra_at ? index - 1 : index) * rule->step;
 }
 
-uint32_t form_when_time_at(uint32_t index, uint32_t step, uint32_t extra) {
-    if (!has_extra(step, extra)) {
-        return index * step;
-    }
-    uint32_t place = extra / step + 1;
-    return index == place ? extra : (index > place ? index - 1 : index) * step;
-}
-
-uint32_t form_when_time_index(uint32_t minutes, uint32_t step, uint32_t extra) {
-    uint32_t base = minutes / step;
-    if (!has_extra(step, extra)) {
-        return base;
-    }
-    uint32_t place = extra / step + 1;
-    return minutes == extra ? place : (base >= place ? base + 1 : base);
+uint32_t form_when_time_index(uint32_t minutes, const WhenRule *rule) {
+    uint32_t base = minutes / rule->step;
+    return minutes == rule->extra ? rule->extra_at : (base >= rule->extra_at ? base + 1 : base);
 }
 
 bool form_when_day_allowed(uint32_t serial, const WhenRule *rule) {
@@ -184,40 +146,42 @@ bool form_when_day_allowed(uint32_t serial, const WhenRule *rule) {
     return (low == 0 || serial >= low) && (high == 0 || serial <= high);
 }
 
-bool form_when_moment_allowed(uint32_t serial, uint32_t minutes, const WhenRule *rule) {
+static void moment_bounds(const WhenRule *rule, uint32_t *low, uint32_t *high) {
     uint32_t low_day = form_when_serial(rule->least);
     uint32_t high_day = form_when_serial(rule->most);
-    bool low = low_day == 0 || serial > low_day || (serial == low_day && (!form_when_has_time(rule->least) || minutes >= form_when_minutes(rule->least)));
-    bool high = high_day == 0 || serial < high_day || (serial == high_day && (!form_when_has_time(rule->most) || minutes <= form_when_minutes(rule->most)));
-    return low && high;
+    *low = low_day == 0 ? 0 : (rule->least & ~(uint32_t)form_when_has_time_bit);
+    uint32_t most_min = form_when_has_time(rule->most) ? form_when_minutes(rule->most) : form_when_minutes_day;
+    *high = high_day == 0 ? UINT32_MAX : (high_day << form_when_serial_shift | most_min);
 }
 
-uint32_t form_when_time_bounds(uint32_t serial, const WhenRule *rule) {
-    uint32_t count = form_when_time_count(rule->step, rule->extra);
-    uint32_t first = form_when_time_none;
-    uint32_t last = 0;
+bool form_when_moment_allowed(uint32_t serial, uint32_t minutes, const WhenRule *rule) {
+    uint32_t low = 0, high = 0;
+    moment_bounds(rule, &low, &high);
+    uint32_t key = (serial << form_when_serial_shift) | minutes;
+    return key >= low && key <= high;
+}
+
+uint32_t form_when_time_scan(uint32_t serial, uint32_t preferred, const WhenRule *rule) {
+    uint32_t low = 0, high = 0, first = form_when_time_none, last = 0, fallback = form_when_time_none;
+    moment_bounds(rule, &low, &high);
+    uint32_t count = form_when_time_count(rule);
     for (uint32_t i = 0; i < count; i++) {
-        if (form_when_moment_allowed(serial, form_when_time_at(i, rule->step, rule->extra), rule)) {
-            first = first == form_when_time_none ? i : first;
-            last = i;
+        uint32_t minutes = form_when_time_at(i, rule);
+        uint32_t key = (serial << form_when_serial_shift) | minutes;
+        if (key < low || key > high) {
+            continue;
         }
+        if (preferred != form_when_time_none && minutes >= preferred) {
+            return minutes;
+        }
+        first = first == form_when_time_none ? i : first;
+        last = i;
+        fallback = minutes;
+    }
+    if (preferred != form_when_time_none) {
+        return fallback;
     }
     return first == form_when_time_none ? UINT32_MAX : first | last << form_when_bounds_shift;
-}
-
-uint32_t form_when_pick_minutes(uint32_t serial, uint32_t preferred, const WhenRule *rule) {
-    uint32_t count = form_when_time_count(rule->step, rule->extra);
-    uint32_t fallback = form_when_time_none;
-    for (uint32_t i = 0; i < count; i++) {
-        uint32_t minutes = form_when_time_at(i, rule->step, rule->extra);
-        if (form_when_moment_allowed(serial, minutes, rule)) {
-            if (minutes >= preferred) {
-                return minutes;
-            }
-            fallback = minutes;
-        }
-    }
-    return fallback;
 }
 
 uint32_t form_when_base_serial(SdkNode node, uint32_t value, uint32_t least) {
@@ -252,7 +216,7 @@ void form_when_set_time_scroll(SdkNode node, uint32_t scroll) {
 }
 
 void form_when_set_kept_hit(SdkNode node, uint32_t hit) {
-    (void)sdk_set_word(node, form_when_word_held, hit & form_serial_mask);
+    (void)sdk_set_word(node, form_when_word_held, hit);
 }
 
 void form_when_set_open(SdkNode node, bool open, uint32_t value) {
@@ -267,10 +231,6 @@ void form_when_set_open(SdkNode node, bool open, uint32_t value) {
     form_when_set_time_cursor(node, form_when_time_unset, form_when_time_unset);
 }
 
-uint32_t form_when_field_height(SdkNode node) {
-    return form_field_line(node, form_when_input_label) + sdk_token(sdk_token_control_height);
-}
-
 static uint32_t time_column_width(SdkNode node) {
     form_when_scratch_time(when_sample_minutes);
     uint32_t text = sdk_width(sdk_text_size(node, sdk_ref_scratch, sdk_style_body, 0));
@@ -279,35 +239,28 @@ static uint32_t time_column_width(SdkNode node) {
 
 void form_when_layout(SdkNode node, uint32_t width, WhenLayout *out) {
     uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t thick = form_more(sdk_token(sdk_token_divider_thickness), 1);
+    uint32_t thick = form_divider_thick();
     uint32_t div_end = form_centered(gap, thick) + thick;
     SdkSize month = form_month_size(width);
     uint32_t month_w = sdk_width(month), month_h = sdk_height(month);
     uint32_t row_h = form_month_row_height();
-    *out = (WhenLayout){.field_height = short_of(form_when_field_height(node)), .month_width = short_of(month_w),
-                        .month_height = short_of(month_h), .time_row_height = short_of(row_h), .has_time = form_when_with_time(node)};
-    out->beside = out->has_time && width >= form_when_wide_min;
-    out->panel_top = short_of(out->field_height + gap);
-    if (out->beside) {
-        uint32_t room = width > month_w + div_end ? width - month_w - div_end : 0;
-        uint32_t time_w = form_less(time_column_width(node), room);
-        out->time_left = short_of(month_w + div_end);
-        out->time_top = out->panel_top;
-        out->time_width = short_of(time_w);
-        out->time_shown = short_of(form_more(month_h / row_h, 1));
-        out->time_height = short_of(out->time_shown * row_h);
-        out->panel_width = short_of(month_w + div_end + time_w);
-        out->panel_height = short_of(month_h);
-        return;
-    }
-    uint32_t time_h = out->has_time ? when_time_rows_narrow * row_h : 0;
-    out->time_left = 0;
-    out->time_top = short_of(out->panel_top + month_h + gap);
-    out->time_width = short_of(month_w);
-    out->time_shown = when_time_rows_narrow;
-    out->time_height = short_of(time_h);
-    out->panel_width = short_of(month_w);
-    out->panel_height = short_of(month_h + (out->has_time ? gap + time_h : 0));
+    uint32_t field_h = form_field_height(node, form_when_input_label);
+    bool has_time = form_when_with_time(node);
+    bool beside = has_time && width >= form_when_wide_min;
+    uint32_t time_w = beside ? form_less(time_column_width(node), width > month_w + div_end ? width - month_w - div_end : 0) : month_w;
+    uint32_t shown = beside ? form_more(month_h / row_h, 1) : when_time_rows_narrow;
+    uint32_t time_h = has_time ? shown * row_h : 0;
+    *out = (WhenLayout){
+        .field_height = short_of(field_h), .panel_top = short_of(field_h + gap),
+        .panel_width = short_of(beside ? month_w + div_end + time_w : month_w),
+        .panel_height = short_of(beside || !has_time ? month_h : month_h + gap + time_h),
+        .month_width = short_of(month_w), .month_height = short_of(month_h),
+        .time_left = short_of(beside ? month_w + div_end : 0),
+        .time_top = short_of(field_h + gap + (beside ? 0 : month_h + gap)),
+        .time_width = short_of(time_w), .time_height = short_of(time_h),
+        .time_row_height = short_of(row_h), .time_shown = short_of(shown),
+        .beside = beside, .has_time = has_time
+    };
 }
 
 uint32_t form_when_keep_visible(uint32_t index, uint32_t scroll, uint32_t shown, uint32_t total) {
@@ -317,36 +270,33 @@ uint32_t form_when_keep_visible(uint32_t index, uint32_t scroll, uint32_t shown,
 }
 
 uint32_t form_when_time_first(SdkNode node, const WhenLayout *layout, const WhenRule *rule, uint32_t value) {
-    uint32_t total = form_when_time_count(rule->step, rule->extra);
+    uint32_t total = form_when_time_count(rule);
     uint32_t max_first = total > layout->time_shown ? total - layout->time_shown : 0;
     uint32_t saved = form_when_time_scroll(node);
     if (saved != form_when_time_unset) {
         return form_less(saved, max_first);
     }
     uint32_t minutes = value != 0 && form_when_has_time(value) ? form_when_minutes(value)
-                       : form_when_pick_minutes(form_when_cursor(node, value, rule->least), form_when_default_minutes, rule);
-    uint32_t target = form_when_time_index(minutes == form_when_time_none ? form_when_default_minutes : minutes, rule->step, rule->extra);
-    uint32_t fit = layout->time_shown;
-    return form_less(target > fit / form_halves ? target - fit / form_halves : 0, max_first);
-}
-
-static bool inside_box(SdkPoint where, SdkPoint origin, SdkSize size) {
-    uint32_t left = sdk_left(origin);
-    uint32_t top = sdk_top(origin);
-    return sdk_left(where) >= left && sdk_left(where) < left + sdk_width(size) && sdk_top(where) >= top && sdk_top(where) < top + sdk_height(size);
+                       : form_when_time_scan(form_when_cursor(node, value, rule->least), form_when_default_minutes, rule);
+    uint32_t target = form_when_time_index(minutes == form_when_time_none ? form_when_default_minutes : minutes, rule);
+    uint32_t half = layout->time_shown / form_halves;
+    return form_less(target > half ? target - half : 0, max_first);
 }
 
 uint32_t form_when_hit(const WhenView *view, const FormDayMarks *marks, SdkPoint where) {
     const WhenLayout *layout = &view->layout;
-    if (sdk_top(where) < layout->field_height) {
+    uint32_t left = sdk_left(where), top = sdk_top(where);
+    if (top < layout->field_height) {
         return form_when_hit_field;
     }
-    if (inside_box(where, sdk_point(0, layout->panel_top), sdk_size(layout->month_width, layout->month_height))) {
-        return form_month_hit(marks, sdk_point(sdk_left(where), sdk_top(where) - layout->panel_top));
+    if (left < layout->month_width && top >= layout->panel_top && top < layout->panel_top + layout->month_height) {
+        return form_month_hit(marks, sdk_point(left, top - layout->panel_top));
     }
-    if (layout->has_time && inside_box(where, sdk_point(layout->time_left, layout->time_top), sdk_size(layout->time_width, layout->time_height))) {
-        uint32_t row = form_when_time_first(view->node, layout, &view->rule, view->value) + (sdk_top(where) - layout->time_top) / layout->time_row_height;
-        return row < form_when_time_count(view->rule.step, view->rule.extra) ? form_when_time_hit_base + row : form_hit_none;
+    bool in_times = layout->has_time && left >= layout->time_left && left < layout->time_left + layout->time_width &&
+                    top >= layout->time_top && top < layout->time_top + layout->time_height;
+    if (in_times) {
+        uint32_t row = form_when_time_first(view->node, layout, &view->rule, view->value) + (top - layout->time_top) / layout->time_row_height;
+        return row < form_when_time_count(&view->rule) ? form_when_time_hit_base + row : form_hit_none;
     }
     return form_hit_none;
 }

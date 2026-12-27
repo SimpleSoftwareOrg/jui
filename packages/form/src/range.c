@@ -64,7 +64,7 @@ static bool two_lines(SdkNode node, uint32_t width) {
 
 static uint32_t field_height(SdkNode node, uint32_t width) {
     uint32_t second = two_lines(node, width) ? sdk_token(sdk_token_line_height_body) : 0;
-    return form_field_line(node, form_date_range_picker_label) + sdk_token(sdk_token_control_height) + second;
+    return form_field_height(node, form_date_range_picker_label) + second;
 }
 
 static uint32_t grid_top(SdkNode node, uint32_t width) {
@@ -226,12 +226,7 @@ static uint32_t keyed(SdkNode node, uint32_t key) {
         pick(node, cursor(node));
         return 1;
     }
-    uint32_t next = form_cursor_moved(cursor(node), key, form_week_start(node, form_date_range_picker_first_day_of_week));
-    if (next == 0 || next > form_serial_mask) {
-        return 0;
-    }
-    sdk_set_state(node, (sdk_state(node) & picking_end) | next);
-    return 1;
+    return form_month_turn(node, cursor(node), key, form_week_start(node, form_date_range_picker_first_day_of_week), picking_end);
 }
 
 static uint32_t word_of(SdkNode node) {
