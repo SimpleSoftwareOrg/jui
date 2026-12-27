@@ -28,7 +28,10 @@ enum {
     slot_option = 50,
     row_button_count = 3,
     select_kind = 0,
-    option_kind = 1
+    option_kind = 1,
+    auto_complete_kind = 2,
+    date_range_kind = 3,
+    money_input_kind = 5
 };
 
 typedef struct {
@@ -47,6 +50,7 @@ void inline_add_form(uint32_t slot, const char *name, uint32_t type);
 void inline_set_children(uint32_t slot, const uint32_t *kids, uint32_t count);
 void inline_set_text(uint32_t slot, uint32_t key, const char *key_name, const char *value);
 void inline_set_number(uint32_t slot, uint32_t key, double value);
+void inline_set_weight(uint32_t slot, double value);
 void inline_set_bound(uint32_t slot, uint32_t key, const char *key_name, const char *path);
 void inline_write_data(const char *path, const char *value);
 void inline_write_empty_array(const char *path);

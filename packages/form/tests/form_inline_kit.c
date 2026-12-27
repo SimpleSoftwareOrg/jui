@@ -133,6 +133,19 @@ void inline_set_number(uint32_t slot, uint32_t key, double value) {
     apply(&writer);
 }
 
+void inline_set_weight(uint32_t slot, double value) {
+    RecordsWriter writer;
+    open_writer(&writer);
+    RecordsProperty *property = records_writer_start(&writer, records_kind_property, 0);
+    property->surface = 0;
+    property->component = slot;
+    property->key = sdk_slot_weight;
+    property->key_name = tail_str(&writer, "weight");
+    property->value = records_value_number;
+    property->number = value;
+    apply(&writer);
+}
+
 void inline_set_bound(uint32_t slot, uint32_t key, const char *key_name, const char *path) {
     uint8_t program[program_bytes];
     RecordsWriter writer;
