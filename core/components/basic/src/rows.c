@@ -49,13 +49,13 @@ static uint32_t pad_of(SdkNode child) {
     return sdk_token(sdk_token_gap) * lead_halves;
 }
 
-static uint32_t row_height(SdkNode child) {
+static uint32_t row_height(SdkNode child, uint32_t pad) {
     uint32_t least = sdk_token(sdk_token_line_height_body) + sdk_token(sdk_token_gap) * lead_halves;
-    return larger(larger(least, sdk_token(sdk_token_control_height)), sdk_height(sdk_child_size(child)) + pad_of(child));
+    return larger(larger(least, sdk_token(sdk_token_control_height)), sdk_height(sdk_child_size(child)) + pad);
 }
 
-static void place_row(SdkNode child, SdkPoint start, SdkSize size, bool line) {
-    uint32_t lead = pad_of(child) != 0 ? (sdk_height(size) - sdk_height(sdk_child_size(child))) / lead_halves : 0;
+static void place_row(SdkNode child, SdkPoint start, SdkSize size, bool line, uint32_t pad) {
+    uint32_t lead = pad != 0 ? (sdk_height(size) - sdk_height(sdk_child_size(child))) / lead_halves : 0;
     uint32_t answers = sdk_kind(child) == jui_basic_button ? jui_row_answers : 0;
     jui_frame_row(child, (lead & jui_row_lead) | answers | (line ? jui_row_line : 0));
     sdk_place(child, start, size);
@@ -69,10 +69,11 @@ SdkSize basic_rows_walk(SdkNode node, SdkPoint point, SdkSize size, bool place) 
         if (!jui_frame_in_flow(child)) {
             continue;
         }
-        uint32_t height = sdk_child_size(child) == 0 ? 0 : row_height(child);
+        uint32_t pad = pad_of(child);
+        uint32_t height = sdk_child_size(child) == 0 ? 0 : row_height(child, pad);
         uint32_t line = used != 0 && height != 0 ? sdk_token(sdk_token_border_width) : 0;
         if (place) {
-            place_row(child, point + sdk_point(0, used + line), height == 0 ? 0 : sdk_size(sdk_width(size), height), line != 0);
+            place_row(child, point + sdk_point(0, used + line), height == 0 ? 0 : sdk_size(sdk_width(size), height), line != 0, pad);
         }
         used += line + height;
         width = larger(width, sdk_width(sdk_child_size(child)));
