@@ -91,7 +91,7 @@ settled() { # settled ROOT CATALOG PART
   scenario="$1/scenarios/packages/$2_$file.jsonl"
   for needed in "$1/packages/$2/src/$file.c" "$1/packages/$2/tests/${file}_test.c" "$scenario"; do [ -s "$needed" ] || { echo "$3: no $needed"; return 1; }; done
   ! grep -q 'shared_stub_' "$1/packages/$2/src/$file.c" || signs+=" source"
-  ! grep -qF "{${2^^}, \"$3\"}," "$1/protocol/src/undrawn.c" || signs+=" undrawn.c"
+  ! grep -qzP "\{\s*${2^^}\s*,\s*\"$3\"\s*\}" "$1/protocol/src/undrawn.c" || signs+=" undrawn.c"
   ! grep -qP "^$3\t.*\ta stub that draws" "$1/tools/scenario/settings.tsv" || signs+=" settings.tsv"
   ! grep -qF "($3): this type is not drawn yet" "$scenario" || signs+=" scenario"
   case "$signs" in "" | " source undrawn.c settings.tsv scenario") ;; *) echo "$3: a stub only by its:$signs"; return 1 ;; esac
@@ -116,10 +116,14 @@ tree "$work/tree"
 check "a stub in every list and a drawn part in none are settled" both
 name_two() { echo '    {WORK, "TwoBars"},' >> protocol/src/undrawn.c; }
 excuse_two() { printf 'TwoBars\tsize\ta stub that draws its label only\n' >> tools/scenario/settings.tsv; }
+name_two_tight() { printf '{WORK,"TwoBars"}' >> protocol/src/undrawn.c; }
+refuse_two() { echo 'part (TwoBars): this type is not drawn yet' > scenarios/packages/work_two_bars.jsonl; }
 name_and_excuse_two() { name_two; excuse_two; }
 drop_one() { : > protocol/src/undrawn.c; sed -i /^One/d tools/scenario/settings.tsv; echo '{}' > scenarios/packages/work_one.jsonl; }
 broken "a drawn part that both lists still name fails" name_and_excuse_two
 broken "a drawn part that undrawn.c still names fails" name_two
+broken "a drawn part that undrawn.c still names in another spelling fails" name_two_tight
+broken "a drawn part whose scenario still expects the refusal fails" refuse_two
 broken "a drawn part that settings.tsv still calls a stub fails" excuse_two
 broken "a stub that has left both lists and its scenario fails" drop_one
 broken "a stub that has left undrawn.c fails" truncate -s 0 protocol/src/undrawn.c
@@ -131,7 +135,7 @@ for name in work code track mark; do
     check "$part of $name is a stub in every list, or drawn and in none" settled "$root" "$name" "$part"
   done < <(jq -r '.components | keys_unsorted[]' "$root/catalogs/$name/catalog.json")
 done
-named() { local part; for part in "${@:2}"; do ! grep -qP "$(entry "$1" "$part")" "$1" || echo "$part"; done; } # named FILE PARTS...: those with a line in it
+named() { local part; for part in "${@:2}"; do ! grep -qP "(^|[\t\"])$part[\t\"]" "$1" || echo "$part"; done; } # named FILE PARTS...: those with a line in it
 for file in tools/scenario/settings.tsv protocol/src/undrawn.c; do
   mapfile -t those < <(named "$root/$file" "${parts[@]}")
   check "two branches that change two parts named in $file merge" merges "$root/$file" "${those[@]}"
