@@ -344,13 +344,19 @@ static uint32_t text_height(SdkNode entry, const NarrowRow *row, uint32_t line) 
     return form_more(row->stacked ? whole : form_less(whole, line * max_lines), line);
 }
 
+static bool time_cut(SdkNode entry, const FormEntriesMetrics *metrics) {
+    bool has_time = sdk_text_length(entry, form_calendar_entry_time) > 0;
+    return has_time && sdk_width(sdk_text_size(entry, form_calendar_entry_time, sdk_style_caption, 0)) > metrics->time_column;
+}
+
 static void measure_narrow(SdkNode entry, uint32_t width, NarrowRow *row, const FormEntriesMetrics *metrics) {
     uint32_t inner = form_entries_inner(width, metrics->gap);
     row->time_room = metrics->time_column > 0 ? (uint32_t)metrics->time_column + metrics->gap : 0;
     row->state_room = form_less(state_room_of(entry, metrics), inner > row->time_room ? inner - row->time_room : 0);
     uint32_t taken = row->time_room + row->state_room + (row->state_room > 0 ? metrics->gap : 0);
     row->text_room = inner > taken ? inner - taken : 0;
-    row->stacked = row->text_room < (uint32_t)metrics->body * stacked_factor && (row->time_room > 0 || row->state_room > 0);
+    bool crowded = row->text_room < (uint32_t)metrics->body * stacked_factor && (row->time_room > 0 || row->state_room > 0);
+    row->stacked = crowded || time_cut(entry, metrics);
     row->text_room = row->stacked ? inner : row->text_room;
     row->text_h = text_height(entry, row, metrics->line_body);
     row->content_h = row->text_h + (row->stacked ? (uint32_t)metrics->line_caption + metrics->sign_gap : 0);
