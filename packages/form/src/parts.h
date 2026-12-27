@@ -16,6 +16,10 @@ enum {
     form_icon_down = 59,
     form_year_months = 12,
     form_serial_mask = 0xFFFFF,
+    form_height_shift = 20,
+    form_mark_picking = 0x100000,
+    form_mark_weekly = 0x200000,
+    form_slot_shift = 8,
     form_hit_none = 0,
     form_hit_previous = 1,
     form_hit_next = 2
@@ -105,6 +109,8 @@ uint32_t form_month_start(uint32_t serial);
 uint32_t form_serial_in(SdkNode node, uint32_t slot);
 void form_write_serial(SdkNode node, uint32_t slot, uint32_t serial, uint32_t length);
 bool form_allowed(const FormDayMarks *marks, uint32_t serial);
+void form_marks_range(FormDayMarks *marks, uint32_t first, uint32_t end, uint32_t cursor_flags);
+bool form_range_pick(SdkNode node, uint32_t serial, uint32_t slots, uint32_t pick_bit);
 uint32_t form_month_inset(SdkNode node);
 void form_paint_turn(SdkPoint cell, SdkSize box, uint32_t turn, uint32_t pointed);
 void form_paint_outline(SdkPoint cell, SdkSize size, uint32_t box);
@@ -171,7 +177,7 @@ typedef struct {
     uint32_t width;
 } FormDayCell;
 
-uint32_t form_day_a11y(SdkNode node, const FormDayCell *cell, const FormDayMarks *marks, uint32_t height);
+uint32_t form_day_a11y(SdkNode node, SdkPoint point, uint32_t serial_height, const FormDayMarks *marks);
 void form_day_mark(SdkNode node, const FormDayCell *cell, const FormDayMarks *marks, uint32_t height);
 void form_entry_sync(SdkNode node, uint32_t shown, uint32_t days, bool wide);
 void form_entry_metrics(FormEntriesMetrics *metrics);
@@ -244,12 +250,18 @@ enum {
     form_when_held_time = 0x2000000,
     form_when_local_open = 0x4000000,
     form_when_keep_flags = form_when_in_times | form_when_local_open,
+    form_when_step_mask = 0x3F,
+    form_when_extra_shift = 6,
+    form_when_extra_at_shift = 17,
     form_when_kept = form_serial_mask | form_when_keep_flags
 };
 
 #define form_when_serial(moment) ((moment) >> form_when_serial_shift)
 #define form_when_has_time(moment) (((moment) & form_when_has_time_bit) != 0)
 #define form_when_minutes(moment) ((moment) & form_when_minute_mask)
+#define form_when_rule_step(rule) ((rule)->packed & form_when_step_mask)
+#define form_when_rule_extra(rule) (((rule)->packed >> form_when_extra_shift) & form_when_minute_mask)
+#define form_when_rule_extra_at(rule) (((rule)->packed >> form_when_extra_at_shift) & form_when_field_mask)
 #define form_when_time_cursor(node) (sdk_word((node), form_when_word_time) & form_when_field_mask)
 #define form_when_time_scroll(node) (sdk_word((node), form_when_word_time) >> form_when_scroll_shift & form_when_field_mask)
 #define form_when_kept_hit(node) (sdk_word((node), form_when_word_held) & form_serial_mask)
@@ -257,9 +269,7 @@ enum {
 typedef struct {
     uint32_t least;
     uint32_t most;
-    uint16_t step;
-    uint16_t extra;
-    uint16_t extra_at;
+    uint32_t packed;
 } WhenRule;
 
 typedef struct {

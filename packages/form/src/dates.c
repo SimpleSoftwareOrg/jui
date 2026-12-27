@@ -153,6 +153,31 @@ static void paint_heading(SdkNode node, const FormDayMarks *marks, SdkPoint poin
     }
 }
 
+void form_marks_range(FormDayMarks *marks, uint32_t first, uint32_t end, uint32_t cursor_flags) {
+    uint32_t cursor_day = cursor_flags & form_serial_mask;
+    bool picking = (cursor_flags & form_mark_picking) != 0;
+    bool weekly = (cursor_flags & form_mark_weekly) != 0;
+    uint32_t chosen_end = end != 0 && first != 0 ? end : first;
+    uint32_t last = picking ? cursor_day : end;
+    last = last != 0 && first != 0 ? last : first;
+    *marks = (FormDayMarks){form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, sdk_slot_count,
+                            false, picking, weekly, 0, 0, cursor_day, 0, form_less(first, chosen_end), form_more(first, chosen_end)};
+}
+
+bool form_range_pick(SdkNode node, uint32_t serial, uint32_t slots, uint32_t pick_bit) {
+    uint32_t start_slot = slots & UINT8_MAX, end_slot = slots >> form_slot_shift & UINT8_MAX;
+    uint32_t first = form_serial_in(node, start_slot);
+    if ((sdk_state(node) & pick_bit) == 0 || first == 0) {
+        form_write_serial(node, start_slot, serial, form_date_bytes);
+        form_write_serial(node, end_slot, serial, form_date_bytes);
+        sdk_set_state(node, serial | pick_bit);
+        return false;
+    }
+    form_write_serial(node, start_slot, form_less(first, serial), form_date_bytes);
+    form_write_serial(node, end_slot, form_more(first, serial), form_date_bytes);
+    return true;
+}
+
 uint32_t form_month_inset(SdkNode node) {
     uint32_t width = sdk_width(sdk_child_size(node));
     return form_centered(width, form_calendar_column(width) * form_week_days);
@@ -283,28 +308,28 @@ static void week_a11y(SdkNode node, uint32_t week, SdkPoint start, SdkSize size)
     sdk_a11y_row_position(entry, sdk_axis_horizontal, 0, form_week_days);
 }
 
-uint32_t form_day_a11y(SdkNode node, const FormDayCell *cell, const FormDayMarks *marks, uint32_t height) {
-    uint32_t slot = leading(marks, form_date_of(marks->shown)) + cell->serial - marks->shown;
+uint32_t form_day_a11y(SdkNode node, SdkPoint point, uint32_t serial_height, const FormDayMarks *marks) {
+    uint32_t serial = serial_height & form_serial_mask, height = serial_height >> form_height_shift;
+    uint32_t slot = leading(marks, form_date_of(marks->shown)) + serial - marks->shown;
     uint32_t column = slot % form_week_days;
     uint32_t week = slot / form_week_days + 1;
-    if (column == 0 || cell->serial == marks->shown) {
-        SdkPoint start = sdk_point(sdk_left(cell->point) - column * marks->column, sdk_top(cell->point));
+    if (column == 0 || serial == marks->shown) {
+        SdkPoint start = sdk_point(sdk_left(point) - column * marks->column, sdk_top(point));
         week_a11y(node, week, start, sdk_size(marks->column * form_week_days, height));
     }
     uint32_t entry = sdk_a11y_row(node, week, column + 1, sdk_role_cell);
     if (entry == sdk_node_none) {
         return sdk_node_none;
     }
-    sdk_a11y_row_box(entry, cell->point, sdk_size(marks->column, height));
+    sdk_a11y_row_box(entry, point, sdk_size(marks->column, height));
     sdk_a11y_row_position(entry, sdk_axis_vertical, week + 1, 0);
     sdk_a11y_row_position(entry, sdk_axis_horizontal, column + 1, form_week_days);
-    sdk_a11y_row_state(entry, day_flags(cell->serial, marks));
+    sdk_a11y_row_state(entry, day_flags(serial, marks));
     return entry;
 }
 
 static void day_a11y(SdkNode node, uint32_t serial, SdkPoint point, const FormDayMarks *marks) {
-    FormDayCell cell = {point, serial, 0, marks->column};
-    uint32_t entry = form_day_a11y(node, &cell, marks, form_month_row_height());
+    uint32_t entry = form_day_a11y(node, point, serial | form_month_row_height() << form_height_shift, marks);
     if (entry != sdk_node_none) {
         form_scratch_date(serial);
         sdk_a11y_row_text(entry, sdk_ref_scratch);

@@ -2,10 +2,10 @@
 
 void form_when_marks_for(SdkNode node, uint32_t value, const WhenRule *rule, FormDayMarks *marks) {
     uint32_t cursor = form_when_cursor(node, value, rule->least);
-    uint32_t chosen = form_when_serial(value);
-    bool ring = sdk_focus_visible(node) != 0 && (sdk_state(node) & form_when_in_times) == 0;
-    *marks = (FormDayMarks){form_month_start(cursor), chosen, chosen, cursor, form_when_serial(rule->least), form_when_serial(rule->most), sdk_slot_count,
-                            ring, false, false, 0, 0, cursor, 0, chosen, chosen};
+    form_marks_range(marks, form_when_serial(value), 0, cursor);
+    marks->least = form_when_serial(rule->least);
+    marks->most = form_when_serial(rule->most);
+    marks->ring = sdk_focus_visible(node) != 0 && (sdk_state(node) & form_when_in_times) == 0;
 }
 
 static uint32_t read_rule(SdkNode node, WhenRule *rule) {

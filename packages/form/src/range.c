@@ -29,13 +29,9 @@ static FormDayMarks marks_of(SdkNode node) {
     uint32_t cursor_day = cursor(node);
     uint32_t first = form_serial_in(node, form_date_range_picker_start);
     uint32_t end = form_serial_in(node, form_date_range_picker_end);
-    bool picking = (sdk_state(node) & picking_end) != 0;
-    uint32_t chosen_end = end != 0 && first != 0 ? end : first;
-    uint32_t last = picking ? cursor_day : end;
-    last = last != 0 && first != 0 ? last : first;
-    FormDayMarks marks = {form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, sdk_slot_count, false, picking,
-                          false, form_week_start(node, form_date_range_picker_first_day_of_week), 0, cursor_day, 0,
-                          form_less(first, chosen_end), form_more(first, chosen_end)};
+    FormDayMarks marks;
+    form_marks_range(&marks, first, end, cursor_day | ((sdk_state(node) & picking_end) != 0 ? form_mark_picking : 0));
+    marks.start = form_week_start(node, form_date_range_picker_first_day_of_week);
     marks.least = form_serial_in(node, form_date_range_picker_min);
     marks.most = form_serial_in(node, form_date_range_picker_max);
     marks.ring = sdk_focus_visible(node) != 0;
@@ -153,19 +149,10 @@ static void set_open(SdkNode node, bool open) {
 
 static void pick(SdkNode node, uint32_t serial) {
     FormDayMarks marks = marks_of(node);
-    uint32_t first = form_serial_in(node, form_date_range_picker_start);
-    if (!form_allowed(&marks, serial)) {
-        return;
+    uint32_t slots = form_date_range_picker_start | (uint32_t)form_date_range_picker_end << form_slot_shift;
+    if (form_allowed(&marks, serial) && form_range_pick(node, serial, slots, picking_end)) {
+        set_open(node, false);
     }
-    if ((sdk_state(node) & picking_end) == 0 || first == 0) {
-        form_write_serial(node, form_date_range_picker_start, serial, form_date_bytes);
-        form_write_serial(node, form_date_range_picker_end, serial, form_date_bytes);
-        sdk_set_state(node, serial | picking_end);
-        return;
-    }
-    form_write_serial(node, form_date_range_picker_start, form_less(first, serial), form_date_bytes);
-    form_write_serial(node, form_date_range_picker_end, form_more(first, serial), form_date_bytes);
-    set_open(node, false);
 }
 
 static uint32_t part_of(SdkNode node, SdkPoint where) {

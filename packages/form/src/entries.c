@@ -290,7 +290,7 @@ static void paint_day_number(const FormDayCell *cell, int32_t day, const FormEnt
 }
 
 static void emit_day_a11y(SdkNode node, const FormDayCell *cell, const FormDayMarks *marks, const FormEntriesMetrics *metrics) {
-    uint32_t entry = form_day_a11y(node, cell, marks, metrics->day_height);
+    uint32_t entry = form_day_a11y(node, cell->point, cell->serial | (uint32_t)metrics->day_height << form_height_shift, marks);
     if (entry != sdk_node_none) {
         scratch_day_a11y(node, cell->serial, metrics->today);
         sdk_a11y_row_text(entry, sdk_ref_scratch);

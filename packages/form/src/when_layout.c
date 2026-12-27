@@ -62,13 +62,18 @@ static uint32_t read_time_part(uint32_t serial, const uint8_t *text) {
     return hour < when_hours_day && minute < when_hour_minutes ? form_when_pack(serial, hour * when_hour_minutes + minute, true) : 0;
 }
 
-static uint32_t read_moment(uint32_t full, const uint8_t *text, uint32_t used) {
-    FormDate date = {0, 0, 0};
-    uint32_t serial = form_date_parse(text, form_less(used, form_date_bytes), &date) && date.year > 0 ? form_serial(date) : 0;
+static uint32_t read_moment(uint32_t serial, uint32_t full, const uint8_t *text) {
     if (full == form_date_bytes) {
         return form_when_pack(serial, 0, false);
     }
     return full == form_when_bytes ? read_time_part(serial, text) : 0;
+}
+
+static uint32_t mark_invalid(SdkNode node, bool mark_unshown) {
+    if (mark_unshown) {
+        sdk_unshown(node);
+    }
+    return 0;
 }
 
 uint32_t form_when_read(SdkNode node, uint32_t slot, bool mark_unshown) {
@@ -77,23 +82,24 @@ uint32_t form_when_read(SdkNode node, uint32_t slot, bool mark_unshown) {
     if (full == 0) {
         return 0;
     }
-    uint32_t used = full == form_date_bytes || full == form_when_bytes ? form_read_text(node, slot, text, form_when_bytes) : 0;
-    uint32_t moment = read_moment(full, text, used);
-    if (moment == 0 && mark_unshown) {
-        sdk_unshown(node);
+    if (full != form_date_bytes && full != form_when_bytes) {
+        return mark_invalid(node, mark_unshown);
     }
-    return moment;
+    FormDate date = {0, 0, 0};
+    uint32_t used = form_read_text(node, slot, text, form_when_bytes);
+    uint32_t serial = form_date_parse(text, form_less(used, form_date_bytes), &date) && date.year > 0 ? form_serial(date) : 0;
+    uint32_t moment = read_moment(serial, full, text);
+    return moment != 0 ? moment : mark_invalid(node, mark_unshown);
 }
 
 void form_when_rule(SdkNode node, uint32_t value, WhenRule *out) {
     uint32_t step = step_of(node);
     uint32_t minutes = form_when_minutes(value);
     uint32_t extra = value != 0 && form_when_has_time(value) && minutes % step != 0 ? minutes : form_when_time_none;
+    uint32_t extra_at = extra < form_when_minutes_day ? extra / step + 1 : form_when_time_unset;
     out->least = form_when_read(node, form_when_input_min, true);
     out->most = form_when_read(node, form_when_input_max, true);
-    out->step = short_of(step);
-    out->extra = short_of(extra);
-    out->extra_at = short_of(extra < form_when_minutes_day ? extra / step + 1 : form_when_time_unset);
+    out->packed = step | extra << form_when_extra_shift | extra_at << form_when_extra_at_shift;
 }
 
 static void put_pair(uint32_t value) {
@@ -139,16 +145,18 @@ void form_when_scratch_words(uint32_t moment, bool with_time) {
 }
 
 uint32_t form_when_time_count(const WhenRule *rule) {
-    return form_when_minutes_day / rule->step + (rule->extra_at != form_when_time_unset ? 1u : 0u);
+    return form_when_minutes_day / form_when_rule_step(rule) + (form_when_rule_extra_at(rule) != form_when_time_unset ? 1u : 0u);
 }
 
 uint32_t form_when_time_at(uint32_t index, const WhenRule *rule) {
-    return index == rule->extra_at ? rule->extra : (index > rule->extra_at ? index - 1 : index) * rule->step;
+    uint32_t place = form_when_rule_extra_at(rule);
+    return index == place ? form_when_rule_extra(rule) : (index > place ? index - 1 : index) * form_when_rule_step(rule);
 }
 
 uint32_t form_when_time_index(uint32_t minutes, const WhenRule *rule) {
-    uint32_t base = minutes / rule->step;
-    return minutes == rule->extra ? rule->extra_at : (base >= rule->extra_at ? base + 1 : base);
+    uint32_t base = minutes / form_when_rule_step(rule);
+    uint32_t place = form_when_rule_extra_at(rule);
+    return minutes == form_when_rule_extra(rule) ? place : (base >= place ? base + 1 : base);
 }
 
 bool form_when_day_allowed(uint32_t serial, const WhenRule *rule) {
