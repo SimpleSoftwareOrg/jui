@@ -78,6 +78,30 @@ c_test(
 )
 
 c_library(
+    name = "form_inline_kit",
+    srcs = ["tests/form_inline_kit.c"],
+    headers = ["tests/form_inline_kit.h"],
+    deps = [
+        ":form",
+        "//core/host:text",
+        "//records:records",
+    ],
+    exported_deps = ["//core/engine:engine"],
+)
+
+c_test(
+    name = "form_inline_test",
+    srcs = ["tests/form_inline_test.c"],
+    deps = [
+        ":form",
+        ":form_inline_kit",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_library(
     name = "month_kit",
     srcs = ["tests/month_kit.c"],
     headers = ["tests/month_kit.h"],

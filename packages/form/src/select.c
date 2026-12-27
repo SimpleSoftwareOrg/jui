@@ -111,11 +111,12 @@ static void paint_more(SdkNode node, Tags *tags, uint32_t hidden) {
     sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(tags->left, tags->top), style);
 }
 
-static bool draw_plain(SdkNode node, SdkPoint text) {
+static bool draw_plain(SdkNode node, SdkPoint text, uint32_t limit) {
+    uint32_t inner = limit > sdk_left(text) ? limit - sdk_left(text) : 0;
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode option = sdk_child(node, i);
         if (form_chosen(option)) {
-            sdk_text_draw(option, form_select_option_label, text, sdk_style_body | sdk_text_one_line);
+            sdk_text_draw_width(option, form_select_option_label, text, sdk_style_body | sdk_text_one_line | inner << sdk_text_width_shift);
             return true;
         }
     }
@@ -136,7 +137,7 @@ static void place_tag(SdkNode option, Tags *tags) {
 
 static bool draw_chosen(SdkNode node, SdkPoint text, uint32_t limit) {
     if (!multiple(node)) {
-        return draw_plain(node, text);
+        return draw_plain(node, text, limit);
     }
     Tags tags = {sdk_left(text), sdk_top(text), limit, 0, 0};
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {

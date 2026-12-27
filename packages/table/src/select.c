@@ -60,9 +60,9 @@ void table_select(SdkNode grid, uint32_t row, bool toggles) {
     }
 }
 
-static void add_row(SdkNode grid, uint32_t index) {
+static void set_row(SdkNode grid, uint32_t index, bool chosen) {
     uint32_t row = table_data_row(grid, index);
-    if (!table_selected(grid, row)) {
+    if (table_selected(grid, row) != chosen) {
         table_select(grid, row, true);
     }
 }
@@ -72,7 +72,7 @@ void table_select_range(SdkNode grid, uint32_t anchor, uint32_t cursor) {
     uint32_t high = table_more(anchor, cursor);
     table_select(grid, table_data_row(grid, anchor), false);
     for (uint32_t index = low; index <= high && index < table_row_count(grid); index++) {
-        add_row(grid, index);
+        set_row(grid, index, true);
     }
 }
 
@@ -95,16 +95,60 @@ uint32_t table_select_state(SdkNode grid) {
     return marked == total ? table_check_on : table_check_mixed;
 }
 
+enum {
+    kept_word_bits = 32,
+    kept_words = table_sort_cap / kept_word_bits
+};
+
+_Static_assert(table_sort_cap % kept_word_bits == 0, "kept_words covers table_sort_cap");
+
+static void empty_by_row(SdkNode grid, uint32_t row) {
+    table_select(grid, row, false);
+    table_select(grid, row, true);
+}
+
+static void clear_shown(SdkNode grid, uint32_t total, uint32_t full) {
+    uint32_t kept[kept_words] = {0};
+    for (uint32_t row = 0; row < full; row++) {
+        if (table_selected(grid, row)) {
+            kept[row / kept_word_bits] |= 1u << (row % kept_word_bits);
+        }
+    }
+    for (uint32_t index = 0; index < total; index++) {
+        uint32_t row = table_data_row(grid, index);
+        kept[row / kept_word_bits] &= ~(1u << (row % kept_word_bits));
+    }
+    empty_by_row(grid, table_data_row(grid, 0));
+    for (uint32_t row = 0; row < full; row++) {
+        if ((kept[row / kept_word_bits] & (1u << (row % kept_word_bits))) != 0) {
+            table_select(grid, row, true);
+        }
+    }
+}
+
+static void select_shown(SdkNode grid, uint32_t total, uint32_t full, bool chosen) {
+    if (!chosen) {
+        clear_shown(grid, total, full);
+        return;
+    }
+    for (uint32_t index = 0; index < total; index++) {
+        set_row(grid, index, true);
+    }
+}
+
 void table_select_every(SdkNode grid, bool chosen) {
     uint32_t total = table_row_count(grid);
+    uint32_t full = sdk_list_count(grid, table_data_grid_rows);
     if (total == 0) {
         return;
     }
-    uint32_t first = table_data_row(grid, 0);
+    if (full <= table_sort_cap && total < full) {
+        select_shown(grid, total, full, chosen);
+        return;
+    }
     if (chosen) {
         table_select_range(grid, 0, total - 1);
         return;
     }
-    table_select(grid, first, false);
-    table_select(grid, first, true);
+    empty_by_row(grid, table_data_row(grid, 0));
 }
