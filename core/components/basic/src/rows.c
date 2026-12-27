@@ -20,16 +20,19 @@ bool basic_has_rows(SdkNode node) {
 }
 
 static SdkNode sole_child(SdkNode node) {
-    SdkNode sole = 0;
+    if (sdk_kind(node) != jui_basic_column) {
+        return 0;
+    }
+    uint32_t sole = 0;
     SdkSize own = sdk_child_size(node);
     for (uint32_t i = 0, count = sdk_child_count(node); i < count; i++) {
         SdkNode child = sdk_child(node, i);
         SdkSize size = sdk_child_size(child);
         if (size != 0 && jui_frame_in_flow(child)) {
-            sole = sole == 0 && size == own ? child : sdk_node_none;
+            sole = sole == 0 && size == own ? child : UINT32_MAX;
         }
     }
-    return sole != 0 ? sole : sdk_node_none;
+    return sole == UINT32_MAX ? 0 : sole;
 }
 
 static uint32_t pad_of(SdkNode child) {
@@ -37,7 +40,7 @@ static uint32_t pad_of(SdkNode child) {
     if (kind > jui_basic_column && kind != jui_basic_icon && kind != jui_basic_image) {
         return 0;
     }
-    for (uint32_t depth = 0; kind == jui_basic_column && depth < row_depth_limit; depth++) {
+    for (uint32_t depth = 0; kind == jui_basic_column && depth < row_depth_limit && child != 0; depth++) {
         if (basic_has_rows(child)) {
             return 0;
         }
