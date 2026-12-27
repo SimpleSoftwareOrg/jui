@@ -442,6 +442,25 @@ static void picker_with_fixed_end_refuses_input(ctest_t *test) {
     CHECK(test, (engine.frame.a11y[0].flags & sdk_a11y_read_only) != 0);
 }
 
+static void picker_end_is_never_before_a_fixed_start(ctest_t *test) {
+    open_component(3);
+    text_property(0, "Until");
+    text_property(1, "2026-12-10");
+    data_text("/end", "2026-12-12");
+    bind_property(2, "/end");
+    data_bool("/open", true);
+    bind_property(5, "/open");
+    jui_engine_frame(&engine);
+    a11y_action(jui_frame_identity(&engine.frame, 0), records_a11y_focus);
+    key_send(records_named_arrow_left);
+    key_send(records_named_enter);
+    check_data_text(test, "/end", "2026-12-12");
+    key_send(records_named_arrow_left);
+    key_send(records_named_enter);
+    check_data_text(test, "/end", "2026-12-10");
+    check_data_bool(test, "/open", false);
+}
+
 static void register_catcher(void) {
     start_catalog(catcher_slot, catcher_package.catalog_hash, catcher_id);
     (void)jui_engine_register(&engine, &catcher_package);
@@ -495,5 +514,6 @@ CTEST_SUITE("calendar_a11y",
             { "picker_hover_preview_keeps_a11y", picker_hover_preview_keeps_a11y },
             { "picker_dismiss_collapses_without_picking", picker_dismiss_collapses_without_picking },
             { "picker_with_fixed_end_refuses_input", picker_with_fixed_end_refuses_input },
+            { "picker_end_is_never_before_a_fixed_start", picker_end_is_never_before_a_fixed_start },
             { "picker_dismiss_bubbles_only_when_fixed", picker_dismiss_bubbles_only_when_fixed },
             { "picker_with_fixed_open_escape_clears_pending", picker_with_fixed_open_escape_clears_pending })
