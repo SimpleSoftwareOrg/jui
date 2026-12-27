@@ -23,8 +23,16 @@ static bool in_an_item(const JuiEngine *engine, uint32_t node) {
     return false;
 }
 
+static uint32_t part_left(uint32_t crowd, uint32_t wanted) {
+    return crowd < crowd_steps ? wanted * (crowd_steps - crowd) / crowd_steps : 0;
+}
+
 uint32_t crowd_items(const JuiEngine *engine, uint32_t node, uint32_t wanted) {
     uint32_t crowd = engine->frame.crowd;
+    if (page_basic_kind(engine, node) == jui_basic_kind_count) {
+        uint32_t left = part_left(crowd, wanted);
+        return parts_min(wanted, left > jui_list_window ? left : jui_list_window);
+    }
     if (crowd == 0 || !parts_is_list(engine, engine->frame.row[node]) || in_an_item(engine, node)) {
         return wanted;
     }
@@ -32,7 +40,7 @@ uint32_t crowd_items(const JuiEngine *engine, uint32_t node, uint32_t wanted) {
     if (crowd >= crowd_steps) {
         return parts_min(least, crowd_end - crowd);
     }
-    uint32_t part = wanted * (crowd_steps - crowd) / crowd_steps;
+    uint32_t part = part_left(crowd, wanted);
     return part > least ? part : least;
 }
 

@@ -322,7 +322,7 @@ static void a_node_writes_into_its_owners_binding(ctest_t *test) {
 }
 
 static uint32_t built_in(const char *kind, uint32_t items) {
-    static const uint32_t root[] = {slot_pages};
+    static const uint32_t root[] = {slot_pages, slot_two};
     static char path[32];
     screen();
     (void)jui_engine_register(&engine, &chart);
@@ -331,7 +331,8 @@ static uint32_t built_in(const char *kind, uint32_t items) {
     } else {
         kit_typed(&engine, slot_pages, chart_catalog, 1);
     }
-    kit_children(&engine, slot_root, root, 1);
+    kit_children(&engine, slot_root, root, 2);
+    kit_component(&engine, slot_two, "two", "Text");
     kit_component(&engine, slot_one, "one", "Text");
     kit_template(&engine, slot_pages, slot_one, "/items");
     kit_data_container(&engine, "/items", records_value_array);
@@ -348,7 +349,15 @@ static void a_part_of_a_package_gets_every_item(ctest_t *test) {
     CHECK_EQ_U64(test, built_in("Row", 200), jui_list_window);
 }
 
+static void a_part_with_too_many_items_leaves_room(ctest_t *test) {
+    uint32_t built = built_in(0, 600);
+    CHECK(test, built > jui_list_window && built < jui_frame_node_cap);
+    CHECK_EQ_U64(test, engine.frame.refused, 0);
+    CHECK(test, kit_node_of(&engine, slot_two) != jui_row_none);
+}
+
 CTEST_SUITE("packages",
+            { "a_part_with_too_many_items_leaves_room", a_part_with_too_many_items_leaves_room },
             { "a_part_of_a_package_gets_every_item", a_part_of_a_package_gets_every_item },
             { "a_node_writes_into_its_owners_binding", a_node_writes_into_its_owners_binding },
             { "a_package_may_bring_only_functions", a_package_may_bring_only_functions },
