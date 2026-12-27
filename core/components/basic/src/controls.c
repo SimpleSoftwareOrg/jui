@@ -73,7 +73,7 @@ uint32_t basic_failed(SdkNode node, uint32_t checks, uint32_t value) {
     return sdk_option_count(node, checks) == 0 || sdk_quiet(node, value) != 0 ? 0 : sdk_check_failed(node, checks);
 }
 
-uint32_t basic_error(SdkNode node, uint32_t checks, uint32_t value) {
+__attribute__((minsize)) uint32_t basic_error(SdkNode node, uint32_t checks, uint32_t value) {
     return basic_failed(node, checks, value) != 0 ? sdk_variant_error : 0;
 }
 

@@ -69,7 +69,7 @@ bool parts_error(JuiEngine *engine, ErrorPlace place, JuiBytes message) {
     return records_writer_finish(&engine->writer) > 0;
 }
 
-static void report(JuiEngine *engine, uint32_t row, const Diagnosis *diagnosis) {
+__attribute__((minsize)) static void report(JuiEngine *engine, uint32_t row, const Diagnosis *diagnosis) {
     if (jui_component_noted(&engine->tables, row, diagnosis->note)) {
         return;
     }

@@ -110,11 +110,11 @@ uint32_t sdk_hovered(SdkNode node) {
     return engine->call_fixed ? 0 : marked(node, engine->focus.hover_row, engine->focus.hover_item);
 }
 
-SdkPoint sdk_hover_point(SdkNode node) {
+__attribute__((minsize)) SdkPoint sdk_hover_point(SdkNode node) {
     return sdk_hovered(node) != 0 ? context_engine()->focus.hover_at : sdk_hover_none;
 }
 
-void sdk_hover_takes(SdkNode node, uint32_t press) {
+__attribute__((minsize)) void sdk_hover_takes(SdkNode node, uint32_t press) {
     if (sdk_hovered(node) == 0) {
         return;
     }
@@ -146,7 +146,7 @@ uint32_t sdk_focused(SdkNode node) {
     return engine->focus.row == engine->frame.row[node] && engine->focus.item == engine->frame.item[node] ? 1 : 0;
 }
 
-uint32_t sdk_composing(SdkNode node) {
+__attribute__((minsize)) uint32_t sdk_composing(SdkNode node) {
     const JuiEngine *engine = context_engine();
     return sdk_focused(node) != 0 && engine->focus.compose_end > engine->focus.compose_start ? 1 : 0;
 }

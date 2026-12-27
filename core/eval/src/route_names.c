@@ -18,7 +18,7 @@ bool jui_eval_names_has_raw(const JuiRouteNames *names, uint32_t slot, const uin
     return false;
 }
 
-void jui_eval_names_add_raw(JuiRouteNames *names, uint32_t slot, const uint8_t *bytes, uint32_t length) {
+__attribute__((minsize)) void jui_eval_names_add_raw(JuiRouteNames *names, uint32_t slot, const uint8_t *bytes, uint32_t length) {
     if (length == 0 || jui_eval_names_has_raw(names, slot, bytes, length)) {
         return;
     }

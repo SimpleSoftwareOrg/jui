@@ -40,7 +40,7 @@ static uint64_t combine(const uint64_t *hashes, uint32_t code, uint32_t pops, ui
     return route_mix_word(route_mix_word(hash, pops), pairs);
 }
 
-uint64_t route_canonical_raw(JuiRouteScratch *scratch, const uint8_t *bytes, uint32_t length) {
+__attribute__((minsize)) uint64_t route_canonical_raw(JuiRouteScratch *scratch, const uint8_t *bytes, uint32_t length) {
     JuiBytes program = {bytes, length};
     RecordsOp instruction = {0, 0, 0, 0, 0};
     uint32_t used = 0;
@@ -187,7 +187,7 @@ static bool decode_op(Decoder *decoder, JuiBytes program, const RecordsOp *instr
     return true;
 }
 
-bool route_decode(JuiRouteScratch *scratch, JuiExpr *expr, JuiBytes program, JuiValue *value) {
+__attribute__((minsize)) bool route_decode(JuiRouteScratch *scratch, JuiExpr *expr, JuiBytes program, JuiValue *value) {
     RecordsOp instruction = {0, 0, 0, 0, 0};
     Decoder decoder = {scratch->decoded, expr, 0};
     bool fits = true;

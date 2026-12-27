@@ -153,7 +153,7 @@ static bool authority_allowed(JuiBytes url) {
     return colon == end || decimal_up_to((JuiBytes){url.bytes + colon + 1, end - colon - 1}, port_digits, port_most);
 }
 
-bool eval_url_openable_raw(const uint8_t *bytes, uint32_t length) {
+__attribute__((minsize)) bool eval_url_openable_raw(const uint8_t *bytes, uint32_t length) {
     JuiBytes url = {bytes, length};
     return https_start(url) && clean_text(url) && authority_allowed(url);
 }

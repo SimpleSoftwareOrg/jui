@@ -74,7 +74,7 @@ static bool zone_tail(const uint8_t *bytes, uint32_t length, uint32_t place) {
     return place == length;
 }
 
-bool basic_date_well_formed(const uint8_t *bytes, uint32_t length, uint32_t shape) {
+__attribute__((minsize)) bool basic_date_well_formed(const uint8_t *bytes, uint32_t length, uint32_t shape) {
     uint32_t need = basic_date_lengths[shape];
     if (length > basic_date_text_cap || basic_date_held(bytes, length, basic_date_formats + basic_date_format_at[shape], need) != need) {
         return false;
@@ -82,7 +82,7 @@ bool basic_date_well_formed(const uint8_t *bytes, uint32_t length, uint32_t shap
     return shape == basic_date_day ? length == need : zone_tail(bytes, length, need);
 }
 
-uint32_t basic_date_bound(SdkNode node, uint32_t slot, uint32_t shape, uint8_t *bound) {
+__attribute__((minsize)) uint32_t basic_date_bound(SdkNode node, uint32_t slot, uint32_t shape, uint8_t *bound) {
     uint32_t length = basic_date_read(node, slot, bound);
     uint32_t need = shape == basic_date_moment && length == basic_date_day_length ? basic_date_day_length : basic_date_lengths[shape];
     return basic_date_held(bound, length, basic_date_formats + basic_date_format_at[shape], need) == need ? need : 0;

@@ -40,11 +40,11 @@ void writer_raw(ProtocolWriter *writer, const void *bytes, uint32_t length) {
     writer->used += length;
 }
 
-void writer_text(ProtocolWriter *writer, const char *text) {
+__attribute__((minsize)) void writer_text(ProtocolWriter *writer, const char *text) {
     writer_raw(writer, text, text_size(text));
 }
 
-void writer_unsigned(ProtocolWriter *writer, uint64_t value, uint32_t width) {
+__attribute__((minsize)) void writer_unsigned(ProtocolWriter *writer, uint64_t value, uint32_t width) {
     uint8_t digits[digits_room];
     uint32_t count = 0;
     uint64_t rest = value;
@@ -56,7 +56,7 @@ void writer_unsigned(ProtocolWriter *writer, uint64_t value, uint32_t width) {
     writer_raw(writer, digits + digits_room - count, count);
 }
 
-void writer_hex(ProtocolWriter *writer, uint64_t value) {
+__attribute__((minsize)) void writer_hex(ProtocolWriter *writer, uint64_t value) {
     uint8_t digits[hex_room];
     for (uint32_t i = 0; i < hex_room; i++) {
         digits[i] = hex_digits[(value >> ((hex_room - 1 - i) * nibble_bits)) & nibble_mask];
@@ -75,7 +75,7 @@ static uint8_t short_escape(uint8_t byte) {
     return 0;
 }
 
-static void write_escape(ProtocolWriter *writer, uint8_t byte) {
+__attribute__((minsize)) static void write_escape(ProtocolWriter *writer, uint8_t byte) {
     uint8_t escaped[sizeof "\\u0000" - 1] = {'\\', 'u', '0', '0', hex_digits[byte >> nibble_bits], hex_digits[byte & nibble_mask]};
     uint8_t letter = short_escape(byte);
     if (letter != 0) {
@@ -111,7 +111,7 @@ static uint32_t valid_sequence(const uint8_t *text, uint32_t length) {
     return code < code_floor[count - 1] || code > code_ceiling[count - 1] || surrogate ? 0 : count;
 }
 
-static uint32_t write_unit(ProtocolWriter *writer, const uint8_t *text, uint32_t length) {
+__attribute__((minsize)) static uint32_t write_unit(ProtocolWriter *writer, const uint8_t *text, uint32_t length) {
     uint8_t byte = text[0];
     if (byte < control_limit || byte == '"' || byte == '\\') {
         write_escape(writer, byte);
@@ -130,7 +130,7 @@ static uint32_t write_unit(ProtocolWriter *writer, const uint8_t *text, uint32_t
     return count;
 }
 
-void writer_string(ProtocolWriter *writer, const uint8_t *text, uint32_t length) {
+__attribute__((minsize)) void writer_string(ProtocolWriter *writer, const uint8_t *text, uint32_t length) {
     writer_raw(writer, "\"", 1);
     for (uint32_t i = 0; i < length && !writer->failed;) {
         i += write_unit(writer, text + i, length - i);
@@ -138,7 +138,7 @@ void writer_string(ProtocolWriter *writer, const uint8_t *text, uint32_t length)
     writer_raw(writer, "\"", 1);
 }
 
-void writer_member(ProtocolWriter *writer, const char *name, bool first) {
+__attribute__((minsize)) void writer_member(ProtocolWriter *writer, const char *name, bool first) {
     if (!first) {
         writer_raw(writer, ",", 1);
     }

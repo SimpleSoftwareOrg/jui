@@ -228,7 +228,7 @@ static void empty_group(Template *template) {
     }
 }
 
-static void step_value(Template *template) {
+__attribute__((minsize)) static void step_value(Template *template) {
     template_space(template);
     uint8_t byte = template_peek(template, 0);
     if (template->place >= template->length) {
