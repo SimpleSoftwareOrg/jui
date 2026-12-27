@@ -59,7 +59,7 @@ static void fill_arc(struct render_instance *instance, const float *extra, const
     list_set_colour(instance->edge, colour);
 }
 
-__attribute__((minsize)) bool render_list_arc(struct render_list *list, const struct render_arc_style *style) {
+bool render_list_arc(struct render_list *list, const struct render_arc_style *style) {
     if (style->outer <= 0 || style->sweep == 0) {
         return true;
     }
