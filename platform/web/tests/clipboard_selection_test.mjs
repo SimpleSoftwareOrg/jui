@@ -159,6 +159,70 @@ async function main() {
       JSON.stringify({ clipboard: copyClipboard, old: 'alpha', current: 'bravo' }), failures);
     await value(session, 'bravo', 'copy leaves the text in place', failures);
 
+    // During a composition, copy answers from the textarea, never the old selection; an idle cut (no letter changed yet) copies it and sends
+    // Delete, and an active cut leaves the clipboard and text alone.
+    await evaluate(session, `document.activeElement.dispatchEvent(new CompositionEvent('compositionstart', { data: 'bravo' }))`);
+    await mark(session);
+    await key(session, 'c', control);
+    const idleCopy = await clipboard(session, 'bravo');
+    check('copy during an idle composition with the selection message held copies from the textarea', idleCopy === 'bravo',
+      JSON.stringify({ clipboard: idleCopy, old: 'alpha', current: 'bravo' }), failures);
+    await value(session, 'bravo', 'idle copy leaves the text in place', failures);
+    await mark(session);
+    await key(session, 'x', control);
+    const idleValue = await value(session, '', 'idle cut deletes the selection', failures);
+    const idleCut = await clipboard(session, 'bravo');
+    check('cut during an idle composition with the selection message held copies from the textarea and deletes it',
+      idleCut === 'bravo' && idleValue === '', JSON.stringify({ clipboard: idleCut, text: idleValue, old: 'alpha' }), failures);
+    await evaluate(session, `document.activeElement.dispatchEvent(new CompositionEvent('compositionend', { data: '' }))`);
+    await session.send('Input.insertText', { text: 'bravo' });
+    await value(session, 'bravo', 'text put back after the idle cut', failures);
+    await key(session, 'a', control);
+    await selected(session, 5);
+    await until(session, 'window.__selectionHold.seen.at(-1) === "bravo" ? "x" : null', wait, 'the held bravo selection');
+
+    await session.send('Input.imeSetComposition', { text: 'delta', selectionStart: 0, selectionEnd: 5 });
+    await until(session, 'document.activeElement.value === "delta" ? "x" : null', wait, 'the active composition');
+    await evaluate(session, 'document.activeElement.setSelectionRange(0, 5)');
+    await selected(session, 5);
+    await mark(session);
+    await key(session, 'c', control);
+    const activeCopy = await clipboard(session, 'delta');
+    check('copy during an active composition with the selection message held copies from the textarea', activeCopy === 'delta',
+      JSON.stringify({ clipboard: activeCopy, old: 'alpha', current: 'delta' }), failures);
+    await value(session, 'delta', 'active copy leaves the text in place', failures);
+    await mark(session);
+    await key(session, 'x', control);
+    const activeCut = await clipboard(session);
+    const activeValue = await evaluate(session, 'document.activeElement.value');
+    check('cut during an active composition with the selection message held leaves the clipboard and text alone',
+      activeCut === 'untouched' && activeValue === 'delta', JSON.stringify({ clipboard: activeCut, text: activeValue, old: 'alpha' }), failures);
+    await session.send('Input.insertText', { text: '' });
+
+    await evaluate(session, 'window.__selectionHold.active = false; window.__selectionHold.held.length = 0');
+    await session.send('Input.insertText', { text: 'bravo' });
+    await value(session, 'bravo', 'text put back with selection messages flowing', failures);
+    const beforeIdle = await evaluate(session, 'window.__selectionHold.seen.length');
+    await key(session, 'a', control);
+    await selected(session, 5);
+    await until(session, `window.__selectionHold.seen.length > ${beforeIdle} && window.__selectionHold.seen.at(-1) === "bravo" ? "x" : null`, wait, 'the bravo selection message');
+    await evaluate(session, `document.activeElement.dispatchEvent(new CompositionEvent('compositionstart', { data: 'bravo' }))`);
+    await mark(session);
+    await key(session, 'c', control);
+    const idleCopyOpen = await clipboard(session, 'bravo');
+    check('copy during an idle composition without holding the selection message copies from the textarea', idleCopyOpen === 'bravo',
+      JSON.stringify({ clipboard: idleCopyOpen, current: 'bravo' }), failures);
+    await value(session, 'bravo', 'idle copy without hold leaves the text in place', failures);
+    await mark(session);
+    await key(session, 'x', control);
+    const idleValueOpen = await value(session, '', 'idle cut without hold deletes the selection', failures);
+    const idleCutOpen = await clipboard(session, 'bravo');
+    check('cut during an idle composition without holding the selection message copies from the textarea and deletes it',
+      idleCutOpen === 'bravo' && idleValueOpen === '', JSON.stringify({ clipboard: idleCutOpen, text: idleValueOpen }), failures);
+    await evaluate(session, `document.activeElement.dispatchEvent(new CompositionEvent('compositionend', { data: '' }))`);
+    await session.send('Input.insertText', { text: 'bravo' });
+    await value(session, 'bravo', 'text put back after the unheld idle cut', failures);
+
     await key(session, 'Tab');
     await until(session, 'document.activeElement.type === "password" && document.activeElement.getAttribute("aria-label") === "PIN" ? "x" : null', wait, 'the obscured field');
     await until(session, '[...document.querySelectorAll("[data-jui-a11y] [data-id]")].some((element) => element.textContent === "1234") ? "x" : null', wait, 'the obscured value');
@@ -181,6 +245,23 @@ async function main() {
       const composedClipboard = await leftAlone(session, chord);
       check(`${commands[chord].toLowerCase()} while composing in an obscured field leaves the clipboard as it is`, composedClipboard === untouched,
         JSON.stringify({ clipboard: composedClipboard }), failures);
+      const eventName = commands[chord].toLowerCase();
+      const shownValue = '[...document.querySelectorAll("[data-jui-a11y] [data-id]")].filter((element) => element.role !== "textbox" && !element.children.length).at(-1)?.textContent';
+      const beforeSynthetic = chord === 'x' && await until(session, `(${shownValue}) === "9876" ? "9876" : null`, wait, 'the shown composed value');
+      const synthetic = await evaluate(session, `(() => {
+        const data = new DataTransfer();
+        const event = new ClipboardEvent('${eventName}', { clipboardData: data, bubbles: true, cancelable: true });
+        document.activeElement.dispatchEvent(event);
+        return { prevented: event.defaultPrevented, text: data.getData('text/plain') };
+      })()`);
+      check(`${eventName} event while composing in an obscured field with a stale selection writes nothing`,
+        !synthetic.prevented && synthetic.text === '', JSON.stringify(synthetic), failures);
+      if (chord === 'x') {
+        await sleep(300);
+        const afterSynthetic = await evaluate(session, '[...document.querySelectorAll("[data-jui-a11y] [data-id]")].filter((element) => element.role !== "textbox" && !element.children.length).at(-1)?.textContent');
+        check('cut event while composing in an obscured field deletes nothing',
+          beforeSynthetic === '9876' && afterSynthetic === '9876', JSON.stringify({ before: beforeSynthetic, after: afterSynthetic }), failures);
+      }
       await session.send('Input.insertText', { text: '' });
     }
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
