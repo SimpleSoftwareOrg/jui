@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "frame",
@@ -70,4 +70,14 @@ c_library(
     ],
     visibility = ["PUBLIC"],
     small_wasm = True,
+)
+
+c_test(
+    name = "list_remove_test",
+    srcs = ["tests/list_remove_test.c"],
+    deps = [
+        "//core/components/basic:basic",
+        "//core/engine:engine",
+        "//core/host:text",
+    ],
 )

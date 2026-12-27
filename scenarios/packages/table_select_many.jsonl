@@ -1,0 +1,30 @@
+{"scenario": {"title": "DataGrid with 60 ticked rows unticks one by mouse and one by key, leaving 58 (#2124)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 280]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r00", "name": "Row 00"}, {"id": "r01", "name": "Row 01"}, {"id": "r02", "name": "Row 02"}, {"id": "r03", "name": "Row 03"}, {"id": "r04", "name": "Row 04"}, {"id": "r05", "name": "Row 05"}, {"id": "r06", "name": "Row 06"}, {"id": "r07", "name": "Row 07"}, {"id": "r08", "name": "Row 08"}, {"id": "r09", "name": "Row 09"}, {"id": "r10", "name": "Row 10"}, {"id": "r11", "name": "Row 11"}, {"id": "r12", "name": "Row 12"}, {"id": "r13", "name": "Row 13"}, {"id": "r14", "name": "Row 14"}, {"id": "r15", "name": "Row 15"}, {"id": "r16", "name": "Row 16"}, {"id": "r17", "name": "Row 17"}, {"id": "r18", "name": "Row 18"}, {"id": "r19", "name": "Row 19"}, {"id": "r20", "name": "Row 20"}, {"id": "r21", "name": "Row 21"}, {"id": "r22", "name": "Row 22"}, {"id": "r23", "name": "Row 23"}, {"id": "r24", "name": "Row 24"}, {"id": "r25", "name": "Row 25"}, {"id": "r26", "name": "Row 26"}, {"id": "r27", "name": "Row 27"}, {"id": "r28", "name": "Row 28"}, {"id": "r29", "name": "Row 29"}, {"id": "r30", "name": "Row 30"}, {"id": "r31", "name": "Row 31"}, {"id": "r32", "name": "Row 32"}, {"id": "r33", "name": "Row 33"}, {"id": "r34", "name": "Row 34"}, {"id": "r35", "name": "Row 35"}, {"id": "r36", "name": "Row 36"}, {"id": "r37", "name": "Row 37"}, {"id": "r38", "name": "Row 38"}, {"id": "r39", "name": "Row 39"}, {"id": "r40", "name": "Row 40"}, {"id": "r41", "name": "Row 41"}, {"id": "r42", "name": "Row 42"}, {"id": "r43", "name": "Row 43"}, {"id": "r44", "name": "Row 44"}, {"id": "r45", "name": "Row 45"}, {"id": "r46", "name": "Row 46"}, {"id": "r47", "name": "Row 47"}, {"id": "r48", "name": "Row 48"}, {"id": "r49", "name": "Row 49"}, {"id": "r50", "name": "Row 50"}, {"id": "r51", "name": "Row 51"}, {"id": "r52", "name": "Row 52"}, {"id": "r53", "name": "Row 53"}, {"id": "r54", "name": "Row 54"}, {"id": "r55", "name": "Row 55"}, {"id": "r56", "name": "Row 56"}, {"id": "r57", "name": "Row 57"}, {"id": "r58", "name": "Row 58"}, {"id": "r59", "name": "Row 59"}], "grid": {"selection": []}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "selectAllLabel": "Select all rows", "children": ["name"], "@accessibility": {"label": "Items"}}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Name", "width": 200}]}}
+{"pointer": ["down", 20, 48]}
+{"pointer": ["up", 20, 48]}
+{"expect": {"data": {"/grid/selection": {"$count": 1}, "/grid/selection/0": "r00"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/selection", "value": ["r00", "r01", "r02", "r03", "r04", "r05", "r06", "r07", "r08", "r09", "r10", "r11", "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29", "r30", "r31", "r32", "r33", "r34", "r35", "r36", "r37", "r38", "r39", "r40", "r41", "r42", "r43", "r44", "r45", "r46", "r47", "r48", "r49", "r50", "r51", "r52", "r53", "r54", "r55", "r56", "r57", "r58", "r59"]}}
+{"expect": {"data": {"/grid/selection": {"$count": 60}}}}
+{"pointer": ["down", 20, 48]}
+{"pointer": ["up", 20, 48]}
+{"expect": {"data": {"/grid/selection": {"$count": 59}, "/grid/selection/0": "r01"}}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "ArrowDown"}
+{"key": " "}
+{"expect": {"data": {"/grid/selection": {"$count": 58}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 59}, "/grid/selection/0": "r01"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 58}, "/grid/selection/0": "r02"}}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 60}}}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 0}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 0}}}}
