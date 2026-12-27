@@ -159,7 +159,8 @@ typedef struct {
     uint32_t width;
 } FormDayCell;
 
-void form_entry_sync(SdkNode node, bool wide);
+void form_day_mark(SdkNode node, const FormDayCell *cell, const FormDayMarks *marks, uint32_t height);
+void form_entry_sync(SdkNode node, uint32_t shown, uint32_t days, bool wide);
 void form_entry_metrics(FormEntriesMetrics *metrics);
 uint32_t form_entry_tone(SdkNode entry);
 uint32_t form_entry_icon(SdkNode entry);
@@ -174,6 +175,7 @@ uint32_t form_entry_row_height(SdkNode entry, uint32_t width, const FormEntriesM
 void form_entry_hide_unplaced(SdkNode node, uint32_t from, uint32_t end, bool wide);
 void form_entry_emit_a11y(SdkNode node, uint32_t from, uint32_t end, bool wide);
 uint32_t form_entry_append_alerts(SdkNode node, uint32_t serial, uint32_t want_tone);
+void form_entry_put_trouble(SdkNode entry);
 void form_entry_put_decimal(uint32_t value);
 void form_entry_put_comma(void);
 void form_entry_put_alert(bool is_error);
@@ -185,6 +187,11 @@ void form_entry_heading(uint32_t serial);
 SdkSize form_entry_measure(SdkNode node, SdkSize max);
 void form_entry_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_entry_event(SdkNode node, uint32_t kind, uint32_t argument);
+uint32_t form_entries_line(const FormEntriesMetrics *metrics);
+bool form_entries_cramped(uint32_t column);
+uint32_t form_entries_number(uint32_t column);
+uint32_t form_entries_inner(uint32_t width, uint32_t gap);
+void form_entries_cell(SdkNode node, const FormDayCell *cell, const FormEntriesMetrics *metrics);
 bool form_entries_active(SdkNode node);
 uint32_t form_entries_column(SdkNode node, uint32_t width);
 uint32_t form_entries_inset(SdkNode node);

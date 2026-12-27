@@ -1,10 +1,8 @@
 #include "context.h"
-#include "core/frame/refuse.h"
 
 void context_add_shape(uint32_t kind, JuiRect rect, uint32_t style, ShapeSpan points) {
     JuiFrame *frame = &context_engine()->frame;
-    if (frame->draw_count >= jui_draw_cap) {
-        jui_frame_refuse(frame, jui_limit_draws, jui_draw_cap, frame->current);
+    if (!context_may_draw(rect)) {
         return;
     }
     JuiDraw *draw = &frame->draws[frame->draw_count];

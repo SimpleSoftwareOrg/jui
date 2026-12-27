@@ -6,7 +6,9 @@
 enum {
     name_room = 32,
     month_count = 12,
-    week_days = 7
+    week_days = 7,
+    wide_room = 390,
+    tight_room = 120
 };
 
 static const char *const months[month_count] = {"January", "February", "March", "April", "May", "June",
@@ -53,8 +55,8 @@ static void a_month_without_entries_keeps_its_shape(ctest_t *test) {
     CHECK(test, with != 0 && day != 0 && day->size == with);
 }
 
-static uint32_t words_top(const char *day, uint32_t scale) {
-    month_start_calendar(240, scale);
+static uint32_t words_top(const char *day, uint32_t width) {
+    month_start_calendar(width, 100);
     month_setup_root(day, "2027-05", 0);
     month_prop_text(month_empty_text, "None");
     month_attach_children();
@@ -63,10 +65,10 @@ static uint32_t words_top(const char *day, uint32_t scale) {
 }
 
 static void a_long_heading_takes_a_second_line(ctest_t *test) {
-    CHECK(test, words_top("2027-05-02", 100) > 0);
-    CHECK_EQ_U64(test, words_top("2027-05-05", 100), words_top("2027-05-02", 100));
-    uint32_t shorter = words_top("2027-05-02", 200);
-    CHECK_EQ_U64(test, words_top("2027-05-05", 200), shorter + sdk_token(sdk_token_line_height_body));
+    CHECK(test, words_top("2027-05-02", wide_room) > 0);
+    CHECK_EQ_U64(test, words_top("2027-05-05", wide_room), words_top("2027-05-02", wide_room));
+    uint32_t shorter = words_top("2027-05-02", tight_room);
+    CHECK_EQ_U64(test, words_top("2027-05-05", tight_room), shorter + sdk_token(sdk_token_line_height_body));
 }
 
 CTEST_SUITE("entry_words",

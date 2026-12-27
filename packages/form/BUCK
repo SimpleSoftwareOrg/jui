@@ -20,6 +20,7 @@ c_library(
         "src/editing.c",
         "src/entries.c",
         "src/entry.c",
+        "src/entry_cells.c",
         "src/entry_words.c",
         "src/field.c",
         "src/layout.c",
@@ -98,6 +99,16 @@ c_test(
 c_test(
     name = "entry_words_test",
     srcs = ["tests/entry_words_test.c"],
+    deps = [
+        ":form",
+        ":month_kit",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "entry_cells_test",
+    srcs = ["tests/entry_cells_test.c"],
     deps = [
         ":form",
         ":month_kit",

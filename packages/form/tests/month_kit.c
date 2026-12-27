@@ -8,10 +8,10 @@
 #include "records/records.h"
 
 enum {
-    form_slot = 1, calendar_type = 4, buffer_bytes = 512, program_bytes = 128, entry_cap = 64,
+    form_slot = 1, calendar_type = 4, buffer_bytes = 512, program_bytes = 128, entry_cap = 100,
     slot_time = 2, slot_state = 3, slot_tone = 5, slot_main = 6, slot_entry_action = 8,
     slot_cal_value = 0, slot_cal_month = 2, slot_cal_action = 6, slot_cal_today = 11,
-    label_room = 12, id_bytes = sizeof(uint32_t)
+    label_room = 12, style_bits = 0xff, id_bytes = sizeof(uint32_t)
 };
 
 static const char form_id[] = "io.github.simplesoftwareorg.jui.form.v1";
@@ -153,6 +153,16 @@ void month_data_text(const char *path, const char *text) {
     apply(&writer);
 }
 
+void month_data_list(const char *path) {
+    RecordsWriter writer;
+    open_record(&writer);
+    RecordsDataWrite *record = records_writer_start(&writer, records_kind_data_write, 0);
+    record->surface = 0;
+    record->value = records_value_array;
+    record->path = records_writer_tail(&writer, path, length_of(path));
+    apply(&writer);
+}
+
 static void add_entry_extras(const char *label, MonthEntry spec) {
     if (spec.time != 0) {
         month_prop_text(slot_time, spec.time);
@@ -251,6 +261,16 @@ bool month_has_bytes(JuiBytes haystack, const char *needle) {
     return false;
 }
 
+static bool same_words(JuiBytes name, const char *expected) {
+    return name.length == length_of(expected) && memcmp(name.bytes, expected, name.length) == 0;
+}
+
+static bool inside_cell(const JuiA11yRow *cell, SdkPoint where) {
+    uint32_t left = sdk_left(cell->point);
+    uint32_t top = sdk_top(cell->point);
+    return sdk_left(where) >= left && sdk_left(where) < left + sdk_width(cell->size) && sdk_top(where) >= top && sdk_top(where) < top + sdk_height(cell->size);
+}
+
 static const JuiDraw *drawn_text(const char *needle) {
     uint32_t length = length_of(needle);
     for (uint32_t i = 0; i < month_engine.frame.draw_count; i++) {
@@ -267,32 +287,33 @@ bool month_draw_contains(const char *needle) {
     return drawn_text(needle) != 0;
 }
 
+uint32_t month_style_of(const JuiA11yRow *cell, const char *needle) {
+    for (uint32_t i = 0; i < month_engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &month_engine.frame.draws[i];
+        bool inside = inside_cell(cell, draw->point) && draw->kind == jui_draw_text;
+        if (inside && same_words(jui_frame_words(&month_engine.frame, draw), needle)) {
+            return draw->style & style_bits;
+        }
+    }
+    return UINT32_MAX;
+}
+
 uint32_t month_top_of(const char *needle) {
     const JuiDraw *draw = drawn_text(needle);
     return draw != 0 ? sdk_top(draw->point) : 0;
 }
 
 bool month_draw_inside(const JuiA11yRow *cell, uint32_t kind) {
-    uint32_t left = sdk_left(cell->point);
-    uint32_t top = sdk_top(cell->point);
-    uint32_t right = left + sdk_width(cell->size);
-    uint32_t bottom = top + sdk_height(cell->size);
     for (uint32_t i = 0; i < month_engine.frame.draw_count; i++) {
         const JuiDraw *draw = &month_engine.frame.draws[i];
         SdkPoint where = kind == jui_draw_stroke && draw->text_offset < month_engine.frame.point_count
                              ? sdk_point(sdk_left(month_engine.frame.points[draw->text_offset]) / 4, sdk_top(month_engine.frame.points[draw->text_offset]) / 4)
                              : draw->point;
-        uint32_t pos_x = sdk_left(where);
-        uint32_t pos_y = sdk_top(where);
-        if (draw->kind == kind && pos_x >= left && pos_x < right && pos_y >= top && pos_y < bottom) {
+        if (draw->kind == kind && inside_cell(cell, where)) {
             return true;
         }
     }
     return false;
-}
-
-static bool same_words(JuiBytes name, const char *expected) {
-    return name.length == length_of(expected) && memcmp(name.bytes, expected, name.length) == 0;
 }
 
 bool month_cell_reads(uint32_t row, uint32_t column, const char *expected) {

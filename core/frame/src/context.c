@@ -307,10 +307,21 @@ static void keep_words(JuiFrame *frame, JuiDraw *draw, JuiBytes text) {
     }
 }
 
-void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {
+bool context_may_draw(JuiRect rect) {
     JuiFrame *frame = &context_engine()->frame;
+    if (frame->draw_count >= jui_draw_tight && jui_frame_unseen(frame, frame->current, rect)) {
+        return false;
+    }
     if (frame->draw_count >= jui_draw_cap) {
         jui_frame_refuse(frame, jui_limit_draws, jui_draw_cap, frame->current);
+        return false;
+    }
+    return true;
+}
+
+void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {
+    JuiFrame *frame = &context_engine()->frame;
+    if (!context_may_draw(rect)) {
         return;
     }
     JuiDraw *draw = &frame->draws[frame->draw_count];

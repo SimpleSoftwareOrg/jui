@@ -1,8 +1,7 @@
 #include "parts.h"
 
 enum {
-    wide_columns = 8, max_shown = 3, keep_more = 2, wide_pad = 2, icon_prev = 2, icon_next = 3, short_len = 3,
-    min_base = 36, min_wide_line = 24, sample_day = 28, cramp_pad = 4, quarters = 4, pill_pad = 2
+    wide_columns = 8, max_shown = 3, icon_prev = 2, icon_next = 3, short_len = 3, min_base = 36, quarters = 4, pill_pad = 2
 };
 
 static uint16_t short_of(uint32_t value) { return form_less(value, UINT16_MAX) & UINT16_MAX; }
@@ -10,7 +9,6 @@ static uint8_t byte_of(uint32_t value) { return form_less(value, UINT8_MAX) & UI
 static uint32_t week_h(const FormEntriesMetrics *metrics) {
     return form_more((uint32_t)metrics->line_caption + metrics->gap, min_base / form_halves + metrics->gap);
 }
-static uint32_t line_h(const FormEntriesMetrics *metrics) { return form_more(form_more(metrics->line_caption, metrics->sign) + wide_pad, min_wide_line); }
 static uint32_t div_h(void) { return form_more(sdk_token(sdk_token_divider_thickness), 1); }
 
 static bool single_month(SdkNode node) {
@@ -39,9 +37,6 @@ static uint32_t month_days(uint32_t serial) {
     FormDate date = form_date_of(serial);
     return form_days_in_month(date.year, date.month);
 }
-static bool cramped(uint32_t column) { return column < sdk_width(sdk_value_size(sample_day, 0, sdk_style_body)) + cramp_pad; }
-static uint32_t number_h(uint32_t column) { return sdk_height(sdk_value_size(sample_day, 0, cramped(column) ? sdk_style_caption : sdk_style_body)); }
-static uint32_t inner_of(uint32_t width, uint32_t gap) { return width > gap * form_halves ? width - gap * form_halves : 0; }
 
 static uint32_t time_column_of(SdkNode node, uint32_t shown, uint32_t end, uint32_t width) {
     uint32_t widest = 0;
@@ -58,11 +53,11 @@ static uint32_t time_column_of(SdkNode node, uint32_t shown, uint32_t end, uint3
 
 static void fill_grid_heights(uint32_t shown, FormEntriesMetrics *metrics) {
     uint32_t days = month_days(shown);
-    uint32_t num_h = number_h(metrics->column);
+    uint32_t num_h = form_entries_number(metrics->column);
     uint32_t top = metrics->gap / form_halves;
     uint32_t wanted = metrics->title_height;
     if (metrics->entries_mode != 0) {
-        wanted = metrics->wide != 0 ? top * form_halves + num_h + metrics->sign_gap + line_h(metrics) * max_shown
+        wanted = metrics->wide != 0 ? top * form_halves + num_h + metrics->sign_gap + form_entries_line(metrics) * max_shown
                  : (metrics->counts != 0 ? top + num_h + metrics->line_caption + metrics->bar_height + metrics->sign_gap * form_halves
                     : top * form_halves + num_h + metrics->sign_gap + form_more(metrics->sign, metrics->line_caption));
     }
@@ -83,7 +78,7 @@ static void fill_metrics(SdkNode node, uint32_t width, uint32_t shown, FormEntri
 }
 
 static uint32_t day_empty_step(SdkNode node, const FormDayCell *cell, const FormEntriesMetrics *metrics, bool draw) {
-    uint32_t inner = inner_of(cell->width, metrics->gap);
+    uint32_t inner = form_entries_inner(cell->width, metrics->gap);
     uint32_t slot = sdk_text_length(node, form_calendar_empty_text) > 0 ? form_calendar_empty_text : sdk_ref_scratch;
     if (slot == sdk_ref_scratch) {
         sdk_scratch_clear();
@@ -114,7 +109,7 @@ static uint32_t day_rows_step(SdkNode node, const FormDayCell *cell, const FormE
 
 static uint32_t day_heading_step(SdkNode node, const FormDayCell *cell, const FormEntriesMetrics *metrics, bool draw) {
     uint32_t top = sdk_top(cell->point) + div_h();
-    uint32_t inner = inner_of(cell->width, metrics->gap);
+    uint32_t inner = form_entries_inner(cell->width, metrics->gap);
     form_entry_heading(cell->serial);
     uint32_t height = form_text_lines(node, sdk_ref_scratch, sdk_style_strong, inner) + metrics->gap;
     if (draw) {
@@ -151,9 +146,9 @@ SdkSize form_entries_measure(SdkNode node, SdkSize max) {
     uint32_t width = form_fill(max, sdk_pack_mask);
     uint32_t chosen = form_serial_in(node, form_calendar_value);
     uint32_t shown = shown_month(node, chosen);
-    form_entry_sync(node, has_entries(node) && width / form_week_days >= sdk_token(sdk_token_font_size_body) * wide_columns);
     FormEntriesMetrics metrics = {0};
     fill_metrics(node, width, shown, &metrics);
+    form_entry_sync(node, shown, month_days(shown), metrics.wide != 0);
     metrics.today = form_serial_in(node, form_calendar_today);
     metrics.chosen = chosen;
     uint32_t days = month_days(shown);
@@ -179,6 +174,7 @@ static void scratch_day_a11y(SdkNode node, uint32_t serial, uint32_t today) {
     if (has_main) {
         form_entry_put_comma();
         form_scratch_text(sdk_child(node, first), form_calendar_entry_text);
+        form_entry_put_trouble(sdk_child(node, first));
     }
     accounted += form_entry_append_alerts(node, serial, sdk_tone_error) + form_entry_append_alerts(node, serial, sdk_tone_warning);
     uint32_t total = form_entry_day_count(node, serial);
@@ -245,11 +241,13 @@ static void draw_cell_ring(SdkPoint cell, SdkSize size) {
     sdk_rect(sdk_point(sdk_left(cell) + sdk_width(size) - thin, sdk_top(cell)), sdk_size(thin, sdk_height(size)), sdk_box_button_primary);
 }
 
+static uint32_t closed_box(void) { return sdk_box_button_borderless | (uint32_t)sdk_variant_disabled << sdk_variant_shift; }
+
 static uint32_t cell_box_kind(uint32_t serial, const FormDayMarks *marks) {
     if (marks->first != 0 && serial >= marks->first && serial <= marks->last) {
         return sdk_box_button_primary;
     }
-    return form_allowed(marks, serial) ? sdk_box_count : sdk_box_button_borderless | (uint32_t)sdk_variant_disabled << sdk_variant_shift;
+    return form_allowed(marks, serial) ? sdk_box_count : closed_box();
 }
 
 static void paint_ground(const FormDayCell *cell, SdkSize size, uint32_t box, bool pointed) {
@@ -263,7 +261,7 @@ static void paint_ground(const FormDayCell *cell, SdkSize size, uint32_t box, bo
 static uint32_t paint_cell_box(const FormDayCell *cell, const FormDayMarks *marks, const FormEntriesMetrics *metrics) {
     SdkSize size = sdk_size(metrics->column, metrics->day_height);
     uint32_t box = cell_box_kind(cell->serial, marks);
-    bool ringed = box == sdk_box_button_primary && (metrics->entries_mode != 0 || cramped(metrics->column));
+    bool ringed = box == sdk_box_button_primary && (metrics->entries_mode != 0 || form_entries_cramped(metrics->column));
     box = ringed ? sdk_box_selection : box;
     paint_ground(cell, size, box, cell->serial == marks->pointed && form_allowed(marks, cell->serial));
     if (ringed) {
@@ -287,9 +285,9 @@ static uint32_t draw_today_pill(const FormDayCell *cell, SdkSize digits, uint32_
 
 static void paint_day_number(const FormDayCell *cell, int32_t day, const FormEntriesMetrics *metrics) {
     bool inverse = cell->box == sdk_box_button_primary;
-    bool is_cramped = cramped(metrics->column);
+    bool is_cramped = form_entries_cramped(metrics->column);
     uint32_t plain = is_cramped ? sdk_style_caption : sdk_style_body;
-    uint32_t style = inverse ? sdk_style_inverse : plain;
+    uint32_t style = inverse ? sdk_style_inverse : (cell->box == closed_box() ? sdk_style_placeholder : plain);
     SdkSize digits = sdk_value_size(day, 0, style);
     uint32_t text_x = sdk_left(cell->point) + (metrics->wide != 0 ? metrics->gap : form_centered(metrics->column, sdk_width(digits)));
     uint32_t text_y = sdk_top(cell->point) + (metrics->entries_mode != 0 ? metrics->gap / form_halves : form_centered(metrics->day_height, sdk_height(digits)));
@@ -298,83 +296,6 @@ static void paint_day_number(const FormDayCell *cell, int32_t day, const FormEnt
         style = inverse ? plain : (is_cramped ? sdk_style_chosen_caption : sdk_style_chosen);
     }
     sdk_value_draw(day, 0, sdk_point(text_x, text_y), style);
-}
-
-static void draw_count_cell(SdkNode node, const FormDayCell *cell, uint32_t total, const FormEntriesMetrics *metrics) {
-    bool has_main = false;
-    uint32_t main_tone = sdk_tone_plain;
-    uint32_t worst = form_entry_day_worst(node, cell->serial, &main_tone, &has_main);
-    sdk_scratch_clear();
-    form_entry_put_decimal(total);
-    if (worst == sdk_tone_error || worst == sdk_tone_warning) {
-        (void)sdk_scratch_put('!');
-    }
-    uint32_t style = sdk_style_caption | worst << sdk_text_tone_shift | sdk_text_one_line | sdk_text_uncut;
-    uint32_t top = sdk_top(cell->point) + metrics->gap / form_halves + number_h(metrics->column);
-    uint32_t width = sdk_width(sdk_text_size(node, sdk_ref_scratch, style, 0));
-    sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(sdk_left(cell->point) + form_centered(metrics->column, width), top), style);
-    if (has_main) {
-        uint32_t bar_w = form_less(metrics->bar_width, metrics->column > pill_pad ? metrics->column - pill_pad : metrics->column);
-        form_entry_bar(sdk_point(sdk_left(cell->point) + form_centered(metrics->column, bar_w), top + metrics->line_caption),
-                       metrics->bar_height, sdk_size(bar_w, metrics->bar_height), form_entry_tone_colour(main_tone));
-    }
-}
-
-static void draw_wide_cell(SdkNode node, const FormDayCell *cell, uint32_t total, const FormEntriesMetrics *metrics) {
-    uint32_t show = total > max_shown ? keep_more : total;
-    uint32_t inner = inner_of(metrics->column, metrics->gap);
-    uint32_t line_step = line_h(metrics);
-    uint32_t left = sdk_left(cell->point) + metrics->gap;
-    uint32_t top = sdk_top(cell->point) + metrics->gap / form_halves + number_h(metrics->column) + metrics->sign_gap;
-    for (uint32_t i = 0, prev = sdk_node_none; i < show; i++) {
-        prev = form_entry_next(node, cell->serial, prev, false);
-        sdk_place(sdk_child(node, prev), sdk_point(left, top), sdk_size(inner, line_step));
-        top += line_step;
-    }
-    if (total > show) {
-        sdk_scratch_clear();
-        form_entry_put_more(total - show);
-        uint32_t style = sdk_style_caption | sdk_tone_quiet << sdk_text_tone_shift | sdk_text_one_line;
-        SdkPoint where = sdk_point(left, top + form_centered(line_step, metrics->line_caption));
-        sdk_text_draw_width(node, sdk_ref_scratch, where, style | inner << sdk_text_width_shift);
-    }
-}
-
-static uint32_t signs_width(SdkNode node, uint32_t serial, uint32_t show, const FormEntriesMetrics *metrics) {
-    uint32_t width = 0;
-    for (uint32_t i = 0, prev = sdk_node_none; i < show; i++) {
-        prev = form_entry_next(node, serial, prev, false);
-        width += (i > 0 ? metrics->sign_gap : 0) + form_entry_sign_width(sdk_child(node, prev), metrics);
-    }
-    return width;
-}
-
-static uint32_t rest_width(SdkNode node, uint32_t rest, uint32_t style) {
-    if (rest == 0) {
-        return 0;
-    }
-    sdk_scratch_clear();
-    (void)sdk_scratch_put('+');
-    form_entry_put_decimal(rest);
-    return sdk_width(sdk_text_size(node, sdk_ref_scratch, style, 0));
-}
-
-static void draw_sign_cell(SdkNode node, const FormDayCell *cell, uint32_t total, const FormEntriesMetrics *metrics) {
-    uint32_t show = total > max_shown ? keep_more : total;
-    uint32_t style = sdk_style_caption | sdk_tone_quiet << sdk_text_tone_shift | sdk_text_one_line | sdk_text_uncut;
-    uint32_t rest = rest_width(node, total - show, style);
-    uint32_t width = signs_width(node, cell->serial, show, metrics) + (rest > 0 ? metrics->sign_gap + rest : 0);
-    uint32_t left = sdk_left(cell->point) + form_centered(metrics->column, width);
-    uint32_t top = sdk_top(cell->point) + metrics->gap / form_halves + number_h(metrics->column) + metrics->sign_gap;
-    uint32_t height = form_more(metrics->sign, metrics->line_caption);
-    for (uint32_t i = 0, prev = sdk_node_none; i < show; i++) {
-        prev = form_entry_next(node, cell->serial, prev, false);
-        form_entry_sign(sdk_child(node, prev), sdk_point(left, top), height, metrics);
-        left += form_entry_sign_width(sdk_child(node, prev), metrics) + metrics->sign_gap;
-    }
-    if (rest > 0) {
-        sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(left, top + form_centered(height, metrics->line_caption)), style);
-    }
 }
 
 static void emit_week_a11y(SdkNode node, const FormDayCell *cell, uint32_t slot, const FormEntriesMetrics *metrics) {
@@ -415,20 +336,6 @@ static void paint_week_dividers(SdkPoint origin, uint32_t grid_top, const FormEn
     }
 }
 
-static void draw_cell_entries(SdkNode node, const FormDayCell *cell, const FormEntriesMetrics *metrics) {
-    uint32_t total = metrics->entries_mode != 0 ? form_entry_day_count(node, cell->serial) : 0;
-    if (total == 0) {
-        return;
-    }
-    if (metrics->wide != 0) {
-        draw_wide_cell(node, cell, total, metrics);
-    } else if (metrics->counts != 0) {
-        draw_count_cell(node, cell, total, metrics);
-    } else {
-        draw_sign_cell(node, cell, total, metrics);
-    }
-}
-
 static void paint_grid_days(SdkNode node, SdkPoint origin, const FormDayMarks *marks, const FormEntriesMetrics *metrics) {
     uint32_t first = leading_of(marks->shown, marks->start);
     uint32_t grid_top = sdk_top(origin) + metrics->title_height + week_h(metrics);
@@ -439,7 +346,11 @@ static void paint_grid_days(SdkNode node, SdkPoint origin, const FormDayMarks *m
         FormDayCell cell = {where, marks->shown + day, 0, metrics->column};
         cell.box = paint_cell_box(&cell, marks, metrics);
         paint_day_number(&cell, (int32_t)day + 1, metrics);
-        draw_cell_entries(node, &cell, metrics);
+        if (metrics->entries_mode != 0) {
+            form_entries_cell(node, &cell, metrics);
+        } else {
+            form_day_mark(node, &cell, marks, metrics->day_height);
+        }
         emit_day_a11y(node, &cell, marks, metrics);
     }
 }
@@ -464,9 +375,9 @@ static void finish_entries_paint(SdkNode node, SdkPoint point, const FormDayMark
 
 void form_entries_paint(SdkNode node, SdkPoint point, SdkSize size, const FormDayMarks *marks) {
     uint32_t width = sdk_width(size), days = month_days(marks->shown);
-    form_entry_sync(node, has_entries(node) && width / form_week_days >= sdk_token(sdk_token_font_size_body) * wide_columns);
     FormEntriesMetrics metrics = {0};
     fill_metrics(node, width, marks->shown, &metrics);
+    form_entry_sync(node, marks->shown, days, metrics.wide != 0);
     metrics.today = form_serial_in(node, form_calendar_today);
     metrics.chosen = form_serial_in(node, form_calendar_value);
     bool want_time = metrics.entries_mode != 0 && metrics.wide == 0;

@@ -203,6 +203,12 @@ static void paint_box(SdkPoint cell, SdkSize size, uint32_t box, const FormDayMa
     }
 }
 
+void form_day_mark(SdkNode node, const FormDayCell *cell, const FormDayMarks *marks, uint32_t height) {
+    if (marked(node, marks, cell->serial)) {
+        paint_mark(cell->point, sdk_size(marks->column, height), cell->box);
+    }
+}
+
 static uint32_t paint_cell(SdkPoint cell, SdkSize size, uint32_t serial, const FormDayMarks *marks) {
     uint32_t box = day_box(serial, marks);
     bool ringed = cramped(marks->column) && box == sdk_box_button_primary;
@@ -220,9 +226,7 @@ static uint32_t paint_cell(SdkPoint cell, SdkSize size, uint32_t serial, const F
 static void paint_day(SdkNode node, uint32_t serial, SdkPoint cell, const FormDayMarks *marks) {
     SdkSize size = sdk_size(marks->column, row_height());
     uint32_t box = paint_cell(cell, size, serial, marks);
-    if (marked(node, marks, serial)) {
-        paint_mark(cell, size, box);
-    }
+    form_day_mark(node, &(FormDayCell){cell, serial, box, marks->column}, marks, row_height());
     uint32_t day = serial - marks->shown + 1;
     uint32_t style = day_style(box, form_allowed(marks, serial));
     if (style == sdk_style_body && cramped(marks->column)) {
