@@ -210,6 +210,13 @@ static void paint_pane(SdkNode node, SdkPoint point, SdkSize size, uint32_t valu
     sdk_focus(node, point, size);
 }
 
+static void place_panel(SdkNode node, SdkPoint point, uint32_t width) {
+    WhenLayout layout;
+    form_when_layout(node, width, &layout);
+    uint32_t top = sdk_top(point) + form_field_height(node, form_when_input_label) + sdk_token(sdk_token_gap);
+    form_panel_place(node, sdk_point(sdk_left(point), top), sdk_size(layout.panel_width, layout.panel_height));
+}
+
 void form_when_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t value = form_when_read(node, form_when_input_value, false);
     if (form_is_pane(node)) {
@@ -222,10 +229,7 @@ void form_when_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_focus(node, point, size);
     }
     if (open) {
-        WhenLayout layout;
-        form_when_layout(node, sdk_width(size), &layout);
-        uint32_t top = sdk_top(point) + form_field_height(node, form_when_input_label) + sdk_token(sdk_token_gap);
-        form_panel_place(node, sdk_point(sdk_left(point), top), sdk_size(layout.panel_width, layout.panel_height));
+        place_panel(node, point, sdk_width(size));
     } else {
         form_hide_from(node, 0);
     }
