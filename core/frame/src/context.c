@@ -307,32 +307,31 @@ static void keep_words(JuiFrame *frame, JuiDraw *draw, JuiBytes text) {
     }
 }
 
-bool context_may_draw(JuiRect rect) {
+JuiDraw *context_new_draw(uint32_t kind, JuiRect rect, uint32_t style) {
     JuiFrame *frame = &context_engine()->frame;
-    if (frame->draw_count >= jui_draw_tight && jui_frame_unseen(frame, frame->current, rect)) {
-        return false;
+    uint32_t node = frame->current;
+    if (frame->draw_count >= jui_draw_tight && jui_frame_unseen(frame, node, rect)) {
+        return 0;
     }
     if (frame->draw_count >= jui_draw_cap) {
-        jui_frame_refuse(frame, jui_limit_draws, jui_draw_cap, frame->current);
-        return false;
+        jui_frame_refuse(frame, jui_limit_draws, jui_draw_cap, node);
+        return 0;
     }
-    return true;
-}
-
-void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {
-    JuiFrame *frame = &context_engine()->frame;
-    if (!context_may_draw(rect)) {
-        return;
-    }
-    JuiDraw *draw = &frame->draws[frame->draw_count];
+    JuiDraw *draw = &frame->draws[frame->draw_count++];
     draw->kind = kind;
     draw->point = rect.point;
     draw->size = rect.size;
     draw->style = style;
-    keep_words(frame, draw, text);
-    draw->clip = frame->clip[frame->current];
-    draw->node = frame->current;
-    frame->draw_count++;
+    draw->clip = frame->clip[node];
+    draw->node = node;
+    return draw;
+}
+
+void context_draw(uint32_t kind, JuiRect rect, uint32_t style, JuiBytes text) {
+    JuiDraw *draw = context_new_draw(kind, rect, style);
+    if (draw != 0) {
+        keep_words(&context_engine()->frame, draw, text);
+    }
 }
 
 uint32_t context_package_slot(const SdkPackage *const *packages, uint32_t count, const SdkPackage *package) {
