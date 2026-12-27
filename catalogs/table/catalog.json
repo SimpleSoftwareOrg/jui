@@ -315,7 +315,7 @@
         },
         "status": {
           "type": "string",
-          "description": "A check result: `failed` draws the prefix, figure and suffix in the error style and marks the figure invalid for assistive technology.",
+          "description": "A check result: `passed` draws the prefix, figure and suffix in the success tone with a check sign beside the figure and adds \"passed\" to its accessible description; `failed` draws them in the error style, marks the figure invalid and adds \"failed\" to its accessible description; after a `trend` word, separated by a comma.",
           "enum": [
             "none",
             "passed",
