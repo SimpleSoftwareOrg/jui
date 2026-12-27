@@ -79,8 +79,33 @@ check "two entries with a blank line between them merge" merges "$work/apart.mjs
 check "two entries without one collide, also when another entry has a property of that name" fails merges "$work/tight.mjs" one two three
 mapfile -t parts < <(for name in work code track mark; do jq -r '.components | keys_unsorted[]' "$root/catalogs/$name/catalog.json"; done)
 mapfile -t pages < <(printf '%s\n' "${parts[@]}" | sed -E 's/([a-z])([A-Z])/\1_\2/g' | tr '[:upper:]' '[:lower:]')
-for file in catalogs/hover.tsv catalogs/motion.tsv tools/scenario/gestures.tsv tools/scenario/settings.tsv tools/scenario/explore/settings_base.mjs protocol/src/undrawn.c; do
+for file in catalogs/hover.tsv catalogs/motion.tsv tools/scenario/gestures.tsv tools/scenario/explore/settings_base.mjs; do
   check "two branches that fill two parts merge in $file" merges "$root/$file" "${parts[@]}"
+done
+# A part that is not drawn yet stands in undrawn.c and has its settings excused; one that is drawn has left both (docs/catalogs/work.md).
+listed() { grep -qP "$(entry "$1" "$2")" "$1"; }
+stubs_of() { local part; for part in "${@:2}"; do ! listed "$1" "$part" || echo "$part"; done; } # stubs_of UNDRAWN PARTS...
+excused() { # excused SETTINGS UNDRAWN PARTS...: a line that calls a part a stub is there for every part in UNDRAWN, and for no other
+  local part stub line
+  for part in "${@:3}"; do
+    stub=0 line=0
+    ! listed "$2" "$part" || stub=1
+    ! grep -qP "^$part\t.*\ta stub that draws" "$1" || line=1
+    [ "$stub" = "$line" ] || { echo "$part: in undrawn.c $stub, called a stub in settings.tsv $line"; return 1; }
+  done
+}
+printf 'One\tsize\ta stub that draws its label only\nTwo\tsize\tshows on hover only\n' > "$work/settings.tsv"
+printf '    {WORK, "One"},\n' > "$work/undrawn.c"
+printf '    {WORK, "One"},\n\n    {WORK, "Two"},\n' > "$work/both.c"
+printf '' > "$work/none.c"
+check "a stub is in undrawn.c and has its settings excused, a drawn part neither" excused "$work/settings.tsv" "$work/undrawn.c" One Two
+check "a stub without a line in settings.tsv fails" fails excused "$work/settings.tsv" "$work/both.c" One Two
+check "a drawn part that settings.tsv still calls a stub fails" fails excused "$work/settings.tsv" "$work/none.c" One Two
+undrawn="$root/protocol/src/undrawn.c"
+check "every part is a stub in both lists or in none" excused "$root/tools/scenario/settings.tsv" "$undrawn" "${parts[@]}"
+mapfile -t stubs < <(stubs_of "$undrawn" "${parts[@]}")
+for file in tools/scenario/settings.tsv protocol/src/undrawn.c; do
+  check "two branches that fill two stubs merge in $file" merges "$root/$file" "${stubs[@]}"
 done
 check "two branches that fill two parts merge in tools/scenario/explore/motion_pages.mjs" merges "$root/tools/scenario/explore/motion_pages.mjs" "${pages[@]}"
 hash="$("$catalog" hash "$work/catalog.json")"
