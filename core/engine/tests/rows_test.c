@@ -225,6 +225,33 @@ static void other_stacks_keep_their_gap(ctest_t *test) {
     use_density(JUI_THEME_DENSITY_COMFORTABLE, 100);
 }
 
+static void heading_screen(void) {
+    static const uint32_t parts[] = {slot_name, slot_day};
+    static const uint32_t cells[] = {slot_text};
+    entry_screen((Entry){true, true, "Column", 0}, "Entry");
+    kit_component(&engine, slot_day, "day", "Row");
+    add_words(slot_text, "first_day", "Friday");
+    kit_children(&engine, slot_day, cells, 1);
+    kit_children(&engine, slot_stack, parts, 2);
+    jui_engine_frame(&engine);
+}
+
+static void a_heading_above_a_row_keeps_its_gap(ctest_t *test) {
+    use_density(JUI_THEME_DENSITY_TOUCH, 100);
+    heading_screen();
+    CHECK_EQ_U64(test, gap_of_lines(), jui_host_token(sdk_token_gap));
+    use_density(JUI_THEME_DENSITY_COMFORTABLE, 100);
+}
+
+static void a_column_of_less_than_two_texts_is_one_line(ctest_t *test) {
+    use_density(JUI_THEME_DENSITY_TOUCH, 100);
+    for (uint32_t lines = 0; lines < 2; lines++) {
+        entry_screen((Entry){true, true, "Column", lines}, "Entry");
+        CHECK_EQ_U64(test, height_of(slot_act), jui_host_token(sdk_token_control_height));
+    }
+    use_density(JUI_THEME_DENSITY_COMFORTABLE, 100);
+}
+
 CTEST_SUITE("rows",
            { "each_item_has_its_own_index_and_text", each_item_has_its_own_index_and_text },
            { "an_offset_counts_from_it", an_offset_counts_from_it },
@@ -232,4 +259,6 @@ CTEST_SUITE("rows",
            { "a_wrapped_name_and_the_day_touch", a_wrapped_name_and_the_day_touch },
            { "a_row_with_one_line_keeps_its_height", a_row_with_one_line_keeps_its_height },
            { "large_text_does_not_overlap", large_text_does_not_overlap },
-           { "other_stacks_keep_their_gap", other_stacks_keep_their_gap })
+           { "other_stacks_keep_their_gap", other_stacks_keep_their_gap },
+           { "a_heading_above_a_row_keeps_its_gap", a_heading_above_a_row_keeps_its_gap },
+           { "a_column_of_less_than_two_texts_is_one_line", a_column_of_less_than_two_texts_is_one_line })
