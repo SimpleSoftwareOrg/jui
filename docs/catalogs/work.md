@@ -96,7 +96,7 @@ A modal field over the page that finds pages, panels and actions, with its answe
   the person's hand does nothing, as everywhere in JUI. While no answer to the typed text has come, `Enter` takes a row only when the person
   has moved the choice or the row's label holds the text.
 - **Asking.** Editing writes `query`. `queryAction` fires at once for the first edit and at most once every 120 ms afterward, always sending
-  the final text. Old rows stay visible while awaiting a response, and a thin bar under the field moves until `rows` changes or 2 s pass
+  the final text, also while an IME composes a word. Old rows stay visible while awaiting a response, and a thin bar under the field moves until `rows` changes or 2 s pass
   (stationary under reduced motion).
 - **Accessibility.** The field is a `combobox` named `label`, with a `listbox` row (`column == 0`) holding `option` children with position
   and count (the chosen option active and selected; a row starting a group includes its heading in its name). A polite `status` row announces
