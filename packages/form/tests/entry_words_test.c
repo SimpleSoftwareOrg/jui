@@ -21,10 +21,6 @@ static void open_month(uint32_t width, uint32_t scale, const char *month) {
     jui_engine_frame(&month_engine);
 }
 
-static uint32_t root_height(void) {
-    return sdk_height(month_engine.frame.size[0]);
-}
-
 static void every_month_has_its_whole_name(ctest_t *test) {
     char words[name_room];
     for (uint32_t month = 0; month < month_count; month++) {
@@ -57,21 +53,20 @@ static void a_month_without_entries_keeps_its_shape(ctest_t *test) {
     CHECK(test, with != 0 && day != 0 && day->size == with);
 }
 
-static uint32_t height_with(const char *day, uint32_t scale) {
+static uint32_t words_top(const char *day, uint32_t scale) {
     month_start_calendar(240, scale);
-    month_setup_root(day, "2027-09", 0);
-    month_set_viewport(240, 4000, scale);
+    month_setup_root(day, "2027-05", 0);
     month_prop_text(month_empty_text, "None");
     month_attach_children();
     jui_engine_frame(&month_engine);
-    return root_height();
+    return month_top_of("None");
 }
 
 static void a_long_heading_takes_a_second_line(ctest_t *test) {
-    CHECK_EQ_U64(test, height_with("2027-09-01", 100), height_with("2027-09-03", 100));
-    uint32_t shorter = height_with("2027-09-03", 200);
-    uint32_t longer = height_with("2027-09-01", 200);
-    CHECK_EQ_U64(test, longer, shorter + sdk_token(sdk_token_line_height_body));
+    CHECK(test, words_top("2027-05-02", 100) > 0);
+    CHECK_EQ_U64(test, words_top("2027-05-05", 100), words_top("2027-05-02", 100));
+    uint32_t shorter = words_top("2027-05-02", 200);
+    CHECK_EQ_U64(test, words_top("2027-05-05", 200), shorter + sdk_token(sdk_token_line_height_body));
 }
 
 CTEST_SUITE("entry_words",

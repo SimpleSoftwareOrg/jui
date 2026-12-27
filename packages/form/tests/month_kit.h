@@ -35,6 +35,7 @@ const JuiA11yRow *month_cell_at(uint32_t row, uint32_t column);
 JuiBytes month_row_name(const JuiA11yRow *entry);
 bool month_has_bytes(JuiBytes haystack, const char *needle);
 bool month_draw_contains(const char *needle);
+uint32_t month_top_of(const char *needle);
 bool month_draw_inside(const JuiA11yRow *cell, uint32_t kind);
 bool month_cell_reads(uint32_t row, uint32_t column, const char *expected);
 bool month_entry_reads(uint32_t index, uint32_t role, const char *expected);

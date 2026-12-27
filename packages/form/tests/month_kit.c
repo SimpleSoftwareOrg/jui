@@ -1,5 +1,6 @@
 #include "month_kit.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "core/frame/names.h"
@@ -10,7 +11,7 @@ enum {
     form_slot = 1, calendar_type = 4, buffer_bytes = 512, program_bytes = 128, entry_cap = 64,
     slot_time = 2, slot_state = 3, slot_tone = 5, slot_main = 6, slot_entry_action = 8,
     slot_cal_value = 0, slot_cal_month = 2, slot_cal_action = 6, slot_cal_today = 11,
-    decimal_base = 10
+    label_room = 12, id_bytes = sizeof(uint32_t)
 };
 
 static const char form_id[] = "io.github.simplesoftwareorg.jui.form.v1";
@@ -22,6 +23,19 @@ static uint32_t current_component;
 static uint32_t child_ids[entry_cap];
 static uint32_t child_count;
 
+static uint32_t length_of(const char *text) {
+    uint32_t length = 0;
+    while (text[length] != 0) {
+        length++;
+    }
+    return length;
+}
+
+static void open_record(RecordsWriter *writer) {
+    sequence++;
+    records_writer_open(writer, buffer, buffer_bytes, sequence);
+}
+
 static void apply(RecordsWriter *writer) {
     JuiBytes bytes = {buffer, records_writer_finish(writer) > 0 ? writer->used : 0};
     (void)jui_engine_apply(&month_engine, bytes);
@@ -29,17 +43,17 @@ static void apply(RecordsWriter *writer) {
 
 void month_set_viewport(uint32_t width, uint32_t height, uint32_t scale) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    open_record(&writer);
     RecordsViewport *viewport = records_writer_start(&writer, records_kind_viewport, 0);
     viewport->width = width;
     viewport->height = height;
     apply(&writer);
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    open_record(&writer);
     RecordsPreferences *prefs = records_writer_start(&writer, records_kind_preferences, 0);
     prefs->scheme = records_scheme_dark;
     prefs->contrast = records_contrast_normal;
     prefs->motion = records_motion_full;
-    prefs->text_scale = (uint16_t)scale;
+    prefs->text_scale = scale & UINT16_MAX;
     apply(&writer);
 }
 
@@ -48,14 +62,14 @@ void month_start_calendar(uint32_t width, uint32_t scale) {
     sequence = 0;
     child_count = 0;
     jui_engine_init(&month_engine);
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    open_record(&writer);
     RecordsCatalog *catalog = records_writer_start(&writer, records_kind_catalog, 0);
     catalog->catalog = form_slot;
     catalog->catalog_hash = form_package()->catalog_hash;
-    catalog->catalog_id = records_writer_tail(&writer, form_id, (uint32_t)strlen(form_id));
+    catalog->catalog_id = records_writer_tail(&writer, form_id, length_of(form_id));
     apply(&writer);
     (void)jui_engine_register(&month_engine, form_package());
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    open_record(&writer);
     RecordsSurfaceCreate *surface = records_writer_start(&writer, records_kind_surface_create, 0);
     surface->surface = 0;
     surface->catalog = form_slot;
@@ -67,30 +81,30 @@ void month_start_calendar(uint32_t width, uint32_t scale) {
 void month_add_component(uint32_t slot, uint32_t type, const char *name) {
     RecordsWriter writer;
     current_component = slot;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    open_record(&writer);
     RecordsComponent *component = records_writer_start(&writer, records_kind_component, 0);
     component->surface = 0;
     component->component = slot;
     component->catalog = form_slot;
     component->type = type;
-    component->component_id = records_writer_tail(&writer, name, (uint32_t)strlen(name));
+    component->component_id = records_writer_tail(&writer, name, length_of(name));
     apply(&writer);
 }
 
 void month_prop_text(uint32_t key, const char *text) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    open_record(&writer);
     RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
     record->component = current_component;
     record->key = key;
     record->value = records_value_string;
-    record->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
+    record->text = records_writer_tail(&writer, text, length_of(text));
     apply(&writer);
 }
 
 static void prop_bool(uint32_t key, bool value) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    open_record(&writer);
     RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
     record->component = current_component;
     record->key = key;
@@ -101,7 +115,7 @@ static void prop_bool(uint32_t key, bool value) {
 
 static void prop_program(uint32_t key, uint32_t flags, const uint8_t *program, uint32_t length) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    open_record(&writer);
     RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
     record->component = current_component;
     record->key = key;
@@ -114,7 +128,7 @@ static void prop_program(uint32_t key, uint32_t flags, const uint8_t *program, u
 void month_prop_bind(uint32_t key, const char *path) {
     uint8_t program[program_bytes];
     records_program_reset(&program_writer);
-    records_program_text(&program_writer, records_op_path, (const uint8_t *)path, (uint32_t)strlen(path));
+    records_program_text(&program_writer, records_op_path, (const uint8_t *)path, length_of(path));
     prop_program(key, 0, program, records_program_finish(&program_writer, program, sizeof program));
 }
 
@@ -122,7 +136,7 @@ static void prop_action(uint32_t key, const char *name) {
     uint8_t program[program_bytes];
     records_program_reset(&program_writer);
     records_program_text(&program_writer, records_op_string, (const uint8_t *)"name", 4);
-    records_program_text(&program_writer, records_op_string, (const uint8_t *)name, (uint32_t)strlen(name));
+    records_program_text(&program_writer, records_op_string, (const uint8_t *)name, length_of(name));
     records_program_emit(&program_writer, records_op_object, 1, 0);
     uint32_t length = records_program_finish(&program_writer, program, sizeof program);
     prop_program(key, records_property_event, program, length);
@@ -130,12 +144,12 @@ static void prop_action(uint32_t key, const char *name) {
 
 void month_data_text(const char *path, const char *text) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    open_record(&writer);
     RecordsDataWrite *record = records_writer_start(&writer, records_kind_data_write, 0);
     record->surface = 0;
     record->value = records_value_string;
-    record->path = records_writer_tail(&writer, path, (uint32_t)strlen(path));
-    record->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
+    record->path = records_writer_tail(&writer, path, length_of(path));
+    record->text = records_writer_tail(&writer, text, length_of(text));
     apply(&writer);
 }
 
@@ -163,7 +177,8 @@ void month_attach(uint32_t slot) {
 }
 
 void month_add_entry(uint32_t slot, MonthEntry spec) {
-    char label[4] = {'e', (char)('0' + slot / decimal_base), (char)('0' + slot % decimal_base), 0};
+    char label[label_room];
+    (void)snprintf(label, sizeof label, "e%02u", slot);
     month_add_component(slot, month_entry_type, label);
     month_prop_text(month_entry_day, spec.day);
     month_prop_text(month_entry_text, spec.text);
@@ -173,14 +188,14 @@ void month_add_entry(uint32_t slot, MonthEntry spec) {
 
 void month_attach_children(void) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    open_record(&writer);
     RecordsChildren *children = records_writer_start(&writer, records_kind_children, 0);
     children->component = 0;
     children->key = RECORDS_NONE;
     children->template = RECORDS_NONE;
     children->count = child_count;
     children->key_name = records_writer_tail(&writer, "children", 8);
-    children->list = records_writer_tail(&writer, child_ids, child_count * (uint32_t)sizeof child_ids[0]);
+    children->list = records_writer_tail(&writer, child_ids, child_count * id_bytes);
     apply(&writer);
 }
 
@@ -198,7 +213,7 @@ void month_setup_root(const char *day, const char *month, const char *today) {
 
 static void send_pointer(uint32_t phase, uint32_t left, uint32_t top) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    open_record(&writer);
     RecordsPointer *event = records_writer_start(&writer, records_kind_pointer, 0);
     event->phase = phase;
     event->pos_x = (int32_t)left * jui_pointer_unit;
@@ -227,7 +242,7 @@ JuiBytes month_row_name(const JuiA11yRow *entry) {
 }
 
 bool month_has_bytes(JuiBytes haystack, const char *needle) {
-    uint32_t length = (uint32_t)strlen(needle);
+    uint32_t length = length_of(needle);
     for (uint32_t i = 0; i + length <= haystack.length; i++) {
         if (memcmp(haystack.bytes + i, needle, length) == 0) {
             return true;
@@ -236,16 +251,25 @@ bool month_has_bytes(JuiBytes haystack, const char *needle) {
     return false;
 }
 
-bool month_draw_contains(const char *needle) {
-    uint32_t length = (uint32_t)strlen(needle);
+static const JuiDraw *drawn_text(const char *needle) {
+    uint32_t length = length_of(needle);
     for (uint32_t i = 0; i < month_engine.frame.draw_count; i++) {
         const JuiDraw *draw = &month_engine.frame.draws[i];
         JuiBytes text = draw->kind == jui_draw_text ? jui_frame_words(&month_engine.frame, draw) : (JuiBytes){0, 0};
         if (text.length == length && memcmp(text.bytes, needle, length) == 0) {
-            return true;
+            return draw;
         }
     }
-    return false;
+    return 0;
+}
+
+bool month_draw_contains(const char *needle) {
+    return drawn_text(needle) != 0;
+}
+
+uint32_t month_top_of(const char *needle) {
+    const JuiDraw *draw = drawn_text(needle);
+    return draw != 0 ? sdk_top(draw->point) : 0;
 }
 
 bool month_draw_inside(const JuiA11yRow *cell, uint32_t kind) {
@@ -268,7 +292,7 @@ bool month_draw_inside(const JuiA11yRow *cell, uint32_t kind) {
 }
 
 static bool same_words(JuiBytes name, const char *expected) {
-    return name.length == strlen(expected) && memcmp(name.bytes, expected, name.length) == 0;
+    return name.length == length_of(expected) && memcmp(name.bytes, expected, name.length) == 0;
 }
 
 bool month_cell_reads(uint32_t row, uint32_t column, const char *expected) {

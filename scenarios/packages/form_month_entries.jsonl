@@ -6,8 +6,8 @@
 {"expect": {"golden": "narrow"}}
 {"tap": ["entry", 7]}
 {"expect": {"actions": [{"name": "entry", "context": {"id": "j9a"}}]}}
-{"pointer": ["down", 195, 270]}
-{"pointer": ["up", 195, 270]}
+{"pointer": ["down", 195, 295]}
+{"pointer": ["up", 195, 295]}
 {"expect": {"data": {"/day": "2027-01-14"}, "actions": [{"name": "day"}]}}
 {"expect": {"golden": "tapped"}}
 {"viewport": [1000, 680]}

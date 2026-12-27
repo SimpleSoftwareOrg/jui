@@ -252,16 +252,20 @@ static uint32_t cell_box_kind(uint32_t serial, const FormDayMarks *marks) {
     return form_allowed(marks, serial) ? sdk_box_count : sdk_box_button_borderless | (uint32_t)sdk_variant_disabled << sdk_variant_shift;
 }
 
+static void paint_ground(const FormDayCell *cell, SdkSize size, uint32_t box, bool pointed) {
+    if (pointed) {
+        sdk_rect(cell->point, size, (box == sdk_box_count ? sdk_box_button_borderless : box) | (uint32_t)sdk_variant_hover << sdk_variant_shift);
+    } else if (box != sdk_box_count) {
+        sdk_rect(cell->point, size, box);
+    }
+}
+
 static uint32_t paint_cell_box(const FormDayCell *cell, const FormDayMarks *marks, const FormEntriesMetrics *metrics) {
     SdkSize size = sdk_size(metrics->column, metrics->day_height);
     uint32_t box = cell_box_kind(cell->serial, marks);
     bool ringed = box == sdk_box_button_primary && (metrics->entries_mode != 0 || cramped(metrics->column));
     box = ringed ? sdk_box_selection : box;
-    if (cell->serial == marks->pointed && form_allowed(marks, cell->serial)) {
-        sdk_rect(cell->point, size, (box == sdk_box_count ? sdk_box_button_borderless : box) | (uint32_t)sdk_variant_hover << sdk_variant_shift);
-    } else if (box != sdk_box_count) {
-        sdk_rect(cell->point, size, box);
-    }
+    paint_ground(cell, size, box, cell->serial == marks->pointed && form_allowed(marks, cell->serial));
     if (ringed) {
         draw_cell_ring(cell->point, size);
     }
@@ -331,7 +335,8 @@ static void draw_wide_cell(SdkNode node, const FormDayCell *cell, uint32_t total
         sdk_scratch_clear();
         form_entry_put_more(total - show);
         uint32_t style = sdk_style_caption | sdk_tone_quiet << sdk_text_tone_shift | sdk_text_one_line;
-        sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(left, top + form_centered(line_step, metrics->line_caption)), style | inner << sdk_text_width_shift);
+        SdkPoint where = sdk_point(left, top + form_centered(line_step, metrics->line_caption));
+        sdk_text_draw_width(node, sdk_ref_scratch, where, style | inner << sdk_text_width_shift);
     }
 }
 

@@ -59,6 +59,7 @@ export const pages = {
   suggest: page(['guest', 'other'], [form('guest', 'AutoComplete', { label: 'Guest', value: bound('/guest'), children: names }), drinks, button('other')], { guest: '' }),
   range: page(['stay', 'other'], [form('stay', 'DateRangePicker', { label: 'Stay', open: bound('/open'), start: bound('/start'), end: bound('/end') }), button('other')], { start: '2026-12-24', end: '2026-12-26', open: false }, [420, 640]),
   calendar: page(['day'], [form('day', 'Calendar', { value: bound('/day'), month: bound('/month') })], { day: '2026-12-24', month: '2026-12' }, [420, 480]),
+  calendar_entries: page(['day'], [form('day', 'Calendar', { value: '2026-12-24', children: ['doors'] }), form('doors', 'CalendarEntry', { day: '2026-12-24', text: 'Doors', time: '20:00', action: event('doors') })], {}, [420, 480]),
   form: page(['booking', 'other'], [form('booking', 'Form', { children: ['deposit_item'] }), form('deposit_item', 'FormItem', { label: 'Deposit', child: 'deposit', error: bound('/error') }), form('deposit', 'MoneyInput', { value: bound('/deposit'), currency: 'EUR' }), button('other')], { deposit: 100, error: '' }),
   // two one-line fields and the main button of a Form, and a field for a long text
   enter: page(['order', 'notes'], [form('order', 'Form', { layout: 'vertical', children: ['guest', 'table', 'send'] }), own('guest', 'TextField', { label: 'Guest', value: bound('/guest') }), own('table', 'TextField', { label: 'Table', value: bound('/table') }),
