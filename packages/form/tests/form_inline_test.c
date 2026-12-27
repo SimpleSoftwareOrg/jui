@@ -310,6 +310,33 @@ static void select_long_choice_does_not_overflow(ctest_t *test) {
     CHECK(test, select_right <= sdk_left(engine->frame.point[inline_node_of(kids[1])]));
 }
 
+static void check_select_beside_a_field(ctest_t *test, const char *choice, bool whole) {
+    JuiEngine *engine = inline_engine();
+    uint32_t kids[] = {slot_item_base + 1, slot_item_base + 0};
+    inline_open_form(700, 400, 100);
+    inline_add_labeled_field(1, "Name", "/name", 0);
+    add_select_item(kids[1], slot_field_base, choice);
+    inline_finish_form(kids, 2);
+    uint32_t select = inline_node_of(slot_field_base);
+    uint32_t left = sdk_left(engine->frame.point[select]);
+    uint32_t words = 0;
+    CHECK(test, left > field_width);
+    for (uint32_t i = 0; i < engine->frame.draw_count; i++) {
+        const JuiDraw *draw = &engine->frame.draws[i];
+        if (draw->kind == jui_draw_text && sdk_left(draw->point) > left && sdk_top(draw->point) > sdk_top(engine->frame.point[select])) {
+            words++;
+            CHECK(test, draw->text_length > 0 && (draw->text_length == (uint32_t)strlen(choice)) == whole);
+            CHECK(test, sdk_left(draw->point) + sdk_width(draw->size) <= left + field_width);
+        }
+    }
+    CHECK_EQ_U64(test, words, 1);
+}
+
+static void select_beside_a_field_shows_its_word(ctest_t *test) {
+    check_select_beside_a_field(test, "Open", true);
+    check_select_beside_a_field(test, "A very long option label that exceeds the width of the select field by quite a lot", false);
+}
+
 static void long_text_wraps_without_ellipsis(ctest_t *test) {
     const char *long_text = "This is a long line of text that should wrap cleanly inside the inline form width without ellipsis";
     JuiEngine *engine = inline_engine();
@@ -347,7 +374,8 @@ int main(int argc, char **argv) {
         {"long_text_field_does_not_overlap", long_text_field_does_not_overlap},
         {"row_of_buttons_wraps_in_narrow_form", row_of_buttons_wraps_in_narrow_form},
         {"select_long_choice_does_not_overflow", select_long_choice_does_not_overflow},
-        {"long_text_wraps_without_ellipsis", long_text_wraps_without_ellipsis},
+        { "select_beside_a_field_shows_its_word", select_beside_a_field_shows_its_word },
+            {"long_text_wraps_without_ellipsis", long_text_wraps_without_ellipsis},
     };
     return ctest_run(argc, argv, "form_inline_test", cases, sizeof cases / sizeof cases[0]);
 }
