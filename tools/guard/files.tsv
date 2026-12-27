@@ -135,5 +135,6 @@ tools/style/tests	sealed
 tools/tokens/reference	sealed
 tools/tokens/tests	sealed
 tools/web/minify.sh	sealed
+tools/web/own_names.txt	sealed
 tools/web/tests	sealed
 tools/work	sealed
