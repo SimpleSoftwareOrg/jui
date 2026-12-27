@@ -120,13 +120,14 @@ async function live() {
       const scale = self.devicePixelRatio || 1;
       const wrong = [];
       const roled = [];
-      for (const [id, { role, rect: [x, y, width, height] }] of [...rects].filter(([id]) => present(id))) {
+      for (const [id, { role, name, value, description, rect: [x, y, width, height] }] of [...rects].filter(([id]) => present(id))) {
         const element = document.getElementById(`jui-node-${id}`);
-        if (element && element.getAttribute('role') !== (roles[role] || null)) roled.push({ id, got: element.getAttribute('role'), want: roles[role] || null });
+        const want = roles[role] === 'group' && !(name || value || description) ? null : roles[role] || null;
+        if (element && element.getAttribute('role') !== want) roled.push({ id, got: element.getAttribute('role'), want });
         const box = element?.getBoundingClientRect();
-        const want = [canvas.left + x / scale, canvas.top + y / scale, Math.max(1, width / scale), Math.max(1, height / scale)];
+        const place = [canvas.left + x / scale, canvas.top + y / scale, Math.max(1, width / scale), Math.max(1, height / scale)];
         const got = box ? [box.left, box.top, box.width, box.height] : [];
-        if (!box || got.some((value, index) => Math.abs(value - want[index]) > 1)) wrong.push({ id, got: got.map(Math.round), want: want.map(Math.round) });
+        if (!box || got.some((at, index) => Math.abs(at - place[index]) > 1)) wrong.push({ id, got: got.map(Math.round), want: place.map(Math.round) });
       }
       return { nodes: rects.size, wrong, roled };
     },

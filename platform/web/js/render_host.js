@@ -112,9 +112,9 @@ const premultiplied = { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', oper
 export async function requestDevice(options) {
   const adapter = await navigator.gpu?.requestAdapter();
   if (!adapter) throw new Error('no WebGPU');
-  const info = adapter.info || {};
-  if (options.expectAdapter && info.architecture !== options.expectAdapter) throw new Error(`adapter ${info.vendor}/${info.architecture}`);
-  return { device: await adapter.requestDevice(), info: { vendor: info.vendor, architecture: info.architecture } };
+  const { vendor, architecture } = adapter.info || {};
+  if (options.expectAdapter && architecture !== options.expectAdapter) throw new Error(`adapter ${vendor}/${architecture}`);
+  return { device: await adapter.requestDevice(), info: { vendor, architecture } };
 }
 
 export function configure(canvas, device, options) {
@@ -324,19 +324,19 @@ let asks = 0;
 
 // A file that only some pages need. One that does not come is told once for all that wait for it; the next time it is asked for by a name that
 // has not failed yet.
-const late = (name, bring) => {
+const late = (name) => {
   let file;
-  return (state) => file ??= again(name, () => bring(query(asks++))).catch((error) => {
+  return (state) => file ??= again(name, () => import(`./${name}${query(asks++)}`)).catch((error) => {
     file = null;
     state.post({ type: 'error', error: error.message });
     throw error;
   });
 };
 
-const bringSigns = late('signs.js', (asked) => import(`./signs.js${asked}`));
+const bringSigns = late('signs.js');
 
 // The first picture loads the file that decodes them (docs/images.md), and is asked for at the same moment.
-const loadPictures = late('pictures.js', (asked) => import(`./pictures.js${asked}`));
+const loadPictures = late('pictures.js');
 
 async function loadPicture(state, url, number, size, placement) {
   state.wanted.add(number);
@@ -510,11 +510,11 @@ function frame(state) {
     state.holdsFrame = state.shown = setTimeout(resume, longestHold, state);
     return;
   }
-  let result = framePart;
-  while (result & framePart) {
+  let result;
+  do {
     result = state.exports.jui_web_frame();
     runCommands(state);
-  }
+  } while (result & framePart);
   if (state.unanswered) answer(state);
   // After the frame: it too can write messages (a long press selects a row, whose routed calls leave the frame), and nothing else
   // would send them before the next input.
@@ -605,7 +605,7 @@ function tellFonts(state, results) {
 }
 
 // Replay ring (#26): only the recording core has one. The file that sends it comes at the start (startRender): a page that is left loads nothing.
-const loadReplay = late('replay.js', (asked) => import(`./replay.js${asked}`));
+const loadReplay = late('replay.js');
 
 export const uploadReplay = (state, ...rest) => loadReplay(state).then(({ send }) => send(state, ...rest), () => ({ type: 'replay', uploaded: false, reason: 'fetch', bytes: 0 }));
 
