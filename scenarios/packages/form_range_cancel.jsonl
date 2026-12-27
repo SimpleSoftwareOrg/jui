@@ -1,0 +1,74 @@
+{"scenario": {"title": "DateRangePicker (#1475): first press by mouse or key holds the day without writing data and announces that the last day is wanted; Escape, a press outside and a press on the field keep the old range; two presses (also later day first) write both; closing externally clears the held day", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 720]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"from": "2026-12-24", "to": "2026-12-27", "open": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["stay", "other"]}, {"id": "stay", "component": "DateRangePicker", "label": "Stay", "start": {"@path": "/from"}, "end": {"@path": "/to"}, "open": {"@path": "/open"}}, {"id": "other", "component": "Button", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "child": "other_label", "action": {"event": {"name": "other"}}}, {"id": "other_label", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": "Done"}]}}
+{"expect": {"data": {"/from": "2026-12-24", "/to": "2026-12-27", "/open": false}, "a11y": {"stay": {"role": "button", "name": "Stay", "value": "2026-12-24 - 2026-12-27", "flags": {"hasExpanded": true, "expanded": false}}}}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}}}
+{"pointer": ["down", 90, 194]}
+{"pointer": ["up", 90, 194]}
+{"expect": {"golden": "first-press", "data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"role": "grid", "name": "Stay", "value": "2026-12-09", "description": "2026-12-09 - last day", "flags": {"hasExpanded": true, "expanded": true}}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"role": "button", "name": "Stay", "value": "2026-12-24 - 2026-12-27", "flags": {"hasExpanded": true, "expanded": false}}}}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"pointer": ["down", 90, 194]}
+{"pointer": ["up", 90, 194]}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"description": "2026-12-09 - last day"}}}}
+{"pointer": ["down", 320, 200]}
+{"pointer": ["up", 320, 200]}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"role": "grid", "value": "2026-12-24", "description": "", "flags": {"hasExpanded": true, "expanded": true}}}}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"pointer": ["down", 90, 194]}
+{"pointer": ["up", 90, 194]}
+{"tap": "other"}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [{"name": "other"}], "a11y": {"stay": {"role": "grid", "value": "2026-12-24", "description": "", "flags": {"hasExpanded": true, "expanded": true}}}}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"pointer": ["down", 90, 194]}
+{"pointer": ["up", 90, 194]}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"role": "button", "name": "Stay", "value": "2026-12-24 - 2026-12-27", "flags": {"hasExpanded": true, "expanded": false}}}}}
+{"key": "Enter"}
+{"key": "ArrowLeft"}
+{"key": "Enter"}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"value": "2026-12-23", "description": "2026-12-23 - last day"}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"value": "2026-12-24 - 2026-12-27"}}}}
+{"key": "Space"}
+{"key": "ArrowRight"}
+{"key": "Space"}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"value": "2026-12-25", "description": "2026-12-25 - last day"}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"value": "2026-12-24 - 2026-12-27"}}}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"pointer": ["down", 90, 194]}
+{"pointer": ["up", 90, 194]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/open", "value": false}}
+{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/open", "value": true}}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "a11y": {"stay": {"role": "grid", "name": "Stay", "description": ""}}}}
+{"pointer": ["down", 234, 230]}
+{"pointer": ["up", 234, 230]}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "a11y": {"stay": {"value": "2026-12-20", "description": "2026-12-20 - last day"}}}}
+{"pointer": ["down", 198, 194]}
+{"pointer": ["up", 198, 194]}
+{"expect": {"data": {"/open": false, "/from": "2026-12-12", "/to": "2026-12-20"}, "actions": [], "a11y": {"stay": {"role": "button", "name": "Stay", "value": "2026-12-12 - 2026-12-20"}}}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"pointer": ["down", 90, 194]}
+{"pointer": ["up", 90, 194]}
+{"pointer": ["down", 198, 194]}
+{"pointer": ["up", 198, 194]}
+{"expect": {"data": {"/open": false, "/from": "2026-12-09", "/to": "2026-12-12"}, "actions": [], "a11y": {"stay": {"role": "button", "name": "Stay", "value": "2026-12-09 - 2026-12-12"}}}}

@@ -1,0 +1,11 @@
+{"scenario": {"title": "DateRangePicker with a fixed start (#1475): both presses before it, and the end is the start, never a day before it", "matrix": ["ant-light-comfortable"], "variants": {"bound": "by design: a bound start is written by the second press; only a fixed one holds the end"}}}
+{"viewport": [360, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"to": "2026-12-12", "open": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DateRangePicker", "label": "Until", "start": "2026-12-10", "end": {"@path": "/to"}, "open": {"@path": "/open"}}]}}
+{"pointer": ["down", 53, 194]}
+{"pointer": ["up", 53, 194]}
+{"expect": {"data": {"/to": "2026-12-12", "/open": true}, "a11y": {"root": {"description": "2026-12-08 - last day"}}}}
+{"pointer": ["down", 89, 194]}
+{"pointer": ["up", 89, 194]}
+{"expect": {"data": {"/to": "2026-12-10", "/open": false}}}

@@ -35,13 +35,6 @@ StateRow	action	a stub that draws its label only (#1712)
 
 Badge	tone	a stub that draws its label only (#1712)
 
-PaceBar	value	a stub that draws its label only (#1713)
-PaceBar	due	a stub that draws its label only (#1713)
-PaceBar	goal	a stub that draws its label only (#1713)
-PaceBar	forecast	a stub that draws its label only (#1713)
-PaceBar	text	a stub that draws its label only (#1713)
-PaceBar	tone	a stub that draws its label only (#1713)
-
 Sparkline	values	a stub that draws its label only (#1713)
 Sparkline	low	a stub that draws its label only (#1713)
 Sparkline	high	a stub that draws its label only (#1713)

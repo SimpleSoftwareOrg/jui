@@ -1,0 +1,45 @@
+{"scenario": {"title": "DateRangePicker by finger (#1475): a slide from day to day holds nothing; the first tap holds the day without writing data and announces that the last day is wanted; Escape, a tap outside and a tap on the field keep the old range", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [360, 720]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"from": "2026-12-24", "to": "2026-12-27", "open": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["stay", "other"]}, {"id": "stay", "component": "DateRangePicker", "label": "Stay", "start": {"@path": "/from"}, "end": {"@path": "/to"}, "open": {"@path": "/open"}}, {"id": "other", "component": "Button", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "child": "other_label", "action": {"event": {"name": "other"}}}, {"id": "other_label", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": "Done"}]}}
+{"expect": {"data": {"/from": "2026-12-24", "/to": "2026-12-27", "/open": false}, "a11y": {"stay": {"role": "button", "name": "Stay", "value": "2026-12-24 - 2026-12-27", "flags": {"hasExpanded": true, "expanded": false}}}}}
+{"pointer": ["down", 120, 54]}
+{"pointer": ["up", 120, 54]}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}}}
+{"pointer": ["down", 120, 254]}
+{"pointer": ["move", 120, 290]}
+{"pointer": ["move", 120, 326]}
+{"pointer": ["up", 120, 326]}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"role": "grid", "value": "2026-12-24", "description": ""}}}}
+{"pointer": ["down", 120, 254]}
+{"pointer": ["up", 120, 254]}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"role": "grid", "name": "Stay", "value": "2026-12-09", "description": "2026-12-09 - last day", "flags": {"hasExpanded": true, "expanded": true}}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"role": "button", "name": "Stay", "value": "2026-12-24 - 2026-12-27", "flags": {"hasExpanded": true, "expanded": false}}}}}
+{"pointer": ["down", 120, 54]}
+{"pointer": ["up", 120, 54]}
+{"pointer": ["down", 120, 254]}
+{"pointer": ["up", 120, 254]}
+{"pointer": ["down", 350, 254]}
+{"pointer": ["up", 350, 254]}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"role": "grid", "value": "2026-12-24", "description": "", "flags": {"hasExpanded": true, "expanded": true}}}}}
+{"pointer": ["down", 120, 54]}
+{"pointer": ["up", 120, 54]}
+{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}}}
+{"pointer": ["down", 120, 54]}
+{"pointer": ["up", 120, 54]}
+{"pointer": ["down", 120, 254]}
+{"pointer": ["up", 120, 254]}
+{"tap": "other"}
+{"expect": {"data": {"/open": true, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [{"name": "other"}], "a11y": {"stay": {"role": "grid", "value": "2026-12-24", "description": "", "flags": {"hasExpanded": true, "expanded": true}}}}}
+{"pointer": ["down", 120, 54]}
+{"pointer": ["up", 120, 54]}
+{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}}}
+{"pointer": ["down", 120, 54]}
+{"pointer": ["up", 120, 54]}
+{"pointer": ["down", 120, 254]}
+{"pointer": ["up", 120, 254]}
+{"pointer": ["down", 120, 54]}
+{"pointer": ["up", 120, 54]}
+{"expect": {"data": {"/open": false, "/from": "2026-12-24", "/to": "2026-12-27"}, "actions": [], "a11y": {"stay": {"role": "button", "name": "Stay", "value": "2026-12-24 - 2026-12-27", "flags": {"hasExpanded": true, "expanded": false}}}}}
