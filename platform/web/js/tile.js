@@ -25,7 +25,7 @@ addEventListener('pointermove', follow, true);
 const room = (box, side, axis, page = box === document.scrollingElement) => box && (box['scroll' + side] > box['client' + side]
   && (page ? /visible|auto|scroll/ : /auto|scroll/).test(getComputedStyle(page ? document.body : box)[axis]) ? box : room(box.parentElement, side, axis));
 
-export const tile = ({ ownCanvas: canvas, a11yMirror, ownConfig: config, life: { signal }, ownInput: { editor } }) => [canvas, editor.ownElement].forEach((target) => {
+export const tile = ({ ownCanvas: canvas, a11yMirror, ownConfig: config, life: { signal }, ownInput: { editor } }) => [canvas, editor.element].forEach((target) => {
   // A canvas can be started again after stop(): then it has another editor. A password field brings another element.
   if (target.tile === editor) return;
   target.tile = editor;

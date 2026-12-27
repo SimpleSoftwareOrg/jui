@@ -27,8 +27,8 @@ them, and its page finds that one one round of the network later.
 names listed in `tools/web/own_names.txt`, one name per line, using one shared `--mangle-cache` so every file in a run gives a name the
 same short name. A name may go on the list only when nothing outside `platform/web/js` can observe it: not a browser interface or style
 property (`web_test.mjs` checks `Object.getOwnPropertyNames` over `window`, the prototypes and `document.body.style`), not a member of an
-object passed to a browser call, not a field of a message, option or answer named in this document, not a manifest key, not a wasm export,
-and not a name read by a string literal or `in` check (`tools/web/tests/minify_test.sh` enforces strings, `in`, code spans in this
+object passed to a browser call, not a field of a message, option or answer named in this document, not a field of an object that others hand
+to an export of `main.js` (the editor's `element` for `createA11y`), not a manifest key, not a wasm export, and not a name read by a string literal or `in` check (`tools/web/tests/minify_test.sh` enforces strings, `in`, code spans in this
 document, unused names and consistency across files). When a frequent internal field clashes with an external name, rename the internal
 field in `platform/web/js` and add the new name to the list.
 

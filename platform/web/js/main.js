@@ -322,9 +322,9 @@ function createInput(canvas, send, { page, tabGoesRound }) {
   listen(canvas);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
-    if (document.activeElement !== editor.ownElement && !editor.caught) canvas.focus(still);
+    if (document.activeElement !== editor.element && !editor.caught) canvas.focus(still);
   });
-  canvas.addEventListener('focus', () => editor.isEditing && editor.ownElement.focus(still));
+  canvas.addEventListener('focus', () => editor.isEditing && editor.element.focus(still));
   return {
     editor,
     fills,
@@ -369,7 +369,7 @@ function waitingText(module, ...given) {
 
 function follow(canvas, editor, edit) {
   if (edit) editor.takeInput(edit.flags & maskedEdit);
-  const { ownElement: element } = editor;
+  const { element } = editor;
   editor.isEditing = !!edit;
   element.readOnly = !edit;
   const mode = edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
@@ -392,20 +392,20 @@ function createHidden(canvas, tag, more) {
 // keyboard from showing and learning the letters. `one-time-code` keeps a saved password from going in by itself; `off` does not.
 function createEditor(canvas, listen) {
   document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}' }));
-  const made = (element) => ({ ownElement: element, textHelper: listen(element) });
+  const made = (element) => ({ element, textHelper: listen(element) });
   const plain = made(createHidden(canvas, 'textarea', { autocomplete: 'off' }));
   let secret;
-  const editor = { ...plain, removeInput: () => [plain, secret].forEach((each) => each?.ownElement.remove()) };
+  const editor = { ...plain, removeInput: () => [plain, secret].forEach((each) => each?.element.remove()) };
   editor.takeInput = (masked) => {
     if (masked) secret ??= made(createHidden(canvas, 'input', { type: 'password', autocomplete: 'one-time-code' }));
-    const [last, next] = [editor.ownElement, masked ? secret : plain];
-    if (next.ownElement === last) return;
+    const [last, next] = [editor.element, masked ? secret : plain];
+    if (next.element === last) return;
     const focused = document.activeElement === last;
     Object.assign(editor, next);
-    next.ownElement.readOnly = last.readOnly;
-    next.ownElement.setAttribute('aria-label', last.getAttribute('aria-label') ?? '');
+    next.element.readOnly = last.readOnly;
+    next.element.setAttribute('aria-label', last.getAttribute('aria-label') ?? '');
     editor.place?.();
-    if (focused) next.ownElement.focus(still);
+    if (focused) next.element.focus(still);
     if (masked) plain.textHelper.forgetEdit();
     last.readOnly = true;
     Object.assign(last.style, { pointerEvents: 'none', zIndex: '-1' });
@@ -413,7 +413,7 @@ function createEditor(canvas, listen) {
   return editor;
 }
 
-function placeEditor({ ownElement: element, isEditing, finger, fieldRect: over }, canvas, scale, x, y, width, height) {
+function placeEditor({ element, isEditing, finger, fieldRect: over }, canvas, scale, x, y, width, height) {
   const box = canvas.getBoundingClientRect();
   const high = Math.max(1, height / scale);
   const lowest = Math.max(0, box.height - high);
@@ -733,8 +733,8 @@ export function createA11y(canvas, send, editor, setValue, keys) {
       if (roles[role] === 'textbox' && !editor.caught && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y
         && !covered(entry, [column, row, 1, 1])) {
         editor.takeInput(flags & flag.protected);
-        editor.ownElement.readOnly = false;
-        editor.ownElement.focus(still);
+        editor.element.readOnly = false;
+        editor.element.focus(still);
       }
     }
   });
@@ -754,7 +754,7 @@ export function createA11y(canvas, send, editor, setValue, keys) {
       touched.forEach(reorder);
       const focused = nodes.find((node) => node.flags & flag.focused);
       if (focused) {
-        [editor.ownElement, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
+        [editor.element, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
         state.focusedId = focused.id;
       }
       const field = entries.get(state.focusedId);
