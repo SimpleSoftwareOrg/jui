@@ -329,6 +329,7 @@ typedef struct {
     uint8_t keyboard;
     bool finger;
     bool muted;
+    bool was_shown;
     uint32_t slot;
     uint32_t compose_start;
     uint32_t compose_end;
