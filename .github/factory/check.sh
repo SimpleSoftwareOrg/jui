@@ -5,7 +5,7 @@
 #   - every relation of the added and changed scenarios (tools/scenario/changed_variants.sh);
 #   - the self test of the scenario tools, after a change in scenarios/, catalogs/, protocol/ or tools/scenario/;
 #   - the sizes of the core and of each package whose code changed, against budgets.json.
-# One line for each check with its exit status and last words, then the end of each red one without its `ok` lines. Exit 0: all green; 1: a check is red.
+# One line for each check with its exit status and last words, then of each red one its first FAIL lines and its end without the `ok` lines. Exit 0: all green; 1: a check is red.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 unset UPDATE TOLERANCE # it compares, it never writes a golden
@@ -13,8 +13,9 @@ jq -e .targets budgets.json > /dev/null || { echo "CHECKS RED: budgets.json cann
 base="${1:-HEAD}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-# an index of its own, so that new files count and the caller's index stays as it is
-cp "$(git rev-parse --git-path index)" "$work/index"
+# an index of its own, so that new files count and the caller's index stays as it is; its entries have no times and sizes, so git reads each
+# file: a copy is younger than a file of the same second and size, and git would take that file for unchanged
+git ls-files -z --stage | GIT_INDEX_FILE="$work/index" git update-index -z --index-info || { echo "CHECKS RED: git's index cannot be read"; exit 1; }
 export GIT_INDEX_FILE="$work/index"
 git add --intent-to-add . || exit 1
 git -c core.quotePath=false diff --no-renames --name-only "$base" > "$work/changed" || exit 1
@@ -29,7 +30,7 @@ check() { # check NAME COMMAND...
   "$@" < /dev/null > "$work/said" 2>&1 || code=$?
   count=$((count + 1))
   echo "$name: exit $code | $(tail -n 1 "$work/said" | cut -c 1-200)"
-  [ "$code" = 0 ] || { red+=("$name"); sed '/^ok   /d' "$work/said" | tail -n 25 | cut -c 1-300 | sed 's/^/    /'; }
+  [ "$code" = 0 ] || { red+=("$name"); { grep -a '^FAIL ' "$work/said" | head -n 10; sed '/^ok   /d' "$work/said" | tail -n 25; } | cut -c 1-300 | sed 's/^/    /'; }
 }
 size() { # size TARGET: measured, every number within its limit
   tools/budget/measure.sh "$1" "$work/size.json" > /dev/null || return 1
