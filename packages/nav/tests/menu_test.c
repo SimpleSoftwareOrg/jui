@@ -251,6 +251,15 @@ static void words_that_do_not_fit_leave_the_chosen_one(ctest_t *test) {
     CHECK(test, last != 0 && sdk_left(last->point) == 320 - jui_host_token(sdk_token_gap) / 2 - 17 * 8);
 }
 
+static void two_entries_of_one_route_show_one_word(ctest_t *test) {
+    const char *labels[] = {"One", "Alerts", "Longername", "Four", "Verylongentryname"};
+    add_five_bar(0, labels[4]);
+    kit_add_item(6, labels[4], "c", bar_item_icon);
+    kit_put_data("/route", "c");
+    jui_engine_frame(&kit_engine);
+    check_only_slot(test, 4, labels);
+}
+
 static void without_a_chosen_entry_only_icons(ctest_t *test) {
     add_five_bar("missing", "Five");
     jui_engine_frame(&kit_engine);
@@ -392,6 +401,7 @@ CTEST_SUITE("menu",
             { "a_badge_from_before_is_drawn_as_before", a_badge_from_before_is_drawn_as_before },
             { "the_chosen_word_in_a_bar_is_semibold", the_chosen_word_in_a_bar_is_semibold },
             { "words_that_do_not_fit_leave_the_chosen_one", words_that_do_not_fit_leave_the_chosen_one },
+            { "two_entries_of_one_route_show_one_word", two_entries_of_one_route_show_one_word },
             { "without_a_chosen_entry_only_icons", without_a_chosen_entry_only_icons },
             { "a_bar_that_fits_has_all_words", a_bar_that_fits_has_all_words },
             { "an_icon_alone_keeps_its_name_for_a_reader", an_icon_alone_keeps_its_name_for_a_reader },
