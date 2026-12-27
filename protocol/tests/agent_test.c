@@ -120,7 +120,6 @@ static void refusals_answer_the_core(ctest_t *test) {
     harness_run(&protocol, GONE, 0, &capture);
     CHECK_EQ_U64(test, protocol.calls.used, 0);
     harness_reset(&capture);
-    agent_seen = protocol.outbox.sequence;
     CHECK(test, send_call("r5", "ask", "late") > 0);
     CHECK_EQ_STR(test, harness_describe(&capture), "result 7 'r5' 'Surface is not active'\ncommit 6\n");
 }
@@ -216,7 +215,8 @@ static void schema_defaults_fill_the_arguments(ctest_t *test) {
 }
 
 static void a_call_of_a_deleted_page_is_no_call_of_the_new_one(ctest_t *test) {
-    static const char *const told[] = {"", "error - 17\ncommit 3\n"};
+    static const char *const told[] = {"result 7 'o1' 'Surface is not active'\ncommit 3\n",
+                                       "result 7 'o1' 'Surface is not active'\ncommit 3\nerror - 17\ncommit 4\n"};
     for (uint32_t person = 0; person < 2; person++) {
         start(CREATE);
         uint32_t old = protocol.outbox.sequence - 1;

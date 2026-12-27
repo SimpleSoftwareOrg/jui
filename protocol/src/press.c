@@ -7,52 +7,33 @@ void protocol_press_session(Protocol *protocol, uint64_t number) {
     protocol->press.numbered = true;
 }
 
-typedef struct {
-    uint32_t surface;
-    uint32_t seen;
-    bool person;
-} Origin;
+bool page_gone(const Protocol *protocol, uint32_t surface, uint32_t seen) {
+    uint32_t now = protocol->outbox.sequence;
+    return surface < records_cap_surface && now - seen > now - protocol->surfaces.emptied_at[surface];
+}
 
-static Origin action_origin(const uint8_t *record) {
+static bool action_lost(Protocol *protocol, const uint8_t *record) {
     RecordsAction action;
     memcpy(&action, record, sizeof action);
-    return (Origin){action.surface, action.seen, true};
-}
-
-static Origin call_origin(const uint8_t *record) {
-    RecordsAgentCall call;
-    memcpy(&call, record, sizeof call);
-    return (Origin){call.surface, call.header.cause, (call.flags & records_agent_activated) != 0};
-}
-
-static Origin error_origin(const uint8_t *record) {
-    RecordsError error;
-    memcpy(&error, record, sizeof error);
-    return (Origin){error.surface, error.header.cause, false};
-}
-
-static Origin origin_of(const uint8_t *record, uint32_t kind) {
-    switch (kind) {
-    case records_kind_action:
-        return action_origin(record);
-    case records_kind_agent_call:
-        return call_origin(record);
-    case records_kind_error:
-        return error_origin(record);
-    default:
-        return (Origin){RECORDS_NONE, 0, false};
-    }
-}
-
-bool page_gone(Protocol *protocol, const uint8_t *record, uint32_t kind) {
-    Origin origin = origin_of(record, kind);
-    uint32_t now = protocol->outbox.sequence;
-    if (origin.surface >= records_cap_surface || now - origin.seen <= now - protocol->surfaces.emptied_at[origin.surface]) {
+    if (!page_gone(protocol, action.surface, action.seen)) {
         return false;
     }
-    protocol->press.lost = protocol->press.lost || origin.person;
-    protocol->action_metadata.held = protocol->action_metadata.held && kind != records_kind_action;
+    protocol->press.lost = true;
+    protocol->action_metadata.held = false;
     return true;
+}
+
+static bool error_late(const Protocol *protocol, const uint8_t *record) {
+    RecordsError error;
+    memcpy(&error, record, sizeof error);
+    return page_gone(protocol, error.surface, error.header.cause);
+}
+
+bool record_late(Protocol *protocol, const uint8_t *record, uint32_t kind) {
+    if (kind == records_kind_action) {
+        return action_lost(protocol, record);
+    }
+    return kind == records_kind_error && error_late(protocol, record);
 }
 
 void press_tell(Protocol *protocol) {

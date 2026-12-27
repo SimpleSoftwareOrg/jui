@@ -180,7 +180,7 @@ always carry the names.
 | `function_call` (20) | P | `surface` (option), spans `call_id`, `program` | the agent's `callRendererFunction`: run the call `program` (a program whose last op is `call`; `@path` reads the data model of `surface`, or an empty model when `surface` is `RECORDS_NONE`) and answer with one `function_result` carrying the same `call_id` ([below](#renderer-function-calls)) |
 | `function_result` (21) | any | `code`, spans `call_id`, `value`, `message` | an answer: R, render's answer to a `function_call`; P, the answer to an `agent_call` (the agent's `agentFunctionResponse`, or the protocol's refusal), with the header's `cause` set to the `agent_call`'s sequence. `code` 0 and `value` the result as a constant program, or `code` a `records_code_*` (not 0) and `message` its text |
 | `surface_metadata` (22) | P | `surface`, span `metadata` | the `metadata` object of `createSurface` as a constant program; follows the `surface_create` before the `commit`. The core keeps the bytes in the row arena of its tables, under one arena handle per surface past the row handles (`jui_surface_metadata`), until `surface_delete` |
-| `agent_call` (23) | R | `surface`, `flags` (`records_agent_activated`), spans `call_id`, `program` | render asks the agent for a function: `program` is the evaluated `args` object as constants followed by one `call` op (its `count` the catalog slot, `RECORDS_NO_CATALOG` for the surface's default; its `index` the function slot or `RECORDS_NONE`); `call_id` is render's own id, unique among its pending calls; the header's `cause` is what `seen` is in an `action`. Answered, unless its [page is gone](#an-action-of-a-page-that-is-gone), by exactly one `function_result` (P) with the same `call_id` ([below](#agent-function-calls)) |
+| `agent_call` (23) | R | `surface`, `flags` (`records_agent_activated`), spans `call_id`, `program` | render asks the agent for a function: `program` is the evaluated `args` object as constants followed by one `call` op (its `count` the catalog slot, `RECORDS_NO_CATALOG` for the surface's default; its `index` the function slot or `RECORDS_NONE`); `call_id` is render's own id, unique among its pending calls; the header's `cause` is what `seen` is in an `action`. Answered by exactly one `function_result` (P) with the same `call_id` ([below](#agent-function-calls)) |
 | `log_append` (25) | P | `surface`, `component`, `count`, `flags` (`records_log_clear`), `dropped`, span `lines` | lines for the log of `component` ([log-view.md](log-view.md)): `count` lines, each UTF-8 followed by one 0 byte. With `records_log_clear` the log is emptied first. `dropped` is added to the log's dropped count (0 from the protocol). A span whose last byte is not 0, or that holds another number of lines than `count`, is malformed; a new log past `jui_log_cap` is refused |
 | `open_url` (26) | R | span `url` | the user activated an action (a click or tap that ends on it, or Enter or Space; a text change, an arrow key or the repeats of a held key are not activation, and a repeat on a link is ignored without an `error` record) whose evaluated `openUrl` call has a URL the core accepts: `https://`, a host, then nothing, `:port` (up to 65535), `/`, `?` or `#`; no control, blank, format or backslash character, valid UTF-8, at most 2,048 bytes. The host is labels of `A-Z a-z 0-9 -` joined by single dots (1 to 63 bytes each, 253 in all, no `-` at either end); one that ends in a number must be four decimal parts. An international name comes as `xn--` (its Punycode is not checked here: the browser refuses a broken one and the frame goes on). Render asks the host to open exactly `url`; the protocol drops the record. A refused `openUrl` in an action becomes an `error` record (`EXPRESSION_ERROR`) instead. The web and Linux open it; Android does not open links yet |
 
@@ -377,10 +377,10 @@ metadata or not at all; empty bytes clear it. The extensions follow the digest a
 
 Render names a page by its surface slot and a component by its slot, and a new page takes the slots of a deleted one. So the protocol
 keeps, for each surface slot, the `sequence` that follows its last deletion. An `action` whose `seen` is older was made on the page
-before; so was an `agent_call` or an `error` whose header's `cause`, the same number, is older. It makes no line and gets no answer, also
-when the slot is empty, and the records behind it are taken as usual. For an `action`, and for an `agent_call` with
-`records_agent_activated`, the core gets one `error` record `ACT_LOST`, at once or when the message that is half read ends. A call without
-that bit and an `error` are dropped quietly: no person waits for them.
+before; so was an `agent_call` or an `error` whose header's `cause`, the same number, is older. None of them makes a line, also when the
+slot is empty, and the records behind it are taken as usual. An `agent_call` is [refused](#agent-function-calls), as its surface is not
+active. For an `action`, and for an `agent_call` with `records_agent_activated`, the core also gets one `error` record `ACT_LOST`, at once
+or when the message that is half read ends. An `error` is dropped quietly: no person waits for it.
 
 The numbers have 32 bits and go round after 2^32 records. When the counter comes round to the number kept for a slot (0 for a slot never
 deleted), an action on its way at that moment is told as lost although its page stands. None goes to a wrong page.
@@ -594,7 +594,7 @@ sent:
 
 | refusal | code |
 |---|---|
-| `surface` names no active surface | `EXPRESSION_ERROR` |
+| `surface` names no active surface, or the call was made on a page that [is gone](#an-action-of-a-page-that-is-gone) | `EXPRESSION_ERROR` |
 | an `@` system function | `EXPRESSION_ERROR` |
 | the catalog slot names no registered catalog, or the surface has none | `CATALOG_ERROR` |
 | the catalog declares the function without the renderer as a caller (`agentOnly`): "Function 'F' is agentOnly and cannot be called by the renderer" | `EXPRESSION_ERROR` |
