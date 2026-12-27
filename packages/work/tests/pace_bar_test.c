@@ -332,8 +332,49 @@ static void no_action_no_focus_and_min_width(ctest_t *test) {
     CHECK_EQ_U64(test, work_package()->components[work_pace_bar].event(engine.frame.a11y[0].node, sdk_event_press, 0), 0);
 }
 
+static uint32_t text_count(void) {
+    uint32_t count = 0;
+    for (uint32_t index = 0; index < engine.frame.draw_count; index++) {
+        count += engine.frame.draws[index].kind == jui_draw_text;
+    }
+    return count;
+}
+
+static uint32_t part_height(void) {
+    uint32_t row = jui_component_row(&engine.tables, part_slot);
+    uint32_t node = 0;
+    while (engine.frame.row[node] != row) {
+        node += 1;
+    }
+    return sdk_height(engine.frame.size[node]);
+}
+
+static void without_words_only_the_bar_is_drawn(ctest_t *test) {
+    open_pace(default_view_width);
+    set_text(work_pace_bar_label, "Tokens");
+    set_number(work_pace_bar_value, 500);
+    jui_engine_frame(&engine);
+    uint32_t with_words = part_height();
+    CHECK_EQ_U64(test, text_count(), 2);
+
+    open_pace(default_view_width);
+    set_text(work_pace_bar_label, "");
+    set_number(work_pace_bar_value, 500);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, text_count(), 0);
+    CHECK_EQ_U64(test, fill_count(), 1);
+    CHECK(test, part_a11y() == 0);
+    CHECK(test, part_height() * 2 < with_words);
+
+    set_text(work_pace_bar_text, "71%");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, text_count(), 1);
+    CHECK(test, a11y_value_is("71%"));
+}
+
 CTEST_SUITE("pace_bar",
             {"clamped_values_stay_inside_the_bar", clamped_values_stay_inside_the_bar},
             {"narrow_wraps_text_below_label", narrow_wraps_text_below_label},
             {"no_action_no_focus_and_min_width", no_action_no_focus_and_min_width},
-            {"unknown_is_not_zero", unknown_is_not_zero})
+            {"unknown_is_not_zero", unknown_is_not_zero},
+            {"without_words_only_the_bar_is_drawn", without_words_only_the_bar_is_drawn})

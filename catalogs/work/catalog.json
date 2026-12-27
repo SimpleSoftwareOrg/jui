@@ -104,7 +104,7 @@
         },
         "label": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "What is used, such as `Tokens this week`: the accessible name."
+          "description": "What is used, such as `Tokens this week`: the accessible name. Empty and without `text`: only a thin bar, not spoken, for a line whose own words say it."
         },
         "value": {
           "$ref": "common_types.json#/$defs/DynamicNumber",

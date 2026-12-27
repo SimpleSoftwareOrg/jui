@@ -25,6 +25,7 @@ enum {
     flag_text = 1,
     flag_known = 2,
     flag_paint = 4,
+    flag_bare = 8,
     rect_left = 0,
     rect_top = 1,
     rect_right = 2,
@@ -167,6 +168,9 @@ static void paint_bar(SdkNode node, const uint32_t *bar, uint32_t border, uint32
 
 static void expose(SdkNode node, uint32_t flags) {
     static const char unknown_word[] = "unknown";
+    if ((flags & flag_bare) != 0) {
+        return;
+    }
     sdk_a11y(node, sdk_role_progressbar, work_pace_bar_label);
     if ((flags & flag_known) == 0) {
         sdk_scratch_clear();
@@ -195,6 +199,9 @@ static bool fits_beside(SdkSize label_one, SdkSize info_one, uint32_t width) {
 }
 
 static HeadLayout lay_head(SdkNode node, uint32_t width, uint32_t flags) {
+    if ((flags & flag_bare) != 0) {
+        return (HeadLayout){0};
+    }
     uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t slot = (flags & flag_text) != 0 ? work_pace_bar_text : sdk_ref_scratch;
     bool has_info = (flags & (flag_text | flag_known)) != 0;
@@ -202,11 +209,11 @@ static HeadLayout lay_head(SdkNode node, uint32_t width, uint32_t flags) {
     SdkSize info_one = has_info ? sdk_text_size(node, slot, info_style, sdk_pack_mask) : 0;
     if (fits_beside(label_one, info_one, width)) {
         uint32_t beside = width - gap - sdk_width(info_one);
-        return (HeadLayout){slot, beside, sdk_width(info_one), 0, larger(sdk_height(label_one), sdk_height(info_one))};
+        return (HeadLayout){slot, beside, sdk_width(info_one), 0, larger(sdk_height(label_one), sdk_height(info_one)) + gap};
     }
     uint32_t top = stacked_top(node, label_one, width, has_info ? gap / halves : 0);
     uint32_t height = top + info_wrapped_h(node, slot, width, has_info);
-    return (HeadLayout){slot, label_one != 0 ? width : 0, has_info ? width : 0, top, height};
+    return (HeadLayout){slot, label_one != 0 ? width : 0, has_info ? width : 0, top, height + gap};
 }
 
 static void draw_head(SdkNode node, SdkPoint point, uint32_t width, const HeadLayout *head) {
@@ -219,25 +226,31 @@ static void draw_head(SdkNode node, SdkPoint point, uint32_t width, const HeadLa
     }
 }
 
+static uint32_t pace_flags(SdkNode node) {
+    uint32_t known = number_known(node, work_pace_bar_value) ? flag_known : 0;
+    if (sdk_text_length(node, work_pace_bar_text) > 0) {
+        return known | flag_text;
+    }
+    return sdk_text_length(node, work_pace_bar_label) > 0 ? known : known | flag_bare;
+}
+
 static uint32_t run_pace(SdkNode node, SdkPoint point, uint32_t width, uint32_t paint) {
     uint32_t border = larger(sdk_token(sdk_token_border_width), min_border);
-    uint32_t bar_height = larger(sdk_token(sdk_token_control_height) / bar_divisor, min_bar_height);
     uint32_t overhang = border * halves;
-    uint32_t flags = paint | (sdk_text_length(node, work_pace_bar_text) > 0 ? flag_text : 0) |
-                     (number_known(node, work_pace_bar_value) ? flag_known : 0);
+    uint32_t flags = paint | pace_flags(node);
+    uint32_t bar_height = (flags & flag_bare) != 0 ? min_bar_height : larger(sdk_token(sdk_token_control_height) / bar_divisor, min_bar_height);
     if ((flags & (flag_text | flag_known)) == flag_known) {
         put_percent(sdk_number(node, work_pace_bar_value));
     }
     HeadLayout layout = lay_head(node, width, flags);
-    uint32_t head = sdk_token(sdk_token_gap) + layout.height;
     if (paint != 0) {
         draw_head(node, point, width, &layout);
-        uint32_t top = sdk_top(point) + head + overhang;
+        uint32_t top = sdk_top(point) + layout.height + overhang;
         uint32_t bar[4] = {sdk_left(point), top, sdk_left(point) + width, top + bar_height};
         paint_bar(node, bar, border, flags);
         expose(node, flags);
     }
-    return head + overhang * halves + bar_height;
+    return layout.height + overhang * halves + bar_height;
 }
 
 void work_pace_bar_constrain(SdkNode node, SdkSize max) {

@@ -63,6 +63,9 @@ A bar from 0 to 1,000 that says whether something is used too fast or too slowly
 - `forecast` draws from `value` on as a translucent ground with a border in its `tone`.
 - `label` stands above the bar, with `text` (or the value as a percentage when `text` is absent) at the end of the line; when both do not fit on one
   line, `text` moves below `label` so text never overlaps.
+- An empty `label` without a `text` draws only the bar, 6 px high at every density and with nothing above it, and is not spoken: it belongs to a line
+  whose own words already say the figure. Below that line it has one length in every row, so the bars of a list can be compared; beside the words a
+  bar gets the width they leave. `scenarios/packages/work_pace_bar_line.jsonl`.
 - A missing or null `value` draws an empty bar with a centered horizontal dash and no percentage text, and is spoken as `unknown`; it never looks like
   0.
 - The bar height is fixed by density from theme tokens; it takes the width it gets, at least 48 px.
