@@ -1,5 +1,7 @@
 #include "parts.h"
 
+enum { flag_here = 1, flag_done = 2, flag_failed = 4 };
+
 static uint32_t crumb_spacer(uint32_t icon) {
     return icon + sdk_token(sdk_token_gap) * nav_halves;
 }
@@ -101,7 +103,6 @@ static bool step_is_done(int32_t index, int32_t current, int32_t status) {
 }
 
 static void step_glyph(SdkPoint point, uint32_t side, uint32_t index, uint32_t flags) {
-    enum { flag_here = 1, flag_done = 2, flag_failed = 4 };
     if ((flags & flag_failed) != 0) {
         step_icon(point, side, nav_icon_close, sdk_style_error);
     } else if ((flags & flag_done) != 0) {
@@ -112,7 +113,6 @@ static void step_glyph(SdkPoint point, uint32_t side, uint32_t index, uint32_t f
 }
 
 static void step_mark(SdkNode node, uint32_t index, SdkPoint point, uint32_t side) {
-    enum { flag_here = 1, flag_done = 2, flag_failed = 4 };
     int32_t current = sdk_number(node, nav_steps_current);
     int32_t status = sdk_number(node, nav_steps_status);
     bool done = step_is_done((int32_t)index, current, status);
