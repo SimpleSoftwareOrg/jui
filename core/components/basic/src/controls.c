@@ -214,9 +214,8 @@ void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t ink = button_ink(node, off, variant);
     SdkSize label = sdk_child_count(node) > 0 ? fitted(node, sdk_child_size(sdk_child(node, 0)), size) : 0;
     ButtonPlace place = button_place(node, point, size, sdk_width(label) + sign_room(sign));
-    JuiRect ground = place.ground;
     uint32_t before = sign == basic_icon_refresh ? sign_room(sign) : 0;
-    paint_button_box(node, ground.point, ground.size, button_box(node, off, (ink & sdk_text_tones) != 0, variant));
+    paint_button_box(node, place.ground.point, place.ground.size, button_box(node, off, (ink & sdk_text_tones) != 0, variant));
     if (ink != sdk_style_body) {
         sdk_ink(node, ink);
     }
@@ -225,7 +224,7 @@ void basic_button_paint(SdkNode node, SdkPoint point, SdkSize size) {
         uint32_t top = sdk_top(point) + basic_centered(sdk_height(size), sdk_height(label));
         sdk_place(sdk_child(node, 0), sdk_point(place.left + before, top), label);
     }
-    button_access(node, ground.point, ground.size, (off ? sdk_a11y_disabled : 0) | (busy ? sdk_a11y_busy : 0));
+    button_access(node, place.ground.point, place.ground.size, (off ? sdk_a11y_disabled : 0) | (busy ? sdk_a11y_busy : 0));
 }
 
 static bool opens_modal(SdkNode node) {
