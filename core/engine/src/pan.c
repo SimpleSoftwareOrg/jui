@@ -1,5 +1,7 @@
 #include "parts.h"
 
+#include "core/frame/panels.h"
+
 uint32_t parts_node_at(const JuiFrame *frame, SdkPoint point) {
     for (uint32_t node = frame->nodes; node > 0; node--) {
         JuiRect rect = {frame->point[node - 1], frame->size[node - 1]};
@@ -91,7 +93,9 @@ static uint32_t offer_scroll(JuiEngine *engine, uint32_t node, uint32_t stop, ui
 __attribute__((minsize)) void scroll_input(JuiEngine *engine, SdkPoint point, uint32_t amount) {
     engine->drag.mouse = point;
     uint32_t stop = scroll_owner(engine, point, amount);
-    uint32_t node = offer_scroll(engine, parts_node_at(&engine->frame, point), stop, amount);
+    uint32_t at = parts_node_at(&engine->frame, point);
+    bool face = jui_frame_host(&engine->frame, at) != at && !jui_frame_is_pane(&engine->frame, at);
+    uint32_t node = offer_scroll(engine, face ? engine->frame.parent[at] : at, stop, amount);
     if (node == stop) {
         node = scroll_wheel(engine, point, amount) ? jui_row_none : offer_scroll(engine, stop, jui_row_none, amount);
     }

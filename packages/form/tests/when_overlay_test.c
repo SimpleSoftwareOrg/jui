@@ -298,6 +298,25 @@ static void finger_on_field_scrolls_page_not_times(ctest_t *test) {
     CHECK(test, page != 0 && page->offset > 0);
 }
 
+static void wheel_on_days_scrolls_cut_panel_not_times(ctest_t *test) {
+    ok_start(ok_width_narrow, ok_short_page, ok_scale_double);
+    add_when(ok_slot_root, "Slot", "/when", "/open");
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    uint32_t pane = ok_pane_of(ok_slot_root);
+    const JuiA11yRow *time = ok_find_row("20:00");
+    const JuiA11yRow *day = ok_find_row("2027-01-09");
+    CHECK(test, time != 0 && day != 0);
+    if (day == 0) {
+        return;
+    }
+    ok_scroll_wheel(sdk_left(day->point) + ok_hit_inset, sdk_top(day->point) + ok_hit_inset, ok_wheel_step);
+    jui_engine_frame(&ok_state.engine);
+    const JuiScroll *panel = jui_frame_scroll_of(&ok_state.engine.frame, pane);
+    CHECK(test, panel != 0 && panel->offset == ok_wheel_step);
+    CHECK(test, ok_find_row("20:00") != 0);
+}
+
 CTEST_SUITE("when_overlay",
             { "opening_moves_nothing_across_sizes", opening_moves_nothing_across_sizes },
             { "in_dialog_moves_nothing", in_dialog_moves_nothing },
@@ -309,4 +328,5 @@ CTEST_SUITE("when_overlay",
             { "finger_scrolls_cut_panel_not_page", finger_scrolls_cut_panel_not_page },
             { "mirror_holds_days_and_times_once", mirror_holds_days_and_times_once },
             { "keys_enter_left_escape_tab", keys_enter_left_escape_tab },
-            { "finger_on_field_scrolls_page_not_times", finger_on_field_scrolls_page_not_times })
+            { "finger_on_field_scrolls_page_not_times", finger_on_field_scrolls_page_not_times },
+            { "wheel_on_days_scrolls_cut_panel_not_times", wheel_on_days_scrolls_cut_panel_not_times })
