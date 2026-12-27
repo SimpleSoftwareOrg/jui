@@ -111,16 +111,6 @@ static void pick_time(SdkNode node, uint32_t index, uint32_t value) {
     close_to_field(node, form_when_pack(serial, minutes, true));
 }
 
-static void step_day(SdkNode node, int32_t delta, uint32_t value) {
-    WhenRule rule;
-    form_when_rule(node, value, &rule);
-    uint32_t base = form_when_base_serial(node, value, rule.least);
-    uint32_t target = value != 0 ? (uint32_t)((int32_t)base + delta) : base;
-    if (target != 0 && target <= form_serial_mask && form_when_day_allowed(target, &rule)) {
-        (void)write_day(node, target, value, &rule);
-    }
-}
-
 static uint32_t pressed(SdkNode node, SdkPoint where, bool open) {
     uint32_t keep = sdk_state(node) & form_when_kept;
     uint32_t hit = open && form_is_pane(node) ? hit_or_word(node, where, false) : form_when_hit_field;
@@ -232,8 +222,7 @@ static uint32_t keyed_open(SdkNode node, uint32_t key, uint32_t value) {
 }
 
 static bool opens_field(uint32_t key) {
-    bool alt = (sdk_modifiers() & sdk_modifier_alt) != 0;
-    return key == sdk_key_enter || key == sdk_key_space || (alt && (key == sdk_key_up || key == sdk_key_down));
+    return key == sdk_key_enter || key == sdk_key_space || key == sdk_key_up || key == sdk_key_down;
 }
 
 static uint32_t keyed(SdkNode node, uint32_t key, uint32_t value, bool open) {
@@ -242,10 +231,6 @@ static uint32_t keyed(SdkNode node, uint32_t key, uint32_t value, bool open) {
     }
     if (opens_field(key)) {
         form_when_set_open(node, true, value);
-        return 1;
-    }
-    if (key == sdk_key_up || key == sdk_key_down) {
-        step_day(node, key == sdk_key_up ? 1 : -1, value);
         return 1;
     }
     return 0;

@@ -348,16 +348,15 @@ static void home_and_end_pick_allowed_time_bounds(ctest_t *test) {
     CHECK(test, data_is("/when", "2027-01-09T09:00"));
 }
 
-static void leap_day_and_year_change(ctest_t *test) {
-    setup_bound("2028-02-29T10:30", true, false);
-    CHECK(test, has_drawn_text("Tue 29 Feb 2028, 10:30"));
-    press_key(sdk_key_up, 0);
-    CHECK(test, data_is("/when", "2028-03-01T10:30"));
-    setup_bound("2026-12-15T08:00", true, false);
-    for (uint32_t i = 0; i < 31; i++) {
-        press_key(sdk_key_up, 0);
+static void up_and_down_open_the_closed_field_and_change_nothing(ctest_t *test) {
+    const uint32_t keys[] = {sdk_key_up, sdk_key_down};
+    const uint32_t modifiers[] = {0, sdk_modifier_alt};
+    for (uint32_t i = 0; i < 4; i++) {
+        setup_bound("2027-01-09T20:00", true, false);
+        press_key(keys[i / 2], modifiers[i % 2]);
+        CHECK(test, data_flag("/open"));
+        CHECK(test, data_is("/when", "2027-01-09T20:00") && engine.action_count == 0);
     }
-    CHECK(test, data_is("/when", "2027-01-15T08:00"));
 }
 
 static void invalid_value_shown_and_never_overwritten(ctest_t *test) {
@@ -471,7 +470,9 @@ static void disabled_refuses_input_and_no_clock_used(ctest_t *test) {
     jui_engine_frame(&engine);
     CHECK(test, (engine.frame.a11y[0].flags & sdk_a11y_disabled) != 0);
     press_key(sdk_key_enter, 0);
-    CHECK(test, !data_flag("/open"));
+    press_key(sdk_key_up, 0);
+    press_key(sdk_key_down, 0);
+    CHECK(test, !data_flag("/open") && data_is("/when", "2027-01-09T11:30") && engine.action_count == 0);
     setup_bound("", true, true);
     engine.wall = 1893456000000ULL;
     prop_text(slot_min, "2027-05-03");
@@ -487,7 +488,7 @@ CTEST_SUITE("when",
             { "value_20_07_stands_in_list_and_keeps_minutes", value_20_07_stands_in_list_and_keeps_minutes },
             { "min_time_leaves_17_45_off_and_18_00_on", min_time_leaves_17_45_off_and_18_00_on },
             { "home_and_end_pick_allowed_time_bounds", home_and_end_pick_allowed_time_bounds },
-            { "leap_day_and_year_change", leap_day_and_year_change },
+            { "up_and_down_open_the_closed_field_and_change_nothing", up_and_down_open_the_closed_field_and_change_nothing },
             { "invalid_value_shown_and_never_overwritten", invalid_value_shown_and_never_overwritten },
             { "escape_changes_nothing_and_one_action_per_choice", escape_changes_nothing_and_one_action_per_choice },
             { "time_false_ignores_ten_letters_and_closes_on_day", time_false_ignores_ten_letters_and_closes_on_day },
