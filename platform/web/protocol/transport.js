@@ -189,6 +189,7 @@ export function openTransport(options) {
     }
     if (last !== newline && !(await feed(source, lineEnd, session))) return false;
     release(source);
+    sendActions(nothing);
     return live(session);
   }
 

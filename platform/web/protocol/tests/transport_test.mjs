@@ -29,6 +29,7 @@ const answer = '{"version":"1.0","updateComponents":{"surfaceId":"main","compone
 const screen = surface + components;
 const late = '{"version":"1.0","updateComponents":{"surfaceId":"main","components":[{"id":"title","component":"Text","text":"Streamed"}]}}\n';
 const cut = surface + components.slice(0, 90);
+const openHalf = late.slice(0, late.indexOf('"components"'));
 const longScreen = screen.replaceAll('"main"', `"${'m'.repeat(200)}"`);
 const expectedAction = '{"version":"1.0","action":{"name":"press","surfaceId":"main","sourceComponentId":"go",'
   + '"timestamp":"2024-12-19T00:24:50.123Z","context":{}}}';
@@ -256,6 +257,11 @@ const sockets = {
   '/ws/over': (socket) => {
     sendLines(socket, screen);
     socket.write(frame(8, closeNormal));
+  },
+  '/ws/halves': (socket, count) => {
+    sendLines(socket, screen);
+    if (count > 1) sendLines(socket, openHalf);
+    pages.push(socket);
   },
   '/ws/cut': (socket, count) => {
     if (count > 1) {
@@ -586,8 +592,8 @@ async function a_press_from_before_again_is_told_after_the_message() {
   run.transport.close();
 }
 
-async function a_call_from_before_again_takes_no_press_with_it(half) {
-  const name = `a_call_from_before_again_takes_no_press_with_it, ${half ? 'inside a message' : 'between messages'}`;
+async function a_call_from_before_again_takes_no_press_with_it(where) {
+  const name = `a_call_from_before_again_takes_no_press_with_it, ${where}`;
   const run = live('/half.jsonl', '/live/actions');
   await until(() => run.bytes().length === reference(screen).length);
   const old = seenIn(run);
@@ -596,7 +602,7 @@ async function a_call_from_before_again_takes_no_press_with_it(half) {
   run.transport.again();
   await until(() => pagesBuilt(run) === 2);
   await pause(20);
-  if (!half) {
+  if (where === 'between messages') {
     pages.pop().write(late.slice(50));
     await until(() => run.exports.proto_idle() === 1);
   }
@@ -605,13 +611,33 @@ async function a_call_from_before_again_takes_no_press_with_it(half) {
   const pressed = actionRecords(componentSlot(reference(screen), 'go'), 1, seenIn(run));
   run.transport.sendActions(join([pressed.slice(0, 32), agentCallRecord(old), pressed.slice(32)]));
   await pause(20);
-  if (half) pages.pop().write(late.slice(50));
+  if (where === 'inside a message') pages.pop().write(late.slice(50));
+  if (where === 'inside a message that never ends') pages.pop().end(openHalf.slice(50));
   const sent = () => requests.slice(first).map(({ body }) => body).filter((body) => body.includes('"action":') || body.includes('callAgentFunction'));
   await until(() => sent().length > 0);
   await settled();
   check(`${name}: the press behind it is sent alone`, sent().join('') === `${expectedAction}\n`);
   check(`${name}: the call is told once`, lostRecords(run) === 1 && kindList(run.bytes()).filter((kind) => kind === kinds.functionResult).length === 1);
   check(`${name}: nothing is refused`, run.exports.proto_failures() === failed);
+  run.transport.close();
+}
+
+async function records_held_at_the_close_of_a_socket_are_told() {
+  const name = 'records_held_at_the_close_of_a_socket_are_told';
+  const run = start(at('/ws/halves').replace('http', 'ws'), { config: { retryFirst: 50 } });
+  await until(() => run.bytes().length === reference(screen).length);
+  const old = seenIn(run);
+  pages.pop().destroy();
+  await until(() => pagesBuilt(run) === 2);
+  await settled();
+  const pressed = actionRecords(componentSlot(reference(screen), 'go'), 1, seenIn(run));
+  run.transport.sendActions(join([pressed.slice(0, 32), agentCallRecord(old), pressed.slice(32)]));
+  await settled();
+  check(`${name}: not before`, lostRecords(run) === 0 && run.state() === 'open');
+  pages.pop().write(frame(8, closeNormal));
+  await until(() => run.state() === 'ended');
+  await settled();
+  check(`${name}: the call and the press`, lostRecords(run) === 2 && run.transport.status().actionsLost === 1, `${lostRecords(run)}`);
   run.transport.close();
 }
 
@@ -917,8 +943,10 @@ async function a_page_can_close_while_it_asks_for_a_sign_in() {
 for (const test of [every_action_names_the_stream_it_belongs_to, an_action_of_a_cut_stream_is_not_sent_again, an_action_without_a_stream_is_not_sent,
   () => a_press_on_a_page_that_is_gone_never_reaches_the_new_one({}, 'live'),
   () => a_press_on_a_page_that_is_gone_never_reaches_the_new_one({ live: undefined }, 'without live'),
-  () => a_call_from_before_again_takes_no_press_with_it(false),
-  () => a_call_from_before_again_takes_no_press_with_it(true),
+  () => a_call_from_before_again_takes_no_press_with_it('between messages'),
+  () => a_call_from_before_again_takes_no_press_with_it('inside a message'),
+  () => a_call_from_before_again_takes_no_press_with_it('inside a message that never ends'),
+  records_held_at_the_close_of_a_socket_are_told,
   a_press_from_before_again_is_told_after_the_message, a_refused_sign_in_is_not_tried_again, a_300_and_a_304_are_no_sign_in, a_sign_in_inside_a_message_is_told, a_redirect_as_a_browser_tells_it, a_204_with_a_body_as_chrome_gives_it, only_the_own_server_hears_of_the_page, empty_lines_change_nothing,
   an_answer_without_a_body, a_file_that_ends_is_as_before, an_end_is_told_and_no_cut, again_starts_one_new_session, again_from_the_program_that_is_told,
   a_lost_action_is_told_after_a_restart_that_waits, again_with_an_action_in_flight, a_page_can_close_while_it_asks_for_a_sign_in,
