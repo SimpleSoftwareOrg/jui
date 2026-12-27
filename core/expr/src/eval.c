@@ -159,8 +159,12 @@ static JuiExprStatus concat_step(const Step *step) {
 
 static JuiExprStatus run(const Step *step) {
     switch (step->instruction.code) {
-    case records_op_list: return gather(step->expr, jui_type_list, step->instruction.count);
-    case records_op_object: return gather(step->expr, jui_type_object, step->instruction.count + step->instruction.count);
+    case records_op_list:
+    case records_op_object: {
+        bool object = step->instruction.code == records_op_object;
+        uint32_t count = step->instruction.count;
+        return gather(step->expr, object ? jui_type_object : jui_type_list, object ? count + count : count);
+    }
     case records_op_call: return call_step(step);
     case records_op_index: return index_step(step);
     case records_op_concat: return concat_step(step);

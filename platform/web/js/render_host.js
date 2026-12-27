@@ -307,9 +307,11 @@ function writeTile(state, pointer, origin, size) {
 }
 
 // Emoji: the first one loads the file that draws them (docs/web-driver.md, Signs in colour).
+const tellSigns = (state, value) => state.post({ type: 'signs', state: value });
 const loadSigns = (state) => {
   state.sign = () => {};
-  bringSigns(state).then(({ open }) => open(state), () => whenBack(() => loadSigns(state)));
+  bringSigns(state).then(({ open }) => { open(state); tellSigns(state, 'ready'); })
+    .catch(() => { tellSigns(state, 'failed'); whenBack(() => loadSigns(state)); });
 };
 
 function forget(state, number) {

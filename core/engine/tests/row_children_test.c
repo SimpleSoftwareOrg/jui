@@ -12,6 +12,7 @@ enum {
     slot_third,
     slot_label,
     slot_item,
+    slot_line,
     view_width = 300,
     view_height = 200
 };
@@ -146,7 +147,79 @@ static void a_card_stays_in_its_row(ctest_t *test) {
     CHECK_EQ_U64(test, seen, 2);
 }
 
+static void add_button(uint32_t slot, const char *variant) {
+    kit_component(&engine, slot, "button", "Button");
+    kit_text(&engine, slot, "variant", variant);
+    kit_child_at(&engine, slot, "child", slot_line);
+}
+
+static void add_words(void) {
+    static const uint32_t words[] = {slot_label};
+    kit_component(&engine, slot_line, "line", "Row");
+    add_text(slot_label, "words", "Words");
+    kit_number(&engine, slot_label, "weight", 1);
+    kit_children(&engine, slot_line, words, 1);
+}
+
+static void rows_on_a_page(const char *kind, const char *variant) {
+    static const uint32_t rows[] = {slot_first, slot_second};
+    static const uint32_t outer[] = {slot_third, slot_item};
+    start_root("Column", false, view_height);
+    engine.viewport_record.device |= records_device_window;
+    add_text(slot_third, "heading", "Heading");
+    add_words();
+    kit_component(&engine, slot_item, "rows", kind);
+    apply_flag(slot_item, "juiRows", 1);
+    add_text(slot_first, "plain", "Plain");
+    add_button(slot_second, variant);
+    kit_children(&engine, slot_item, rows, 2);
+    kit_children(&engine, slot_root, outer, 2);
+    jui_engine_frame(&engine);
+}
+
+static uint32_t words_at(uint32_t slot) {
+    const JuiDraw *words = text_draw_of(kit_node_of(&engine, slot));
+    return words != 0 ? sdk_left(words->point) : 0;
+}
+
+static uint32_t box_at(uint32_t slot) {
+    return sdk_left(engine.frame.point[kit_node_of(&engine, slot)]);
+}
+
+static void check_reach(ctest_t *test, const char *kind) {
+    uint32_t page = jui_host_token(sdk_token_card_padding);
+    uint32_t pad = jui_host_token(sdk_token_control_padding);
+    rows_on_a_page(kind, "borderless");
+    uint32_t button = kit_node_of(&engine, slot_second);
+    CHECK_EQ_U64(test, words_at(slot_third), page);
+    CHECK_EQ_U64(test, words_at(slot_first), page);
+    CHECK_EQ_U64(test, words_at(slot_label), page);
+    CHECK_EQ_U64(test, box_at(slot_second), page - pad);
+    CHECK_EQ_U64(test, sdk_width(engine.frame.size[button]), view_width - (page - pad) * 2);
+    rows_on_a_page(kind, "primary");
+    CHECK_EQ_U64(test, box_at(slot_second), page);
+}
+
+static void a_row_reaches_into_the_padding_of_the_page(ctest_t *test) {
+    check_reach(test, "Column");
+    check_reach(test, "List");
+}
+
+static void a_list_across_has_no_rows_to_reach(ctest_t *test) {
+    static const uint32_t children[] = {slot_second};
+    start_root("List", true, view_height);
+    engine.viewport_record.device |= records_device_window;
+    kit_text(&engine, slot_root, "direction", "horizontal");
+    add_words();
+    add_button(slot_second, "borderless");
+    kit_children(&engine, slot_root, children, 1);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, box_at(slot_second), jui_host_token(sdk_token_card_padding));
+}
+
 CTEST_SUITE("row_children",
             { "a_hidden_child_is_no_row", a_hidden_child_is_no_row },
             { "an_empty_child_of_a_list_is_no_row", an_empty_child_of_a_list_is_no_row },
-            { "a_card_stays_in_its_row", a_card_stays_in_its_row })
+            { "a_card_stays_in_its_row", a_card_stays_in_its_row },
+            { "a_row_reaches_into_the_padding_of_the_page", a_row_reaches_into_the_padding_of_the_page },
+            { "a_list_across_has_no_rows_to_reach", a_list_across_has_no_rows_to_reach })

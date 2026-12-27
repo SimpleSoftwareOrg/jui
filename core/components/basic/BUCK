@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library")
+load("@gate//rules:c.bzl", "c_library", "c_test")
 
 c_library(
     name = "basic",
@@ -6,6 +6,7 @@ c_library(
         "src/choice.c",
         "src/controls.c",
         "src/date.c",
+        "src/date_parse.c",
         "src/field.c",
         "src/layout.c",
         "src/media.c",
@@ -23,4 +24,15 @@ c_library(
     exported_deps = ["//core/sdk:sdk"],
     small_wasm = True,
     visibility = ["PUBLIC"],
+)
+
+c_test(
+    name = "date_test",
+    srcs = ["tests/date_test.c"],
+    deps = [
+        ":basic",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
 )

@@ -13,6 +13,12 @@ enum {
     basic_date_unshaped = 1,
     basic_date_outside = 2,
     basic_date_unreal = 3,
+    basic_date_text_cap = 40,
+    basic_date_day_length = 10,
+    basic_date_day = 1,
+    basic_date_clock = 2,
+    basic_date_moment = 3,
+    basic_date_shapes = 4,
     basic_icon_unknown = 19,
     basic_icon_refresh = 38,
     basic_icon_down = 59,
@@ -84,6 +90,15 @@ bool basic_date_worded(SdkNode node);
 bool basic_date_judged(SdkNode node);
 void basic_put_text(const char *text);
 bool basic_date_note(SdkNode node, uint32_t fault);
+extern const char basic_date_formats[];
+extern const uint8_t basic_date_format_at[basic_date_shapes];
+extern const uint8_t basic_date_lengths[basic_date_shapes];
+uint32_t basic_date_read(SdkNode node, uint32_t slot, uint8_t *bytes);
+uint32_t basic_date_held(const uint8_t *bytes, uint32_t length, const char *format, uint32_t need);
+uint32_t basic_date_number_at(const uint8_t *bytes, uint32_t first, uint32_t digits);
+bool basic_date_real_day(const uint8_t *bytes);
+bool basic_date_well_formed(const uint8_t *bytes, uint32_t length, uint32_t shape);
+uint32_t basic_date_bound(SdkNode node, uint32_t slot, uint32_t shape, uint8_t *bound);
 SdkSize basic_icon_measure(SdkNode node, SdkSize max);
 void basic_icon_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize basic_image_measure(SdkNode node, SdkSize max);

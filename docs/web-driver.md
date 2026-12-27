@@ -188,7 +188,7 @@ is broken, is not: its answer ends it for good. A script tells no status, so one
 the page says so (below).
 
 Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers, and for `text_input.js` from the page (source `render`, after each round of tries); when a worker's script never
-comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`). `main.js` and what it imports are the host's to load.
+comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`); `signs.js` also posts `{ type: 'signs', state: 'failed' }` (below, Signs in colour). `main.js` and what it imports are the host's to load.
 
 > **Changed for everybody who serves the web driver (#1997): serve `js/text_input.js` too.** `minify.sh` writes it beside `main.js`, where it
 > was inside it before. Without it a soft keyboard types nothing, and the host gets an `error` that names it.
@@ -297,6 +297,10 @@ core alone gives it its place, a square of 1.25 times the text size, so nothing 
 take it in one step. The picture comes from the browser: the first emoji of a page makes the core ask for `signs.js` (`sign` with length 0),
 which answers with `jui_web_signs_ready()`; from then on `sign` brings the new signs of a frame, each drawn with the system's `emoji` font on an
 `OffscreenCanvas` and written into the atlas as 48 × 48 texels. Until then, and when the file does not come, a box stands in the place.
+Once `signs.js` has loaded and can draw, the render side posts `{ type: 'signs', state: 'ready' }` to `onMessage` once for that renderer;
+when its last try fails, it posts `{ type: 'signs', state: 'failed' }` (and tries again when the person comes back to the page, posting
+the outcome of that round). A page without an emoji never asks for `signs.js` and gets no `signs` message; a renderer started anew
+reports it again when it sees its first emoji.
 
 The places are ten rows of ten below the letters, so signs never push letters out. `jui_web_signs_ready()` returns the new height of the
 page, 1,022 rows; `signs.js` makes the taller page and copies the letters into it. This takes 1 MB of texture memory more, and only a page
