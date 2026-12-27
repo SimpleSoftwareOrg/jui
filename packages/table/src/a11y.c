@@ -10,14 +10,15 @@ typedef struct {
     uint32_t first;
     uint32_t end;
     uint32_t columns;
+    uint32_t line;
     bool whole;
 } Told;
 
 static Told told;
 static uint32_t columns;
 
-void table_a11y_plan(uint32_t shown) {
-    told = (Told){shown, 0, 0, columns, false};
+void table_a11y_plan(uint32_t shown, uint32_t line) {
+    told = (Told){shown, 0, 0, columns, line, false};
     columns = 0;
 }
 
@@ -58,7 +59,7 @@ void table_row_a11y(SdkNode grid, SdkPoint point, SdkSize size, uint32_t index) 
         choose_rows(grid, entry);
     }
     told.whole = index >= told.first && index < told.end;
-    sdk_a11y_row_box(entry, point, sdk_size(sdk_width(size), table_row_height()));
+    sdk_a11y_row_box(entry, point, sdk_size(sdk_width(size), told.line));
     sdk_a11y_row_position(entry, sdk_axis_vertical, index + header_rows + 1, table_row_count(grid) + header_rows);
     sdk_a11y_row_position(entry, sdk_axis_horizontal, 0, sdk_child_count(grid));
     uint32_t flags = (table_selected(grid, row) ? sdk_a11y_selected : 0) | (told.whole ? 0 : sdk_a11y_hidden);
@@ -69,7 +70,7 @@ uint32_t table_cell_a11y(SdkNode grid, uint32_t row, SdkNode column, SdkPoint po
     uint32_t index = told.whole ? column_index(grid, column) : 0;
     uint32_t entry = told.whole ? sdk_a11y_row(grid, row, index + 1, sdk_role_cell) : sdk_node_none;
     if (entry != sdk_node_none) {
-        sdk_a11y_row_box(entry, point, sdk_size(sdk_width(sdk_child_size(column)), table_row_height()));
+        sdk_a11y_row_box(entry, point, sdk_size(sdk_width(sdk_child_size(column)), told.line));
         sdk_a11y_row_position(entry, sdk_axis_horizontal, index + 1, sdk_child_count(grid));
     }
     return entry;
@@ -81,7 +82,7 @@ void table_check_a11y(SdkNode grid, uint32_t row, SdkPoint point, uint32_t check
         return;
     }
     uint32_t flags = check == table_check_on ? sdk_a11y_checked : 0;
-    sdk_a11y_row_box(entry, point, sdk_size(table_check_column, table_row_height()));
+    sdk_a11y_row_box(entry, point, sdk_size(table_check_column, row == UINT32_MAX ? table_row_height() : told.line));
     sdk_a11y_row_text(entry, table_data_grid_select_all_label);
     sdk_a11y_row_state(entry, flags | (check == table_check_mixed ? sdk_a11y_mixed : 0) | sdk_a11y_has_checked);
 }

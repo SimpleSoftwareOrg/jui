@@ -133,6 +133,21 @@
           "type": "string",
           "description": "ISO 4217 code of a `money` column: it fixes the decimals of the cells and of a `filter` on them (EUR 2, JPY 0, KWD 3), 1500 in JPY reads 1,500. Without it two. The sign is not shown: name the currency in `title`."
         },
+        "minWidth": {
+          "type": "integer",
+          "description": "Smallest width in pixels when the column shares the grid's width with `weight`. Default 48.",
+          "minimum": 24
+        },
+        "priority": {
+          "type": "integer",
+          "description": "Which column stays longest when the grid is too narrow: 1 stays longest, 9 goes first. Without it on any column, the grid scrolls sideways.",
+          "minimum": 1,
+          "maximum": 9
+        },
+        "line2": {
+          "type": "string",
+          "description": "A second row field drawn under `field` in the same cell of a `text`, `date` or `enum` column when `field` is not empty."
+        },
         "weight": {
           "$ref": "#/$defs/Weight"
         }

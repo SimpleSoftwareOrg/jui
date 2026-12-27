@@ -20,9 +20,12 @@ static uint32_t asked_pin(SdkNode column) {
 }
 
 void table_weigh_pins(SdkNode grid) {
-    uint32_t fixed = table_lead_width(grid);
+    uint32_t fixed = table_lead_width(grid) + table_more_width(grid);
     uint32_t widest = 0;
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
+        if (table_column_hidden(grid, i)) {
+            continue;
+        }
         SdkNode column = sdk_child(grid, i);
         uint32_t width = table_column_width(column);
         bool pinned = asked_pin(column) != table_data_column_pinned_none;
@@ -45,6 +48,10 @@ uint32_t table_pin_of(SdkNode column) {
 }
 
 uint32_t table_column_width(SdkNode column) {
+    uint32_t shared = 0;
+    if (table_shared_width(column, &shared)) {
+        return shared;
+    }
     return sdk_width(table_column_measure(column, 0));
 }
 
@@ -56,7 +63,9 @@ uint32_t table_lead_width(SdkNode grid) {
 uint32_t table_columns_width(SdkNode grid) {
     uint32_t total = table_lead_width(grid);
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
-        total += table_column_width(sdk_child(grid, i));
+        if (!table_column_hidden(grid, i)) {
+            total += table_column_width(sdk_child(grid, i));
+        }
     }
     return total;
 }
@@ -101,10 +110,61 @@ void table_fit_columns(SdkNode grid, uint32_t room) {
     }
 }
 
+bool table_free_column(SdkNode column) {
+    return sdk_number(column, table_data_column_width) <= 0 && table_resized_width(column) == 0;
+}
+
+static uint32_t free_count(SdkNode grid) {
+    uint32_t count = 0;
+    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
+        count += table_free_column(sdk_child(grid, i)) ? 1 : 0;
+    }
+    return count;
+}
+
+static void spread_spare(SdkNode grid, uint32_t room) {
+    uint32_t total = table_columns_width(grid);
+    uint32_t count = free_count(grid);
+    if (room >= sdk_pack_mask || total >= room || count == 0) {
+        return;
+    }
+    uint32_t share = (room - total) / count;
+    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
+        SdkNode column = sdk_child(grid, i);
+        if (table_free_column(column)) {
+            table_widen(column, table_column_width(column) + share);
+        }
+    }
+}
+
+static uint32_t content_of(SdkNode grid, SdkNode column) {
+    if (!table_free_column(column)) {
+        return 0;
+    }
+    return table_holds_figures(column) ? table_figure_width(grid, column) : table_kept_width(column);
+}
+
+void table_measure_columns(SdkNode grid, uint32_t room) {
+    if (table_share_columns(grid, room)) {
+        table_weigh_pins(grid);
+        return;
+    }
+    table_size_columns(grid);
+    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
+        SdkNode column = sdk_child(grid, i);
+        table_set_content(column, content_of(grid, column));
+    }
+    table_fit_columns(grid, room);
+    spread_spare(grid, room);
+    table_weigh_pins(grid);
+}
+
 uint32_t table_side_width(SdkNode grid, uint32_t pin) {
     uint32_t total = 0;
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
-        total += table_pin_of(sdk_child(grid, i)) == pin ? table_column_width(sdk_child(grid, i)) : 0;
+        if (!table_column_hidden(grid, i)) {
+            total += table_pin_of(sdk_child(grid, i)) == pin ? table_column_width(sdk_child(grid, i)) : 0;
+        }
     }
     return total;
 }
@@ -112,13 +172,16 @@ uint32_t table_side_width(SdkNode grid, uint32_t pin) {
 static uint32_t middle_room(SdkNode grid) {
     uint32_t width = table_rows_width(grid, sdk_child_size(grid));
     uint32_t start = table_side_width(grid, table_data_column_pinned_start);
-    uint32_t fixed = table_lead_width(grid) + start + table_side_width(grid, table_data_column_pinned_end);
+    uint32_t fixed = table_lead_width(grid) + start + table_side_width(grid, table_data_column_pinned_end) + table_more_width(grid);
     return width > fixed ? width - fixed : 0;
 }
 
 uint32_t table_middle_width(SdkNode grid, uint32_t index) {
     uint32_t seen = 0;
     for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
+        if (table_column_hidden(grid, i)) {
+            continue;
+        }
         SdkNode column = sdk_child(grid, i);
         if (table_pin_of(column) != table_data_column_pinned_none) {
             continue;
@@ -135,6 +198,9 @@ static uint32_t passed_width(SdkNode grid, uint32_t skip) {
     uint32_t total = 0;
     uint32_t seen = 0;
     for (uint32_t i = 0; i < sdk_child_count(grid) && seen < skip; i++) {
+        if (table_column_hidden(grid, i)) {
+            continue;
+        }
         SdkNode column = sdk_child(grid, i);
         bool middle = table_pin_of(column) == table_data_column_pinned_none;
         total += middle ? table_column_width(column) : 0;
@@ -144,7 +210,9 @@ static uint32_t passed_width(SdkNode grid, uint32_t skip) {
 }
 
 uint32_t table_skip_limit(SdkNode grid) {
-    if (table_columns_width(grid) <= table_rows_width(grid, sdk_child_size(grid))) {
+    uint32_t width = table_rows_width(grid, sdk_child_size(grid));
+    uint32_t more = table_more_width(grid);
+    if (table_columns_width(grid) <= (width > more ? width - more : 0)) {
         return 0;
     }
     uint32_t room = middle_room(grid);

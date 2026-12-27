@@ -11,7 +11,7 @@ model, where the agent, `sendDataModel` and replay see it; paging reaches the ag
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
 | `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action`, `selectAllLabel` (slot 8), `emptyText` (slot 9) | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)); when `rows` is an empty list the body says `emptyText`, "No rows" without it (also its accessible description), and nothing while the path has no value yet |
-| `DataColumn` | `field`, `title`, `type`, `width`, `align`, `pinned`, `currency` | none | a header cell: a tap, Enter or Space cycles its sort (none, ascending, descending; Shift adds it to the sort); cells show `field` of each row by `type` |
+| `DataColumn` | `field`, `title`, `type`, `width`, `align`, `pinned`, `currency`, `minWidth` (slot 8), `priority` (slot 9), `line2` (slot 10) | none | a header cell: a tap, Enter or Space cycles its sort (none, ascending, descending; Shift adds it to the sort); cells show `field` of each row by `type` |
 | `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action`; [read-only without a path](basic.md#an-input-without-a-path) in `page`: nothing turns and no `action` is sent; the size of the page is offered only when `pageSize` has a path. A page has 10 rows while `pageSize` is no number from 1; its place then shows "–", and for a 0, a -37 or a text the agent is told (#1776). `page`, `pageSize` and `total` are right up to 2^53 − 1 rows; for a larger `total`, or one that is no number, the agent is told (#1897) |
 | `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in at most `columns` per row, label beside or above its value: as many columns (at most 12) as let every label and value fit with the values of a column in one line, and in one column a value that does not fit there goes under its label (#891) |
 | `DescriptionItem` | `label`, `span` | `child`: the value | one cell, `span` columns wide |
@@ -141,7 +141,15 @@ The package builds for the web and natively, registers with the core and runs in
   (also the grid's accessible description), and the agent is told once: "At most 256 rows without `action` are sorted or filtered". A press
   then writes no `sort`. The line stays until the grid has an `action` or 256 rows or fewer; when no header was pressed, also until `sort`
   and `filter` are empty.
-- **Columns without `width`** are as wide as their widest cell of all rows (with more than 256 rows, of those in view so far) and never get
+- **Columns with `weight`, `minWidth` or `priority` (#1698)** take their widths from their properties and the grid's width, never from the
+  words of the rows in view, so scrolling moves no column. Columns with a `width` or a width dragged by hand take that width first; the free
+  columns share what is left by `weight`, each at least its `minWidth` (default 48 px), with the remainder distributed a pixel at a time so
+  their sum equals the grid's width. When not all columns fit and any column has a `priority` (1 to 9, 1 stays longest), the columns with the
+  largest `priority` go first (rightmost on a tie) and the head shows `"N more"`; a press on it or Right in the focused grid shows all columns with the bar at the bottom.
+  Widening the grid so all columns fit clears the expansion. A grid without `weight`, `minWidth` or `priority` behaves as before and scrolls
+  sideways when columns do not fit. A column with `line2` draws that row field under `field` as a second caption line in `text`, `date` and `enum` columns when `field` is not empty; body rows grow if
+  needed to hold both lines.
+- **Columns without `width`** (when no column has `weight`, `minWidth` or `priority`) are as wide as their widest cell of all rows (with more than 256 rows, of those in view so far) and never get
   narrower again, so the header stands still while the grid is scrolled, sorted or filtered; another `field`, theme or text size measures anew
   (#1538). When the grid has not that much room, the columns of text give up
   what is missing and no more, the widest first and those of the same width alike, down to their title (#1943); a column of `number` or
