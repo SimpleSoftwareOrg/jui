@@ -1,4 +1,5 @@
 import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
+import { readFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -418,6 +419,30 @@ async function demoPage(jui, base) {
     && memory.bytes === manifest.layout.memoryPages * 65536 && memory.tableSlots === manifest.layout.tableSlots, JSON.stringify(memory));
 }
 
+async function ownNamesScenario(jui) {
+  const names = readFileSync(new URL('../../../tools/web/own_names.txt', import.meta.url), 'utf8').split(/\r?\n/).filter(Boolean);
+  const clashes = JSON.parse(await page(jui, `(() => {
+    const seen = new Set();
+    const add = (object) => {
+      if (!object || (typeof object !== 'object' && typeof object !== 'function')) return;
+      for (const name of Object.getOwnPropertyNames(object)) seen.add(name);
+    };
+    const addChain = (object) => {
+      for (let current = object; current; current = Object.getPrototypeOf(current)) add(current);
+    };
+    addChain(window);
+    for (const name of Object.getOwnPropertyNames(window)) {
+      let value;
+      try { value = window[name]; } catch { continue; }
+      if (typeof value === 'function' && value.prototype) addChain(value.prototype);
+      if (value && typeof value === 'object') add(value);
+    }
+    addChain(document.body.style);
+    return JSON.stringify(${JSON.stringify(names)}.filter((name) => seen.has(name)));
+  })()`));
+  check('no name in own_names.txt belongs to a browser interface or style', clashes.length === 0, clashes.join(', '));
+}
+
 async function main() {
   const server = await serve(stage);
   const { chrome, session, version } = await launch(profile, icd);
@@ -425,6 +450,7 @@ async function main() {
   try {
     await session.send('Emulation.setDeviceMetricsOverride', { width: 640, height: 400, deviceScaleFactor: 1, mobile: false });
     const origin = `http://127.0.0.1:${server.address().port}`;
+    await ownNamesScenario(jui);
     await run(jui, `${origin}/plain`, '', 'transfer channel', true);
     await fixedSchemeScenario(jui, `${origin}/plain`, 'transfer channel');
     await run(jui, `${origin}/coi`, '', 'ring channel', false);

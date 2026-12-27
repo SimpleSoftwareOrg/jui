@@ -30,19 +30,36 @@ fi
 [ "$("$ESBUILD" --version)" = "$version" ] || { echo "minify: $ESBUILD is not version $version" >&2; exit 1; }
 mkdir -p "$out"
 options=("$form" --format=esm --target=es2022 --legal-comments=none --log-level=warning)
+names_file="$root/tools/web/own_names.txt"
+mangle_dir=""
+if [ "$form" = --minify ] && [ -s "$names_file" ]; then
+  mangle_dir="$(mktemp -d)"
+  trap 'rm -rf "$mangle_dir"' EXIT
+  mangle_cache="$mangle_dir/mangle.json"
+  printf '{}' > "$mangle_cache"
+  pattern="^($(paste -sd'|' "$names_file"))$"
+  options+=("--mangle-props=$pattern" "--mangle-cache=$mangle_cache")
+fi
 inside=()
 [ ! -f "$source_directory/main.js" ] || read -r -a inside <<< "$parts"
 outside=()
+has_main=0
 for file in "$source_directory"/*.js; do
   name="$(basename "$file")"
-  if [[ " ${inside[*]} " != *" $name "* ]]; then outside+=("$name"); fi
-done
-for name in "${outside[@]}"; do
-  if [ "$name" = main.js ]; then
-    kept=()
-    for other in "${outside[@]}"; do [ "$other" = main.js ] || kept+=("--external:./$other"); done
-    "$ESBUILD" "${options[@]}" --bundle "${kept[@]}" "$source_directory/main.js" > "$out/main.js"
-  else
-    "$ESBUILD" "${options[@]}" < "$source_directory/$name" > "$out/$name"
+  if [[ " ${inside[*]} " != *" $name "* ]]; then
+    if [ "$name" = main.js ]; then has_main=1; else outside+=("$name"); fi
   fi
 done
+if [ "${#outside[@]}" -gt 0 ]; then
+  mapfile -t outside < <(printf '%s\n' "${outside[@]}" | LC_ALL=C sort)
+fi
+if [ "$has_main" -eq 1 ]; then
+  kept=()
+  for other in "${outside[@]}"; do kept+=("--external:./$other"); done
+  "$ESBUILD" "${options[@]}" --bundle "${kept[@]}" --outfile="$out/main.js" "$source_directory/main.js"
+fi
+if [ "${#outside[@]}" -gt 0 ]; then
+  others=()
+  for name in "${outside[@]}"; do others+=("$source_directory/$name"); done
+  "$ESBUILD" "${options[@]}" --outdir="$out" "${others[@]}"
+fi

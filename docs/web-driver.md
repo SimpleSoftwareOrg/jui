@@ -23,6 +23,15 @@ after `minify.sh` it does not exist, and a copy beside it would be a second modu
 `main.js` exports (`kind`, `keyCode`, `textPhase` and the other names). A host that ships the source files without `minify.sh` ships all of
 them, and its page finds that one one round of the network later.
 
+**Short property names (`tools/web/own_names.txt`).** When minifying (not `--readable`), `tools/web/minify.sh` shortens only the property
+names listed in `tools/web/own_names.txt`, one name per line, using one shared `--mangle-cache` so every file in a run gives a name the
+same short name. A name may go on the list only when nothing outside `platform/web/js` can observe it: not a browser interface or style
+property (`web_test.mjs` checks `Object.getOwnPropertyNames` over `window`, the prototypes and `document.body.style`), not a member of an
+object passed to a browser call, not a field of a message, option or answer named in this document, not a manifest key, not a wasm export,
+and not a name read by a string literal or `in` check (`tools/web/tests/minify_test.sh` enforces strings, `in`, code spans in this
+document, unused names and consistency across files). When a frequent internal field clashes with an external name, rename the internal
+field in `platform/web/js` and add the new name to the list.
+
 **`js/text_input.js` comes after the first picture (#1997).** Nobody types before there is a picture, so the page does not wait for it
 (1.6 KB gz, held to its own line). Serve it beside `main.js`; no preload line names it. The focus does not wait for the file: a tap focuses
 the hidden field inside the tap itself, which is what an iPhone needs to open its keyboard. Until the file is there, letters of a keyboard

@@ -51,7 +51,7 @@ const download = (url, expected, cache) => load(url, async (response) => {
   return WebAssembly.compile(bytes).catch((error) => { throw fail('compile', error); });
 }, cache).catch((error) => { throw error.reason ? error : Object.assign(fail('fetch', error), { passes: true }); });
 
-export function createPackageLoader({ manifest, base, windows, core, register, report = () => {}, anew = () => {} }) {
+export function createPackageLoader({ manifest, base, windows, core, register, reportResult: report = () => {}, anew = () => {} }) {
   const compiled = new Map();
   const loaded = new Map();
   // The cache keeps a refusal too, and would answer the next round with it.
@@ -124,7 +124,7 @@ export function configure(canvas, device, options) {
   context.configure({ device, format, alphaMode: 'opaque', usage });
   const sampler = device.createSampler({ magFilter: 'linear', minFilter: 'linear' });
   const viewport = device.createBuffer({ size: viewportBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-  return { device, lost: device.lost, format, context, sampler, viewport, pictures: new Map(), parts: [] };
+  return { device, deviceLost: device.lost, format, context, sampler, viewport, pictures: new Map(), parts: [] };
 }
 
 // Gives the promise of what is wrong with the shader: WebGPU says it only to those who ask.
@@ -132,13 +132,13 @@ export function createPipeline(gpu, source) {
   gpu.device.pushErrorScope('validation');
   const module = gpu.device.createShaderModule({ code: source });
   const blend = { color: premultiplied, alpha: premultiplied };
-  gpu.pipeline = gpu.device.createRenderPipeline({
+  gpu.gpuPipeline = gpu.device.createRenderPipeline({
     layout: 'auto',
     vertex: { module, entryPoint: 'quad_vertex', buffers: [{ arrayStride: instanceBytes, stepMode: 'instance', attributes: instanceAttributes }] },
     fragment: { module, entryPoint: 'quad_fragment', targets: [{ format: gpu.format, blend }] },
     primitive: { topology: 'triangle-strip' },
   });
-  if (!gpu.atlas) createAtlasPage(gpu, 1);
+  if (!gpu.atlasPage) createAtlasPage(gpu, 1);
   gpu.bindGroup = null;
   return gpu.device.popErrorScope();
 }
@@ -147,27 +147,27 @@ const createPage = (gpu, width, height) => gpu.device.createTexture({ size: [wid
   usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST | GPUTextureUsage.COPY_SRC | GPUTextureUsage.RENDER_ATTACHMENT });
 
 export function createAtlasPage(gpu, width, height = width) {
-  gpu.atlas?.destroy();
-  gpu.atlas = createPage(gpu, width, height);
+  gpu.atlasPage?.destroy();
+  gpu.atlasPage = createPage(gpu, width, height);
   gpu.bindGroup = null;
 }
 
 export function writeAtlas(gpu, texels, width, height) {
-  if (gpu.atlas?.width !== width || gpu.atlas.height !== height) createAtlasPage(gpu, width, height);
+  if (gpu.atlasPage?.width !== width || gpu.atlasPage.height !== height) createAtlasPage(gpu, width, height);
   if (!texels) return;
-  gpu.device.queue.writeTexture({ texture: gpu.atlas }, texels, { bytesPerRow: width * texelBytes }, [width, height]);
+  gpu.device.queue.writeTexture({ texture: gpu.atlasPage }, texels, { bytesPerRow: width * texelBytes }, [width, height]);
 }
 
 export function writeAtlasTile(gpu, texels, left, top, width, height, stride) {
-  if (!gpu.atlas || width === 0 || height === 0) return;
-  gpu.device.queue.writeTexture({ texture: gpu.atlas, origin: [left, top] }, texels, { bytesPerRow: stride }, [width, height]);
+  if (!gpu.atlasPage || width === 0 || height === 0) return;
+  gpu.device.queue.writeTexture({ texture: gpu.atlasPage, origin: [left, top] }, texels, { bytesPerRow: stride }, [width, height]);
 }
 
 // A picture has a texture of its own (docs/images.md): what the browser decoded lies in it at `left`, `top`, the rest is clear.
 export function writePicture(gpu, number, { bitmap, left, top, width, height }) {
   const texture = createPage(gpu, width, height);
   gpu.device.queue.copyExternalImageToTexture({ source: bitmap }, { texture, origin: [left, top], premultipliedAlpha: true }, [bitmap.width, bitmap.height]);
-  gpu.pictures.set(number, { texture, group: groupOf(gpu, texture) });
+  gpu.pictures.set(number, { texture, bindGroup: groupOf(gpu, texture) });
 }
 
 function forgetPicture(gpu, number) {
@@ -175,7 +175,7 @@ function forgetPicture(gpu, number) {
   gpu.pictures.delete(number);
 }
 
-const groupOf = (gpu, texture) => gpu.device.createBindGroup({ layout: gpu.pipeline.getBindGroupLayout(0), entries: [
+const groupOf = (gpu, texture) => gpu.device.createBindGroup({ layout: gpu.gpuPipeline.getBindGroupLayout(0), entries: [
   { binding: 0, resource: { buffer: gpu.viewport } },
   { binding: 1, resource: texture.createView() },
   { binding: 2, resource: gpu.sampler },
@@ -232,17 +232,17 @@ export function draw(gpu, instances, count, clear, place = 0) {
 }
 
 export function encode(gpu, afterPass) {
-  if (!gpu.pipeline) return;
+  if (!gpu.gpuPipeline) return;
   const texture = gpu.context.getCurrentTexture();
   const encoder = gpu.device.createCommandEncoder();
   const unit = (shift) => ((gpu.clear >>> shift) & 255) / 255;
   const pass = encoder.beginRenderPass({ colorAttachments: [{ view: texture.createView(), loadOp: 'clear', storeOp: 'store',
     clearValue: { r: unit(0), g: unit(8), b: unit(16), a: unit(24) } }] });
-  pass.setPipeline(gpu.pipeline);
+  pass.setPipeline(gpu.gpuPipeline);
   pass.setVertexBuffer(0, gpu.instances);
-  gpu.bindGroup ??= groupOf(gpu, gpu.atlas);
+  gpu.bindGroup ??= groupOf(gpu, gpu.atlasPage);
   drawParts(gpu, (picture, first, count) => {
-    pass.setBindGroup(0, picture ? picture.group : gpu.bindGroup);
+    pass.setBindGroup(0, picture ? picture.bindGroup : gpu.bindGroup);
     pass.draw(4, count, 0, first);
   });
   pass.end();
@@ -279,7 +279,7 @@ const commandTable = [
   (state, [mime, pointer, length]) => state.post({ type: 'save', mime, name: textOf(state, pointer, length) }),
   (state, [end, pointer, length]) => state.post({ type: 'save', end, bytes: bytesOf(state, pointer, length).slice() }),
   (state, [how, pointer, length]) => state.post({ type: 'route', how, route: textOf(state, pointer, length) }),
-  (state, words) => (state.sign ?? loadSigns)(state, words),
+  (state, words) => (state.signHandler ?? loadSigns)(state, words),
 ];
 
 // Where the caret is and what the field holds, with the number of the last input record the core had seen by then (`seen`): the page leaves an
@@ -287,7 +287,7 @@ const commandTable = [
 function answer(state, changed) {
   const [x, y, width, height] = new Int32Array(state.area.buffer);
   state.unanswered = false;
-  state.post({ type: 'ime', x, y, width, height, edit: editOf(state), seen: state.seen, changed });
+  state.post({ type: 'ime', x, y, width, height, edit: editOf(state), seen: state.seenSeq, changed });
 }
 
 const editWords = 11;
@@ -309,7 +309,7 @@ function writeTile(state, pointer, origin, size) {
 // Emoji: the first one loads the file that draws them (docs/web-driver.md, Signs in colour).
 const tellSigns = (state, value) => state.post({ type: 'signs', state: value });
 const loadSigns = (state) => {
-  state.sign = () => {};
+  state.signHandler = () => {};
   bringSigns(state).then(({ open }) => { open(state); tellSigns(state, 'ready'); })
     .catch(() => { tellSigns(state, 'failed'); whenBack(() => loadSigns(state)); });
 };
@@ -368,7 +368,7 @@ function requestCatalog(state, catalog) {
   state.coming++;
   state.packages.load(catalog).then((result) => {
     state.post({ type: 'package', ...result });
-    if (!--state.coming) state.waits = false;
+    if (!--state.coming) state.holdsFrame = false;
     wake(state);
   });
 }
@@ -378,50 +378,50 @@ function requestCatalog(state, catalog) {
 const longestHold = 200;
 
 function resume(state) {
-  state.waits = false;
+  state.holdsFrame = false;
   wake(state);
 }
 
 const importsMemory = (module) => WebAssembly.Module.imports(module).some((entry) => entry.kind === 'memory');
 
 async function openWindows(state, config, manifest) {
-  if (!importsMemory(await state.module)) return null;
+  if (!importsMemory(await state.coreModule)) return null;
   if (!manifest) throw new Error('jui: no layout');
-  state.windows = createWindows((await manifest).layout);
+  state.wasmWindows = createWindows((await manifest).layout);
   return manifest;
 }
 
 function startPackages(state, manifest, base) {
   if (!manifest) return;
   const register = (slot, descriptor) => state.exports.jui_web_package_register(slot, descriptor);
-  state.packages = createPackageLoader({ manifest, base, windows: state.windows, core: state, register, anew: (catalog) => requestCatalog(state, catalog) });
+  state.packages = createPackageLoader({ manifest, base, windows: state.wasmWindows, core: state, register, anew: (catalog) => requestCatalog(state, catalog) });
 }
 
 async function instantiateCore(state) {
-  state.exports = (await WebAssembly.instantiate(await state.module, state.windows?.imports ?? {})).exports;
-  state.memory = (state.windows ?? state.exports).memory;
+  state.exports = (await WebAssembly.instantiate(await state.coreModule, state.wasmWindows?.imports ?? {})).exports;
+  state.memory = (state.wasmWindows ?? state.exports).memory;
 }
 
-const sourceOf = (reader, capacity) => ({ reader, buffer: new Uint8Array(capacity), used: 0 });
+const sourceOf = (reader, capacity) => ({ reader, sourceBuffer: new Uint8Array(capacity), used: 0 });
 
 // What reaches the core in a frame, in this order: the person's pointer up to their first other record, which meant the picture they saw
 // (#1283); the agent's records; the rest of the person's, so a key lands in the newest text and their own order never changes.
-export const sourcesOf = ({ records, input, capacity }) => [records, input].map((reader) => sourceOf(reader, capacity));
+export const sourcesOf = ({ recordsReader, inputReader, capacity }) => [recordsReader, inputReader].map((reader) => sourceOf(reader, capacity));
 
-const wholeOf = ({ buffer, used }) => wholePrefix(buffer, used);
+const wholeOf = ({ sourceBuffer: buffer, used }) => wholePrefix(buffer, used);
 
 function fill(state, source) {
   for (let length = 1; length; source.used += length) {
-    const { buffer, used } = source;
-    if (buffer.length < used + state.capacity) (source.buffer = new Uint8Array(2 * buffer.length)).set(buffer);
-    length = source.reader.drain(source.buffer.subarray(used));
-    if (length) source.at = now();
+    const { sourceBuffer: buffer, used } = source;
+    if (buffer.length < used + state.capacity) (source.sourceBuffer = new Uint8Array(2 * buffer.length)).set(buffer);
+    length = source.reader.drain(source.sourceBuffer.subarray(used));
+    if (length) source.sourceAt = now();
   }
 }
 
 // `see(kind, sequence, end)` for each whole record.
 function each(source, see) {
-  const view = new DataView(source.buffer.buffer);
+  const view = new DataView(source.sourceBuffer.buffer);
   const whole = wholeOf(source);
   for (let at = 0, end = 0; end < whole; at = end) {
     end += Math.max(headerBytes, view.getUint32(at, true));
@@ -435,14 +435,14 @@ function put(state, bytes) {
 }
 
 function drop(source, length) {
-  source.buffer.copyWithin(0, length, source.used);
+  source.sourceBuffer.copyWithin(0, length, source.used);
   source.used -= length;
 }
 
 function hand(state, source, length = wholeOf(source)) {
   for (let from = 0; from < length;) {
-    const part = wholePrefix(source.buffer.subarray(from), Math.min(length - from, state.capacity - state.inboxUsed));
-    put(state, source.buffer.subarray(from, from += part));
+    const part = wholePrefix(source.sourceBuffer.subarray(from), Math.min(length - from, state.capacity - state.inboxUsed));
+    put(state, source.sourceBuffer.subarray(from, from += part));
     if (!part && !state.inboxUsed) break;
     if (from < length) deliver(state);
   }
@@ -454,22 +454,22 @@ function hand(state, source, length = wholeOf(source)) {
 const partWait = 250;
 
 function collect(state) {
-  const [agent, person] = state.sources;
+  const [agent, person] = state.recordSources;
   let [pointers, messages, others] = [0, 0, false];
-  state.sources.forEach((source) => fill(state, source));
+  state.recordSources.forEach((source) => fill(state, source));
   each(person, (is, sequence, end) => {
-    state.seen = sequence;
+    state.seenSeq = sequence;
     state.unanswered ||= is === kind.text || is === kind.key;
     others ||= is !== kind.pointer;
     if (!others) pointers = end;
   });
   each(agent, (is, sequence, end) => { if (is === kind.commit) messages = end; });
-  const left = agent.at + partWait - now();
+  const left = agent.sourceAt + partWait - now();
   hand(state, person, pointers);
   hand(state, agent, left > 0 ? messages : undefined);
   hand(state, person);
-  clearTimeout(state.waiting);
-  if (agent.used && left > 0) state.waiting = setTimeout(() => wake(state), left);
+  clearTimeout(state.partTimer);
+  if (agent.used && left > 0) state.partTimer = setTimeout(() => wake(state), left);
 }
 
 function refusalSeen(state, accepted, length) {
@@ -494,20 +494,20 @@ function sendActions(state) {
   const length = state.exports.jui_web_outbox_take();
   if (!length) return;
   const { urls, rest } = splitOpenUrls(bytesOf(state, state.exports.jui_web_outbox(), length).slice());
-  if (rest.length) state.actions(rest);
+  if (rest.length) state.actionWriter(rest);
   urls.forEach((url) => state.post({ type: 'open_url', url }));
 }
 
 function frame(state) {
   state.scheduled = false;
-  if (state.waits) return;
+  if (state.holdsFrame) return;
   const tick = now();
-  state.frames.frame(Math.round(performance.now() * 1000) + state.shift, Math.round(tick), ++state.frameCount);
-  put(state, state.frames.take());
+  state.frameBatch.frame(Math.round(performance.now() * 1000) + state.clockShift, Math.round(tick), ++state.framesRun);
+  put(state, state.frameBatch.take());
   collect(state);
   deliver(state);
   if (state.coming && !state.shown) {
-    state.waits = state.shown = setTimeout(resume, longestHold, state);
+    state.holdsFrame = state.shown = setTimeout(resume, longestHold, state);
     return;
   }
   let result = framePart;
@@ -522,16 +522,16 @@ function frame(state) {
   if (result & frameDrew) present(state, tick);
   if (result & frameAgain) wake(state);
   else armWake(state);
-  state.records.arm(() => wake(state));
-  state.input.arm(() => wake(state));
+  state.recordsReader.arm(() => wake(state));
+  state.inputReader.arm(() => wake(state));
 }
 
 function present(state, tick) {
   // A frame with a broken shader counts, and shows nothing.
-  if (!state.drawn++) Promise.resolve(state.fault).then((wrong) => wrong || state.post({ type: 'drawn' }));
-  if (!state.debug) return;
+  if (!state.drawnCount++) Promise.resolve(state.fault).then((wrong) => wrong || state.post({ type: 'drawn' }));
+  if (!state.debugMode) return;
   const submitted = now();
-  state.gpu.device.queue.onSubmittedWorkDone().then(() => state.post({ type: 'frame', tick, submitted, done: now(), drawn: state.drawn }));
+  state.gpu.device.queue.onSubmittedWorkDone().then(() => state.post({ type: 'frame', tick, submitted, done: now(), drawn: state.drawnCount }));
 }
 
 const wakeTimerCap = 0x7fffffff;
@@ -580,10 +580,10 @@ function loadFonts(config) {
       const bring = () => load(new URL(manifest.files[file], base), readBytes, 'default', begin).catch((error) => error);
       return [file, bring, bring()];
     }));
-  return { files, late };
+  return { fontFiles: files, fontsLate: late };
 }
 
-export async function handFonts(state, config, { files, late } = loadFonts(config)) {
+export async function handFonts(state, config, { fontFiles: files, fontsLate: late } = loadFonts(config)) {
   const results = [];
   const hand = (file, bring, bytes) => {
     if (bytes.length) return handOne(state, file, bytes);
@@ -629,9 +629,9 @@ const lasting = 60000;
 async function followDevice(state, message) {
   const { config } = message;
   for (let [tried, since] = [0, 0];; tried++) {
-    await state.gpu.lost;
+    await state.gpu.deviceLost;
     // What is pressed from here on, on a page that shows nothing, counts for nothing (#1414).
-    state.exports.jui_web_device_lost(performance.now() + state.shift / 1000);
+    state.exports.jui_web_device_lost(performance.now() + state.clockShift / 1000);
     if (now() - since > lasting) tried = 0;
     if (tried === deviceTries) state.post({ type: 'error', error: 'graphics: lost', lost: true });
     await new Promise((done) => {
@@ -646,7 +646,7 @@ async function followDevice(state, message) {
         state.raf = (call) => fromPage('raf').then(call);
       }
       state.gpu = state.driver.configure(message.canvas, device, config);
-      state.driver.createPipeline(state.gpu, state.shader);
+      state.driver.createPipeline(state.gpu, state.wgslSource);
       since = now();
       state.exports.jui_web_device_returned();
       // A frame that was asked for on the old canvas may never come.
@@ -659,10 +659,10 @@ async function followDevice(state, message) {
 export async function startRender(message, post, raf) {
   const started = now();
   const config = message.config;
-  const state = { post, raf, debug: config.debug === true, inboxUsed: 0, frameCount: 0, drawn: 0, seen: 0, area: new Int32Array(4), coming: 0, wanted: new Set(),
-    shift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
-    frames: new RecordBatch(frameRecordBytes) };
-  state.module = load(config.core, WebAssembly.compileStreaming);
+  const state = { post, raf, debugMode: config.debug === true, inboxUsed: 0, framesRun: 0, drawnCount: 0, seenSeq: 0, area: new Int32Array(4), coming: 0, wanted: new Set(),
+    clockShift: Math.round((performance.timeOrigin - (config.origin ?? performance.timeOrigin)) * 1000),
+    frameBatch: new RecordBatch(frameRecordBytes) };
+  state.coreModule = load(config.core, WebAssembly.compileStreaming);
   const layout = config.packages || config.layout;
   const fonts = config.fonts && loadFonts(config);
   const windows = layout && load(layout, json);
@@ -673,30 +673,30 @@ export async function startRender(message, post, raf) {
   const shader = file && load(file, (response) => response.text());
   const manifest = await openWindows(state, config, windows);
   state.partsOnly = !config.packages;
-  state.shader = await shader;
-  state.fault = file && (async () => driver.createPipeline(state.gpu, state.shader))().catch((error) => error);
+  state.wgslSource = await shader;
+  state.fault = file && (async () => driver.createPipeline(state.gpu, state.wgslSource))().catch((error) => error);
   await instantiateCore(state);
   if (state.exports.jui_web_replay_size) loadReplay(state).catch(() => {});
   startPackages(state, manifest, layout);
   state.capacity = state.exports.jui_web_inbox_capacity();
-  state.records = openReader(message.records);
-  state.input = openReader(message.input);
-  state.sources = sourcesOf(state);
-  state.actions = inLine(openWriter(message.actions));
+  state.recordsReader = openReader(message.records);
+  state.inputReader = openReader(message.input);
+  state.recordSources = sourcesOf(state);
+  state.actionWriter = inLine(openWriter(message.actions));
   state.exports.jui_web_start();
   state.exports.jui_web_theme?.((themes[config.theme] || themes.ant)[0], densities[config.density] ?? 1);
   runCommands(state);
   if (state.exports.jui_web_device_lost) followDevice(state, message);
   if (fonts && state.exports.jui_web_font_reserve) {
-    state.waits = true;
+    state.holdsFrame = true;
     const hand = (asked) => handFonts(state, config, asked).then((results) => tellFonts(state, results), (error) => {
       post({ type: 'error', error: String(error) });
       if (!error.reason) whenBack(hand);
     });
     const handed = hand(fonts);
-    Promise.race([handed, fonts.late]).then(() => resume(state));
+    Promise.race([handed, fonts.fontsLate]).then(() => resume(state));
   }
-  state.adapter = info;
+  state.gpuAdapter = info;
   const wrong = await state.fault;
   if (wrong) throw Error(`${file}: ${wrong.message}`);
   post({ type: 'ready', adapter: info, started, at: now(), isolated: self.crossOriginIsolated === true, format: state.gpu.format });
@@ -710,7 +710,7 @@ const wire = {};
 const chunkBytes = 32768;
 
 function view(pointer, length) {
-  return new Uint8Array(wire.exports.memory.buffer, pointer, length);
+  return new Uint8Array(wire.protoExports.memory.buffer, pointer, length);
 }
 
 function advertise(url) {
@@ -721,40 +721,40 @@ function advertise(url) {
 }
 
 function stream(url, tag) {
-  wire.transport?.close();
+  wire.wireTransport?.close();
   let firstByte = 0;
-  wire.transport = wire.openTransport({
-    stream: String(advertise(url)), actions: wire.actionUrl ? String(advertise(wire.actionUrl)) : null, live: wire.live, exports: wire.exports,
-    send: (bytes) => { firstByte ||= now(); return wire.records.send(bytes); },
+  wire.wireTransport = wire.transportOpen({
+    stream: String(advertise(url)), actions: wire.actionUrl ? String(advertise(wire.actionUrl)) : null, live: wire.wireLive, exports: wire.protoExports,
+    send: (bytes) => { firstByte ||= now(); return wire.wireRecords.send(bytes); },
     onStatus: (status) => {
       if (status.type === 'actions') postMessage({ ...status, type: 'action', at: now() });
       else postMessage({ ...status, type: status.type === 'error' ? 'protocol-error' : 'transport', tag });
-      if (status.state === 'ended') postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: wire.exports?.proto_failures() ?? 0 });
+      if (status.state === 'ended') postMessage({ type: 'streamed', tag, firstByte, lastRecord: now(), failures: wire.protoExports?.proto_failures() ?? 0 });
     },
   });
-  return wire.transport;
+  return wire.wireTransport;
 }
 
 // The ring is read up to the buffer's end, which can lie in the middle of a record: the rest of that one waits for the next turn.
 function answerActions() {
-  const { actions } = wire;
-  actions.used += actions.reader.drain(actions.buffer.subarray(actions.used));
+  const { wireActions: actions } = wire;
+  actions.used += actions.reader.drain(actions.sourceBuffer.subarray(actions.used));
   const length = wholeOf(actions);
-  const bytes = actions.buffer.subarray(0, length);
-  if (length && wire.transport) wire.transport.sendActions(bytes);
+  const bytes = actions.sourceBuffer.subarray(0, length);
+  if (length && wire.wireTransport) wire.wireTransport.sendActions(bytes);
   else if (length) {
-    if (wire.exports) view(wire.exports.proto_record_inbox_address(), length).set(bytes);
-    postMessage({ type: 'action', at: now(), ...(wire.exports ? { json: decoder.decode(view(wire.exports.proto_json_outbox_address(), wire.exports.proto_actions(length))) } : { records: bytes.slice() }) });
+    if (wire.protoExports) view(wire.protoExports.proto_record_inbox_address(), length).set(bytes);
+    postMessage({ type: 'action', at: now(), ...(wire.protoExports ? { json: decoder.decode(view(wire.protoExports.proto_json_outbox_address(), wire.protoExports.proto_actions(length))) } : { records: bytes.slice() }) });
   }
   drop(actions, length);
   actions.reader.arm(answerActions);
 }
 
 async function startProtocol(message) {
-  wire.records = openWriter(message.records);
-  wire.actions = sourceOf(openReader(message.actions), chunkBytes);
+  wire.wireRecords = openWriter(message.records);
+  wire.wireActions = sourceOf(openReader(message.actions), chunkBytes);
   wire.actionUrl = message.config.actions;
-  wire.live = message.config.live;
+  wire.wireLive = message.config.live;
   const { packages, protocol } = message.config;
   const carrier = protocol ? 'transport.js' : 'record_stream.js';
   // Asked for at once: one after the other they are three rounds of the network before the stream is asked for.
@@ -763,16 +763,16 @@ async function startProtocol(message) {
     again(carrier, (tried) => import(`./${carrier}${query(tried)}`)),
     protocol ? load(protocol, WebAssembly.instantiateStreaming) : undefined,
   ]);
-  wire.catalogs = catalogs;
-  wire.openTransport = transport.openTransport;
+  wire.wireCatalogs = catalogs;
+  wire.transportOpen = transport.openTransport;
   if (protocol) {
-    wire.exports = compiled.instance.exports;
-    wire.exports.proto_start();
+    wire.protoExports = compiled.instance.exports;
+    wire.protoExports.proto_start();
   }
-  const own = wire.exports && JSON.parse(decoder.decode(view(wire.exports.proto_json_inbox_address(), wire.exports.proto_capabilities())));
-  wire.capabilities = wire.catalogs && JSON.stringify({ ...own, '1.0': { supportedCatalogIds: wire.catalogs } });
-  wire.actions.reader.arm(answerActions);
-  postMessage({ type: 'ready', at: now(), json: !!wire.exports });
+  const own = wire.protoExports && JSON.parse(decoder.decode(view(wire.protoExports.proto_json_inbox_address(), wire.protoExports.proto_capabilities())));
+  wire.capabilities = wire.wireCatalogs && JSON.stringify({ ...own, '1.0': { supportedCatalogIds: wire.wireCatalogs } });
+  wire.wireActions.reader.arm(answerActions);
+  postMessage({ type: 'ready', at: now(), json: !!wire.protoExports });
   if (message.config.stream) stream(message.config.stream, 'initial');
 }
 
@@ -849,8 +849,8 @@ if (!self.document && !onmessage) onmessage = ({ data }) => {
   if (data.type === 'replay') reply(data, (state) => uploadReplay(state, data.url, data.keepalive));
   if (data.type === 'away') setAway(data.away);
   if (data.type === 'protocol') {
-    wire.started = startProtocol(data);
-    wire.started.catch(broken);
+    wire.wireStarted = startProtocol(data);
+    wire.wireStarted.catch(broken);
   }
-  if (data.type === 'stream') wire.started.then(() => stream(data.url, data.tag));
+  if (data.type === 'stream') wire.wireStarted.then(() => stream(data.url, data.tag));
 };
