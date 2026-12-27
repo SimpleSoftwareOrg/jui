@@ -72,13 +72,12 @@ static uint32_t length_of(const JuiSpan *span) {
     return jui_unsigned_part((int64_t)span->end - span->start);
 }
 
-__attribute__((minsize)) static void seen_box(JuiA11yMirror *mirror, const JuiFrame *frame, const Box *box, JuiView *out) {
+static void seen_box(JuiA11yMirror *mirror, const JuiFrame *frame, const Box *box, JuiView *out) {
     if (mirror->view_clip != box->clip) {
         mirror->view_clip = box->clip;
         jui_frame_view(frame, box->node, box->clip, &mirror->view);
     }
-    JuiShift shift = jui_frame_is_pane(frame, box->node) ? jui_frame_content_shift(frame, box->node) : jui_frame_outer_shift(frame, box->node);
-    jui_view_of(box->rect, shift, out);
+    jui_view_of(box->rect, jui_frame_outer_shift(frame, box->node), out);
     jui_view_cut(out, &mirror->view, out);
 }
 

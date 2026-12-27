@@ -196,8 +196,8 @@ __attribute__((minsize)) bool overlays_dismiss_outside(JuiEngine *engine, uint32
         const JuiOverlay *lifted = &frame->overlays[i];
         bool outside = node == jui_row_none || !jui_frame_within(frame, node, lifted->caller);
         if (lifted->layer == sdk_overlay_anchored && outside) {
-            bool leaf = frame->count[lifted->node] == 0 && jui_frame_is_pane(frame, lifted->node);
-            eaten |= parts_event(engine, lifted->caller, sdk_event_dismiss, dismiss_outside) != 0 && leaf;
+            bool faced = jui_frame_faced(frame, lifted->node);
+            eaten |= parts_event(engine, lifted->caller, sdk_event_dismiss, dismiss_outside) != 0 && faced;
         }
     }
     return eaten;

@@ -109,7 +109,7 @@ static uint32_t marked(SdkNode node, uint32_t row, uint32_t item) {
 uint32_t sdk_hovered(SdkNode node) {
     const JuiEngine *engine = context_engine();
     bool hit = !engine->call_fixed && marked(node, engine->focus.hover_row, engine->focus.hover_item) != 0;
-    return hit && jui_frame_is_pane(&engine->frame, node) == engine->hover_pane ? 1 : 0;
+    return hit && (jui_frame_host(&engine->frame, node) != node) == engine->hover_pane ? 1 : 0;
 }
 
 __attribute__((minsize)) SdkPoint sdk_hover_point(SdkNode node) {

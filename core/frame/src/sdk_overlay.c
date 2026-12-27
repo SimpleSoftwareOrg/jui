@@ -103,7 +103,7 @@ void sdk_overlay_box(SdkNode node, SdkPoint point, SdkSize size, uint32_t box) {
 
 __attribute__((minsize)) static bool caller_unseen(JuiFrame *frame, JuiOverlay *lifted) {
     uint32_t caller = lifted->caller;
-    bool hidden = lifted->layer == sdk_overlay_anchored && frame->count[lifted->node] == 0 && caller < frame->nodes &&
+    bool hidden = lifted->layer == sdk_overlay_anchored && jui_frame_faced(frame, lifted->node) && caller < frame->nodes &&
                   jui_frame_unseen(frame, caller, (JuiRect){frame->point[caller], frame->size[caller]});
     if (hidden) {
         lifted->boxed = 0;
@@ -124,13 +124,10 @@ __attribute__((minsize)) void jui_frame_overlay_panel(JuiEngine *engine, uint32_
     if (lifted->boxed == 0) {
         return;
     }
+    JuiBytes none = {0, 0};
     frame->current = lifted->node;
     frame->clip[lifted->node] = 0;
-    uint32_t drawn = frame->draw_count;
-    context_draw(jui_draw_rect, lifted->box, lifted->box_style, (JuiBytes){0, 0});
-    if (frame->draw_count > drawn && frame->count[lifted->node] == 0) {
-        frame->draws[drawn].node = jui_row_none;
-    }
+    context_draw(jui_draw_rect, lifted->box, lifted->box_style, none);
 }
 
 static bool marked(const JuiFrame *frame, SdkNode node) {

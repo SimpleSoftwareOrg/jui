@@ -122,8 +122,9 @@ static void last_field_opens_upwards_and_fits(ctest_t *test) {
     CHECK(test, pane != jui_row_none && ok_state.engine.frame.overlay_count == 1);
     if (pane != jui_row_none) {
         JuiRect box = ok_state.engine.frame.overlays[0].box;
+        uint32_t face = ok_state.engine.frame.first[pane];
         JuiView view;
-        jui_frame_view(&ok_state.engine.frame, pane, ok_state.engine.frame.clip[pane], &view);
+        jui_frame_view(&ok_state.engine.frame, face, ok_state.engine.frame.clip[face], &view);
         CHECK(test, sdk_top(box.point) + sdk_height(box.size) <= sdk_top(ok_state.engine.frame.point[field]));
         CHECK(test, sdk_height(box.size) <= when_short_win && (int64_t)view.down.end <= (int64_t)sdk_top(box.point) + sdk_height(box.size));
         CHECK(test, sdk_top(ok_state.engine.frame.point[field]) + sdk_height(ok_state.engine.frame.size[field]) <= when_short_win);

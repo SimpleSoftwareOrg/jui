@@ -231,7 +231,7 @@ void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_focus(node, point, size);
     if (stays_open(node)) {
         SdkPoint panel = sdk_point(sdk_left(point), sdk_top(point) + grid_top(node, sdk_width(size)));
-        sdk_overlay_box(node, panel, form_month_size(sdk_width(size)), sdk_box_popup);
+        form_panel_place(node, panel, form_month_size(sdk_width(size)));
         FormDayMarks marks = marks_of(node);
         form_month_a11y(node, &marks, form_date_range_picker_label, sdk_a11y_has_expanded | sdk_a11y_expanded);
         uint32_t chosen = pending(node);
@@ -240,6 +240,7 @@ void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
         }
         return;
     }
+    form_hide_from(node, 0);
     announce_closed(node);
 }
 

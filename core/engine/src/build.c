@@ -339,11 +339,23 @@ __attribute__((minsize)) void parts_built(const JuiEngine *engine, uint32_t list
 static bool expand_template(JuiEngine *engine, uint32_t node, JuiBytes children) {
     uint32_t template_slot = 0;
     JuiBytes path = {0, 0};
-    if (!jui_children_template(children, &template_slot, &path)) {
+    if (!jui_children_template(children, &template_slot, &path) || (parts_scrolls(engine, node) != 0 && !jui_frame_is_pane(&engine->frame, node))) {
         return false;
     }
     add_template(engine, node, template_slot, path);
     return true;
+}
+
+static void add_face(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    if (jui_frame_host(frame, node) != node && !jui_frame_is_pane(frame, node)) {
+        return;
+    }
+    uint32_t child = frame->nodes;
+    add_listed_child(engine, node, frame->row[node]);
+    if (child < frame->nodes && !jui_frame_is_pane(frame, node)) {
+        jui_frame_mark_pane(frame, child);
+    }
 }
 
 static void expand(JuiEngine *engine, uint32_t node) {
@@ -353,8 +365,9 @@ static void expand(JuiEngine *engine, uint32_t node) {
         return;
     }
     JuiBytes children = jui_component_field(&engine->tables, frame->row[node], jui_field_children);
-    bool own = !jui_frame_is_pane(frame, node) && parts_scrolls(engine, node) != 0;
-    if (own || (children.length > 0 && !expand_template(engine, node, children))) {
+    if (parts_scrolls(engine, node) == (sdk_value_scrolls_all | sdk_value_scrolls_rest)) {
+        add_face(engine, node);
+    } else if (children.length > 0 && !expand_template(engine, node, children)) {
         add_listed(engine, node, children);
         mark_own(engine, node);
     }

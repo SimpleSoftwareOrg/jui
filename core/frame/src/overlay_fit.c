@@ -102,10 +102,10 @@ __attribute__((minsize)) void jui_frame_overlay_fit(JuiEngine *engine, uint32_t 
     JuiShift shift = jui_frame_content_shift(frame, lifted->caller);
     Span wide = {(int32_t)sdk_left(box.point) - shift.across, (int32_t)sdk_width(box.size)};
     Span tall = {(int32_t)sdk_top(box.point) - shift.down, (int32_t)sdk_height(box.size)};
-    uint32_t pane = jui_frame_is_pane(frame, lifted->node) ? (frame->count[lifted->node] == 0 ? fit_halves : 1u) : 0;
+    uint32_t pane = jui_frame_is_pane(frame, lifted->node) ? (jui_frame_faced(frame, lifted->node) ? fit_halves : 1u) : 0;
     tall = upright(engine, tall, (Span){from.down, (int32_t)sdk_height(frame->size[lifted->caller])}, pane);
     int32_t bar = (uint32_t)tall.length < sdk_height(box.size) ? (int32_t)jui_scroll_bar_room(engine) : 0;
-    wide.length += lifted->node > frame->first[lifted->caller] || frame->count[lifted->node] == 0 ? bar : 0;
+    wide.length += lifted->node > frame->first[lifted->caller] || jui_frame_faced(frame, lifted->node) ? bar : 0;
     wide.start = fitted(wide, (Span){from.across, (int32_t)sdk_width(frame->size[lifted->caller])}, (int32_t)sdk_width(engine->viewport));
     JuiShift step = {wide.start - (int32_t)sdk_left(box.point), tall.start - (int32_t)sdk_top(box.point)};
     lifted->box = (JuiRect){box.point, sdk_size(jui_unsigned_part(wide.length), jui_unsigned_part(tall.length))};

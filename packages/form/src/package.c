@@ -29,7 +29,7 @@ static const SdkComponent form_components[form_kind_count] = {
     [form_auto_complete] = {form_constrain, form_suggest_measure, form_suggest_paint, form_suggest_event,
                             sdk_value_scrolls_all | (sdk_value_slot + form_auto_complete_value)},
     [form_date_range_picker] = {form_constrain, form_range_measure, form_range_paint, form_range_event,
-                                sdk_value_scrolls_all | sdk_value_pair | (sdk_value_slot + form_date_range_picker_end)},
+                                sdk_value_scrolls_all | sdk_value_scrolls_rest | sdk_value_pair | (sdk_value_slot + form_date_range_picker_end)},
     [form_calendar] = {0, form_calendar_measure, form_calendar_paint, form_calendar_event, sdk_value_open + sdk_value_slot + form_calendar_value},
     [form_money_input] = {form_constrain, form_money_measure, form_money_paint, form_money_event,
                           sdk_value_wide + sdk_value_slot + form_money_input_value},
@@ -37,7 +37,7 @@ static const SdkComponent form_components[form_kind_count] = {
     [form_form_item] = {0, form_item_measure, form_item_paint, 0, 0},
     [form_calendar_entry] = {0, form_entry_measure, form_entry_paint, form_entry_event, 0},
     [form_when_input] = {form_constrain, form_when_measure, form_when_paint, form_when_event,
-                         sdk_value_scrolls_all | (sdk_value_slot + form_when_input_value)},
+                         sdk_value_scrolls_all | sdk_value_scrolls_rest | (sdk_value_slot + form_when_input_value)},
 };
 
 const SdkPackage form_descriptor = {
@@ -61,6 +61,11 @@ uint32_t form_centered(uint32_t outer, uint32_t inner) {
 
 uint32_t form_fill(SdkSize max, uint32_t fallback) {
     return sdk_width(max) < sdk_pack_mask ? sdk_width(max) : fallback;
+}
+
+void form_panel_place(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_overlay_box(node, point, size, sdk_box_popup);
+    sdk_place(sdk_child(node, 0), point, size);
 }
 
 void form_hide_from(SdkNode node, uint32_t first) {

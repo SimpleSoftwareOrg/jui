@@ -2,7 +2,6 @@
 
 #include "core/a11y/a11y.h"
 #include "core/frame/identity.h"
-#include "core/frame/panels.h"
 #include "core/host/host.h"
 #include "pass.h"
 
@@ -94,8 +93,7 @@ static uint32_t outside(Area told, Area seen) {
 static uint32_t wrong(const Pass *pass, uint32_t offset, Entry entry) {
     const JuiFrame *frame = pass->frame;
     JuiRect view = pass_viewport(pass->engine);
-    JuiRect moved = jui_frame_is_pane(frame, entry.node) ? pass_shown(frame, entry.node, entry.rect) : pass_outer(frame, entry.node, entry.rect);
-    Area seen = device_of(pass->engine, pass_seen(frame, entry.node, moved), view);
+    Area seen = device_of(pass->engine, pass_seen(frame, entry.node, pass_outer(frame, entry.node, entry.rect)), view);
     Area told = told_at(offset, device_of(pass->engine, view, view));
     uint32_t over = outside(told, seen);
     return over == 0 && some(seen) && !some(told) ? no_size : over;

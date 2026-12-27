@@ -81,7 +81,7 @@ static void hover(JuiEngine *engine, SdkPoint point) {
     engine->focus.hover_row = target->row;
     engine->focus.hover_item = target->item;
     engine->focus.hover_at = input_relative(&engine->frame, target, point);
-    engine->hover_pane = jui_frame_is_pane(&engine->frame, target->node);
+    engine->hover_pane = jui_frame_host(&engine->frame, target->node) != target->node;
 }
 
 static void mouse_at(JuiEngine *engine, SdkPoint point) {

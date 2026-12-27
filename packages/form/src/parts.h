@@ -54,6 +54,7 @@ uint32_t form_more(uint32_t first, uint32_t second);
 uint32_t form_centered(uint32_t outer, uint32_t inner);
 uint32_t form_fill(SdkSize max, uint32_t fallback);
 void form_hide_from(SdkNode node, uint32_t first);
+void form_panel_place(SdkNode node, SdkPoint point, SdkSize size);
 bool form_activates(uint32_t kind, uint32_t argument);
 uint32_t form_held(uint32_t kind);
 SdkSize form_field_measure(SdkNode node, uint32_t label, SdkSize max);

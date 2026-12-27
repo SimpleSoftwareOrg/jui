@@ -225,7 +225,9 @@ void form_when_paint(SdkNode node, SdkPoint point, SdkSize size) {
         WhenLayout layout;
         form_when_layout(node, sdk_width(size), &layout);
         uint32_t top = sdk_top(point) + form_field_height(node, form_when_input_label) + sdk_token(sdk_token_gap);
-        sdk_overlay_box(node, sdk_point(sdk_left(point), top), sdk_size(layout.panel_width, layout.panel_height), sdk_box_popup);
+        form_panel_place(node, sdk_point(sdk_left(point), top), sdk_size(layout.panel_width, layout.panel_height));
+    } else {
+        form_hide_from(node, 0);
     }
     announce_field(node, value, off, open);
 }

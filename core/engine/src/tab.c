@@ -97,7 +97,7 @@ typedef struct {
 static bool searched(const JuiEngine *engine, uint32_t index, const TabSearch *search) {
     const JuiFrame *frame = &engine->frame;
     uint32_t node = frame->targets[index].node;
-    if (jui_frame_is_pane(frame, node)) {
+    if (jui_frame_host(frame, node) != node) {
         return false;
     }
     if (search->skip != jui_row_none && scopes_beside(frame, node, search->skip)) {

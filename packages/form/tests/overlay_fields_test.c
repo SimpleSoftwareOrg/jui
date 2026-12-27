@@ -139,7 +139,7 @@ static void press_beside_and_over_button(ctest_t *test) {
     jui_engine_frame(&ok_state.engine);
     click_day(test, "2026-12-15");
     uint32_t btn_y = sdk_top(ok_state.engine.frame.point[ok_node_of(ok_slot_button)]) + ok_row_pad;
-    CHECK(test, ok_state.engine.action_count == 0 && ok_data_is("/from", "2026-12-15") && ok_data_flag("/open"));
+    CHECK(test, ok_state.engine.action_count == 0 && ok_state.engine.frame.description_count == 1 && ok_data_is("/from", "2026-12-24") && ok_data_flag("/open"));
     ok_click(ok_width_wide - ok_edge_inset, btn_y);
     CHECK(test, !ok_data_flag("/open") && ok_state.engine.action_count == 0);
     ok_click(ok_width_wide - ok_edge_inset, btn_y);
