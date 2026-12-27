@@ -32,6 +32,15 @@ The last line of each must say `1 of 1`, without `UPDATE=1` and without a new ex
 like). When it needs one, say why in `open_questions`. Run each new script test three times. Name these commands and their last lines in your
 result.
 
+When you added or changed a scenario, or anything in `tools/scenario/`, run the self test of the scenario tools after them. It must end with exit 0:
+
+    RUNNER="$(gate/tools/buck2 build --config-file .github/ci/local.buckconfig --show-full-output \
+      --target-platforms toolchains//:linux_release //tools/scenario:runner 2> /dev/null | awk '{print $2}')" \
+      tools/scenario/tests/self_test.sh
+
+It also reads the headers of the scenarios: a new file below `scenarios/demo/` or `scenarios/hosts/` needs `"page": true` in its first line, also when
+the text of your task leaves it out.
+
 When you changed anything in `core/`, `packages/`, `catalogs/`, `records/`, `theme/`, `render/`, `text/`, `icons/`, `protocol/`, `demo/`,
 `tools/fonts/`, `tools/looks/` or `tools/scenario/`, also play all scenarios once, before the relations:
 
@@ -58,6 +67,8 @@ about them. A size that does not fit its budget is a question for a person: say 
 - A new number goes to the end of its group; nothing is numbered anew.
 - A hosted check with a browser on another graphics driver may see what this box does not. Say which pictures you looked at.
 - A test counts only when it was red without your change.
+- Each new line that keeps, clears or resets a state needs its own proof: take that line alone away once, see a test go red, and put it back.
+  When none goes red, add a test that does. Take the line out only when you can say in your result why no input and no order of events needs it.
 - A C test runs once it has a `c_test` target in the `BUCK` of its folder, a scenario once it lies under `scenarios/`. Nothing finds any other
   new test (`.mjs`, `.sh`, `.py`): look up which script calls the tests beside yours, call yours from there, and name that line in your
   result. When only a protected file could call it, keep the test, do not touch that file, and write the missing line in `open_questions`.
