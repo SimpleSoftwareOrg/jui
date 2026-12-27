@@ -48,6 +48,8 @@ commit you began from: `.github/factory/check.sh COMMIT`. While you work you can
 `tools/guard/files.tsv` is the list of protected files: the budgets, the known gaps of the conformance suite, the scripts and workflows of the checks, and the tools
 that measure or judge. Do not change them unless your task is
 about them. A size that does not fit its budget is a question for a person: say it in `open_questions`.
+When `tools/guard/tests/names_every_check.py` names a file of yours, do not write its line, do not rename the file and do not change the tables of
+that test: give the line in `open_questions`. The change then waits for a second reader or the owner.
 
 ## What often goes wrong
 

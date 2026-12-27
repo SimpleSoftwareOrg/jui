@@ -14,9 +14,19 @@ typedef struct {
     uint8_t bytes[symbol_bytes];
 } MoneySymbol;
 
-static const uint8_t point_group_languages[] = "deesitnlptidtrdaelrohrslsris";
-static const uint8_t space_group_languages[] = "frruukplcsskhufisvnbnobgltlvetbekk";
-static const uint8_t before_languages[] = "enjazhkothhenlhims";
+enum {
+    point_group_bytes = 28,
+    space_group_bytes = 34,
+    before_bytes = 18
+};
+
+typedef struct {
+    uint8_t point_group[point_group_bytes];
+    uint8_t space_group[space_group_bytes];
+    uint8_t before[before_bytes];
+} MoneyLanguages;
+
+static const MoneyLanguages languages = {"deesitnlptidtrdaelrohrslsris", "frruukplcsskhufisvnbnobgltlvetbekk", "enjazhkothhenlhims"};
 static const MoneySymbol money_symbols[] = {
     {{'E', 'U', 'R'}, 3, {0xE2, 0x82, 0xAC}},
     {{'U', 'S', 'D'}, 1, {'$', 0, 0}},
@@ -28,10 +38,10 @@ static uint32_t lower(uint8_t byte) {
     return byte >= 'A' && byte <= 'Z' ? (uint32_t)byte + upper_to_lower : byte;
 }
 
-static bool among(const uint8_t *languages, uint32_t bytes, const uint32_t *language) {
+static bool among(const uint8_t *listed, uint32_t bytes, const uint32_t *language) {
     bool found = false;
     for (uint32_t i = 0; i + language_bytes <= bytes; i += language_bytes) {
-        found = found || (languages[i] == language[0] && languages[i + 1] == language[1]);
+        found = found || (listed[i] == language[0] && listed[i + 1] == language[1]);
     }
     return found;
 }
@@ -46,11 +56,11 @@ FormMoneyStyle form_money_locale(const uint8_t *tag, uint32_t length) {
         return style;
     }
     uint32_t language[language_bytes] = {lower(tag[0]), lower(tag[1])};
-    bool point_group = among(point_group_languages, sizeof point_group_languages - 1, language);
-    bool space_group = among(space_group_languages, sizeof space_group_languages - 1, language);
+    bool point_group = among(languages.point_group, sizeof languages.point_group, language);
+    bool space_group = among(languages.space_group, sizeof languages.space_group, language);
     style.decimal = point_group || space_group ? ',' : '.';
     style.group = point_group ? '.' : space_group ? ' ' : ',';
-    style.before = among(before_languages, sizeof before_languages - 1, language) || brazil(tag, length);
+    style.before = among(languages.before, sizeof languages.before, language) || brazil(tag, length);
     return style;
 }
 

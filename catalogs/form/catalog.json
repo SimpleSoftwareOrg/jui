@@ -232,7 +232,7 @@
         },
         "marked": {
           "$ref": "common_types.json#/$defs/DynamicStringList",
-          "description": "Days that carry a mark (for example, days with reservations), ISO 8601."
+          "description": "Days that carry a mark (for example, days with reservations), ISO 8601. Not drawn beside entries, which mark their days themselves."
         },
         "action": {
           "$ref": "common_types.json#/$defs/Action",
@@ -259,6 +259,18 @@
             "sunday"
           ],
           "default": "monday"
+        },
+        "today": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Today's day, ISO 8601 (YYYY-MM-DD). Drawn on a filled pill and announced as today; without a value there is no mark and the host's clock is never asked."
+        },
+        "emptyText": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Shown under the chosen day's heading in the narrow list when it has no entries. Default: Nothing planned. Set it where a month can be without entries: then such a month keeps the shape of the others."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "CalendarEntry components, written out or from a template over a list of the data model. Drawn only in month view and single mode; ignored in DateRangePicker, view week and mode range."
         },
         "weight": {
           "$ref": "#/$defs/Weight"
@@ -405,6 +417,132 @@
         "component",
         "child"
       ]
+    },
+    "CalendarEntry": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "CalendarEntry"
+        },
+        "day": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The day of this entry, ISO 8601 (YYYY-MM-DD)."
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The entry text."
+        },
+        "time": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Optional short words shown in the time column of the narrow list."
+        },
+        "state": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Optional short state words shown at the end of the row."
+        },
+        "icon": {
+          "type": "string",
+          "description": "Optional icon name from the Basic catalog.",
+          "enum": [
+            "accountCircle",
+            "add",
+            "arrowBack",
+            "arrowForward",
+            "attachFile",
+            "calendarToday",
+            "call",
+            "camera",
+            "check",
+            "close",
+            "delete",
+            "download",
+            "edit",
+            "event",
+            "error",
+            "fastForward",
+            "favorite",
+            "favoriteOff",
+            "folder",
+            "help",
+            "home",
+            "info",
+            "locationOn",
+            "lock",
+            "lockOpen",
+            "mail",
+            "menu",
+            "moreVert",
+            "moreHoriz",
+            "notificationsOff",
+            "notifications",
+            "pause",
+            "payment",
+            "person",
+            "phone",
+            "photo",
+            "play",
+            "print",
+            "refresh",
+            "rewind",
+            "search",
+            "send",
+            "settings",
+            "share",
+            "shoppingCart",
+            "skipNext",
+            "skipPrevious",
+            "star",
+            "starHalf",
+            "starOff",
+            "stop",
+            "upload",
+            "visibility",
+            "visibilityOff",
+            "volumeDown",
+            "volumeMute",
+            "volumeOff",
+            "volumeUp",
+            "warning"
+          ]
+        },
+        "juiTone": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "quiet",
+                "accent",
+                "success",
+                "warning",
+                "error"
+              ]
+            },
+            {
+              "$ref": "common_types.json#/$defs/DataBinding"
+            },
+            {
+              "$ref": "common_types.json#/$defs/FunctionCall"
+            }
+          ],
+          "description": "Optional tone of the sign and state, as in Basic: quiet, accent, success, warning, error."
+        },
+        "main": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Whether this is the main entry of its day. If several entries on one day set it, the first in data order is the main one."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Optional action sent when the entry is pressed."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "day",
+        "text"
+      ]
     }
   },
   "functions": {
@@ -479,6 +617,9 @@
         },
         {
           "$ref": "#/components/FormItem"
+        },
+        {
+          "$ref": "#/components/CalendarEntry"
         }
       ],
       "discriminator": {

@@ -2,6 +2,7 @@
 AudioPlayer	url	nothing plays in JUI (docs/catalogs/basic.md) (#587)
 Video	url	nothing plays in JUI (docs/catalogs/basic.md) (#587)
 Series	weight	a Series has no box of its own (#1962)
+CalendarEntry	weight	its Calendar places it (#1962)
 TimelineItem	weight	its Timeline places it (#1962)
 TreeItem	weight	its Tree places it (#1962)
 FormItem	weight	its Form places it (#1962)
