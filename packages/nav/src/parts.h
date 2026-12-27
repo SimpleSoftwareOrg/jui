@@ -20,7 +20,6 @@ enum {
     nav_icon_close = 9,
     nav_icon_error = 14,
     nav_icon_warning = 58,
-    nav_icon_count = 59,
     nav_item_icon_only = 1,
     nav_item_current = 2,
     nav_item_row = 4,

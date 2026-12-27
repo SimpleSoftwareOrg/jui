@@ -18,6 +18,10 @@ c_library(
         "src/date.c",
         "src/dates.c",
         "src/editing.c",
+        "src/entries.c",
+        "src/entry.c",
+        "src/entry_cells.c",
+        "src/entry_words.c",
         "src/field.c",
         "src/layout.c",
         "src/package.c",
@@ -28,7 +32,7 @@ c_library(
         "src/suggest.c",
     ],
     headers = ["form.h"],
-    deps = ["//core/frame:frame"],
+    deps = ["//core/frame:frame", "//packages/shared:shared"],
     exported_deps = [
         ":money",
         "//core/sdk:sdk",
@@ -67,6 +71,48 @@ c_test(
         "//core/engine:engine",
         "//core/host:text",
         "//records:records",
+    ],
+)
+
+c_library(
+    name = "month_kit",
+    srcs = ["tests/month_kit.c"],
+    headers = ["tests/month_kit.h"],
+    deps = [
+        ":form",
+        "//core/host:text",
+        "//records:records",
+    ],
+    exported_deps = ["//core/engine:engine"],
+)
+
+c_test(
+    name = "entries_test",
+    srcs = ["tests/entries_test.c"],
+    deps = [
+        ":form",
+        ":month_kit",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "entry_words_test",
+    srcs = ["tests/entry_words_test.c"],
+    deps = [
+        ":form",
+        ":month_kit",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "entry_cells_test",
+    srcs = ["tests/entry_cells_test.c"],
+    deps = [
+        ":form",
+        ":month_kit",
+        "//core/host:text",
     ],
 )
 

@@ -56,7 +56,8 @@ export const bases = {
   SelectOption: { x: { label: 'One', value: 'one' }, under: { component: 'Select', value: ['two'], open: true, children: ['x'] } },
   AutoComplete: { x: { label: 'City', value: bound('/text'), children: ['o'] }, also: [{ id: 'o', component: 'SelectOption', label: 'Sofia', value: 'sofia' }], data: { text: '' } },
   DateRangePicker: { x: { label: 'Stay', start: bound('/from'), end: bound('/to'), open: true }, data: { from: '2026-12-10', to: '2026-12-15' } },
-  Calendar: { x: { value: bound('/date'), mode: 'range' }, data: { date: '2026-12-15' }, values: { marked: [['2026-12-20', '2026-12-21']], rangeEnd: ['2026-12-18'] } },
+  Calendar: { x: { value: bound('/date'), mode: 'range' }, data: { date: '2026-12-15' }, also: [{ id: 'e', component: 'CalendarEntry', day: '2026-12-16', text: 'Doors' }], values: { marked: [['2026-12-20', '2026-12-21']], rangeEnd: ['2026-12-18'], children: [['e'], []] }, judgedBeside: { today: { mode: 'single' }, emptyText: { mode: 'single', children: ['e'] }, children: { mode: 'single' } } },
+  CalendarEntry: { x: { day: '2026-12-15', text: 'Doors', time: '20:00', state: 'Planned', action: act }, under: { component: 'Calendar', value: '2026-12-15', children: ['x'] }, values: { day: ['2026-12-16', '2026-12-17'], juiTone: ['warning', 'error', bound('/nothing')], icon: ['warning', 'check'] } },
   // The hands type 7777: a minimum above it, so that what they leave in the field is too little (an empty field says nothing at the opening, #1559).
   MoneyInput: { x: { label: 'Price', value: bound('/nothing'), currency: 'EUR' }, values: { min: [1000000, 2000000], locale: ['en-GB', 'de-DE'] } },
   // The label stands beside its field only where it takes at most a quarter of the form (#1367): 60 px does on a phone, the default 120 does not.

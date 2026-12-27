@@ -88,6 +88,51 @@ void jui_frame_row(SdkNode child, uint32_t row) {
     *kept |= row;
 }
 
+static uint32_t clip_number(const JuiFrame *frame, uint32_t node) {
+    return frame->clip[node] & (jui_clip_layer - 1);
+}
+
+static JuiRect clip_of(const JuiEngine *engine, uint32_t node) {
+    uint32_t clip = clip_number(&engine->frame, node);
+    return clip != 0 ? engine->frame.clips[clip - 1] : (JuiRect){0, engine->viewport};
+}
+
+static JuiRect wider_in(JuiRect rect, JuiRect room) {
+    uint32_t reach = sdk_token(sdk_token_gap);
+    uint32_t least = sdk_left(room.point);
+    uint32_t most = least + sdk_width(room.size);
+    uint32_t left = sdk_left(rect.point);
+    uint32_t right = left + sdk_width(rect.size);
+    uint32_t before = context_min(reach, left - context_min(left, least));
+    uint32_t after = context_min(reach, most - context_min(right, most));
+    return (JuiRect){rect.point - sdk_point(before, 0), rect.size + sdk_size(before + after, 0)};
+}
+
+static void widen_clip(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    uint32_t clip = clip_number(frame, node);
+    uint32_t owner = frame->parent[node];
+    while (owner != jui_row_none && clip_number(frame, owner) == clip) {
+        owner = frame->parent[owner];
+    }
+    if (clip == 0 || owner == jui_row_none) {
+        return;
+    }
+    const JuiScroll *scroll = jui_frame_scroll_of(frame, owner);
+    JuiRect *held = &frame->clips[clip - 1];
+    uint32_t missing = sdk_width(frame->size[owner]) - sdk_width(held->size);
+    bool sideways = scroll != 0 && scroll->axis != sdk_axis_vertical;
+    if (!sideways && sdk_left(held->point) == sdk_left(frame->point[owner]) && missing <= jui_scroll_bar_room(engine)) {
+        *held = wider_in((JuiRect){held->point, held->size + sdk_size(missing, 0)}, clip_of(engine, owner));
+    }
+}
+
+JuiRect jui_frame_ground(SdkNode node, SdkPoint point, SdkSize size) {
+    JuiEngine *engine = context_engine();
+    widen_clip(engine, node);
+    return wider_in((JuiRect){point, size}, clip_of(engine, node));
+}
+
 void sdk_clip(SdkNode node, SdkPoint point, SdkSize size) {
     JuiFrame *frame = &context_engine()->frame;
     if (!context_node(node)) {

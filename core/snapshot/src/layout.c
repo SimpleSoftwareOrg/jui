@@ -213,6 +213,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_FIELD(tag_focus, JuiFocus, keyboard, LAYOUT_NAME_08("keyboard")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, finger, LAYOUT_NAME_08("finger")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, muted, LAYOUT_NAME_08("muted")) +
+    LAYOUT_FIELD(tag_focus, JuiFocus, was_shown, LAYOUT_NAME_12("was_shown")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, slot, LAYOUT_NAME_04("slot")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, compose_start, LAYOUT_NAME_16("compose_start")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, compose_end, LAYOUT_NAME_12("compose_end")) +

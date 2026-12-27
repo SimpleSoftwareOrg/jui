@@ -14,7 +14,7 @@ c_library(
         "src/trail.c",
     ],
     headers = ["nav.h", "src/catalog.h"],
-    deps = ["//core/frame:frame"],
+    deps = ["//core/frame:frame", "//packages/shared:shared"],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],
     small_wasm = True,

@@ -133,6 +133,7 @@ static LayoutField layout_fields[] = {
     {ENTRY(JuiFocus, keyboard)},
     {ENTRY(JuiFocus, finger)},
     {ENTRY(JuiFocus, muted)},
+    {ENTRY(JuiFocus, was_shown)},
     {ENTRY(JuiFocus, slot)},
     {ENTRY(JuiFocus, compose_start)},
     {ENTRY(JuiFocus, compose_end)},

@@ -2,32 +2,32 @@
 
 #include "protocol/catalogs/catalogs.h"
 
-static const uint16_t protocol_catalog_nav_names[] = {67, 72, 80, 126, 136, 168, 174, 221, 80, 229};
-static const CatalogType protocol_catalog_nav_types[] = {{35, 1, 0, 5, 0, 0, 0, 0, 0, 1}, {96, 1, 5, 8, 0, 0, 0, 0, 1, 0},
-    {104, 1, 13, 3, 0, 0, 0, 0, 1, 1}, {111, 1, 16, 3, 0, 0, 0, 0, 2, 1}, {161, 1, 19, 6, 0, 0, 0, 0, 3, 1}, {192, 1, 25, 3, 0, 0, 0, 0, 4, 1},
-    {243, 1, 28, 5, 0, 0, 0, 0, 5, 1}, {266, 1, 33, 4, 0, 0, 0, 0, 6, 1}};
+static const uint16_t protocol_catalog_nav_names[] = {32786, 59, 49, 76, 81, 89, 135, 145, 177, 183, 230, 89, 238};
+static const CatalogType protocol_catalog_nav_types[] = {{35, 1, 0, 5, 0, 0, 0, 0, 0, 1}, {105, 1, 5, 8, 0, 0, 0, 0, 1, 0},
+    {113, 1, 13, 3, 0, 0, 0, 0, 1, 1}, {120, 1, 16, 3, 0, 0, 0, 0, 2, 1}, {170, 1, 19, 6, 0, 0, 0, 0, 3, 1}, {201, 1, 25, 3, 0, 0, 0, 0, 4, 1},
+    {252, 1, 28, 5, 0, 0, 0, 0, 5, 1}, {275, 1, 33, 4, 0, 0, 0, 0, 6, 1}};
 static const CatalogProperty protocol_catalog_nav_properties[] = {{0, catalog_kind_dynamic_string, 1, 0, 0, 0}, {6, catalog_kind_array, 1, 0, 0, 1},
     {13, catalog_kind_dynamic_string_list, 0, 0, 0, 2}, {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7},
-    {43, catalog_kind_dynamic_string, 1, 0, 0, 0}, {49, catalog_kind_enum, 8, 18, 59, 1}, {0, catalog_kind_string, 1, 0, 0, 2},
-    {54, catalog_kind_dynamic_string, 0, 0, 0, 3}, {60, catalog_kind_action, 0, 0, 0, 4}, {86, catalog_kind_dynamic_enum, 0, 0, 3, 5},
-    {91, catalog_kind_boolean, 0, 0, 0, 6}, {28, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0},
+    {43, catalog_kind_dynamic_string, 1, 0, 0, 0}, {58, catalog_kind_enum, 0, 0, 60, 1}, {0, catalog_kind_string, 1, 0, 0, 2},
+    {63, catalog_kind_dynamic_string, 0, 0, 0, 3}, {69, catalog_kind_action, 0, 0, 0, 4}, {95, catalog_kind_dynamic_enum, 0, 3, 3, 5},
+    {100, catalog_kind_boolean, 0, 0, 0, 6}, {28, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0},
     {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0},
     {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 0, 0, 0, 0},
-    {142, catalog_kind_enum, 0, 3, 2, 1}, {150, catalog_kind_dynamic_boolean, 0, 0, 0, 2}, {155, catalog_kind_boolean, 0, 0, 0, 3},
-    {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {182, catalog_kind_enum, 0, 5, 2, 0},
-    {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {203, catalog_kind_dynamic_number, 1, 0, 0, 0},
-    {211, catalog_kind_enum, 8, 103, 2, 1}, {236, catalog_kind_enum, 0, 7, 3, 2}, {19, catalog_kind_child_list, 1, 0, 0, 255},
-    {28, catalog_kind_number, 0, 0, 0, 7}, {249, catalog_kind_dynamic_string, 1, 0, 0, 0}, {256, catalog_kind_dynamic_number, 0, 0, 0, 1},
+    {151, catalog_kind_enum, 0, 6, 2, 1}, {159, catalog_kind_dynamic_boolean, 0, 0, 0, 2}, {164, catalog_kind_boolean, 0, 0, 0, 3},
+    {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {191, catalog_kind_enum, 0, 8, 2, 0},
+    {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {212, catalog_kind_dynamic_number, 1, 0, 0, 0},
+    {220, catalog_kind_enum, 8, 103, 2, 1}, {245, catalog_kind_enum, 0, 10, 3, 2}, {19, catalog_kind_child_list, 1, 0, 0, 255},
+    {28, catalog_kind_number, 0, 0, 0, 7}, {258, catalog_kind_dynamic_string, 1, 0, 0, 0}, {265, catalog_kind_dynamic_number, 0, 0, 0, 1},
     {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {0, catalog_kind_dynamic_string, 1, 0, 0, 0},
-    {283, catalog_kind_boolean, 0, 0, 0, 1}};
-static const CatalogFunction protocol_catalog_nav_functions[] = {{291, catalog_kind_void, 5, 37, 2}, {300, catalog_kind_void, 5, 39, 0}};
+    {292, catalog_kind_boolean, 0, 0, 0, 1}};
+static const CatalogFunction protocol_catalog_nav_functions[] = {{300, catalog_kind_void, 5, 37, 2}, {309, catalog_kind_void, 5, 39, 0}};
 static const CatalogLocation protocol_catalog_nav_locations[] = {{19, catalog_kind_child_list, 3}, {19, catalog_kind_child_list, 1},
     {19, catalog_kind_child_list, 1}, {19, catalog_kind_child_list, 4}, {19, catalog_kind_child_list, 1}, {19, catalog_kind_child_list, 3},
     {19, catalog_kind_child_list, 2}};
 static const uint16_t protocol_catalog_nav_size_hints[] = {0, 0, 0, 0, 0, 48, 80, 0, 256, 0, 0, 0, 0, 0, 0, 0};
 static const uint16_t protocol_catalog_nav_defaults[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 278};
-static const uint16_t protocol_catalog_nav_type_metadata[] = {0, 0, 306, 351, 395, 0, 0, 0};
+    0, 0, 0, 0, 0, 0, 0, 287};
+static const uint16_t protocol_catalog_nav_type_metadata[] = {0, 0, 315, 360, 404, 0, 0, 0};
 static const char protocol_catalog_nav_strings[] =
     "route" "\000"
     "routes" "\000"
@@ -36,6 +36,7 @@ static const char protocol_catalog_nav_strings[] =
     "weight" "\000"
     "NavHost" "\000"
     "label" "\000"
+    "localBar" "\000"
     "icon" "\000"
     "badge" "\000"
     "action" "\000"
@@ -76,5 +77,5 @@ static const char protocol_catalog_nav_strings[] =
     "";
 const ProtocolCatalog protocol_catalog_nav = {"io.github.simplesoftwareorg.jui.nav.v1", "1.0", protocol_catalog_nav_strings,
     protocol_catalog_nav_names, protocol_catalog_nav_types, protocol_catalog_nav_properties, protocol_catalog_nav_functions, 8, 2, 4,
-    protocol_catalog_nav_locations, 0xd05aa081ff5eb926u, NULL, protocol_catalog_nav_size_hints, protocol_catalog_nav_defaults,
+    protocol_catalog_nav_locations, 0x86dd94ad133a8552u, NULL, protocol_catalog_nav_size_hints, protocol_catalog_nav_defaults,
     protocol_catalog_nav_type_metadata, NULL, 0};

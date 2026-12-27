@@ -51,7 +51,8 @@ What the package does with a text:
 - **Keyboard.** The whole Dock is one Tab stop; the next one is in the first panel. Left and Right only move the mark, the focus ring, through
   all tabs in reading order, from group to group: passing five tabs loads no panel. Enter or Space opens the marked tab. The mark stands on
   the open tab until an arrow moves it, stays on its tab when a new text moves that tab, and goes back to the open one when the text
-  leaves the tab out or a tab is opened. A key that a panel does not use is not taken by the Dock.
+  leaves the tab out or a tab is opened. When the text leaves out the panel that holds the focus, the focus moves to the Dock and the next
+  Tab goes into the panel shown now. A key that a panel does not use is not taken by the Dock.
 - **Which tab is open.** The tab a person opened stays open, also when a new text moves it or its neighbours. The star counts in a group
   where nobody has opened a tab, where two opened tabs meet, and for a panel that the text before did not hold. A panel that the text leaves
   out is forgotten. What a person opened belongs to the `value` of the tab: tabs that come, go or change places in `tabs` move it nowhere,
@@ -148,7 +149,7 @@ tabs come after the contents in the accessibility tree.
 - `scenarios/packages/dock_finger.jsonl`: a finger that scrolls a List, and one that comes down right after a new text.
 - `scenarios/packages/dock_pressed_moves.jsonl`, `dock_pressed_moves_touch.jsonl`: a tab in front of all tabs comes together with the lift.
 - `scenarios/packages/dock_tabs_change.jsonl`, `dock_tabs_change_narrow.jsonl`: `tabs` changes and the layout text does not, wide and as a stack.
-- `scenarios/packages/dock_left_out.jsonl`, `dock_mark_gone.jsonl`, `dock_stack_star.jsonl`: a panel, or the mark, that the text leaves out and
+- `scenarios/packages/dock_left_out.jsonl`, `dock_focus_left_out.jsonl`, `dock_mark_gone.jsonl`, `dock_stack_star.jsonl`: a panel, or the mark, that the text leaves out and
   names again; a new panel with a star in one stack.
 - `scenarios/packages/dock_held_back.jsonl`, `dock_held_back_touch.jsonl`, `dock_held_back_keys.jsonl`, `dock_held_back_reader.jsonl`: a press right
   after the agent wrote the text at `change`; `dock_held_back_undo.jsonl`: it leaves nothing to undo.

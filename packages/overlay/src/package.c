@@ -18,17 +18,6 @@ const SdkPackage *overlay_package(void) {
     return &overlay_descriptor;
 }
 
-uint32_t overlay_choice(SdkNode node, uint32_t slot, uint32_t count) {
-    int32_t value = sdk_number(node, slot);
-    uint32_t result = 0;
-    int32_t probe = 1;
-    for (uint32_t i = 0; i < count; i++) {
-        result = probe == value ? i : result;
-        probe++;
-    }
-    return result;
-}
-
 uint32_t overlay_less(uint32_t first, uint32_t second) {
     return first < second ? first : second;
 }

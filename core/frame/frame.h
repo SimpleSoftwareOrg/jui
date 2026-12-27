@@ -40,6 +40,7 @@ enum {
     jui_frame_level_cap = 64,
     jui_dialog_bit = 134217728,
     jui_draw_cap = JUI_DRAW_CAP,
+    jui_draw_tight = JUI_DRAW_CAP / 4 * 3,
     jui_frame_text_bytes = JUI_FRAME_TEXT_BYTES,
     jui_text_in_place = JUI_FRAME_TEXT_BYTES + 1,
     jui_notice_text_bytes = 36,
@@ -329,6 +330,7 @@ typedef struct {
     uint8_t keyboard;
     bool finger;
     bool muted;
+    bool was_shown;
     uint32_t slot;
     uint32_t compose_start;
     uint32_t compose_end;

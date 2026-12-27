@@ -9,6 +9,7 @@ enum {
     era = 400,
     short_month = 30,
     long_month = 31,
+    august = 8,
     leap_february = 29,
     common_february = 28,
     march = 3,
@@ -23,8 +24,6 @@ enum {
     era_days = 146097
 };
 
-static const uint8_t long_months[] = {1, 3, 5, 7, 8, 10, 12};
-
 static bool leap(uint32_t year) {
     return (year % leap_every == 0 && year % century != 0) || year % era == 0;
 }
@@ -33,11 +32,7 @@ uint32_t form_days_in_month(uint32_t year, uint32_t month) {
     if (month == february) {
         return leap(year) ? leap_february : common_february;
     }
-    bool longer = false;
-    for (uint32_t i = 0; i < sizeof long_months; i++) {
-        longer = longer || long_months[i] == month;
-    }
-    return longer ? long_month : short_month;
+    return (month + month / august) % form_halves != 0 ? long_month : short_month;
 }
 
 uint32_t form_serial(FormDate date) {
@@ -108,11 +103,9 @@ bool form_date_parse(const uint8_t *text, uint32_t length, FormDate *date) {
     return digits && date->month >= 1 && date->month <= months && date->day >= 1 && date->day <= form_days_in_month(date->year, date->month);
 }
 
-static const uint8_t decimal_digits[] = "0123456789";
-
 static void digits_into(uint8_t *out, uint32_t from, uint32_t end, uint32_t value) {
     for (uint32_t place = end; place > from; place--) {
-        out[place - 1] = decimal_digits[value % decimal_base];
+        out[place - 1] = ('0' + value % decimal_base) & UINT8_MAX;
         value /= decimal_base;
     }
 }

@@ -405,6 +405,37 @@ static void focus_clear(JuiEngine *engine) {
     engine->focus.item = jui_row_none;
     engine->focus.caret = 0;
     engine->focus.anchor = 0;
+    engine->focus.was_shown = false;
+}
+
+static uint32_t hidden_parent_target(const JuiEngine *engine, uint32_t node) {
+    const JuiFrame *frame = &engine->frame;
+    if (!engine->focus.was_shown || !jui_frame_hidden(frame, node)) {
+        return jui_row_none;
+    }
+    uint32_t owner = jui_frame_owner(frame, node);
+    for (uint32_t walked = frame->parent[node]; walked < frame->nodes; walked = frame->parent[walked]) {
+        uint32_t index = !jui_frame_hidden(frame, walked) && jui_frame_owner(frame, walked) == owner && scopes_allow(engine, walked)
+                             ? parts_target_of(frame, frame->row[walked], frame->item[walked])
+                             : jui_row_none;
+        if (index != jui_row_none) {
+            return index;
+        }
+    }
+    return jui_row_none;
+}
+
+static void focus_lost(JuiEngine *engine, const uint32_t *layer_rank) {
+    uint32_t there = still_there(engine);
+    uint32_t around = hidden_parent_target(engine, there);
+    if (around != jui_row_none) {
+        input_focus_target(engine, around);
+        engine->focus.order = order_key(&engine->frame, layer_rank, around);
+        return;
+    }
+    openers_leave(engine);
+    engine->focus.order = there != jui_row_none ? 0 : engine->focus.order & ~(((uint64_t)1 << place_bits) - 1);
+    focus_clear(engine);
 }
 
 bool tab_fixup(JuiEngine *engine) {
@@ -417,11 +448,10 @@ bool tab_fixup(JuiEngine *engine) {
     uint32_t index = parts_focused_target(engine);
     uint32_t node = parts_focused_node(engine);
     if (node == jui_row_none) {
-        openers_leave(engine);
-        engine->focus.order = still_there(engine) != jui_row_none ? 0 : engine->focus.order & ~(((uint64_t)1 << place_bits) - 1);
-        focus_clear(engine);
+        focus_lost(engine, layer_rank);
         return true;
     }
+    engine->focus.was_shown = true;
     engine->focus.muted = engine->focus.muted || (index == jui_row_none && engine->focus.finger);
     engine->focus.order = index != jui_row_none ? order_key(frame, layer_rank, index) : place_key(frame, layer_rank, node, frame->point[node]);
     return false;

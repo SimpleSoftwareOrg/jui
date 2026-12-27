@@ -89,12 +89,12 @@ typedef struct {
 } KnownCatalog;
 
 static const KnownCatalog known_catalogs[] = {
-    {NAV, &protocol_catalog_nav, 8, 2, 0xd05aa081ff5eb926u},
-    {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x317f7ddf0d776f49u},
+    {NAV, &protocol_catalog_nav, 8, 2, 0x86dd94ad133a8552u},
+    {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x93a000e6c1842032u},
     {TABLE, &protocol_catalog_table, 6, 2, 0xa9edea0e9a00bf62u},
-    {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 8, 1, 0xe40af3ca7fec0bc1u},
-    {"io.github.simplesoftwareorg.jui.display.v1", &protocol_catalog_display, 6, 0, 0x58e5cbb39c00e847u},
-    {"io.github.simplesoftwareorg.jui.pos.v1", &protocol_catalog_pos, 4, 1, 0xbf026a88b4ade21eu},
+    {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 9, 1, 0xebb6079b287126a9u},
+    {"io.github.simplesoftwareorg.jui.display.v1", &protocol_catalog_display, 6, 0, 0x7b90fc27e6963226u},
+    {"io.github.simplesoftwareorg.jui.pos.v1", &protocol_catalog_pos, 4, 1, 0x0015e9af6f87da71u},
     {"io.github.simplesoftwareorg.jui.chart.v1", &protocol_catalog_chart, 7, 0, 0x6657ce333a62b6f7u},
     {"io.github.simplesoftwareorg.jui.edit.v1", &protocol_catalog_edit, 1, 2, 0x4b5182bb1ebbdabbu},
     {"io.github.simplesoftwareorg.jui.log.v1", &protocol_catalog_log, 1, 0, 0x9df62e8f2b716001u},
@@ -367,7 +367,35 @@ static void decimals_that_cannot_be_written_are_refused(ctest_t *test) {
     CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/decimals", "root (Kpi): \\\"decimals\\\" is -1; at least 0")));
 }
 
+static void local_bar_is_only_in_our_four_catalogs(ctest_t *test) {
+    static const char *const cases[] = {
+        SURFACE(NAV) "{\"id\":\"root\",\"component\":\"NavItem\",\"label\":\"Bar\",\"route\":\"bar\",\"icon\":\"localBar\"}" END,
+        SURFACE(OVERLAY) "{\"id\":\"root\",\"component\":\"MenuItem\",\"label\":\"Bar\",\"icon\":\"localBar\",\"action\":{\"event\":{\"name\":\"bar\"}}}" END,
+        SURFACE("io.github.simplesoftwareorg.jui.pos.v1")
+            "{\"id\":\"root\",\"component\":\"ProductTile\",\"label\":\"Bar\",\"icon\":\"localBar\",\"action\":{\"event\":{\"name\":\"bar\"}}}" END,
+        SURFACE("io.github.simplesoftwareorg.jui.display.v1")
+            "{\"id\":\"root\",\"component\":\"TreeItem\",\"label\":\"Bar\",\"key\":\"bar\",\"icon\":\"localBar\"}" END,
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        run_known(true, cases[i]);
+        CHECK_EQ_U64(test, protocol.errors, 0);
+        CHECK(test, described(" 60\n"));
+    }
+    run_known(true, SURFACE(NAV) "{\"id\":\"root\",\"component\":\"NavItem\",\"label\":\"Warn\",\"route\":\"warn\",\"icon\":\"warning\"}" END);
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    CHECK(test, described(" 59\n"));
+    run_known(true, SURFACE(NAV) "{\"id\":\"root\",\"component\":\"NavItem\",\"label\":\"Bad\",\"route\":\"bad\",\"icon\":\"nope\"}" END);
+    CHECK_EQ_U64(test, protocol.errors, 1);
+    CHECK(test, capture_has(&capture, "\"VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/0/icon\","
+                                      "\"message\":\"root (NavItem): \\\"icon\\\" is \\\"nope\\\"; one of accountCircle"));
+    run_known(true, SURFACE(BASIC) "{\"id\":\"root\",\"component\":\"Icon\",\"name\":\"localBar\"}" END);
+    CHECK_EQ_U64(test, protocol.errors, 1);
+    CHECK(test, capture_has(&capture, "\"VALIDATION_FAILED\",\"surfaceId\":\"s\",\"path\":\"/components/0/name\","
+                                      "\"message\":\"root (Icon): \\\"name\\\" is \\\"localBar\\\"; one of accountCircle"));
+}
+
 CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known},
+            {"local_bar_is_only_in_our_four_catalogs", local_bar_is_only_in_our_four_catalogs},
             {"catalogs_are_added_later", catalogs_are_added_later},
             {"package_catalogs_are_not_defaults", package_catalogs_are_not_defaults},
             {"basic_text_field_extensions", basic_text_field_extensions},

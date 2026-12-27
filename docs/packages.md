@@ -105,7 +105,7 @@ as the windows need; what is left below 1 MiB is the **free pool**.
 
 A window holds the module's data and then its stack (wasm-ld places the stack after the data). The stack a package reserves is sized
 from the deepest stack its own code can reach: `tools/packages/stack.awk` reads the module's disassembly, takes each function's frame
-(its `__stack_pointer` prologue) and follows the direct calls; an SDK call runs on the core's stack. Packages keep almost everything in
+(what its `__stack_pointer` prologues take; one it cannot read fails the link) and follows the direct calls; an SDK call runs on the core's stack. Packages keep almost everything in
 wasm locals: the deepest is 208 bytes (table's sort edit), so a package reserves 256; the chart's is 368, a pie with its
 tooltip (#1785), and it reserves 384. The link checks it
 (`tools/packages/link.sh` with the pinned `llvm-objdump` and `llvm-nm`): a package whose deepest stack passes its `stack_bytes`, or
@@ -161,6 +161,8 @@ archives of its `deps` only (the library, and `//packages/shared:shared` where i
   also be instantiated again in a memory that was used before (`tools/packages/tests/zeroed.mjs`);
 - `--compress-relocations`: the linker writes calls, addresses and global numbers short instead of padded to five bytes. The instructions
   stay the same, the core is 3 KB gz smaller;
+- a second pass over the linked module, by `wasm-opt` of [binaryen](https://github.com/WebAssembly/binaryen) (Apache License 2.0), before every check
+  that follows: see [The second pass](#the-second-pass);
 - the package library depends on `//core/frame` natively (where the SDK is defined); the window module leaves the SDK undefined, so it
   becomes the module's imports. Every function import must be an SDK function (`env.sdk_*`) that the web core exports:
   one of `catalogs/unexported.txt` fails the link, which says which two lines to change;
@@ -168,6 +170,23 @@ archives of its `deps` only (the library, and `//packages/shared:shared` where i
   inside the table window. Anything outside fails the build, naming the overflow in bytes. The stack check above follows.
   `tools/packages/tests/link_test.sh` links a package whose pool is larger than its window and one whose stack frame is deeper than its
   stack, and checks that both fail.
+
+### The second pass
+
+`wasm-opt` reads the linked module and writes a smaller one that does the same: about 4.5 KB gz less in the core and 2 to 6 % less in the larger packages (#2056).
+
+- **What ships is what is checked.** `link.sh` puts the result in the place of the linked file, so the window, the stack, the sizes of `budgets.json`, the
+  work of `tools/work` and the page tests all read the file of after the pass. Only two things are compared with the linked file: the
+  imports and exports with their types (`tools/packages/interface.awk`), and the size. A module that would be larger stays as it was linked.
+- **The options** stand in `link.sh` with the reason for each. They keep the stack as deep as it was, and the work a little below what it was.
+- **The features** are those that the module's `target_features` section names, that is, what it was compiled for.
+- **The tool** is pinned by version and SHA-256 in `tools/packages/wasm_opt.sh`. The build downloads it once for each output folder, 122 MB. A machine without a network
+  puts the program at `gate/toolchains/prefetched/jui-tools/binaryen-<version>/bin/wasm-opt`; it is held to its SHA-256 too. Without either the web modules do not build.
+- **To leave it out**, set `_SECOND_PASS = False` in `tools/packages/package.bzl`. The limits in `budgets.json` count on the pass.
+- **A package of your own** needs nothing. If you link it with `window_module`, it gets the pass. If you link it in another way, it works beside a core with the
+  pass, as a package with the pass works beside a core without: the imports, the exports, the catalog hash and the places in memory and table are the same.
+- If a package fails here with a stack that is too deep, although no function of it has a large frame: the pass may put a small function into its only
+  caller, and the frames of both then count together. Raise its `stack_bytes`, or keep the function apart.
 
 The same rule can link the core itself (`window = "core"`), once the core imports the shared memory (see "Not done yet").
 

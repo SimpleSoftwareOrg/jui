@@ -26,7 +26,7 @@ const struct probe_chunk probe_chunks[probe_chunk_count] = {
     {roboto_medium_latin, &roboto_medium_latin_len, 0xba86a6db910242d5u},
     {roboto_medium_cyrillic, &roboto_medium_cyrillic_len, 0x3f8b0a5609a8a69du},
     {roboto_medium_greek, &roboto_medium_greek_len, 0x353398e3b6b485aeu},
-    {icons_material, &icons_material_len, 0xaaf640471e1d6a98u},
+    {icons_material, &icons_material_len, 0x9f74547e188cf6ccu},
 };
 
 static uint64_t digest_bytes(uint64_t digest, const void *bytes, size_t count) {

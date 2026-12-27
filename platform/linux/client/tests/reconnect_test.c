@@ -213,6 +213,7 @@ static void check_reconnected(ctest_t *test) {
     CHECK_EQ_U64(test, report->driver.refused, 0);
     CHECK(test, !client_disconnected());
     CHECK_EQ_U64(test, client_retry_seconds(clock_now), 0);
+    CHECK_EQ_U64(test, client_retry_interval_seconds(), 0);
     CHECK(test, access_named(&tree, "First session", false) == NULL);
 }
 
@@ -223,6 +224,7 @@ static uint64_t check_disconnected_named(ctest_t *test, const char *name) {
     CHECK(test, dropped->transport.failures >= 1);
     CHECK(test, dropped->transport.retry_at > clock_now);
     CHECK(test, client_retry_seconds(clock_now) >= 1);
+    CHECK(test, client_retry_interval_seconds() >= 1);
     CHECK(test, access_named(&tree, name, false) != NULL);
     return dropped->transport.retry_at;
 }
@@ -238,6 +240,7 @@ static void reconnect_keeps_content_and_replaces_surface_on_new_session(ctest_t 
     CHECK(test, wait_named("First session"));
     CHECK(test, !client_disconnected());
     CHECK_EQ_U64(test, client_retry_seconds(clock_now), 0);
+    CHECK_EQ_U64(test, client_retry_interval_seconds(), 0);
     server_close(&server);
     uint64_t retry_at = check_disconnected(test);
     CHECK(test, send_viewport(640, 480));

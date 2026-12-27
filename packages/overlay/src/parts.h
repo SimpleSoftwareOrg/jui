@@ -13,7 +13,6 @@ enum {
     overlay_menu_width = 200,
     overlay_touch_target = 44,
     overlay_toast_width = 344,
-    overlay_icon_count = 59,
     overlay_icon_check = 8,
     overlay_icon_close = 9,
     overlay_icon_error = 14,
@@ -21,7 +20,6 @@ enum {
     overlay_icon_warning = 58
 };
 
-uint32_t overlay_choice(SdkNode node, uint32_t slot, uint32_t count);
 uint32_t overlay_less(uint32_t first, uint32_t second);
 uint32_t overlay_more(uint32_t first, uint32_t second);
 uint32_t overlay_centered(uint32_t outer, uint32_t inner);
