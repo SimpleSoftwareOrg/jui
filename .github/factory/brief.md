@@ -32,6 +32,15 @@ The last line of each must say `1 of 1`, without `UPDATE=1` and without a new ex
 like). When it needs one, say why in `open_questions`. Run each new script test three times. Name these commands and their last lines in your
 result.
 
+When you added or changed a scenario, or anything in `tools/scenario/`, run the self test of the scenario tools after them. It must end with exit 0:
+
+    RUNNER="$(gate/tools/buck2 build --config-file .github/ci/local.buckconfig --show-full-output \
+      --target-platforms toolchains//:linux_release //tools/scenario:runner 2> /dev/null | awk '{print $2}')" \
+      tools/scenario/tests/self_test.sh
+
+It also reads the headers of the scenarios: a new file below `scenarios/demo/` or `scenarios/hosts/` needs `"page": true` in its first line, also when
+the text of your task leaves it out.
+
 When you changed anything in `core/`, `packages/`, `catalogs/`, `records/`, `theme/`, `render/`, `text/`, `icons/`, `protocol/`, `demo/`,
 `tools/fonts/`, `tools/looks/` or `tools/scenario/`, also play all scenarios once, before the relations:
 
