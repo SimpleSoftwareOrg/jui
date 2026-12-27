@@ -1,5 +1,6 @@
 #include "context.h"
 #include "core/frame/names.h"
+#include "core/frame/refuse.h"
 
 #include <string.h>
 
@@ -89,7 +90,11 @@ void jui_frame_row(SdkNode child, uint32_t row) {
 
 void sdk_clip(SdkNode node, SdkPoint point, SdkSize size) {
     JuiFrame *frame = &context_engine()->frame;
-    if (!context_node(node) || frame->clip_count >= jui_clip_cap) {
+    if (!context_node(node)) {
+        return;
+    }
+    if (frame->clip_count >= jui_clip_cap) {
+        jui_frame_refuse(frame, jui_limit_marks, jui_clip_cap, node);
         return;
     }
     frame->clips[frame->clip_count].point = point;
