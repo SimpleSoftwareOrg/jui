@@ -413,6 +413,7 @@ c_test(
         "tests/row_keys_kit.c",
         "tests/row_keys_test.c",
     ],
+    headers = ["tests/row_keys_kit.h"],
     deps = [
         ":engine",
         "//core/components/basic:basic",
@@ -428,6 +429,7 @@ c_test(
         "tests/row_keys_kit.c",
         "tests/row_keys_apart_test.c",
     ],
+    headers = ["tests/row_keys_kit.h"],
     deps = [
         ":engine",
         "//core/components/basic:basic",
