@@ -275,8 +275,8 @@ static void full_store_remove_and_undo_are_atomic(ctest_t *test) {
     (void)flip_at(1, slot_item);
     check_without(test, five_count, false, first_index);
     (void)fill_arena();
-    CHECK(test, jui_frame_undo(&engine, surface_id));
-    jui_frame_enter(&engine);
+    CHECK(test, jui_frame_undo(&engine, surface_id) && engine.frame.refused == 1);
+    CHECK(test, !jui_frame_redo(&engine, surface_id));
     check_without(test, five_count, false, first_index);
 }
 
@@ -390,18 +390,18 @@ static void toggle_removes_first_middle_last(ctest_t *test) {
     }
 }
 
-static void pop_removes_last_and_undoes(ctest_t *test) {
+static void pop_removes_last_and_forgets_undo(ctest_t *test) {
     setup_screen(small_count, false, "r00");
     set_binding(slot_owner, "max", "/last");
     jui_engine_frame(&engine);
     jui_frame_enter(&engine);
-    engine.input_cause = 10;
+    (void)flip_at(10, slot_item);
+    (void)flip_at(10, slot_item);
     CHECK_EQ_U64(test, sdk_list_pop(node_for(slot_owner), jui_basic_slider_min, jui_basic_slider_max), 1);
-    check_without(test, small_count, false, small_count - 1);
+    CHECK(test, jui_data_count(&engine.data, picked_node()) == 2 && entry_matches(0, "r01") && entry_matches(1, "r02"));
     uint32_t last = jui_data_find(&engine.data, jui_data_root(&engine.data, surface_id), (JuiBytes){(const uint8_t *)"/last", 5});
-    CHECK_EQ_MEM(test, jui_data_text(&engine.data, last).bytes, jui_data_text(&engine.data, last).length, "r02", 3);
-    step_history(test, true, 0, small_count);
-    step_history(test, false, 0, small_count - 1);
+    CHECK_EQ_MEM(test, jui_data_text(&engine.data, last).bytes, jui_data_text(&engine.data, last).length, "r00", 3);
+    CHECK_EQ_U64(test, jui_frame_history_state(&engine, surface_id), 0);
 }
 
 static void single_record_removal_is_one_undo_step(ctest_t *test) {
@@ -492,7 +492,7 @@ CTEST_SUITE("list_remove", {"max_long_keys_remove_first_middle_last", max_long_k
             {"declared_length_array_refuses_cut_and_insert", declared_length_array_refuses_cut_and_insert},
             {"untick_marks_parent_list_binding", untick_marks_parent_list_binding},
             {"toggle_removes_first_middle_last", toggle_removes_first_middle_last},
-            {"pop_removes_last_and_undoes", pop_removes_last_and_undoes},
+            {"pop_removes_last_and_forgets_undo", pop_removes_last_and_forgets_undo},
             {"single_record_removal_is_one_undo_step", single_record_removal_is_one_undo_step},
             {"undo_of_small_removal_and_add_keeps_count", undo_of_small_removal_and_add_keeps_count},
             {"quiet_removal_preserves_history", quiet_removal_preserves_history},

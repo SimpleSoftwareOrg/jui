@@ -42,6 +42,18 @@ static bool list_open(ListBatch *list, SdkNode node, uint32_t target) {
     return true;
 }
 
+static void list_cut(ListBatch *list, uint32_t index, uint32_t count) {
+    list->batch.emptied = count <= 1;
+    context_batch_delete(&list->batch, items_path(&list->path, index));
+}
+
+static void keep_no_undo(LocalBatch *batch) {
+    if (!batch->quiet) {
+        jui_frame_history_forget(context_engine(), batch->surface);
+    }
+    batch->quiet = true;
+}
+
 static void list_write(SdkNode owner, uint32_t target, const ItemText *chosen, bool exclusive) {
     ListBatch list;
     if (!list_open(&list, owner, target)) {
@@ -50,8 +62,7 @@ static void list_write(SdkNode owner, uint32_t target, const ItemText *chosen, b
     uint32_t found = exclusive ? jui_row_none : items_place(owner, target, chosen);
     uint32_t count = exclusive ? 0 : sdk_option_count(owner, target);
     if (found != jui_row_none) {
-        list.batch.emptied = count <= 1;
-        context_batch_delete(&list.batch, items_path(&list.path, found));
+        list_cut(&list, found, count);
     } else {
         if (exclusive) {
             items_clear(&list.batch, &list.path);
@@ -139,9 +150,9 @@ __attribute__((minsize)) uint32_t sdk_list_pop(SdkNode node, uint32_t target, ui
     if (!items_text(&items, count - 1, &last)) {
         return 0;
     }
+    keep_no_undo(&list.batch);
     put_text(&list.batch, destination, last);
-    list.batch.emptied = count <= 1;
-    context_batch_delete(&list.batch, items_path(&list.path, count - 1));
+    list_cut(&list, count - 1, count);
     context_batch_apply(&list.batch);
     return 1;
 }

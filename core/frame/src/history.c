@@ -256,7 +256,7 @@ void history_caret(uint32_t caret) {
     history()->caret = caret;
 }
 
-__attribute__((minsize)) void history_replay(JuiEngine *engine, const uint8_t *bytes, uint32_t length, bool count_refused) {
+__attribute__((minsize)) void history_replay(JuiEngine *engine, const uint8_t *bytes, uint32_t length) {
     for (uint32_t offset = 0; offset + sizeof(RecordsHeader) <= length;) {
         const RecordsHeader *header = (const void *)(bytes + offset);
         JuiApplyStatus status;
@@ -267,8 +267,9 @@ __attribute__((minsize)) void history_replay(JuiEngine *engine, const uint8_t *b
             (void)jui_frame_typed(engine, write, true);
             status = jui_frame_data_write(engine, write);
         }
-        if (count_refused && status != jui_apply_ok) {
+        if (status != jui_apply_ok) {
             engine->frame.refused++;
+            jui_frame_history_forget(engine, engine->history.surface);
         }
         offset += header->length;
     }
@@ -278,7 +279,7 @@ static void replay_change(JuiEngine *engine, uint32_t start, uint32_t length) {
     jui_frame_enter(engine);
     Edit edit;
     bool editing = edit_open(&edit);
-    history_replay(engine, engine->history.bytes + start, length, false);
+    history_replay(engine, engine->history.bytes + start, length);
     if (editing) {
         edit_follow(&edit);
     }

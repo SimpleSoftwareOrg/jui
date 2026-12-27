@@ -130,7 +130,7 @@ __attribute__((minsize)) void context_batch_apply(const LocalBatch *batch) {
         history_record(batch);
     }
     note_change(batch);
-    history_replay(engine, engine->local, batch->writer.used, true);
+    history_replay(engine, engine->local, batch->writer.used);
 }
 
 __attribute__((minsize)) void context_write_raw(uint32_t node, const uint8_t *path, uint32_t length, const LocalValue *value) {
