@@ -72,7 +72,7 @@ void window_report(JuiEngine *engine) {
     jui_frame_windows_turn(engine);
 }
 
-void window_reset(JuiEngine *engine) {
+__attribute__((minsize)) void window_reset(JuiEngine *engine) {
     for (uint32_t i = 0; i < jui_window_cap; i++) {
         engine->windows[i] = (JuiWindowReport){jui_row_none, jui_row_none, jui_row_none, 0, 0, 0, 0};
     }

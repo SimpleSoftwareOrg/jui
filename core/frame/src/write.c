@@ -125,7 +125,7 @@ void context_batch_apply(const LocalBatch *batch) {
     }
 }
 
-void context_write_raw(uint32_t node, const uint8_t *path, uint32_t length, const LocalValue *value) {
+__attribute__((minsize)) void context_write_raw(uint32_t node, const uint8_t *path, uint32_t length, const LocalValue *value) {
     LocalBatch batch;
     context_batch_open(&batch, node);
     context_batch_put_raw(&batch, path, length, value);

@@ -127,7 +127,7 @@ uint32_t scroll_owner(const JuiEngine *engine, SdkPoint point, uint32_t amount) 
     return index != jui_row_none ? frame->scrolls[index].node : jui_row_none;
 }
 
-bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount) {
+__attribute__((minsize)) bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount) {
     const JuiFrame *frame = &engine->frame;
     uint32_t delta = amount & sdk_pack_mask;
     bool back = (amount & sdk_scroll_back) != 0;
@@ -307,7 +307,7 @@ static bool moved_past_slop(const JuiDrag *drag, uint32_t position) {
     return distance > jui_scroll_slop;
 }
 
-bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
+__attribute__((minsize)) bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
     JuiDrag *drag = &engine->drag;
     decide(engine, point);
     const JuiScroll *scroll = drag->pressed ? scroll_of_place(&engine->frame, drag->place) : 0;
@@ -468,7 +468,7 @@ static void forget_stall(JuiEngine *engine, uint64_t time) {
     }
 }
 
-void scroll_tick(JuiEngine *engine, uint64_t time) {
+__attribute__((minsize)) void scroll_tick(JuiEngine *engine, uint64_t time) {
     forget_stall(engine, time);
     engine->clock = time;
     JuiDrag *drag = &engine->drag;

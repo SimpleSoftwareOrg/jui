@@ -59,7 +59,7 @@ static bool lift(JuiFrame *frame, const JuiOverlay *overlay) {
     return true;
 }
 
-void sdk_overlay(SdkNode node, uint32_t layer) {
+__attribute__((minsize)) void sdk_overlay(SdkNode node, uint32_t layer) {
     if (!layer_known(node, layer)) {
         return;
     }

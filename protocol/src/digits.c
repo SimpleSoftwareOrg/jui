@@ -146,7 +146,7 @@ static uint32_t compare(const Rounded *rounded, const Expansion *bound) {
     return bound->sticky ? order_less : order_equal;
 }
 
-static bool inside(const Rounded *rounded, const Expansion *bounds, bool even) {
+__attribute__((minsize)) static bool inside(const Rounded *rounded, const Expansion *bounds, bool even) {
     uint32_t low = compare(rounded, &bounds[0]);
     uint32_t high = compare(rounded, &bounds[1]);
     bool above = low == order_greater || (even && low == order_equal);
@@ -251,7 +251,7 @@ static bool integral(uint64_t mantissa, uint32_t field, uint64_t *integer) {
     return true;
 }
 
-void writer_number(ProtocolWriter *writer, double value, uint32_t *limbs) {
+__attribute__((minsize)) void writer_number(ProtocolWriter *writer, double value, uint32_t *limbs) {
     uint64_t bits = 0;
     memcpy(&bits, &value, sizeof bits);
     uint32_t field = (bits >> fraction_bits) & exponent_field;

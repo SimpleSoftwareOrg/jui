@@ -294,7 +294,7 @@ static uint32_t typed(SdkNode node, bool date, uint32_t slot, uint32_t code_poin
     return 1;
 }
 
-uint32_t basic_field_event(SdkNode node, uint32_t kind, uint32_t argument) {
+__attribute__((minsize)) uint32_t basic_field_event(SdkNode node, uint32_t kind, uint32_t argument) {
     bool date = is_date(node);
     uint32_t slot = value_slot(date);
     if (kind == sdk_event_press) {

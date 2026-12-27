@@ -42,7 +42,7 @@ static uint32_t edges_of(const Protocol *protocol, uint32_t cursor) {
     return children.template != RECORDS_NONE ? 1 : children.count;
 }
 
-ProtocolPlace graph_edge_place(const Protocol *protocol, uint32_t slot, uint32_t edge) {
+__attribute__((minsize)) ProtocolPlace graph_edge_place(const Protocol *protocol, uint32_t slot, uint32_t edge) {
     const ProtocolOutbox *outbox = &protocol->outbox;
     ProtocolPlace where = graph_component_place(protocol, slot);
     uint32_t place = protocol->graph.place[slot];

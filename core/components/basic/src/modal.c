@@ -15,7 +15,7 @@ bool basic_is_dialog(SdkNode node) {
     return parent != sdk_node_none && (sdk_identity(parent) ^ sdk_identity(node)) >> component_shift == 0;
 }
 
-bool basic_in_dialog(SdkNode node) {
+__attribute__((minsize)) bool basic_in_dialog(SdkNode node) {
     SdkNode parent = sdk_parent(node);
     return parent != sdk_node_none && basic_is_dialog(parent);
 }
@@ -155,7 +155,7 @@ static void trigger_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y_state(node, sdk_a11y_has_expanded | (modal_open(node) ? sdk_a11y_expanded : 0), sdk_slot_count);
 }
 
-void basic_modal_paint(SdkNode node, SdkPoint point, SdkSize size) {
+__attribute__((minsize)) void basic_modal_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (sdk_child_count(node) == 0) {
         return;
     }

@@ -11,7 +11,7 @@ const JuiScroll *scroll_around(const JuiFrame *frame, uint32_t node) {
     return 0;
 }
 
-const JuiScroll *scroll_outside(const JuiFrame *frame, const JuiScroll *scroll) {
+__attribute__((minsize)) const JuiScroll *scroll_outside(const JuiFrame *frame, const JuiScroll *scroll) {
     bool lifted = jui_frame_overlay_of(frame, scroll->node) < jui_overlay_cap;
     return lifted ? 0 : scroll_around(frame, frame->parent[scroll->node]);
 }
@@ -99,7 +99,7 @@ static bool reveal_in(JuiEngine *engine, const JuiScroll *scroll, const Reveal *
     return far;
 }
 
-static bool reveal_up(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t mode) {
+__attribute__((minsize)) static bool reveal_up(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t mode) {
     const JuiFrame *frame = &engine->frame;
     const JuiScroll *scroll = scroll_around(frame, node);
     bool moved = false;

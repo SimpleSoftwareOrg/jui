@@ -35,7 +35,7 @@ static bool put_delete(RecordsWriter *writer, uint32_t surface, JuiBytes path) {
     return records_writer_finish(writer) > 0;
 }
 
-bool history_put(RecordsWriter *writer, uint32_t surface, JuiBytes path, uint32_t node) {
+__attribute__((minsize)) bool history_put(RecordsWriter *writer, uint32_t surface, JuiBytes path, uint32_t node) {
     const JuiData *data = &context_engine()->data;
     RecordsDataWrite *record = records_writer_start(writer, records_kind_data_write, context_engine()->input_cause);
     if (record == 0) {

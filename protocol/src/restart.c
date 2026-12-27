@@ -102,7 +102,7 @@ bool protocol_act_lost(Protocol *protocol) {
     return protocol_idle(protocol) && started(outbox) && finished(outbox, write_lost(outbox));
 }
 
-bool protocol_close_surfaces(Protocol *protocol) {
+__attribute__((minsize)) bool protocol_close_surfaces(Protocol *protocol) {
     protocol->surfaces.lost.present = false;
     protocol_discard(protocol);
     if (surface_from(protocol, 0) == RECORDS_NONE) {

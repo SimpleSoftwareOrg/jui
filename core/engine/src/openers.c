@@ -31,7 +31,7 @@ bool openers_settle(JuiEngine *engine, uint32_t index) {
     return false;
 }
 
-void openers_leave(JuiEngine *engine) {
+__attribute__((minsize)) void openers_leave(JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
     uint32_t page = jui_frame_find(frame, engine->focus.row, engine->focus.item);
     if (!jui_frame_hidden(frame, page)) {

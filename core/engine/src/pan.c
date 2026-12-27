@@ -52,7 +52,7 @@ bool pan_sideways(const JuiDrag *drag, SdkPoint point) {
     return drag->pan.active || (across > jui_scroll_slop && across > down);
 }
 
-static void pan_by(JuiEngine *engine, int64_t pending) {
+__attribute__((minsize)) static void pan_by(JuiEngine *engine, int64_t pending) {
     JuiDrag *drag = &engine->drag;
     uint32_t size = parts_min(jui_unsigned_part(length_of(pending)), sdk_pack_mask);
     uint32_t amount = size | sdk_scroll_sideways | sdk_scroll_pan | (pending < 0 ? sdk_scroll_back : 0);
@@ -68,7 +68,7 @@ static void pan_by(JuiEngine *engine, int64_t pending) {
     }
 }
 
-bool pan_move(JuiEngine *engine, SdkPoint point) {
+__attribute__((minsize)) bool pan_move(JuiEngine *engine, SdkPoint point) {
     JuiDrag *drag = &engine->drag;
     drag->pan.armed = drag->pan.armed && !drag->dragging;
     if (!drag->pan.armed || !pan_sideways(drag, point)) {
@@ -88,7 +88,7 @@ static uint32_t offer_scroll(JuiEngine *engine, uint32_t node, uint32_t stop, ui
     return node;
 }
 
-void scroll_input(JuiEngine *engine, SdkPoint point, uint32_t amount) {
+__attribute__((minsize)) void scroll_input(JuiEngine *engine, SdkPoint point, uint32_t amount) {
     engine->drag.mouse = point;
     uint32_t stop = scroll_owner(engine, point, amount);
     uint32_t node = offer_scroll(engine, parts_node_at(&engine->frame, point), stop, amount);

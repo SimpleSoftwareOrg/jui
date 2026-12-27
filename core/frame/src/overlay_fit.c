@@ -129,6 +129,6 @@ uint32_t jui_frame_overlay_over(const JuiFrame *frame, SdkPoint point, SdkSize s
     return found;
 }
 
-uint32_t sdk_covered(SdkPoint point, SdkSize size) {
+__attribute__((minsize)) uint32_t sdk_covered(SdkPoint point, SdkSize size) {
     return jui_frame_overlay_over(&context_engine()->frame, point, size) < jui_overlay_cap ? 1 : 0;
 }

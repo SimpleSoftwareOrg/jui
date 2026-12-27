@@ -62,7 +62,7 @@ static void add_children(Protocol *protocol, uint32_t place, uint32_t owner) {
     }
 }
 
-static void add_message(Protocol *protocol) {
+__attribute__((minsize)) static void add_message(Protocol *protocol) {
     const ProtocolOutbox *outbox = &protocol->outbox;
     uint32_t owner = RECORDS_NONE;
     uint32_t index = 0;
@@ -187,7 +187,7 @@ static void open_graph(Protocol *protocol) {
     graph->height = 0;
 }
 
-uint32_t graph_check(Protocol *protocol) {
+__attribute__((minsize)) uint32_t graph_check(Protocol *protocol) {
     if (protocol->message.components == 0) {
         return 0;
     }

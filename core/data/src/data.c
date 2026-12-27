@@ -3,7 +3,7 @@
 #include "path.h"
 #include "tree.h"
 
-void jui_data_init(JuiData *data) {
+__attribute__((minsize)) void jui_data_init(JuiData *data) {
     JuiArenaStorage storage = {data->bytes, jui_data_arena_capacity, data->offsets, jui_data_handle_cap};
     jui_arena_init(&data->arena, storage);
     for (uint32_t node = 0; node < jui_data_node_cap; node++) {
@@ -96,7 +96,7 @@ bool jui_data_secret(const JuiData *data, uint32_t node) {
     return jui_data_kind(data, node) == jui_kind_string && data->count[node] != 0;
 }
 
-uint32_t jui_data_hide(JuiData *data, uint32_t node) {
+__attribute__((minsize)) uint32_t jui_data_hide(JuiData *data, uint32_t node) {
     if (jui_data_kind(data, node) != jui_kind_string || data->count[node] != 0) {
         return 0;
     }

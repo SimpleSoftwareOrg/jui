@@ -29,7 +29,7 @@ static void tree_link(ConstantTree *tree, uint16_t *stack, uint32_t *depth, uint
     *depth = base + 1;
 }
 
-static bool tree_build(ConstantTree *tree, RecordsOp *ops) {
+__attribute__((minsize)) static bool tree_build(ConstantTree *tree, RecordsOp *ops) {
     uint32_t depth = 0;
     for (uint32_t node = 0; node < tree->count; node++) {
         if (!records_program_op(tree->program, tree->length, node, &ops[node]) || pops_of(&ops[node]) > depth) {
@@ -75,7 +75,7 @@ static bool constants_only(const ConstantTree *tree) {
     return tree->ops[tree->count - 1].code == records_op_object;
 }
 
-bool constant_call(Protocol *protocol, ProtocolText program, ConstantTree *tree, RecordsOp *call) {
+__attribute__((minsize)) bool constant_call(Protocol *protocol, ProtocolText program, ConstantTree *tree, RecordsOp *call) {
     RecordsProgram head = {0, 0};
     tree_bind(protocol, program.bytes, program.length, tree);
     if (program.length < sizeof head || !records_program_check(program.bytes, program.length, false)) {

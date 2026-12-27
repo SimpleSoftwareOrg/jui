@@ -49,11 +49,11 @@ void parts_page_gone(JuiEngine *engine) {
     engine->drag.hover_again = before.mouse_known;
 }
 
-uint32_t parts_focused_target(const JuiEngine *engine) {
+__attribute__((minsize)) uint32_t parts_focused_target(const JuiEngine *engine) {
     return parts_target_of(&engine->frame, engine->focus.row, engine->focus.item);
 }
 
-void input_text(JuiEngine *engine, uint32_t code_point) {
+__attribute__((minsize)) void input_text(JuiEngine *engine, uint32_t code_point) {
     jui_frame_enter(engine);
     uint32_t index = parts_focused_target(engine);
     if (index != jui_row_none) {
@@ -62,7 +62,7 @@ void input_text(JuiEngine *engine, uint32_t code_point) {
     }
 }
 
-void input_context(JuiEngine *engine) {
+__attribute__((minsize)) void input_context(JuiEngine *engine) {
     jui_frame_enter(engine);
     engine->focus.keyboard = jui_focus_shown;
     uint32_t index = parts_focused_target(engine);
@@ -89,7 +89,7 @@ uint32_t parts_focused_node(const JuiEngine *engine) {
     return jui_row_none;
 }
 
-bool parts_activates_nothing(const JuiEngine *engine, uint32_t key) {
+__attribute__((minsize)) bool parts_activates_nothing(const JuiEngine *engine, uint32_t key) {
     bool activates = key == sdk_key_enter || key == sdk_key_space;
     return activates && parts_focused_target(engine) == jui_row_none && parts_focused_node(engine) != jui_row_none;
 }
