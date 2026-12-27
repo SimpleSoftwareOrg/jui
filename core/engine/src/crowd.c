@@ -1,5 +1,7 @@
 #include "parts.h"
 
+#include "core/components/basic/basic.h"
+
 enum {
     crowd_steps = jui_list_window,
     crowd_end = crowd_steps * 2,
