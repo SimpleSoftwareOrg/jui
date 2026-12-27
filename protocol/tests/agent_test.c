@@ -31,6 +31,8 @@ static const ProtocolCatalog *const agent_list[] = {&agents};
 
 #define CREATE "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"agents\"}}\n"
 #define GONE "{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"s\"}}\n"
+#define HALF "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"s\",\"path\":\"/a\",\"va"
+#define HALF_REST "lue\":1}}\n"
 #define SYNCED "{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"s\",\"catalogId\":\"agents\",\"sendDataModel\":true}}\n"
 #define RESPONSE "{\"version\":\"1.0\",\"agentFunctionResponse\":{"
 
@@ -235,7 +237,25 @@ static void a_call_of_a_deleted_page_is_no_call_of_the_new_one(ctest_t *test) {
     agent_flags = 0;
 }
 
+static void a_late_call_that_waits_is_told_when_it_is_offered_again(ctest_t *test) {
+    start(CREATE);
+    uint32_t old = protocol.outbox.sequence - 1;
+    harness_run(&protocol, GONE CREATE, 0, &capture);
+    harness_feed(&protocol, (const uint8_t *)HALF, sizeof HALF - 1, &capture);
+    harness_reset(&capture);
+    agent_seen = old;
+    agent_flags = records_agent_activated;
+    CHECK_EQ_U64(test, send_call("o1", "ask", "old"), 0);
+    CHECK_EQ_U64(test, capture.json_used + capture.records_used + protocol.refused, 0);
+    harness_feed(&protocol, (const uint8_t *)HALF_REST, sizeof HALF_REST - 1, &capture);
+    harness_reset(&capture);
+    CHECK(test, send_call("o1", "ask", "old") > 0);
+    agent_flags = 0;
+    CHECK_EQ_STR(test, harness_describe(&capture), "result 7 'o1' 'Surface is not active'\ncommit 4\nerror - 17\ncommit 5\n");
+}
+
 CTEST_SUITE("agent",
+            {"a_late_call_that_waits_is_told_when_it_is_offered_again", a_late_call_that_waits_is_told_when_it_is_offered_again},
             {"a_call_of_a_deleted_page_is_no_call_of_the_new_one", a_call_of_a_deleted_page_is_no_call_of_the_new_one},
             {"calls_reach_the_agent", calls_reach_the_agent},
             {"agent_errors_reach_the_core", agent_errors_reach_the_core},

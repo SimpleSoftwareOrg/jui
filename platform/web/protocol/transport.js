@@ -1,5 +1,6 @@
 const newline = 10;
 const lineEnd = new Uint8Array([newline]);
+const nothing = new Uint8Array(0);
 const defaults = { retryFirst: 250, retryCap: 8000, openTimeout: 5000, sendRetry: 4, sendLimit: 32768 };
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -170,6 +171,7 @@ export function openTransport(options) {
       if (!(await settle(exports.proto_feed(piece.length), session))) return false;
     }
     setOwner(exports.proto_idle() ? null : source);
+    if (owner === null) sendActions(nothing);
     return true;
   }
 
@@ -237,18 +239,25 @@ export function openTransport(options) {
     flushLines();
   }
 
-  function sendActions(bytes) {
-    const capacity = exports.proto_record_inbox_capacity();
+  // What the protocol does not take yet (a message is half read) stays in its inbox, and is offered again when the message ends.
+  function offer(length) {
     let json = '';
-    for (let offset = 0, end = 0; offset < bytes.length && !closed; offset = end) {
-      end = recordsEnd(bytes, offset, capacity);
+    for (let ready = exports.proto_actions(length); ready; ready = exports.proto_actions(0)) json += takeJson(ready);
+    return json;
+  }
+
+  function sendActions(bytes) {
+    if (closed) return;
+    let json = offer(0);
+    for (let offset = 0, end = 0; offset < bytes.length; offset = end) {
+      const room = exports.proto_record_inbox_capacity();
+      end = recordsEnd(bytes, offset, room);
       if (end === offset) break;
-      if (end - offset > capacity) continue;
-      memory(exports.proto_record_inbox_address(), end - offset).set(bytes.subarray(offset, end));
-      json += takeJson(exports.proto_actions(end - offset));
+      if (end - offset <= room) memory(exports.proto_record_inbox_address(), end - offset).set(bytes.subarray(offset, end));
+      json += offer(end - offset);
     }
     outgoing.push(...linesOf(json));
-    const told = closed ? 0 : exports.proto_feed(0);
+    const told = exports.proto_feed(0);
     deliver(memory(exports.proto_outbox_address(), told).slice());
     flushLines();
     if (json) onStatus({ type: 'actions', json });
@@ -301,6 +310,7 @@ export function openTransport(options) {
         socket = null;
         return chain.then((alive) => {
           if (alive) release('stream');
+          sendActions(nothing);
           resolve(alive && live(session));
         });
       };

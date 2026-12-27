@@ -12,7 +12,7 @@ const { openTransport } = await import(process.argv[3] ? pathToFileURL(process.a
 const encoder = new TextEncoder();
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const restart = Symbol('restart');
-const kinds = { hello: 1, commit: 2, catalog: 3, create: 4, delete: 5, component: 6, action: 11, error: 12 };
+const kinds = { hello: 1, commit: 2, catalog: 3, create: 4, delete: 5, component: 6, action: 11, error: 12, agentCall: 23, functionResult: 21 };
 let failed = 0;
 
 function check(name, ok, detail = '') {
@@ -122,6 +122,19 @@ function actionRecords(component, count, seen = 0) {
     ops.forEach((op, k) => op.forEach((value, j) => data.setUint32(at + 72 + k * 20 + j * 4, j === 3 && op[4] ? value + poolStart : value, true)));
     out.set(pool, at + 64 + poolStart);
   }
+  return out;
+}
+
+function agentCallRecord(seen) {
+  const [name, ident, program] = ['ask', 'c1', 40];
+  const pool = 48;
+  const length = pool + name.length;
+  const out = new Uint8Array(96);
+  const activated = 1;
+  const words = [out.length, kinds.agentCall, 2, seen, 0, activated, program + length, ident.length, program, length,
+    2, name.length, 7, 0, 0, 0, 0, 9, 0xffff, 0xffffffff, pool, name.length];
+  words.forEach((value, i) => new DataView(out.buffer).setUint32(i * 4, value, true));
+  out.set(encoder.encode(name + ident), program + pool);
   return out;
 }
 
@@ -561,6 +574,34 @@ async function a_press_from_before_again_is_told_after_the_message() {
   run.transport.close();
 }
 
+async function a_call_from_before_again_takes_no_press_with_it(half) {
+  const name = `a_call_from_before_again_takes_no_press_with_it, ${half ? 'inside a message' : 'between messages'}`;
+  const run = live('/half.jsonl', '/live/actions');
+  await until(() => run.bytes().length === reference(screen).length);
+  const old = seenIn(run);
+  pages.pop().end();
+  await until(() => run.state() === 'ended');
+  run.transport.again();
+  await until(() => pagesBuilt(run) === 2);
+  await pause(20);
+  if (!half) {
+    pages.pop().write(late.slice(50));
+    await until(() => run.exports.proto_idle() === 1);
+  }
+  const first = requests.length;
+  const failed = run.exports.proto_failures();
+  const pressed = actionRecords(componentSlot(reference(screen), 'go'), 1, seenIn(run));
+  run.transport.sendActions(join([pressed.slice(0, 32), agentCallRecord(old), pressed.slice(32)]));
+  await pause(20);
+  if (half) pages.pop().write(late.slice(50));
+  check(`${name}: the press behind it is sent alone`, await until(() => run.transport.status().actionsSent === 1, 1000)
+    && requests.length === first + 1 && requests.at(-1).body === `${expectedAction}\n`);
+  await settled();
+  check(`${name}: the call is told once`, lostRecords(run) === 1 && kindList(run.bytes()).filter((kind) => kind === kinds.functionResult).length === 1);
+  check(`${name}: nothing is refused`, run.exports.proto_failures() === failed);
+  run.transport.close();
+}
+
 async function an_action_without_a_stream_is_not_sent() {
   const name = 'an_action_without_a_stream_is_not_sent';
   const run = live('/live.jsonl', '/live/actions', { retryFirst: 300, retryCap: 300 });
@@ -863,6 +904,8 @@ async function a_page_can_close_while_it_asks_for_a_sign_in() {
 for (const test of [every_action_names_the_stream_it_belongs_to, an_action_of_a_cut_stream_is_not_sent_again, an_action_without_a_stream_is_not_sent,
   () => a_press_on_a_page_that_is_gone_never_reaches_the_new_one({}, 'live'),
   () => a_press_on_a_page_that_is_gone_never_reaches_the_new_one({ live: undefined }, 'without live'),
+  () => a_call_from_before_again_takes_no_press_with_it(false),
+  () => a_call_from_before_again_takes_no_press_with_it(true),
   a_press_from_before_again_is_told_after_the_message, a_refused_sign_in_is_not_tried_again, a_300_and_a_304_are_no_sign_in, a_sign_in_inside_a_message_is_told, a_redirect_as_a_browser_tells_it, a_204_with_a_body_as_chrome_gives_it, only_the_own_server_hears_of_the_page, empty_lines_change_nothing,
   an_answer_without_a_body, a_file_that_ends_is_as_before, an_end_is_told_and_no_cut, again_starts_one_new_session, again_from_the_program_that_is_told,
   a_lost_action_is_told_after_a_restart_that_waits, again_with_an_action_in_flight, a_page_can_close_while_it_asks_for_a_sign_in,
