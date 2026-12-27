@@ -39,7 +39,7 @@ void eval_argument(const EvalCall *call, const char *key, JuiValue *value) {
     jui_expr_key_raw(&store, &call->arguments, &field, value);
 }
 
-JuiExprStatus eval_object(const EvalCall *call, const EvalMember *members, uint32_t count, JuiValue *result) {
+__attribute__((minsize)) JuiExprStatus eval_object(const EvalCall *call, const EvalMember *members, uint32_t count, JuiValue *result) {
     JuiExpr *expr = call->expr;
     if (count * pair_width > jui_expr_room(expr)) {
         return jui_expr_full;
@@ -55,7 +55,7 @@ JuiExprStatus eval_object(const EvalCall *call, const EvalMember *members, uint3
     return jui_expr_ok;
 }
 
-JuiExprStatus eval_extend(const EvalCall *call, JuiValue *object, const char *key, const char *text) {
+__attribute__((minsize)) JuiExprStatus eval_extend(const EvalCall *call, JuiValue *object, const char *key, const char *text) {
     JuiExpr *expr = call->expr;
     if (object->first + object->count != expr->member_used || jui_expr_room(expr) < pair_width) {
         return jui_expr_full;
@@ -67,7 +67,7 @@ JuiExprStatus eval_extend(const EvalCall *call, JuiValue *object, const char *ke
     return jui_expr_ok;
 }
 
-JuiExprStatus eval_validity(const EvalCall *call, bool valid, JuiValue *result) {
+__attribute__((minsize)) JuiExprStatus eval_validity(const EvalCall *call, bool valid, JuiValue *result) {
     EvalMember member = {"valid", {0}};
     eval_flag(valid, &member.value);
     return eval_object(call, &member, 1, result);
@@ -84,7 +84,7 @@ bool eval_put(JuiExpr *expr, const uint8_t *bytes, uint32_t length) {
     return true;
 }
 
-bool eval_put_text(JuiExpr *expr, const char *text) {
+__attribute__((minsize)) bool eval_put_text(JuiExpr *expr, const char *text) {
     JuiBytes bytes = jui_bytes_of(text);
     return eval_put(expr, bytes.bytes, bytes.length);
 }

@@ -162,7 +162,7 @@ static uint32_t value_finished(Protocol *protocol) {
     return 0;
 }
 
-uint32_t program_close(Protocol *protocol, ProtocolFrame *frame) {
+__attribute__((minsize)) uint32_t program_close(Protocol *protocol, ProtocolFrame *frame) {
     uint32_t code = 0;
     if (protocol->message.component.listing) {
         return list_close(protocol, frame);

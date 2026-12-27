@@ -240,7 +240,7 @@ static uint32_t tell_undrawn(Protocol *protocol, const SchemaScope *scope) {
     return 0;
 }
 
-uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t type) {
+__attribute__((minsize)) uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t type) {
     const ProtocolOutbox *outbox = &protocol->outbox;
     SchemaScope scope = {catalog, &catalog->types[type]};
     answer_open(protocol);

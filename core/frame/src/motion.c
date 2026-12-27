@@ -232,7 +232,7 @@ uint32_t jui_motion_keep(JuiEngine *engine, JuiMotionKept kept[jui_motion_kept_c
     return count;
 }
 
-void jui_motion_restore(JuiEngine *engine, const JuiMotionKept *kept, uint32_t count) {
+__attribute__((minsize)) void jui_motion_restore(JuiEngine *engine, const JuiMotionKept *kept, uint32_t count) {
     JuiFrame *frame = &engine->frame;
     memset(frame->draws, 0, sizeof frame->draws);
     frame->ways.shown = true;

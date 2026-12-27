@@ -131,7 +131,7 @@ uint32_t lookup_child(const Protocol *protocol, uint32_t node, uint32_t segment)
     return 0;
 }
 
-uint32_t array_index(Protocol *protocol, uint32_t array, uint32_t segment, uint32_t *index) {
+__attribute__((minsize)) uint32_t array_index(Protocol *protocol, uint32_t array, uint32_t segment, uint32_t *index) {
     uint32_t parsed = segment_position(protocol, array, segment, index);
     if (parsed == index_invalid) {
         return data_error(protocol, "List path has a non-numeric segment");

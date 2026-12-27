@@ -137,7 +137,7 @@ void sdk_list_push(SdkNode node, uint32_t target, uint32_t source) {
     context_batch_apply(&list.batch);
 }
 
-uint32_t sdk_list_pop(SdkNode node, uint32_t target, uint32_t into) {
+__attribute__((minsize)) uint32_t sdk_list_pop(SdkNode node, uint32_t target, uint32_t into) {
     ListBatch list;
     JuiBytes destination = {0, 0};
     JuiBytes last = {0, 0};

@@ -138,7 +138,7 @@ static uint32_t payload_rest(Protocol *protocol, const ProtocolFrame *frame, con
     }
 }
 
-uint32_t payload_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
+__attribute__((minsize)) uint32_t payload_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
     switch (frame->current) {
     case slot_surface_id:
         return surface_value(protocol, event);

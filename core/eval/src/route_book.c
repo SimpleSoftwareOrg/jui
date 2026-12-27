@@ -10,7 +10,7 @@ bool route_matches(const JuiRouteEntry *entry, const RouteMatch *match) {
     return state && place && named;
 }
 
-JuiRouteEntry *route_pick(JuiRouteBook *book, const RouteMatch *match) {
+__attribute__((minsize)) JuiRouteEntry *route_pick(JuiRouteBook *book, const RouteMatch *match) {
     for (uint32_t i = 0; i < jui_route_call_cap; i++) {
         if (route_matches(&book->entries[i], match)) {
             return &book->entries[i];

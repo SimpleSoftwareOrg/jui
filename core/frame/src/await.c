@@ -129,7 +129,7 @@ void jui_frame_awaits_forget(JuiEngine *engine, uint32_t surface, uint32_t compo
     }
 }
 
-void jui_frame_awaits_moved(JuiEngine *engine, const JuiDefinition *definition) {
+__attribute__((minsize)) void jui_frame_awaits_moved(JuiEngine *engine, const JuiDefinition *definition) {
     if (engine->awaits.count == 0 || !jui_surface_live(&engine->tables, definition->surface)) {
         return;
     }

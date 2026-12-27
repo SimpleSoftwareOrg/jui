@@ -88,7 +88,7 @@ static bool is_container(uint32_t kind) {
     return kind == json_event_object_begin || kind == json_event_array_begin;
 }
 
-uint32_t skip_value(Protocol *protocol, uint32_t kind) {
+__attribute__((minsize)) uint32_t skip_value(Protocol *protocol, uint32_t kind) {
     if (is_container(kind)) {
         frame_push(protocol, context_skip, kind == json_event_array_begin);
     }
@@ -103,7 +103,7 @@ static uint32_t claim_field(Protocol *protocol, uint32_t field) {
     return 0;
 }
 
-uint32_t envelope_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
+__attribute__((minsize)) uint32_t envelope_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key) {
     if (text_is(key, "version")) {
         frame->current = slot_version;
         return claim_field(protocol, field_version);
@@ -122,7 +122,7 @@ uint32_t envelope_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolTe
     return batch_wrapper(protocol, frame, key) ? 0 : unknown_key(protocol, frame, "Unknown message key");
 }
 
-uint32_t envelope_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
+__attribute__((minsize)) uint32_t envelope_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
     if (frame->current == slot_version) {
         ProtocolText text = {event->text, event->length};
         protocol->message.has_version = true;

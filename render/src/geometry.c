@@ -43,7 +43,7 @@ struct render_area list_bounds(struct render_point first, struct render_point se
     return area;
 }
 
-void list_set_paint(struct render_instance *instance, const struct render_list *list, const struct render_paint *paint) {
+__attribute__((minsize)) void list_set_paint(struct render_instance *instance, const struct render_list *list, const struct render_paint *paint) {
     struct list_vector start = list_point(list, paint->start);
     struct list_vector end = list_point(list, paint->end);
     const float line[render_vector_size] = {start.across, start.down, end.across, end.down};

@@ -129,7 +129,7 @@ static int64_t spline_at(int64_t index) {
     return index < spline_samples ? bezier(middle, (int64_t)start_tension * one / per_mille, one) : one;
 }
 
-uint64_t jui_fling_travel(JuiFling fling, uint64_t elapsed) {
+__attribute__((minsize)) uint64_t jui_fling_travel(JuiFling fling, uint64_t elapsed) {
     if (fling.duration == 0 || elapsed >= fling.duration) {
         return (fling.distance + half_milli) / milli_per_unit;
     }

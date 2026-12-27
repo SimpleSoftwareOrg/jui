@@ -104,7 +104,7 @@ static void write_segment(Writer *out, uint32_t key, JuiBytes slots) {
     }
 }
 
-static bool put_segment(Writer *out, uint32_t key, JuiBytes slots) {
+__attribute__((minsize)) static bool put_segment(Writer *out, uint32_t key, JuiBytes slots) {
     if (out->used > out->capacity || segment_head > out->capacity - out->used || slots.length > out->capacity - out->used - segment_head) {
         return false;
     }
@@ -146,7 +146,7 @@ static bool fits_tables(const JuiTables *tables, uint32_t row, uint32_t needed, 
     return jui_arena_fits(&tables->arena, needed, block_empty_bytes(), resize);
 }
 
-JuiTablesStatus jui_children_fit(const JuiTables *tables, uint32_t row, JuiChildLocation location, JuiChildBuffer buffer) {
+__attribute__((minsize)) JuiTablesStatus jui_children_fit(const JuiTables *tables, uint32_t row, JuiChildLocation location, JuiChildBuffer buffer) {
     if (!block_is_row(tables, row) || location.slots.length % block_word != 0) {
         return jui_tables_invalid;
     }
@@ -163,7 +163,7 @@ JuiTablesStatus jui_children_fit(const JuiTables *tables, uint32_t row, JuiChild
     return fits && fits_tables(tables, row, scan.needed, out.used) ? jui_tables_ok : jui_tables_full;
 }
 
-JuiTablesStatus jui_children_merge(JuiTables *tables, uint32_t row, JuiChildLocation location, JuiChildBuffer buffer) {
+__attribute__((minsize)) JuiTablesStatus jui_children_merge(JuiTables *tables, uint32_t row, JuiChildLocation location, JuiChildBuffer buffer) {
     JuiBytes kept = jui_component_field(tables, row, jui_field_children);
     Writer out = {buffer.bytes, buffer.capacity, 1, 0};
     if (buffer.capacity == 0 || !put_segments(&out, kept, location)) {

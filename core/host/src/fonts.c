@@ -38,7 +38,7 @@ static void add_faces(struct text_font *target, FontPart part) {
     }
 }
 
-static void add_family(struct text_font *target, uint32_t regular, bool code) {
+__attribute__((minsize)) static void add_family(struct text_font *target, uint32_t regular, bool code) {
     bool noto = regular < weights;
     const FontPart parts[] = {
         {jui_font_mono, code ? jui_font_mono_count : 0},

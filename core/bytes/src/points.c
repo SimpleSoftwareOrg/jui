@@ -49,7 +49,7 @@ uint32_t jui_bytes_points_raw(const uint8_t *bytes, uint32_t length) {
     return walked(bytes, length, length).points;
 }
 
-uint32_t jui_bytes_points_before_raw(const uint8_t *bytes, uint32_t length, uint32_t end) {
+__attribute__((minsize)) uint32_t jui_bytes_points_before_raw(const uint8_t *bytes, uint32_t length, uint32_t end) {
     return jui_bytes_points_raw(bytes, end < length ? end : length);
 }
 

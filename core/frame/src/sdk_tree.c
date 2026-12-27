@@ -173,7 +173,7 @@ bool jui_frame_disabled(const JuiFrame *frame, uint32_t node) {
     return false;
 }
 
-bool jui_frame_unavailable(const JuiFrame *frame, uint32_t node) {
+__attribute__((minsize)) bool jui_frame_unavailable(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         if (frame->a11y[i].node == node && (frame->a11y[i].flags & sdk_a11y_disabled) != 0) {
             return true;
@@ -196,7 +196,7 @@ bool jui_frame_opening(const JuiFrame *frame, uint32_t node) {
     return node < frame->nodes && marked(frame->marks.opening, node);
 }
 
-SdkNode sdk_opener(SdkNode node, uint32_t opens) {
+__attribute__((minsize)) SdkNode sdk_opener(SdkNode node, uint32_t opens) {
     JuiMarks *marks = &context_engine()->frame.marks;
     uint32_t anchor = sdk_child(node, 0);
     while (anchor != sdk_node_none && !marked(marks->opening, anchor)) {

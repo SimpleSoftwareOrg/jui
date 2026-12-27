@@ -70,7 +70,7 @@ void node_append_child(Protocol *protocol, uint32_t parent, uint32_t child) {
     data->child_count[parent]++;
 }
 
-static uint32_t previous_sibling(const Protocol *protocol, uint32_t child) {
+__attribute__((minsize)) static uint32_t previous_sibling(const Protocol *protocol, uint32_t child) {
     const ProtocolData *data = &protocol->data;
     uint32_t cursor = data->first_child[data->parent[child]];
     uint32_t previous = 0;

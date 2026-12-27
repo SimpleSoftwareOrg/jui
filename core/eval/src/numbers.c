@@ -41,7 +41,7 @@ static bool read_sign(Reader *reader) {
     return negative;
 }
 
-static void read_digits(Reader *reader, bool fraction) {
+__attribute__((minsize)) static void read_digits(Reader *reader, bool fraction) {
     while (reader->spot < reader->end && digit_byte(reader->text.bytes[reader->spot])) {
         int64_t digit = reader->text.bytes[reader->spot] - '0';
         if (reader->mantissa <= mantissa_limit / decimal_base) {

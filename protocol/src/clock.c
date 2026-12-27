@@ -54,7 +54,7 @@ static void write_part(ProtocolWriter *writer, uint64_t value, uint32_t width, c
     writer_text(writer, separator);
 }
 
-void writer_timestamp(ProtocolWriter *writer, uint64_t milliseconds) {
+__attribute__((minsize)) void writer_timestamp(ProtocolWriter *writer, uint64_t milliseconds) {
     uint64_t seconds = milliseconds / millis_per_second;
     uint64_t minutes = seconds / seconds_per_minute;
     uint64_t hours = minutes / minutes_per_hour;
