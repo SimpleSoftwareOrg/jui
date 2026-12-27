@@ -241,7 +241,7 @@
         },
         "icon": {
           "type": "string",
-          "description": "An icon before the label, from the Basic catalog icon names.",
+          "description": "An icon before the label, from the Basic catalog icon names, plus localBar.",
           "enum": [
             "accountCircle",
             "add",
@@ -301,7 +301,8 @@
             "volumeMute",
             "volumeOff",
             "volumeUp",
-            "warning"
+            "warning",
+            "localBar"
           ]
         },
         "shortcut": {

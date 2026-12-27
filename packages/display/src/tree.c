@@ -1,4 +1,5 @@
 #include "parts.h"
+#include "packages/shared/shared.h"
 
 enum {
     tree_width = 240,
@@ -83,9 +84,9 @@ static void paint_label(SdkNode node, SdkPoint point, SdkSize row) {
     uint32_t line = sdk_height(row);
     uint32_t icon = sdk_token(sdk_token_icon_size);
     uint32_t left = sdk_left(point) + display_indent;
-    if (sdk_number(node, display_tree_item_icon) > 0) {
-        sdk_icon(sdk_point(left, sdk_top(point) + display_centered(line, icon)), sdk_size(icon, icon),
-                 display_choice(node, display_tree_item_icon, display_icon_count), sdk_style_body);
+    int32_t sign = shared_icon_of(sdk_number(node, display_tree_item_icon));
+    if (sign != shared_icon_none) {
+        sdk_icon(sdk_point(left, sdk_top(point) + display_centered(line, icon)), sdk_size(icon, icon), (uint32_t)sign, sdk_style_body);
         left += icon + sdk_token(sdk_token_gap);
     }
     SdkPoint text = sdk_point(left, sdk_top(point) + display_centered(line, sdk_token(sdk_token_line_height_body)));

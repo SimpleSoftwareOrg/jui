@@ -115,7 +115,8 @@
             "volumeMute",
             "volumeOff",
             "volumeUp",
-            "warning"
+            "warning",
+            "localBar"
           ],
           "default": "folder"
         },

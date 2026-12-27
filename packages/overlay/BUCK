@@ -10,7 +10,7 @@ c_library(
         "src/toast.c",
     ],
     headers = ["overlay.h"],
-    deps = ["//core/frame:frame"],
+    deps = ["//core/frame:frame", "//packages/shared:shared"],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],
     small_wasm = True,
