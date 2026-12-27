@@ -266,10 +266,91 @@ static void the_healthy_bridge_asks_for_no_wake(ctest_t *test) {
     CHECK(test, atspi_deadline() == 0 && atspi_descriptor() < 0);
 }
 
+static void apply_button(const char *label, const char *description) {
+    enum { raw_text = 64 };
+    _Alignas(4) uint8_t raw[raw_words * 4 + raw_text];
+    uint32_t label_length = (uint32_t)strlen(label);
+    uint32_t description_length = (uint32_t)strlen(description);
+    uint32_t words[raw_words] = {1, 11, 0, 11, sdk_role_button, sdk_a11y_focusable | sdk_a11y_focused, 10, 20, 100, 40, label_length, 0,
+                                 description_length};
+    memset(raw, 0, sizeof raw);
+    memcpy(raw, words, sizeof words);
+    memcpy(raw + sizeof words, label, label_length);
+    memcpy(raw + sizeof words + label_length, description, description_length);
+    (void)access_apply(&tree, raw, (uint32_t)sizeof words + (label_length + description_length + 3u) / 4u * 4u);
+}
+
+static void read_property_changes(ctest_t *test, uint32_t *name_count, uint32_t *desc_count, const char *expected_text) {
+    *name_count = 0;
+    *desc_count = 0;
+    for (const uint8_t *message = next(); message != NULL; message = next()) {
+        if (!dbus_equal(got.member, "PropertyChange")) {
+            continue;
+        }
+        DbusIn reader = dbus_body(message, &got);
+        DbusText detail = dbus_in_text(&reader);
+        (void)dbus_in_u32(&reader);
+        (void)dbus_in_u32(&reader);
+        if (reader.bad || reader.offset >= reader.length) {
+            CHECK(test, false);
+            continue;
+        }
+        uint32_t sig_length = reader.bytes[reader.offset];
+        reader.offset += 2u + sig_length;
+        if (reader.offset > reader.length) {
+            CHECK(test, false);
+            continue;
+        }
+        DbusText value = dbus_in_text(&reader);
+        CHECK(test, !reader.bad);
+        if (dbus_equal(detail, "accessible-name")) {
+            (*name_count)++;
+            if (expected_text != NULL) {
+                CHECK(test, dbus_equal(value, expected_text));
+            }
+        } else if (dbus_equal(detail, "accessible-description")) {
+            (*desc_count)++;
+            if (expected_text != NULL) {
+                CHECK(test, dbus_equal(value, expected_text));
+            }
+        }
+    }
+}
+
+static void description_change_is_told_once(ctest_t *test) {
+    uint32_t name_count = 0;
+    uint32_t desc_count = 0;
+    start();
+    apply_button("Inbox", "");
+    open_all_the_way(test);
+    all_is_announced(test);
+    apply_button("Inbox", "3 unread");
+    step();
+    read_property_changes(test, &name_count, &desc_count, "3 unread");
+    CHECK_EQ_U64(test, name_count, 0);
+    CHECK_EQ_U64(test, desc_count, 1);
+    apply_button("Inbox", "3 unread");
+    step();
+    read_property_changes(test, &name_count, &desc_count, NULL);
+    CHECK_EQ_U64(test, name_count, 0);
+    CHECK_EQ_U64(test, desc_count, 0);
+    apply_button("Inbox", "");
+    step();
+    read_property_changes(test, &name_count, &desc_count, "");
+    CHECK_EQ_U64(test, name_count, 0);
+    CHECK_EQ_U64(test, desc_count, 1);
+    apply_button("Mail", "");
+    step();
+    read_property_changes(test, &name_count, &desc_count, "Mail");
+    CHECK_EQ_U64(test, name_count, 1);
+    CHECK_EQ_U64(test, desc_count, 0);
+}
+
 CTEST_SUITE("linux_reopen", {"everything_is_announced_again", everything_is_announced_again},
             {"nothing_of_the_old_connection_reaches_the_new", nothing_of_the_old_connection_reaches_the_new},
             {"a_dead_bus_is_tried_once_in_ten_seconds", a_dead_bus_is_tried_once_in_ten_seconds},
             {"a_bus_that_comes_back_is_opened", a_bus_that_comes_back_is_opened},
             {"a_bus_that_accepts_and_says_nothing_is_given_up", a_bus_that_accepts_and_says_nothing_is_given_up},
             {"a_bus_that_never_tells_the_address_is_given_up", a_bus_that_never_tells_the_address_is_given_up},
-            {"the_healthy_bridge_asks_for_no_wake", the_healthy_bridge_asks_for_no_wake})
+            {"the_healthy_bridge_asks_for_no_wake", the_healthy_bridge_asks_for_no_wake},
+            {"description_change_is_told_once", description_change_is_told_once})

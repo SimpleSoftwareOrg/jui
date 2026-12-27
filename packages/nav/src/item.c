@@ -139,16 +139,13 @@ static uint32_t mark_of(SdkNode node) {
 
 static void describe_mark(SdkNode node, bool badged, uint32_t mark) {
     if (badged) {
-        (void)nav_put_slot(node, nav_nav_item_badge);
+        (void)nav_put_slot(node, nav_nav_item_badge, 0);
         (void)sdk_scratch_put(',');
         (void)sdk_scratch_put(' ');
     } else {
         sdk_scratch_clear();
     }
-    const char *word = nav_texts[mark == 1 ? nav_text_needs_you : nav_text_trouble];
-    for (uint32_t i = 0; word[i] != 0; i++) {
-        (void)sdk_scratch_put((uint8_t)word[i]);
-    }
+    nav_put_text(nav_texts[mark == 1 ? nav_text_needs_you : nav_text_trouble]);
     sdk_a11y_description(node, sdk_ref_scratch);
 }
 

@@ -115,8 +115,16 @@ static uint32_t value_characters(const ServeContext *context, AccessibleObject o
     return characters(value.text, value.length);
 }
 
+static const char *description_of(const ServeContext *context, AccessibleObject object) {
+    return object.kind == accessible_node ? access_description(context->tree, object.node) : "";
+}
+
 static bool text_property(ServeContext *context, AccessibleObject object, DbusText name, DbusOut *out) {
-    bool empty = dbus_equal(name, "Description") || dbus_equal(name, "Locale") || dbus_equal(name, "AccessibleId") || dbus_equal(name, "HelpText");
+    bool empty = dbus_equal(name, "Locale") || dbus_equal(name, "AccessibleId") || dbus_equal(name, "HelpText");
+    if (dbus_equal(name, "Description")) {
+        variant_text(out, description_of(context, object));
+        return true;
+    }
     if (dbus_equal(name, "Name") || dbus_equal(name, "ToolkitName") || empty) {
         variant_text(out, empty ? "" : dbus_equal(name, "Name") ? name_of(context, object) : toolkit);
         return true;
