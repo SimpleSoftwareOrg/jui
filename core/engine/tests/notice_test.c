@@ -9,12 +9,16 @@ enum {
     slot_root,
     slot_filler,
     slot_label,
+    slot_group,
+    slot_item,
     filler_catalog = 1,
     filler_hash = 0x5eed0588,
     width = 390,
     height = 600,
     narrow = 100,
     batches = 40,
+    node_groups = 25,
+    node_items = 25,
     halves = 2,
     message_bytes = 96,
     line_bytes = 64,
@@ -40,6 +44,7 @@ static uint32_t amount;
 static uint32_t amount_lowered;
 static uint32_t paints;
 static char last[message_bytes];
+static uint32_t last_surface;
 
 static uint32_t long_list;
 static uint32_t acts;
@@ -112,10 +117,12 @@ static uint32_t errors(void) {
     JuiBytes outbox = jui_engine_outbox(&engine);
     uint32_t found = 0;
     uint32_t offset = 0;
+    last_surface = RECORDS_NONE;
     while (offset < outbox.length && records_check(outbox.bytes + offset, outbox.length - offset) > 0) {
         const RecordsError *error = (const void *)(outbox.bytes + offset);
         if (error->header.kind == records_kind_error) {
             found++;
+            last_surface = error->surface;
             memset(last, 0, sizeof last);
             memcpy(last, records_span_bytes(&error->header, error->message), error->message.length);
         }
@@ -154,6 +161,7 @@ static void a_limit_is_told_one_past_its_last_place(ctest_t *test) {
         records_and_frame(1);
         CHECK(test, line_shown());
         CHECK_EQ_U64(test, errors(), 1);
+        CHECK_EQ_U64(test, last_surface, kit_surface);
         CHECK(test, strncmp(last, "At most ", strlen("At most ")) == 0 && strstr(last, told[kind]) != 0);
     }
 }
@@ -210,6 +218,7 @@ static void full_text_bytes_leave_room_for_the_line(ctest_t *test) {
     CHECK(test, line_shown() && line_drawn());
     CHECK(test, engine.frame.text_used <= jui_frame_text_bytes);
     CHECK_EQ_U64(test, errors(), 1);
+    CHECK_EQ_U64(test, last_surface, kit_surface);
     CHECK(test, strstr(last, "bytes of text") != 0);
 }
 
@@ -359,6 +368,63 @@ static void a_narrow_window_wraps_the_words(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_height(engine.frame.max[0]) + engine.notice_height, height);
 }
 
+static void put_rows(const char *path, uint32_t count) {
+    char item_path[line_bytes];
+    kit_data_length(&engine, path, count);
+    for (uint32_t index = 0; index < count; index++) {
+        uint32_t len = (uint32_t)strlen(path);
+        memcpy(item_path, path, len);
+        item_path[len++] = '/';
+        if (index >= 10) {
+            item_path[len++] = (char)('0' + index / 10);
+        }
+        item_path[len++] = (char)('0' + index % 10);
+        item_path[len] = 0;
+        kit_data_text(&engine, item_path, "x");
+    }
+}
+
+static void node_page(void) {
+    jui_engine_init(&engine);
+    kit_viewport(&engine, width, height);
+    kit_create(&engine);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_template(&engine, slot_root, slot_group, "/groups");
+    kit_component(&engine, slot_group, "group", "Column");
+    kit_template(&engine, slot_group, slot_item, "/items");
+    kit_component(&engine, slot_item, "item", "Text");
+    kit_text(&engine, slot_item, "text", "x");
+    put_rows("/groups", node_groups);
+    put_rows("/items", node_items);
+    jui_engine_frame(&engine);
+}
+
+static void check_node_loss(ctest_t *test) {
+    CHECK_EQ_U64(test, engine.frame.nodes, jui_frame_node_cap);
+    CHECK(test, engine.frame.refused > 0);
+    CHECK(test, line_shown() && line_drawn());
+    CHECK_EQ_U64(test, errors(), 1);
+    CHECK_EQ_U64(test, last_surface, kit_surface);
+}
+
+static void too_many_nodes_shows_the_line_and_tells_once(ctest_t *test) {
+    node_page();
+    check_node_loss(test);
+    CHECK(test, strcmp(last, "At most 512 components in a frame; the rest is left out") == 0);
+    for (uint32_t batch = 0; batch < batches; batch++) {
+        records_and_frame(batch);
+    }
+    CHECK(test, line_shown() && line_drawn());
+    CHECK_EQ_U64(test, errors(), 0);
+    put_rows("/items", 1);
+    jui_engine_frame(&engine);
+    CHECK(test, !line_shown());
+    CHECK_EQ_U64(test, errors(), 0);
+    put_rows("/items", node_items);
+    jui_engine_frame(&engine);
+    check_node_loss(test);
+}
+
 static void a_record_that_found_no_room_shows_the_line(ctest_t *test) {
     fill(fill_draws, 1);
     start();
@@ -409,5 +475,6 @@ CTEST_SUITE("notice",
             {"the_height_waits_for_the_lift", the_height_waits_for_the_lift},
             {"a_surface_created_anew_starts_clean", a_surface_created_anew_starts_clean},
             {"a_narrow_window_wraps_the_words", a_narrow_window_wraps_the_words},
+            {"too_many_nodes_shows_the_line_and_tells_once", too_many_nodes_shows_the_line_and_tells_once},
             {"a_record_that_found_no_room_shows_the_line", a_record_that_found_no_room_shows_the_line},
             {"the_line_goes_with_its_page_under_a_held_finger", the_line_goes_with_its_page_under_a_held_finger})
