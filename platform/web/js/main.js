@@ -26,17 +26,17 @@ const setters = { u32: 'setUint32', i32: 'setInt32', u64: 'setBigUint64' };
 
 export class RecordBatch {
   constructor(capacity) {
-    this.bytes = new Uint8Array(capacity);
-    this.view = new DataView(this.bytes.buffer);
+    this.batchBytes = new Uint8Array(capacity);
+    this.dataView = new DataView(this.batchBytes.buffer);
     this.length = 0;
     this.sequence = 0;
   }
 
   begin(recordKind, size) {
     const start = this.length;
-    if (start + size > this.bytes.length) return -1;
-    this.bytes.fill(0, start, this.length += size);
-    [size, recordKind, ++this.sequence].forEach((word, index) => this.view.setUint32(start + 4 * index, word, true));
+    if (start + size > this.batchBytes.length) return -1;
+    this.batchBytes.fill(0, start, this.length += size);
+    [size, recordKind, ++this.sequence].forEach((word, index) => this.dataView.setUint32(start + 4 * index, word, true));
     return start;
   }
 
@@ -45,13 +45,13 @@ export class RecordBatch {
     if (start < 0) return -1;
     values.forEach((value, index) => {
       const [offset, type] = fields[name][index];
-      this.view[setters[type]](start + offset, type === 'u64' ? BigInt(value) : value, true);
+      this.dataView[setters[type]](start + offset, type === 'u64' ? BigInt(value) : value, true);
     });
     return start;
   }
 
   take() {
-    const batch = this.bytes.slice(0, this.length);
+    const batch = this.batchBytes.slice(0, this.length);
     this.length = 0;
     return batch;
   }
@@ -65,9 +65,9 @@ export class RecordBatch {
     const start = this.record(name, values, body.length);
     if (start < 0) return false;
     const [offset] = fields[name].at(-1);
-    this.view.setUint32(start + offset, body.length ? sizes[name] : 0, true);
-    this.view.setUint32(start + offset + 4, body.length, true);
-    this.bytes.set(body, start + sizes[name]);
+    this.dataView.setUint32(start + offset, body.length ? sizes[name] : 0, true);
+    this.dataView.setUint32(start + offset + 4, body.length, true);
+    this.batchBytes.set(body, start + sizes[name]);
     return true;
   }
 
@@ -137,90 +137,90 @@ export function transferables(...ends) {
 
 class Ring {
   constructor(buffer) {
-    this.control = new Int32Array(buffer, 0, controlBytes / 4);
-    this.data = new Uint8Array(buffer, controlBytes);
-    this.mask = this.data.length - 1;
+    this.ringControl = new Int32Array(buffer, 0, controlBytes / 4);
+    this.ringData = new Uint8Array(buffer, controlBytes);
+    this.ringMask = this.ringData.length - 1;
   }
 }
 
 class RingWriter extends Ring {
   send(bytes) {
-    const head = Atomics.load(this.control, headSlot);
-    const used = (head - Atomics.load(this.control, tailSlot)) >>> 0;
-    if (bytes.length > this.data.length - used) return false;
-    const start = head & this.mask;
-    const first = Math.min(bytes.length, this.data.length - start);
-    this.data.set(bytes.subarray(0, first), start);
-    this.data.set(bytes.subarray(first), 0);
-    Atomics.store(this.control, headSlot, (head + bytes.length) | 0);
-    Atomics.notify(this.control, headSlot);
+    const head = Atomics.load(this.ringControl, headSlot);
+    const used = (head - Atomics.load(this.ringControl, tailSlot)) >>> 0;
+    if (bytes.length > this.ringData.length - used) return false;
+    const start = head & this.ringMask;
+    const first = Math.min(bytes.length, this.ringData.length - start);
+    this.ringData.set(bytes.subarray(0, first), start);
+    this.ringData.set(bytes.subarray(first), 0);
+    Atomics.store(this.ringControl, headSlot, (head + bytes.length) | 0);
+    Atomics.notify(this.ringControl, headSlot);
     return true;
   }
 }
 
 class RingReader extends Ring {
   drain(target) {
-    const head = Atomics.load(this.control, headSlot);
-    const tail = Atomics.load(this.control, tailSlot);
+    const head = Atomics.load(this.ringControl, headSlot);
+    const tail = Atomics.load(this.ringControl, tailSlot);
     const length = Math.min((head - tail) >>> 0, target.length);
-    const start = tail & this.mask;
-    const first = Math.min(length, this.data.length - start);
-    target.set(this.data.subarray(start, start + first), 0);
-    target.set(this.data.subarray(0, length - first), first);
-    Atomics.store(this.control, tailSlot, (tail + length) | 0);
+    const start = tail & this.ringMask;
+    const first = Math.min(length, this.ringData.length - start);
+    target.set(this.ringData.subarray(start, start + first), 0);
+    target.set(this.ringData.subarray(0, length - first), first);
+    Atomics.store(this.ringControl, tailSlot, (tail + length) | 0);
     return length;
   }
 
   arm(callback) {
     if (this.armed) return;
     this.armed = true;
-    const wait = Atomics.waitAsync(this.control, headSlot, Atomics.load(this.control, tailSlot));
+    const wait = Atomics.waitAsync(this.ringControl, headSlot, Atomics.load(this.ringControl, tailSlot));
     Promise.resolve(wait.async ? wait.value : null).then(() => { this.armed = false; callback(); });
   }
 }
 
 class PortWriter {
   constructor(port) {
-    this.port = port;
+    this.portEnd = port;
     this.pool = [];
-    port.onmessage = ({ data }) => this.pool.push(data.buffer);
+    port.onmessage = ({ data }) => this.pool.push(data.portBuffer);
   }
 
   send(bytes) {
     const index = this.pool.findIndex((buffer) => buffer.byteLength >= bytes.length);
     const buffer = index < 0 ? new ArrayBuffer(Math.max(smallestTransfer, bytes.length)) : this.pool.splice(index, 1)[0];
     new Uint8Array(buffer).set(bytes);
-    this.port.postMessage({ buffer, length: bytes.length }, [buffer]);
+    this.portEnd.postMessage({ portBuffer: buffer, portLength: bytes.length }, [buffer]);
     return true;
   }
 }
 
 class PortReader {
   constructor(port) {
-    this.port = port;
-    this.queue = [];
-    port.onmessage = ({ data }) => { this.queue.push(data); this.wake(); };
+    this.portEnd = port;
+    this.portQueue = [];
+    port.onmessage = ({ data }) => { this.portQueue.push(data); this.wake(); };
   }
 
   drain(target) {
     let length = 0;
-    while (this.queue.length && length + this.queue[0].length <= target.length) {
-      const message = this.queue.shift();
-      target.set(new Uint8Array(message.buffer, 0, message.length), length);
-      length += message.length;
-      this.port.postMessage({ buffer: message.buffer }, [message.buffer]);
+    while (this.portQueue.length && length + this.portQueue[0].portLength <= target.length) {
+      const message = this.portQueue.shift();
+      target.set(new Uint8Array(message.portBuffer, 0, message.portLength), length);
+      length += message.portLength;
+      this.portEnd.postMessage({ portBuffer: message.portBuffer }, [message.portBuffer]);
     }
     return length;
   }
 
   arm(callback) {
-    this.callback = callback;
-    if (this.queue.length) this.wake();
+    this.armCallback = callback;
+    if (this.portQueue.length) this.wake();
   }
 
   wake() {
-    const callback = this.callback;
-    this.callback = null;
+    const callback = this.armCallback;
+    this.armCallback = null;
     if (callback) queueMicrotask(callback);
   }
 }
@@ -308,36 +308,36 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     if (!write()) { flush(); write(); }
     schedule();
   };
-  const input = { batch, state, add, flush };
+  const input = { ownBatch: batch, inputState: state, addRecord: add };
   const life = new AbortController();
   let come;
   const textInput = new Promise((resolve) => { come = resolve; });
   const listen = (target) => [listenPointer, listenKeys, listenClipboard].forEach((each) => each(target, input, canvas));
   const editor = input.editor = createEditor(canvas, (element) => {
-    element.addEventListener('mousedown', () => editor.editing && element.focus(still));
+    element.addEventListener('mousedown', () => editor.isEditing && element.focus(still));
     listen(element);
     return waitingText(textInput, element, batch, add, life);
   });
-  editor.round = tabGoesRound;
+  editor.tabRound = tabGoesRound;
   listen(canvas);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
     if (document.activeElement !== editor.element && !editor.caught) canvas.focus(still);
   });
-  canvas.addEventListener('focus', () => editor.editing && editor.element.focus(still));
+  canvas.addEventListener('focus', () => editor.isEditing && editor.element.focus(still));
   return {
     editor,
     fills,
     textInput: come,
-    keys: (target) => listenKeys(target, input, canvas),
+    listenHostKeys: (target) => listenKeys(target, input, canvas),
     inject: (write) => add(() => write(batch)),
-    hello: () => add(() => batch.hello(role.platform)),
-    viewport: (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), bits())),
-    preferences: (prefs) => add(() => batch.preferences(clock(), prefs.scheme, prefs.contrast, prefs.motion, prefs.textScale, prefs.scroll)),
-    a11yAction: (node, kindOfAction, argument) => add(() => batch.a11yAction(clock(), node, kindOfAction, argument)),
-    setValue: (node, value) => add(() => batch.setValue(clock(), node, value)),
-    selection: (text) => { state.selection = text; },
-    clipboard: (requests, text) => {
+    sendHello: () => add(() => batch.hello(role.platform)),
+    sendViewport: (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), bits())),
+    sendPreferences: (prefs) => add(() => batch.preferences(clock(), prefs.prefScheme, prefs.prefContrast, prefs.prefMotion, prefs.textScale, prefs.prefScroll)),
+    sendA11y: (node, kindOfAction, argument) => add(() => batch.a11yAction(clock(), node, kindOfAction, argument)),
+    sendSetValue: (node, value) => add(() => batch.setValue(clock(), node, value)),
+    setSelection: (text) => { state.lastSelection = text; },
+    handleClipboard: (requests, text) => {
       // A scroll key that moved nothing here moves the page (#1756), by what browsers take for a line and a page. Each is a bit, by its number in
       // sdk_types.h: Home 7, End 8, Page Up 14, Page Down 15 (Space too), Up 16, Down 17.
       const box = requests > 99 && editor.around?.();
@@ -348,29 +348,29 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     imeArea: (x, y, width, height, edit, seen) => {
       state.seen = seen;
       if (seen < editor.tabbed) return;
-      editor.waits = 0;
+      editor.waitsUntil = 0;
       follow(canvas, editor, edit);
       editor.place = () => placeEditor(editor, canvas, dpr(), x, y, width, height);
       editor.place();
-      if (edit.text !== undefined) editor.text.show(edit, seen);
+      if (edit.text !== undefined) editor.textHelper.showEdit(edit, seen);
     },
-    route: (text) => add(() => batch.route(clock(), text)),
-    destroy: () => { life.abort(); editor.remove(); },
+    sendRoute: (text) => add(() => batch.route(clock(), text)),
+    stopInput: () => { life.abort(); editor.removeInput(); },
   };
 }
 
 // What stands for text_input.js until it is there (docs/web-driver.md): it keeps the core's last answer, and the typed letters go as on
 // the canvas. The focus does not wait for the file, so a tap opens the keyboard all the same.
 function waitingText(module, ...given) {
-  const text = { late: true, show: (...last) => { text.last = last; }, forget() {}, composing() {}, mirrors() {} };
-  module.then(({ createTextInput }) => Object.assign(text, createTextInput(...given, text.last), { late: false }));
+  const text = { isLate: true, showEdit: (...last) => { text.lastAnswer = last; }, forgetEdit() {}, composing() {}, mirrors() {} };
+  module.then(({ createTextInput }) => Object.assign(text, createTextInput(...given, text.lastAnswer), { isLate: false }));
   return text;
 }
 
 function follow(canvas, editor, edit) {
-  if (edit) editor.take(edit.flags & maskedEdit);
+  if (edit) editor.takeInput(edit.flags & maskedEdit);
   const { element } = editor;
-  editor.editing = !!edit;
+  editor.isEditing = !!edit;
   element.readOnly = !edit;
   const mode = edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
   const reopens = edit && element.inputMode !== mode && document.activeElement === element;
@@ -392,11 +392,11 @@ function createHidden(canvas, tag, more) {
 // keyboard from showing and learning the letters. `one-time-code` keeps a saved password from going in by itself; `off` does not.
 function createEditor(canvas, listen) {
   document.head.append(Object.assign(document.createElement('style'), { textContent: '.jui-input::selection{background:transparent;color:transparent}' }));
-  const made = (element) => ({ element, text: listen(element) });
+  const made = (element) => ({ element, textHelper: listen(element) });
   const plain = made(createHidden(canvas, 'textarea', { autocomplete: 'off' }));
   let secret;
-  const editor = { ...plain, remove: () => [plain, secret].forEach((each) => each?.element.remove()) };
-  editor.take = (masked) => {
+  const editor = { ...plain, removeInput: () => [plain, secret].forEach((each) => each?.element.remove()) };
+  editor.takeInput = (masked) => {
     if (masked) secret ??= made(createHidden(canvas, 'input', { type: 'password', autocomplete: 'one-time-code' }));
     const [last, next] = [editor.element, masked ? secret : plain];
     if (next.element === last) return;
@@ -406,25 +406,25 @@ function createEditor(canvas, listen) {
     next.element.setAttribute('aria-label', last.getAttribute('aria-label') ?? '');
     editor.place?.();
     if (focused) next.element.focus(still);
-    if (masked) plain.text.forget();
+    if (masked) plain.textHelper.forgetEdit();
     last.readOnly = true;
     Object.assign(last.style, { pointerEvents: 'none', zIndex: '-1' });
   };
   return editor;
 }
 
-function placeEditor({ element, editing, finger, field: over }, canvas, scale, x, y, width, height) {
+function placeEditor({ element, isEditing, finger, fieldRect: over }, canvas, scale, x, y, width, height) {
   const box = canvas.getBoundingClientRect();
   const high = Math.max(1, height / scale);
   const lowest = Math.max(0, box.height - high);
-  const field = (finger ?? matchMedia('(pointer:coarse)').matches) && editing && y / scale <= lowest && over;
+  const field = (finger ?? matchMedia('(pointer:coarse)').matches) && isEditing && y / scale <= lowest && over;
   Object.assign(element.style, { left: `${box.left + (field ? field[0] : x) / scale}px`, top: `${box.top + Math.min(y / scale, lowest)}px`,
     width: `${Math.max(1, (field ? field[2] : width) / scale)}px`, height: `${high}px`, pointerEvents: field ? 'auto' : 'none',
     zIndex: field ? '1' : '-1' });
 }
 
 function listenPointer(target, input, canvas) {
-  const { batch, add, state } = input;
+  const { ownBatch: batch, addRecord: add, inputState: state } = input;
   const byTouch = (event) => event.pointerType === 'touch';
   // The finger that comes down alone is number 0, on Android too: the core takes it even when it never heard the last one lift (#1873).
   // Whose finger it is says `whole`, the event the page was given: nothing is asked of the moves merged in it but place and time.
@@ -433,8 +433,8 @@ function listenPointer(target, input, canvas) {
     add(() => batch.pointer(time, phase, whole.isPrimary ? 0 : whole.pointerId & 7 | 8, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
       whole.buttons | (byTouch(whole) ? button.touch : 0), modifiersOf(whole)));
     if (!whole.isPrimary) return; // a turn of the wheel has none either
-    if (phase === pointerPhase.down) state.press = state.last = event;
-    else state.last = phase === pointerPhase.move && state.last && rests(state.press, event) ? event : null;
+    if (phase === pointerPhase.down) state.press = state.lastPress = event;
+    else state.lastPress = phase === pointerPhase.move && state.lastPress && rests(state.press, event) ? event : null;
   };
   // The core decides a long press only from what the page says: nothing but the page knows whether a release still waits here (#1125). A
   // timer that comes late says that the page was busy: what waited behind it comes first, and the browser hands over the end of a touch only
@@ -444,8 +444,8 @@ function listenPointer(target, input, canvas) {
   // the core as well would write over that selection, which closes the menu. So the core loses the press before it could call it a long one.
   const stillDown = (press, due, tries, phase) => {
     const now = performance.now();
-    if (state.press !== press || !state.last || now < due - lateMs) return;
-    if (now - due < lateMs || tries === 0) send(phase, state.last, 0, 0, clock(), press);
+    if (state.press !== press || !state.lastPress || now < due - lateMs) return;
+    if (now - due < lateMs || tries === 0) send(phase, state.lastPress, 0, 0, clock(), press);
     else setTimeout(stillDown, graceMs, press, now + graceMs, tries - 1, phase);
   };
   target.addEventListener('pointerdown', (event) => {
@@ -478,8 +478,8 @@ const copyRequest = 1;
 const pasteRequest = 2;
 
 function listenKeys(target, input, canvas) {
-  const { batch, add } = input;
-  const plain = () => !('value' in target) || input.editor.text.late; // nothing takes the letters
+  const { ownBatch: batch, addRecord: add } = input;
+  const plain = () => !('value' in target) || input.editor.textHelper.isLate; // nothing takes the letters
   const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
   const chord = (event) => modifiersOf(event) & (modifier.control | modifier.meta);
   const typed = (event) => !chord(event) && [...event.key].length === 1;
@@ -489,12 +489,12 @@ function listenKeys(target, input, canvas) {
     || (event.target.isContentEditable ? event.key !== 'Tab' : event.target !== target && /^(ContextMenu|F10)$/.test(event.key));
   target.addEventListener('keydown', (event) => {
     const { editor } = input;
-    if (event.isComposing || editor.text.composing() || own(event)) return;
+    if (event.isComposing || editor.textHelper.composing() || own(event)) return;
     // After its last control the core lets go of the focus: the next Tab in that direction is the browser's, from the canvas (#1645). Not when
     // the focused element is gone: then Tab enters the app again. Nor while the core has not answered the Tab before (#1924): `waits`
     // is until when that may take. A core that gives no answer in that time, or is not there, does not keep the keyboard, whatever had the focus.
     const tab = event.key === 'Tab' ? 1 + event.shiftKey : 0;
-    const leaves = tab && tab === editor.tab && (editor.waits ? event.timeStamp > editor.waits : !editor.focused?.());
+    const leaves = tab && tab === editor.tab && (editor.waitsUntil ? event.timeStamp > editor.waitsUntil : !editor.nodeFocused?.());
     editor.tab = leaves ? 0 : tab;
     if (leaves) return canvas.focus(still);
     if (!typed(event) || plain()) event.preventDefault();
@@ -502,28 +502,28 @@ function listenKeys(target, input, canvas) {
     if (tab) {
       editor.tabbed = batch.sequence;
       editor.ahead?.(tab);
-      editor.waits ||= event.timeStamp + answerMs;
+      editor.waitsUntil ||= event.timeStamp + answerMs;
     }
     if (typed(event) && plain()) add(() => committed(batch, microseconds(event), event.key));
     if (!modifier[event.key.toLowerCase()]) batch.sent = batch.sequence;
   });
   target.addEventListener('keyup', (event) => {
-    if (event.isComposing || input.editor.text.composing() || own(event)) return;
+    if (event.isComposing || input.editor.textHelper.composing() || own(event)) return;
     send(keyPhase.up, event);
   });
 }
 
 function listenClipboard(target, input, canvas) {
-  const { batch, add, state } = input;
+  const { ownBatch: batch, addRecord: add, inputState: state } = input;
   // In a textarea that holds the field's text the browser copies, cuts and pastes itself, and the `input` event tells the core: the textarea leads
   // there too, or the next key would meet the text from before the paste (#1199).
-  const leads = () => target !== canvas && input.editor.text.mirrors();
+  const leads = () => target !== canvas && input.editor.textHelper.mirrors();
   const answer = (event) => {
     if (target.type === 'password' || leads()) return '';
     event.preventDefault();
-    const part = target !== canvas && input.editor.text.composing();
+    const part = target !== canvas && input.editor.textHelper.composing();
     if (part && event.type === 'cut' && part.base !== null) return '';
-    const text = part ? target.value.slice(target.selectionStart, target.selectionEnd) : state.seen < batch.sent ? '' : state.selection;
+    const text = part ? target.value.slice(target.selectionStart, target.selectionEnd) : state.seen < batch.sent ? '' : state.lastSelection;
     if (text) event.clipboardData.setData('text/plain', text);
     return text;
   };
@@ -545,7 +545,7 @@ function listenClipboard(target, input, canvas) {
 
 const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelected focused focusable readOnly required invalid busy hidden removed hasChecked livePolite liveAssertive current multiline active positioned protected drawnOrder shortened'.split(' ');
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
-const action = { focus: 1, activate: 2, longPress: 9 };
+const action = { focusAction: 1, activateAction: 2, longPress: 9 };
 const textboxRole = 6;
 const groupRole = 3;
 const sliderRole = 23;
@@ -642,18 +642,18 @@ export function createA11y(canvas, send, editor, setValue, keys) {
   keys?.(host);
   for (const type of ['keydown', 'click']) host.addEventListener(type, () => { state.leads = 1; }, true);
   const entries = new Map();
-  const state = { scale: 1 };
-  const covered = ({ node, element }, [x, y, width, height] = node.rect) => [...entries.values()].some(({ node: { flags, rect: [left, top, across, down] }, element: other }) =>
+  const state = { mirrorScale: 1 };
+  const covered = ({ a11yNode: node, ownElement: element }, [x, y, width, height] = node.rect) => [...entries.values()].some(({ a11yNode: { flags, rect: [left, top, across, down] }, ownElement: other }) =>
     !(flags & flag.hidden) && left < x + width && x < left + across && top < y + height && y < top + down && !other.contains(element) && !element.contains(other));
-  editor.focused = () => entries.get(state.focused)?.node.flags & flag.focused;
+  editor.nodeFocused = () => entries.get(state.focusedId)?.a11yNode.flags & flag.focused;
   // Only the core knows where a Tab goes, and it answers a frame later or more. If the next control here is an obscured field, the password input
   // takes the keys at once, or the first letters would go into the textarea (#1916). Older answers do not count any more, and if this one says
   // something else, it puts the element right. Past the last control nothing is next, or the first one where Tab goes round.
   editor.ahead = (tab) => {
     const stops = [...host.querySelectorAll('[tabindex]')];
     if (tab > 1) stops.reverse();
-    state.next = stops[stops.indexOf(editor.waits ? state.next : editor.focused() && entries.get(state.focused).element) + 1] || stops[editor.round - 1];
-    if (state.next?.getAttribute('aria-roledescription')) editor.take(1);
+    state.nextStop = stops[stops.indexOf(editor.waitsUntil ? state.nextStop : editor.nodeFocused() && entries.get(state.focusedId).ownElement) + 1] || stops[editor.tabRound - 1];
+    if (state.nextStop?.getAttribute('aria-roledescription')) editor.takeInput(1);
   };
   const away = () => !host.contains(document.activeElement);
   const alignHost = () => {
@@ -667,34 +667,34 @@ export function createA11y(canvas, send, editor, setValue, keys) {
   };
   const connect = (element, id) => {
     element.id = `jui-node-${id}`;
-    element.addEventListener('click', (event) => answer(event, id, action.activate));
+    element.addEventListener('click', (event) => answer(event, id, action.activateAction));
     element.addEventListener('focus', () => {
       if (element.isContentEditable) getSelection().selectAllChildren(element);
-      else if (entries.get(id).node.role === textboxRole) canvas.focus(still);
+      else if (entries.get(id).a11yNode.role === textboxRole) canvas.focus(still);
       if (state.leads > 1) return;
       state.leads = 0;
-      send(id, action.focus, 0);
+      send(id, action.focusAction, 0);
     });
     element.addEventListener('contextmenu', (event) => answer(event, id, action.longPress));
     element.addEventListener('keydown', (event) => {
-      const kindOfAction = actionForKey(entries.get(id)?.node.role, event.key);
+      const kindOfAction = actionForKey(entries.get(id)?.a11yNode.role, event.key);
       if (kindOfAction) answer(event, id, kindOfAction);
     });
     element.addEventListener('input', (event) => { event.stopPropagation(); setValue?.(id, element.textContent); });
   };
-  const parentElement = (node) => (node.parent && entries.get(node.parent)?.element) || host;
-  const placeEntry = ({ element, node }) => place(element, node.rect, state.scale, entries.get(Number(element.parentElement.dataset.id))?.node.rect);
+  const parentElement = (node) => (node.parent && entries.get(node.parent)?.ownElement) || host;
+  const placeEntry = ({ ownElement: element, a11yNode: node }) => place(element, node.rect, state.mirrorScale, entries.get(Number(element.parentElement.dataset.id))?.a11yNode.rect);
   const reorder = (parent) => {
-    const children = [...parent.children].sort((first, second) => entries.get(Number(first.dataset.id)).node.order - entries.get(Number(second.dataset.id)).node.order);
+    const children = [...parent.children].sort((first, second) => entries.get(Number(first.dataset.id)).a11yNode.order - entries.get(Number(second.dataset.id)).a11yNode.order);
     children.forEach((child, index) => { if (parent.children[index] !== child) parent.insertBefore(child, parent.children[index] || null); });
   };
   const remove = (id) => {
-    const element = entries.get(id)?.element;
+    const element = entries.get(id)?.ownElement;
     element?.querySelectorAll('[data-id]').forEach((child) => entries.delete(Number(child.dataset.id)));
     const owner = entries.get(Number(element?.parentElement.dataset.id));
     element?.remove();
     entries.delete(id);
-    if (owner) applyName(owner.element, owner.node);
+    if (owner) applyName(owner.ownElement, owner.a11yNode);
   };
   const build = ({ id, role }) => {
     const element = createElement(role);
@@ -704,42 +704,42 @@ export function createA11y(canvas, send, editor, setValue, keys) {
   };
   const rebuild = (entry, node) => {
     const element = build(node);
-    element.append(...entry.element.childNodes);
-    entry.element.replaceWith(element);
-    entry.element = element;
+    element.append(...entry.ownElement.childNodes);
+    entry.ownElement.replaceWith(element);
+    entry.ownElement = element;
   };
   const upsert = (node) => {
     let entry = entries.get(node.id);
     if (!entry) {
-      entry = { element: build(node), node };
+      entry = { ownElement: build(node), a11yNode: node };
       entries.set(node.id, entry);
-    } else if (entry.node.role !== node.role) rebuild(entry, node);
-    entry.node = node;
+    } else if (entry.a11yNode.role !== node.role) rebuild(entry, node);
+    entry.a11yNode = node;
     const parent = parentElement(node);
-    if (entry.element.parentElement !== parent) {
-      parent.append(entry.element);
+    if (entry.ownElement.parentElement !== parent) {
+      parent.append(entry.ownElement);
       const owner = entries.get(node.parent);
-      if (owner) applyName(owner.element, owner.node);
+      if (owner) applyName(owner.ownElement, owner.a11yNode);
     }
-    applyState(entry.element, node);
-    applyPosition(entry.element, node);
-    [entry.element, ...entry.element.querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entries.get(Number(element.dataset.id))));
+    applyState(entry.ownElement, node);
+    applyPosition(entry.ownElement, node);
+    [entry.ownElement, ...entry.ownElement.querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entries.get(Number(element.dataset.id))));
     return parent;
   };
   canvas.addEventListener('mousedown', ({ offsetX, offsetY }) => {
-    const [column, row] = [offsetX * state.scale, offsetY * state.scale];
+    const [column, row] = [offsetX * state.mirrorScale, offsetY * state.mirrorScale];
     for (const entry of entries.values()) {
-      const { role, flags, rect: [x, y, width, height] } = entry.node;
+      const { role, flags, rect: [x, y, width, height] } = entry.a11yNode;
       if (roles[role] === 'textbox' && !editor.caught && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y
         && !covered(entry, [column, row, 1, 1])) {
-        editor.take(flags & flag.protected);
+        editor.takeInput(flags & flag.protected);
         editor.element.readOnly = false;
         editor.element.focus(still);
       }
     }
   });
   return {
-    scale: (value) => { state.scale = value; alignHost(); entries.forEach(placeEntry); },
+    applyScale: (value) => { state.mirrorScale = value; alignHost(); entries.forEach(placeEntry); },
     apply: (bytes) => {
       alignHost();
       const held = !away();
@@ -747,7 +747,7 @@ export function createA11y(canvas, send, editor, setValue, keys) {
       const touched = new Set();
       nodes.forEach((node) => {
         if (node.flags & flag.removed) {
-          if (node.id === state.focused) editor.tab = 0;
+          if (node.id === state.focusedId) editor.tab = 0;
           remove(node.id);
         } else touched.add(upsert(node));
       });
@@ -755,16 +755,16 @@ export function createA11y(canvas, send, editor, setValue, keys) {
       const focused = nodes.find((node) => node.flags & flag.focused);
       if (focused) {
         [editor.element, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
-        state.focused = focused.id;
+        state.focusedId = focused.id;
       }
-      const field = entries.get(state.focused);
-      editor.field = field?.node.flags & flag.focused && roles[field.node.role] === 'textbox' && !covered(field) && field.node.rect;
+      const field = entries.get(state.focusedId);
+      editor.fieldRect = field?.a11yNode.flags & flag.focused && roles[field.a11yNode.role] === 'textbox' && !covered(field) && field.a11yNode.rect;
       editor.place?.();
       // After a key or a click on the mirror the browser's focus goes where the core's goes, and to the canvas when its element is gone (#1630).
       // Not after a focus that assistive technology set (0): the core may still answer the one before it.
       if (held && (away() || focused && state.leads)) {
         state.leads = 2;
-        field?.element.focus(still);
+        field?.ownElement.focus(still);
         if (away()) canvas.focus(still);
         state.leads = 1;
       }
@@ -775,10 +775,10 @@ export function createA11y(canvas, send, editor, setValue, keys) {
 
 const defaults = { core: 'jui.wasm', recordingCore: 'jui.recording.wasm', renderIn: 'auto' };
 const queries = {
-  dark: '(prefers-color-scheme: dark)',
+  darkQuery: '(prefers-color-scheme: dark)',
   more: '(prefers-contrast: more)',
-  forced: '(forced-colors: active)',
-  reduce: '(prefers-reduced-motion: reduce)',
+  forcedQuery: '(forced-colors: active)',
+  reduceQuery: '(prefers-reduced-motion: reduce)',
   fine: '(pointer:fine)',
 };
 
@@ -800,11 +800,11 @@ function createProbe() {
 
 function readPreferences(lists, probe, fixed) {
   return {
-    scheme: scheme[fixed] >= 0 ? scheme[fixed] : lists.dark.matches ? scheme.dark : scheme.light,
-    contrast: lists.more.matches || lists.forced.matches ? contrast.high : contrast.normal,
-    motion: lists.reduce.matches ? motion.reduced : motion.full,
+    prefScheme: scheme[fixed] >= 0 ? scheme[fixed] : lists.darkQuery.matches ? scheme.dark : scheme.light,
+    prefContrast: lists.more.matches || lists.forcedQuery.matches ? contrast.high : contrast.normal,
+    prefMotion: lists.reduceQuery.matches ? motion.reduced : motion.full,
     textScale: Math.round(probe.getBoundingClientRect().height * 6.25) || 100,
-    scroll: scrollProfile(),
+    prefScroll: scrollProfile(),
   };
 }
 
@@ -832,14 +832,14 @@ function watchPreferences(report, life, fixed) {
 const quiet = 10000;
 const tries = 5;
 export const firstPause = 500;
-const held = { back: [] };
+const held = { backList: [] };
 
 export function setAway(away) {
-  held.away = away;
-  if (!away) held.back.splice(0).forEach((call) => call());
+  held.isAway = away;
+  if (!away) held.backList.splice(0).forEach((call) => call());
 }
 
-export const whenBack = (call) => held.back.push(call);
+export const whenBack = (call) => held.backList.push(call);
 
 export async function again(name, attempt) {
   let come;
@@ -858,7 +858,7 @@ export async function again(name, attempt) {
       clearTimeout(timer);
     }
     await new Promise((done) => setTimeout(done, firstPause << tried));
-    if (held.away) await new Promise(whenBack);
+    if (held.isAway) await new Promise(whenBack);
   }
 }
 
@@ -883,7 +883,7 @@ async function worker() {
 let covers = 0;
 
 function coverCanvas(session, render) {
-  const { canvas } = session;
+  const { ownCanvas: canvas } = session;
   const name = canvas.style.anchorName ||= `--jui${covers++}`;
   session.cover?.remove();
   session.cover = document.createElement('canvas');
@@ -914,7 +914,7 @@ function startLine(canvas, signal) {
   let missing = 2;
   const show = (text, reason) => {
     end();
-    const line = canvas.line = document.createElement('div');
+    const line = canvas.ownLine = document.createElement('div');
     line.role = 'alert';
     line.textContent = `This page ${text}.`;
     canvas.before(line);
@@ -923,7 +923,7 @@ function startLine(canvas, signal) {
   const timer = setInterval(() => document.hidden || show('is still loading'), patience);
   const end = signal.onabort = () => {
     clearInterval(timer);
-    canvas.line?.remove();
+    canvas.ownLine?.remove();
   };
   return (source, { type, start, error }) => {
     if (type === (source === 'render' ? 'drawn' : 'ready') && !--missing) end();
@@ -937,7 +937,7 @@ function connect(canvas, config, listener) {
   const [recordsOut, recordsIn] = link(shared);
   const [actionsOut, actionsIn] = link(shared);
   const input = createInput(canvas, inLine(openWriter(inputOut)), config);
-  return { canvas, shared, input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, listener, config };
+  return { ownCanvas: canvas, isShared: shared, ownInput: input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, hostListener: listener, ownConfig: config };
 }
 
 export function openLink(host, url) {
@@ -959,18 +959,18 @@ const bring = (name, failed) => (brought[name] ??= again(name, () => import(new 
 });
 
 function hostMessage(session, data) {
-  const { canvas, input, listener } = session;
-  if (data.changed) input.selection();
+  const { ownCanvas: canvas, ownInput: input, hostListener: listener } = session;
+  if (data.changed) input.setSelection();
   if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
-  else if (data.type === 'selection') input.selection(data.text);
-  else if (data.type === 'clipboard') input.clipboard(data.requests, data.text);
+  else if (data.type === 'selection') input.setSelection(data.text);
+  else if (data.type === 'clipboard') input.handleClipboard(data.requests, data.text);
   else if (data.type === 'cursor') {
     canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
     input.editor.word = data.code;
     // A direction is closed: the canvas stands inside a longer page (#1738). Until the file is there, and without it, JUI keeps every turn and swipe.
-    if (data.code > 1023) (session.tile ??= bring('tile.js')).then(({ tile }) => tile(session));
+    if (data.code > 1023) (session.tileLoader ??= bring('tile.js')).then(({ tile }) => tile(session));
   }
-  else if (data.type === 'a11y') session.a11y?.apply(data.bytes);
+  else if (data.type === 'a11y') session.a11yMirror?.apply(data.bytes);
   // Nobody types before the first picture stands: the code for it comes right after.
   else if (data.type === 'drawn') input.textInput(bring('text_input.js', (error) => listener('render', { type: 'error', error: error.message })));
   else if (data.lost) addEventListener('pointerdown', session.follow, { once: true });
@@ -986,20 +986,20 @@ function hostMessage(session, data) {
 const mimes = ['text/csv', 'text/plain', 'application/json', 'application/octet-stream'];
 
 function save(session, { mime, name, bytes, end }) {
-  if (name !== undefined) session.saving = { name, type: mimes[mime], parts: [] };
+  if (name !== undefined) session.saving = { saveName: name, saveType: mimes[mime], saveParts: [] };
   const saving = session.saving;
-  if (bytes) saving?.parts.push(bytes);
+  if (bytes) saving?.saveParts.push(bytes);
   if (!end || !saving) return;
   session.saving = null;
-  const link = Object.assign(document.createElement('a'), { download: saving.name, href: URL.createObjectURL(new Blob(saving.parts, { type: saving.type })) });
+  const link = Object.assign(document.createElement('a'), { download: saving.saveName, href: URL.createObjectURL(new Blob(saving.saveParts, { type: saving.saveType })) });
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
 
 function startProtocol(session, protocol) {
   const { recordsOut, actionsIn } = session.ends;
-  protocol.onmessage = ({ data }) => session.listener('protocol', data);
-  protocol.postMessage({ type: 'protocol', config: session.config, records: recordsOut, actions: actionsIn },
+  protocol.onmessage = ({ data }) => session.hostListener('protocol', data);
+  protocol.postMessage({ type: 'protocol', config: session.ownConfig, records: recordsOut, actions: actionsIn },
     transferables(recordsOut, actionsIn));
 }
 
@@ -1019,9 +1019,9 @@ function nextFrame(call) {
 async function startOnMainThread(session, canvas) {
   const { startRender, uploadReplay } = await import('./render_host.js');
   const { inputIn, recordsIn, actionsOut } = session.ends;
-  const state = await startRender({ canvas, config: session.config, records: recordsIn, input: inputIn, actions: actionsOut },
+  const state = await startRender({ canvas, config: session.ownConfig, records: recordsIn, input: inputIn, actions: actionsOut },
     (data) => hostMessage(session, data), nextFrame);
-  return Object.assign(state, { upload: uploadReplay });
+  return Object.assign(state, { uploadReplayFn: uploadReplay });
 }
 
 // The canvas is measured in device pixels, so it follows its CSS box and the device pixel ratio. A change of the ratio alone (a window
@@ -1030,8 +1030,8 @@ function watchSize(canvas, session, resize) {
   const apply = () => {
     const [width, height] = sizeOf(canvas);
     resize(width, height);
-    session.input.viewport(width, height);
-    session.a11y?.scale(dpr());
+    session.ownInput.sendViewport(width, height);
+    session.a11yMirror?.applyScale(dpr());
   };
   const observer = new ResizeObserver(apply);
   observer.observe(canvas);
@@ -1044,7 +1044,7 @@ function watchSize(canvas, session, resize) {
 // place that can still be seen, and the core lays out for that; not where the page around it can scroll by as much as the keyboard covers.
 // Two fingers that zoom shorten that viewport too, but by the scale they give it: that is no keyboard. 40 CSS px are more than rounding and
 // less than any keyboard or its bar.
-function watchKeyboard({ canvas, input, a11y, life }) {
+function watchKeyboard({ ownCanvas: canvas, ownInput: input, a11yMirror, life }) {
   const view = visualViewport;
   const put = (maxHeight, translate) => Object.assign(canvas.style, { maxHeight, translate });
   const fit = () => {
@@ -1058,7 +1058,7 @@ function watchKeyboard({ canvas, input, a11y, life }) {
       const from = Math.max(top, offsetTop);
       put(`${Math.min(bottom, offsetTop + height) - from}px`, `0 ${from - top}px`);
     }
-    a11y.apply(new Uint8Array());
+    a11yMirror.apply(new Uint8Array());
   };
   for (const type of ['resize', 'scroll']) view.addEventListener(type, fit, life);
   life.signal.addEventListener('abort', () => put('', ''));
@@ -1083,7 +1083,7 @@ export async function startJui(canvas, options = {}) {
   let helpers = [];
   const follow = session.follow = () => {
     setAway(document.hidden || !navigator.onLine);
-    helpers.forEach((each) => each.postMessage({ type: 'away', away: held.away }));
+    helpers.forEach((each) => each.postMessage({ type: 'away', away: held.isAway }));
   };
   session.life = life;
   for (const type of ['visibilitychange', 'online', 'offline']) addEventListener(type, follow, life);
@@ -1112,11 +1112,11 @@ export async function startJui(canvas, options = {}) {
     mainState.catch(failed);
     resize = (w, h) => { canvas.width = w; canvas.height = h; };
   }
-  session.input.hello();
-  session.input.viewport(width, height);
-  session.a11y = createA11y(canvas, session.input.a11yAction, session.input.editor, session.input.setValue, session.input.keys);
-  session.a11y.scale(dpr());
-  const preferences = watchPreferences(session.input.preferences, life, config.scheme);
+  session.ownInput.sendHello();
+  session.ownInput.sendViewport(width, height);
+  session.a11yMirror = createA11y(canvas, session.ownInput.sendA11y, session.ownInput.editor, session.ownInput.sendSetValue, session.ownInput.listenHostKeys);
+  session.a11yMirror.applyScale(dpr());
+  const preferences = watchPreferences(session.ownInput.sendPreferences, life, config.scheme);
   const observer = watchSize(canvas, session, resize);
   watchKeyboard(session);
   const ask = (message) => new Promise((resolve) => { render.postMessage({ id: waiting.push(resolve), ...message }); });
@@ -1126,12 +1126,12 @@ export async function startJui(canvas, options = {}) {
   };
   const uploadReplay = async (keepalive = false, url = config.replay) => {
     if (inWorker) return ask({ type: 'replay', url, keepalive });
-    return mainState.then((state) => state.upload(state, url, keepalive));
+    return mainState.then((state) => state.uploadReplayFn(state, url, keepalive));
   };
   if (config.replay) addEventListener('pagehide', () => { uploadReplay(true); }, life);
-  const back = (event) => session.popping ? (session.popping = false) : session.input.route(event.state ?? decodeURIComponent(location.hash.slice(1)));
+  const back = (event) => session.popping ? (session.popping = false) : session.ownInput.sendRoute(event.state ?? decodeURIComponent(location.hash.slice(1)));
   addEventListener('popstate', back, life);
-  return { debug, inject: session.input.inject, uploadReplay, shared: session.shared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
+  return { debug, inject: session.ownInput.inject, uploadReplay, shared: session.isShared, inWorker, protocol, render: inWorker ? render : null, startedAt: now(),
     // Its wheel listener stays on the canvas: a stopped one inside a longer page leaves the wheel to that page.
-    stop: () => { life.abort(); session.input.editor.passes = session.tile; observer.disconnect(); preferences.destroy(); session.a11y.destroy(); session.input.destroy(); session.cover?.remove(); protocol.terminate(); if (inWorker) render.terminate(); } };
+    stop: () => { life.abort(); session.ownInput.editor.passes = session.tileLoader; observer.disconnect(); preferences.destroy(); session.a11yMirror.destroy(); session.ownInput.stopInput(); session.cover?.remove(); protocol.terminate(); if (inWorker) render.terminate(); } };
 }

@@ -43,6 +43,7 @@ platform/linux/vulkan/tests	sealed
 platform/linux/xvfb.sh	sealed
 platform/web/gl/budget.sh	sealed
 platform/web/gl/build.sh	sealed
+platform/web/js/own_names.txt	sealed
 platform/web/protocol/tests/transport_test.mjs	sealed
 platform/web/tests/browser.mjs	sealed
 platform/web/tests/font_gap.mjs	sealed

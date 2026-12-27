@@ -161,5 +161,5 @@ export function createTextInput(textarea, batch, add, life, last) {
   // What the element got before this file came was never read: it goes, and the field's text takes its place.
   write('', 0, 0);
   if (last) show(...last);
-  return { show, forget, composing: () => part, mirrors: () => state.mirrored && !part };
+  return { showEdit: show, forgetEdit: forget, composing: () => part, mirrors: () => state.mirrored && !part };
 }

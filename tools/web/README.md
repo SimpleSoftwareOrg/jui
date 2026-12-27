@@ -5,11 +5,13 @@ tools/web/minify.sh [--readable] SRC OUT
 ```
 
 Runs esbuild `0.28.2` on each `.js` file directly in `SRC` and writes `OUT/<same name>`: one file each, ES modules, target ES2022.
+When minifying, it shortens the property names listed in `own_names.txt` of the folder SRC (a name and its short name on each line)
+with `--mangle-props`; the list is the `--mangle-cache`, so a name keeps its short name from release to release. See `docs/web-driver.md` for the rule on which names belong on the list.
 
 One exception: `records_layout.js` (`parts` in the script) goes into `main.js`, the only module that loads it, and is not written as a file.
 All other imports stay imports, so the worker and import URLs hold.
 
-`--readable`, given first, writes the same files without minifying them. The page tests use it when `JUI_WEB_MINIFY` is not 1.
+`--readable`, given first, writes the same files without minifying them and keeps every property name. The page tests use it when `JUI_WEB_MINIFY` is not 1.
 
 ## Arguments and environment
 
