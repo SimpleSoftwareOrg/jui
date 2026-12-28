@@ -1,6 +1,6 @@
 #include "parts.h"
 
-enum { track_parts = 4 };
+enum { track_parts = 4, decimal_base = 10 };
 
 SdkSize basic_slider_measure(SdkNode node, SdkSize max) {
     basic_mark_disabled(node, jui_basic_slider_disabled);
@@ -60,8 +60,22 @@ void basic_slider_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y_state(node, error != 0 ? sdk_a11y_invalid : 0, jui_basic_slider_value);
 }
 
+static uint32_t number_length(int32_t value) {
+    uint32_t length = value < 0 ? 1 : 0;
+    uint32_t rest = value < 0 ? 0 - (uint32_t)value : (uint32_t)value;
+    do {
+        length++;
+        rest /= decimal_base;
+    } while (rest != 0);
+    return length;
+}
+
 static uint32_t set_value(SdkNode node, const BasicRange *range, int32_t value) {
-    sdk_write_number(node, jui_basic_slider_value, basic_slider_snapped(node, range, value));
+    int32_t next = basic_slider_snapped(node, range, value);
+    if (next != sdk_number(node, jui_basic_slider_value) ||
+        sdk_text_length(node, jui_basic_slider_value) != number_length(next)) {
+        sdk_write_number(node, jui_basic_slider_value, next);
+    }
     return 1;
 }
 

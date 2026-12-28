@@ -1,0 +1,71 @@
+{"scenario": {"title": "Slider: arrow keys at either end leave no undo step and keep redo; absent, fractional, out-of-range, stepped and negative values (#2211)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [600, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "s": 9, "frac": 0.4, "big": 500, "st": 8, "neg": -7}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["t", "s", "abs", "frac", "big", "st", "neg"]}, {"id": "t", "component": "TextField", "label": "Text", "value": {"@path": "/t"}}, {"id": "s", "component": "Slider", "label": "Scale", "min": 0, "max": 10, "value": {"@path": "/s"}}, {"id": "abs", "component": "Slider", "label": "Absent", "min": 0, "max": 10, "value": {"@path": "/abs"}}, {"id": "frac", "component": "Slider", "label": "Fraction", "min": 0, "max": 10, "value": {"@path": "/frac"}}, {"id": "big", "component": "Slider", "label": "Above max", "min": 0, "max": 10, "value": {"@path": "/big"}}, {"id": "st", "component": "Slider", "label": "Stepped", "min": 0, "max": 10, "steps": 5, "value": {"@path": "/st"}}, {"id": "neg", "component": "Slider", "label": "Negative", "min": -7, "max": 8, "value": {"@path": "/neg"}}]}}
+{"tap": "t"}
+{"type": "ab"}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/s": 10, "/t": "ab"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": 9, "/t": "ab"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/s": 10}}}
+{"key": "ArrowRight"}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": 9, "/t": "ab"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/s": 10}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": 9, "/t": "ab"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": 9, "/t": ""}}}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/s": 10}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": 9}}}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"expect": {"data": {"/s": 0}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": 1}}}
+{"key": "Tab"}
+{"key": "Home"}
+{"expect": {"data": {"/abs": 0}}}
+{"key": "ArrowLeft"}
+{"key": ["z", "control"]}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": 2}}}
+{"key": "Tab"}
+{"key": "Home"}
+{"expect": {"data": {"/frac": 0}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/frac": 0.4}}}
+{"key": "Tab"}
+{"key": "End"}
+{"expect": {"data": {"/big": 10}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/big": 500}}}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/st": 10}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/st": 8}}}
+{"key": "ArrowRight"}
+{"key": "Tab"}
+{"key": "ArrowLeft"}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/st": 8}}}
