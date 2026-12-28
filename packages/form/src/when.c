@@ -28,6 +28,17 @@ static uint32_t hit_or_word(SdkNode node, SdkPoint where, bool want_word) {
     return want_word ? form_month_word(&marks) : form_when_hit(&view, &marks, where);
 }
 
+static uint32_t panel_hit(SdkNode node, SdkPoint where) {
+    if (form_is_pane(node)) {
+        return hit_or_word(node, where, false);
+    }
+    uint32_t top = form_field_height(node, form_when_input_label) + sdk_token(sdk_token_gap);
+    if (sdk_top(where) < top) {
+        return form_when_hit_field;
+    }
+    return hit_or_word(node, sdk_point(sdk_left(where), sdk_top(where) - top), false);
+}
+
 void form_when_constrain(SdkNode node, SdkSize max) {
     if (!form_when_disabled(node) && form_when_stays_open(node, form_when_read(node, form_when_input_value, false)) && max != 0) {
         sdk_overlay_children(node, sdk_overlay_anchored);
@@ -113,7 +124,7 @@ static void pick_time(SdkNode node, uint32_t index, uint32_t value) {
 
 static uint32_t pressed(SdkNode node, SdkPoint where, bool open) {
     uint32_t keep = sdk_state(node) & form_when_kept;
-    uint32_t hit = open && form_is_pane(node) ? hit_or_word(node, where, false) : form_when_hit_field;
+    uint32_t hit = open ? panel_hit(node, where) : form_when_hit_field;
     if (hit == form_when_hit_field) {
         sdk_set_state(node, keep | form_when_held_field);
     } else if (hit == form_hit_previous || hit == form_hit_next) {
@@ -269,7 +280,7 @@ static uint32_t dispatch_event(SdkNode node, uint32_t kind, uint32_t argument, u
     bool open = form_when_open(node);
     switch (kind) {
     case sdk_event_scroll: return scrolled(node, argument, value, open);
-    case sdk_event_part: return open && form_is_pane(node) ? hit_or_word(node, argument, false) : form_when_hit_field;
+    case sdk_event_part: return open ? panel_hit(node, argument) : form_when_hit_field;
     case sdk_event_parts: return word_of(node, open);
     case sdk_event_press: return pressed(node, argument, open);
     case sdk_event_release: return released(node, argument, value, open);

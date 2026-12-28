@@ -355,6 +355,7 @@ void form_month_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks) {
     uint32_t side = form_month_row_height();
     FormDate month = form_date_of(marks->shown);
     uint32_t first = leading(marks, month);
+    form_month_arrows(form_is_pane(node) ? sdk_parent(node) : node, point, sdk_size(marks->column, side));
     paint_heading(node, marks, point);
     for (uint32_t day = 0; day < form_days_in_month(month.year, month.month); day++) {
         uint32_t slot = first + day;
@@ -365,6 +366,22 @@ void form_month_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks) {
             day_a11y(node, marks->shown + day, cell, marks);
         }
     }
+}
+
+static void form_month_arrow(SdkNode node, SdkPoint point, SdkSize box, uint32_t hit) {
+    uint32_t entry = sdk_a11y_row(node, 0, form_week_days + hit, sdk_role_button);
+    if (entry == sdk_node_none) {
+        return;
+    }
+    sdk_a11y_row_box(entry, point, box);
+    sdk_scratch_clear();
+    form_entry_put_month_turn(hit == form_hit_previous);
+    sdk_a11y_row_text(entry, sdk_ref_scratch);
+}
+
+void form_month_arrows(SdkNode node, SdkPoint point, SdkSize box) {
+    form_month_arrow(node, point, box, form_hit_previous);
+    form_month_arrow(node, sdk_point(sdk_left(point) + sdk_width(box) * (form_week_days - 1), sdk_top(point)), box, form_hit_next);
 }
 
 void form_month_a11y(SdkNode node, const FormDayMarks *marks, uint32_t label, uint32_t flags) {
