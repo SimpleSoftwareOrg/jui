@@ -70,6 +70,17 @@ void form_suggest_take(SdkNode option) {
     (void)caret;
 }
 
+uint32_t form_suggest_type(SdkNode field, uint32_t edit, uint32_t argument) {
+    if (sdk_writes(field, form_auto_complete_value) == 0) {
+        return 0;
+    }
+    sdk_focus_move(field);
+    uint32_t end = sdk_text_length(field, form_auto_complete_value);
+    uint32_t caret = sdk_text_edit(field, form_auto_complete_value, sdk_edit_caret_to, end);
+    (void)caret;
+    return sdk_text_edit(field, form_auto_complete_value, edit, argument) != sdk_node_none ? 1 : 0;
+}
+
 static uint32_t keyed(SdkNode node, uint32_t key) {
     uint32_t count = sdk_child_count(node);
     if ((key != sdk_key_down && key != sdk_key_up) || !showing(node)) {

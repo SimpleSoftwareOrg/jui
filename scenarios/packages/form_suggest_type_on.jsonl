@@ -1,0 +1,77 @@
+{"scenario": {"title": "AutoComplete: typing a letter or Backspace while a suggestion has focus returns focus to the field, edits at the end and sends the action once; typing several letters at once loses nothing; new suggestions show and ArrowDown enters the first; Ctrl+Z steps back; IME preedit on a suggestion writes nothing twice; a second AutoComplete stays unchanged; an AutoComplete without a value path takes no letter", "matrix": ["ant-light-comfortable"], "variants": {"coalescing.characters": "by design: AutoComplete sends its action once per text record, so typing \"ода\" at once sends 1 action while typing character by character sends 3", "coalescing.ime": "by design: IME preedit starts a composing undo step that does not coalesce with plain typing, so Ctrl+Z steps differ as in TextField and MoneyInput"}}}
+{"viewport": [320, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "", "other": "", "city": "City", "n1": "водопад", "n2": "водоем"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["ac", "ac2", "ro"]}, {"id": "ac", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "City", "value": {"@path": "/v"}, "action": {"event": {"name": "suggest", "context": {"v": {"@path": "/v"}}}}, "children": ["s1", "s2", "s3"]}, {"id": "s1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "вода", "value": "вода"}, {"id": "s2", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "воздух", "value": "воздух"}, {"id": "s3", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "волна", "value": "волна"}, {"id": "ac2", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "Other", "value": {"@path": "/other"}, "children": ["o1"]}, {"id": "o1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "вода", "value": "вода"}, {"id": "ro", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "Fixed", "value": "в", "children": ["r1"]}, {"id": "r1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "вода", "value": "вода"}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"type": "в"}
+{"expect": {"data": {"/v": "в", "/other": ""}, "edit": {"selection": [2, 2], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "в"}}]}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "s1"}}
+{"type": "о"}
+{"expect": {"data": {"/v": "во", "/other": ""}, "edit": {"selection": [4, 4], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "во"}}]}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "s1"}}
+{"key": "Backspace"}
+{"expect": {"data": {"/v": "в", "/other": ""}, "edit": {"selection": [2, 2], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "в"}}]}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"expect": {"focus": "s2"}}
+{"type": "ода"}
+{"expect": {"data": {"/v": "вода", "/other": ""}, "edit": {"selection": [8, 8], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "вода"}}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "ac", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": {"@path": "/city"}, "value": {"@path": "/v"}, "action": {"event": {"name": "suggest", "context": {"v": {"@path": "/v"}}}}, "children": ["n1", "n2"]}, {"id": "n1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": {"@path": "/n1"}, "value": {"@path": "/n1"}}, {"id": "n2", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": {"@path": "/n2"}, "value": {"@path": "/n2"}}]}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "n1"}}
+{"key": "Backspace"}
+{"expect": {"data": {"/v": "вод"}, "edit": {"selection": [6, 6], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "вод"}}]}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "n1"}}
+{"ime": {"phase": "preedit", "text": "а", "start": 1, "end": 1}}
+{"expect": {"data": {"/v": "вод"}, "focus": "n1"}}
+{"ime": {"phase": "preedit", "text": ""}}
+{"type": "а"}
+{"expect": {"data": {"/v": "вода"}, "edit": {"selection": [8, 8], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "вода"}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": "вод"}, "actions": [{"name": "suggest", "context": {"v": "вод"}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": "вода"}, "actions": [{"name": "suggest", "context": {"v": "вода"}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": "в"}, "actions": [{"name": "suggest", "context": {"v": "в"}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": "во"}, "actions": [{"name": "suggest", "context": {"v": "во"}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": ""}}}
+{"key": "Tab"}
+{"expect": {"focus": "ac2"}}
+{"key": "Tab"}
+{"expect": {"focus": "ro"}}
+{"type": "x"}
+{"expect": {"data": {"/v": "", "/other": ""}, "focus": "ro"}}
+{"key": ["Tab", "shift"]}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "ac"}}
+{"type": "в"}
+{"expect": {"data": {"/v": "в"}, "actions": [{"name": "suggest", "context": {"v": "в"}}]}}
+{"key": "ArrowDown"}
+{"type": "о"}
+{"expect": {"data": {"/v": "во"}, "actions": [{"name": "suggest", "context": {"v": "во"}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": ""}}}
+{"type": "в"}
+{"expect": {"data": {"/v": "в"}, "actions": [{"name": "suggest", "context": {"v": "в"}}]}}
+{"key": "ArrowDown"}
+{"key": "End"}
+{"expect": {"focus": "n2"}}
+{"key": "Home"}
+{"expect": {"focus": "n1"}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "n2"}}
+{"key": "ArrowUp"}
+{"expect": {"focus": "n1"}}
+{"key": "Space"}
+{"expect": {"data": {"/v": "водопад"}, "edit": {"selection": [14, 14], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "водопад"}}]}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "водоем"}, "edit": {"selection": [12, 12], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "водоем"}}]}}
