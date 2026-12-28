@@ -10,7 +10,7 @@ model, where the agent, `sendDataModel` and replay see it; paging reaches the ag
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action`, `selectAllLabel` (slot 8), `emptyText` (slot 9) | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)); when the filter hides every row the grid holds the body says "No rows for this filter" (even with `emptyText`); when `rows` is an empty list it says `emptyText`, or without one "No rows for this filter" while a filter clause names a column of the grid and "No rows" without one; nothing while the path has no value yet. When a filter hides chosen rows (up to 256 rows, no missing rows), a line below the rows says "Hidden by the filter: N chosen", wrapping when narrow; both sentences are part of the grid's accessible description |
+| `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action`, `selectAllLabel` (slot 8), `emptyText` (slot 9) | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)); when the filter hides every row the grid holds the body says "No rows for this filter" (even with `emptyText`); when `rows` is an empty list it says `emptyText`, or without one "No rows for this filter" while a filter clause names a column of the grid with an operator that fits its type and "No rows" without one; nothing while the path has no value yet. When a filter hides chosen rows (up to 256 rows, no missing rows), a line below the rows says "Hidden by the filter: N chosen", wrapping when narrow; both sentences are part of the grid's accessible description |
 | `DataColumn` | `field`, `title`, `type`, `width`, `align`, `pinned`, `currency`, `minWidth` (slot 8), `priority` (slot 9), `line2` (slot 10) | none | a header cell: a tap, Enter or Space cycles its sort (none, ascending, descending; Shift adds it to the sort); cells show `field` of each row by `type` |
 | `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action`; [read-only without a path](basic.md#an-input-without-a-path) in `page`: nothing turns and no `action` is sent; the size of the page is offered only when `pageSize` has a path. A page has 10 rows while `pageSize` is no number from 1; its place then shows "–", and for a 0, a -37 or a text the agent is told (#1776). `page`, `pageSize` and `total` are right up to 2^53 − 1 rows; for a larger `total`, or one that is no number, the agent is told (#1897) |
 | `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in at most `columns` per row, label beside or above its value: as many columns (at most 12) as let every label and value fit with the values of a column in one line, and in one column a value that does not fit there goes under its label (#891) |
@@ -61,14 +61,16 @@ hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/ta
 | `text` | as is | text | `contains`, `eq` |
 | `number` | grouped digits, end-aligned; right up to 2^53 - 1 either side of 0, "–" for anything else (#1543) | value | `eq`, `ge`, `le` |
 | `money` | minor units with the decimals of the column's `currency` (JPY 0, EUR 2, KWD 3), two without one; no sign, end-aligned (#1600). The filter reads its amounts the same way | value | `eq`, `ge`, `le` |
-| `date` | ISO 8601 date | text (ISO sorts by date) | `eq`, `ge`, `le` |
+| `date` | as is (ISO 8601 date text) | its digits (ISO 8601 dates order by digits) | `eq`, `ge`, `le` |
 | `boolean` | yes is a tick in the colour of the text, no is empty, and assistive tech hears "yes" or "no" (#1477). A value that is not there is empty too, and assistive tech hears nothing | false first | `eq` |
-| `enum` | as is | text | `eq` |
+| `enum` | as is | text (small letters, byte by byte) | `eq` |
+
+A column without `type` counts as `text`. A filter clause whose operator does not fit the column's `type` (or whose `field` matches no column) is left out, and the other clauses still count. When two columns share the same `field`, the first column in `children` order decides the `type`.
 
 ### State in the data model
 
 - `sort`: `field:asc` or `field:desc` clauses, comma separated, first clause first: `price:desc,name:asc`.
-- `filter`: `field:operator:value` clauses, comma separated, all must hold: `price:ge:250,name:contains:esp`.
+- `filter`: `field:operator:value` clauses, comma separated, all kept clauses must hold: `price:ge:250,name:contains:esp`. A clause whose `field` matches no column or whose operator does not fit that column's `type` is left out; the other clauses still count. When two columns share a `field`, the first one in `children` order decides.
 - `rowKey`: the field that names a row, `id` when it is not set. A grid whose rows may come in front or go while the person uses it needs
   it: a press stays with the row that has the key, wherever new rows push it, and does nothing when that row is gone. A row without a key
   counts by its place, so rows that arrive during a press put another one under it (#1283). A press below the last row selects nothing.
@@ -131,13 +133,13 @@ The package builds for the web and natively, registers with the core and runs in
   (once the SDK reports modifiers) it adds, replaces or removes its own clause and keeps the others (`price:desc,name:asc`); the sort
   edit is written and tested (`table_sort_edit`). The header's mark comes from the `sort` text,
   so a sort the agent writes or clears shows too; an unbound `sort` keeps the mark in the column's state, if the grid has an `action`. Over up to 256 rows the grid orders
-  the rows itself: it keeps the rows that pass every `filter` clause (`price:ge:2.80,name:contains:t`: `contains` takes capital and
-  small letters as the same, Latin, Greek and Cyrillic,
-  `eq`, `ge` and `le` compare money and numbers as fixed point and texts and ISO dates byte by byte, a boolean `eq` takes `true` or
-  `false`) and sorts them stably by each clause from the last to the first. Numbers sort by value, dates by their digits, texts by
+  the rows itself: it keeps the rows that pass every kept `filter` clause (`price:ge:2.80,name:contains:t`: `contains` works on `text` and takes capital and
+  small letters as the same, Latin, Greek and Cyrillic;
+  `eq` compares money and numbers as fixed point, a boolean as `true` or `false`, and `text`, `date` and `enum` byte by byte;
+  `ge` and `le` work on `number`, `money` and `date` only) and sorts them stably by each clause from the last to the first. Numbers sort by value, dates by their digits, texts and enums by
   their small letters (`sdk_text_fold`), byte by byte. Rows the agent already filtered
-  and sorted stay as they are, so the same grid works in both modes. Clauses for a field no column shows are ignored.
-  A filter never changes `selection`. It counts as on when at least one clause names a column of the grid. When it hides chosen rows
+  and sorted stay as they are, so the same grid works in both modes. Clauses for a field no column shows, or whose operator does not fit the column's `type` (the first column in `children` order when two share a `field`; a missing `type` counts as `text`), are left out; the other clauses still count. If every clause is left out, every row is shown and the header box ticks all rows as without a filter.
+  A filter never changes `selection`. It counts as on when at least one clause is kept. When it hides chosen rows
   that the grid holds (in a grid of up to 256 rows with no missing rows; a chosen key whose row is gone does not count), a line below
   the rows says "Hidden by the filter: N chosen" and wraps when narrow, and a screen reader hears it in the grid's description.
   A windowed grid or one with more than 256 rows says nothing about hidden rows. When the filter hides every row the grid holds, the
