@@ -1,0 +1,63 @@
+{"scenario": {"title": "A Toast that opens at the end of a scrolling page stands above its last button (#1842), keeps its place when the page scrolls, and stays low even 1 px before the end", "matrix": ["ant-light-touch"]}}
+{"viewport": [375, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"said": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["list", "said"]}, {"id": "list", "component": "List", "weight": 1, "children": ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", "t17", "t18", "t19", "t20", "t21", "t22", "t23", "t24", "t25", "t26", "t27", "t28", "t29", "t30", "t31", "t32", "t33", "t34", "t35", "t36", "t37", "t38", "t39", "pay"]}, {"id": "t0", "component": "Text", "text": "Line 0"}, {"id": "t1", "component": "Text", "text": "Line 1"}, {"id": "t2", "component": "Text", "text": "Line 2"}, {"id": "t3", "component": "Text", "text": "Line 3"}, {"id": "t4", "component": "Text", "text": "Line 4"}, {"id": "t5", "component": "Text", "text": "Line 5"}, {"id": "t6", "component": "Text", "text": "Line 6"}, {"id": "t7", "component": "Text", "text": "Line 7"}, {"id": "t8", "component": "Text", "text": "Line 8"}, {"id": "t9", "component": "Text", "text": "Line 9"}, {"id": "t10", "component": "Text", "text": "Line 10"}, {"id": "t11", "component": "Text", "text": "Line 11"}, {"id": "t12", "component": "Text", "text": "Line 12"}, {"id": "t13", "component": "Text", "text": "Line 13"}, {"id": "t14", "component": "Text", "text": "Line 14"}, {"id": "t15", "component": "Text", "text": "Line 15"}, {"id": "t16", "component": "Text", "text": "Line 16"}, {"id": "t17", "component": "Text", "text": "Line 17"}, {"id": "t18", "component": "Text", "text": "Line 18"}, {"id": "t19", "component": "Text", "text": "Line 19"}, {"id": "t20", "component": "Text", "text": "Line 20"}, {"id": "t21", "component": "Text", "text": "Line 21"}, {"id": "t22", "component": "Text", "text": "Line 22"}, {"id": "t23", "component": "Text", "text": "Line 23"}, {"id": "t24", "component": "Text", "text": "Line 24"}, {"id": "t25", "component": "Text", "text": "Line 25"}, {"id": "t26", "component": "Text", "text": "Line 26"}, {"id": "t27", "component": "Text", "text": "Line 27"}, {"id": "t28", "component": "Text", "text": "Line 28"}, {"id": "t29", "component": "Text", "text": "Line 29"}, {"id": "t30", "component": "Text", "text": "Line 30"}, {"id": "t31", "component": "Text", "text": "Line 31"}, {"id": "t32", "component": "Text", "text": "Line 32"}, {"id": "t33", "component": "Text", "text": "Line 33"}, {"id": "t34", "component": "Text", "text": "Line 34"}, {"id": "t35", "component": "Text", "text": "Line 35"}, {"id": "t36", "component": "Text", "text": "Line 36"}, {"id": "t37", "component": "Text", "text": "Line 37"}, {"id": "t38", "component": "Text", "text": "Line 38"}, {"id": "t39", "component": "Text", "text": "Line 39"}, {"id": "pay", "component": "Button", "child": "pay_l", "action": {"event": {"name": "pay"}}}, {"id": "pay_l", "component": "Text", "text": "Pay"}, {"id": "said", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Published", "variant": "success", "open": {"@path": "/said"}, "duration": 0}]}}
+{"expect": {"a11y": {"said": {"box": [15, 316, 344, 72]}}}}
+{"scroll": [180, 200, 4000]}
+{"expect": {"a11y": {"said": {"box": [15, 316, 344, 72]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": false}}
+{"expect": {"data": {"/said": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 268, 344, 72]}}, "data": {"/said": true}}}
+{"tap": "pay"}
+{"expect": {"actions": [{"name": "pay"}], "data": {"/said": true}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": false}}
+{"expect": {"data": {"/said": false}}}
+{"scroll": [180, 200, -1]}
+{"expect": {"data": {"/said": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 316, 344, 72]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": false}}
+{"expect": {"data": {"/said": false}}}
+{"scroll": [180, 200, -29]}
+{"expect": {"data": {"/said": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 316, 344, 72]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": false}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "list", "component": "List", "weight": 1, "children": ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", "t17", "t18", "t19", "t20", "t21", "t22", "t23", "t24", "t25", "t26", "t27", "t28", "t29", "t30", "t31", "t32", "t33", "t34", "t35", "t36", "t37", "t38", "t39", "pay", "foot"]}, {"id": "foot", "component": "Text", "text": "Total"}]}}
+{"expect": {"data": {"/said": false}}}
+{"scroll": [180, 200, 4000]}
+{"scroll": [180, 200, -1]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 316, 344, 72]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": false}}
+{"viewport": [375, 812]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "r0", "name": "Row 0"}, {"id": "r1", "name": "Row 1"}, {"id": "r2", "name": "Row 2"}, {"id": "r3", "name": "Row 3"}, {"id": "r4", "name": "Row 4"}, {"id": "r5", "name": "Row 5"}, {"id": "r6", "name": "Row 6"}, {"id": "r7", "name": "Row 7"}, {"id": "r8", "name": "Row 8"}, {"id": "r9", "name": "Row 9"}, {"id": "r10", "name": "Row 10"}, {"id": "r11", "name": "Row 11"}, {"id": "r12", "name": "Row 12"}, {"id": "r13", "name": "Row 13"}, {"id": "r14", "name": "Row 14"}, {"id": "r15", "name": "Row 15"}, {"id": "r16", "name": "Row 16"}, {"id": "r17", "name": "Row 17"}, {"id": "r18", "name": "Row 18"}, {"id": "r19", "name": "Row 19"}, {"id": "r20", "name": "Row 20"}, {"id": "r21", "name": "Row 21"}, {"id": "r22", "name": "Row 22"}, {"id": "r23", "name": "Row 23"}, {"id": "r24", "name": "Row 24"}, {"id": "r25", "name": "Row 25"}, {"id": "r26", "name": "Row 26"}, {"id": "r27", "name": "Row 27"}, {"id": "r28", "name": "Row 28"}, {"id": "r29", "name": "Row 29"}, {"id": "r30", "name": "Row 30"}, {"id": "r31", "name": "Row 31"}, {"id": "r32", "name": "Row 32"}, {"id": "r33", "name": "Row 33"}, {"id": "r34", "name": "Row 34"}, {"id": "r35", "name": "Row 35"}, {"id": "r36", "name": "Row 36"}, {"id": "r37", "name": "Row 37"}, {"id": "r38", "name": "Row 38"}, {"id": "r39", "name": "Row 39"}]}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["list", "bar", "said"]}, {"id": "list", "component": "List", "weight": 1, "children": {"componentId": "row", "path": "/rows"}}, {"id": "row", "component": "Button", "child": "row_l", "action": {"event": {"name": "row"}}}, {"id": "row_l", "component": "Text", "text": {"@path": "name"}}, {"id": "bar", "component": "Row", "children": ["save"]}, {"id": "save", "component": "Button", "child": "save_l", "action": {"event": {"name": "save"}}}, {"id": "save_l", "component": "Text", "text": "Save"}]}}
+{"scroll": [180, 200, 4000]}
+{"expect": {"data": {"/said": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 680, 344, 72]}}}}
+{"tap": "save"}
+{"expect": {"actions": [{"name": "save"}], "data": {"/said": true}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": false}}
+{"viewport": [375, 568]}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["list", "said"]}, {"id": "list", "component": "List", "weight": 1, "children": ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", "t17", "t18", "t19", "t20", "t21", "t22", "t23", "t24", "t25", "t26", "t27", "t28", "t29", "t30", "t31", "t32", "t33", "t34", "t35", "t36", "t37", "t38", "t39", "pay"]}]}}
+{"expect": {"data": {"/said": false}}}
+{"scroll": [180, 200, 4000]}
+{"expect": {"data": {"/said": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 436, 344, 72]}}, "data": {"/said": true}}}
+{"tap": "pay"}
+{"expect": {"actions": [{"name": "pay"}], "data": {"/said": true}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": false}}
+{"viewport": [375, 400]}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", "t17", "t18", "t19", "t20", "t21", "t22", "t23", "t24", "t25", "t26", "t27", "t28", "t29", "t30", "t31", "t32", "t33", "t34", "t35", "t36", "t37", "t38", "t39", "pay", "said"]}]}}
+{"expect": {"data": {"/said": false}}}
+{"scroll": [180, 200, 4000]}
+{"expect": {"data": {"/said": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 268, 344, 72]}}, "data": {"/said": true}}}
+{"tap": "pay"}
+{"expect": {"actions": [{"name": "pay"}], "data": {"/said": true}}}
