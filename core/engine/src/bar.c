@@ -96,15 +96,17 @@ __attribute__((minsize)) static uint32_t bar_at(const JuiEngine *engine, const P
     return jui_row_none;
 }
 
-static void start_thumb(JuiEngine *engine, const JuiScroll *scroll, bool finger) {
+static void start_thumb(JuiEngine *engine, const JuiScroll *scroll) {
     JuiDrag *drag = &engine->drag;
     drag->thumb = true;
-    drag->pressed = finger;
+    drag->pressed = false;
+    drag->undecided = false;
     drag->dragging = false;
     drag->gliding = false;
     drag->springing = false;
     drag->over = 0;
     drag->place = jui_frame_place(&engine->frame, scroll->node);
+    drag->bar = drag->place;
     drag->axis = scroll->axis;
     scroll_mark(engine, scroll->node);
 }
@@ -133,14 +135,12 @@ static bool press_on(JuiEngine *engine, const JuiScroll *scroll, const JuiThumb 
     bool finger = by_finger(engine, pointer);
     if (finger && jui_engine_gliding(engine)) {
         arm_hold(engine, scroll, pointer->time);
-        return false;
-    }
-    if (!finger && !on_thumb(thumb, place, 0)) {
+    } else if (finger || on_thumb(thumb, place, 0)) {
+        start_thumb(engine, scroll);
+    } else {
         page(engine, scroll, place < thumb->start);
-        return true;
     }
-    start_thumb(engine, scroll, finger);
-    return true;
+    return !finger;
 }
 
 bool bar_press(JuiEngine *engine, const PointerInput *pointer) {
@@ -179,56 +179,71 @@ static void drag_thumb(JuiEngine *engine, SdkPoint point) {
         return;
     }
     uint32_t place = along(inner_of(&engine->frame, scroll, point), scroll->axis);
-    int32_t moved = (int32_t)place - (int32_t)drag->last;
-    int32_t slack = drag->pressed ? still_slop - 1 : 0;
-    if (moved >= -slack && moved <= slack) {
+    if (place == drag->last) {
         return;
     }
-    drag->grab += moved < 0 ? -slack : slack;
     drag->last = place;
-    drag->pressed = false;
     slide_to(engine, scroll, offset_for(scroll, &thumb, (int64_t)place - drag->grab));
 }
 
-static void fire_hold(JuiEngine *engine) {
+static void take_thumb(JuiEngine *engine, JuiPlace place) {
     JuiDrag *drag = &engine->drag;
-    const JuiScroll *scroll = held_bar(engine, drag->moved);
+    const JuiScroll *scroll = held_bar(engine, place);
     drag->bar_hold = false;
+    drag->thumb = false;
     if (scroll == 0) {
         return;
     }
     parts_cancel_press(engine);
-    engine->press.armed = false;
-    start_thumb(engine, scroll, false);
-}
-
-bool bar_move(JuiEngine *engine, const PointerInput *pointer) {
-    JuiDrag *drag = &engine->drag;
-    if (drag->bar_hold && pointer->time >= drag->bar_hold_at) {
-        fire_hold(engine);
-    }
-    if (drag->thumb) {
-        drag_thumb(engine, pointer->point);
-    }
-    return drag->thumb;
+    start_thumb(engine, scroll);
 }
 
 bool bar_release(JuiEngine *engine) {
     JuiDrag *drag = &engine->drag;
     bool held = drag->thumb;
-    const JuiScroll *scroll = held ? held_bar(engine, drag->place) : 0;
-    if (scroll != 0) {
-        scroll_mark(engine, scroll->node);
+    if (held) {
+        drag->moved_at = engine->clock;
+        drag->bar = parts_nowhere;
     }
     drag->bar_hold = false;
     drag->thumb = false;
     return held;
 }
 
-__attribute__((minsize)) bool bar_tapped(JuiEngine *engine, const PointerInput *pointer) {
-    const JuiDrag *drag = &engine->drag;
-    bool tapped = drag->thumb && drag->pressed && pointer->time < drag->moved_at + jui_long_press_us && select_near(pointer->point, drag->mouse);
-    return tapped && bar_release(engine);
+__attribute__((noinline)) void bar_hand_back(JuiEngine *engine, uint64_t time) {
+    engine->press.armed = bar_release(engine) && time < engine->press.down + jui_long_press_us;
+}
+
+static bool leaves_bar(const JuiDrag *drag, SdkPoint point) {
+    return !select_near(point, drag->pan.start) && pan_sideways(drag, point) != drag->bar_across;
+}
+
+static void decide(JuiEngine *engine, const PointerInput *pointer) {
+    SdkPoint point = pointer->point;
+    JuiDrag *drag = &engine->drag;
+    uint32_t axis = drag->bar_across ? sdk_axis_horizontal : sdk_axis_vertical;
+    int32_t moved = (int32_t)along(point, axis) - (int32_t)along(drag->pan.start, axis);
+    if (leaves_bar(drag, point)) {
+        bar_hand_back(engine, pointer->time);
+    } else if (moved >= still_slop || moved <= -still_slop) {
+        take_thumb(engine, drag->bar);
+        drag->last = UINT32_MAX;
+        drag->grab += moved < 0 ? 1 - still_slop : still_slop - 1;
+        drag_thumb(engine, point);
+    }
+}
+
+bool bar_move(JuiEngine *engine, const PointerInput *pointer) {
+    JuiDrag *drag = &engine->drag;
+    if (drag->bar_hold && pointer->time >= drag->bar_hold_at) {
+        take_thumb(engine, drag->moved);
+    }
+    if (drag->thumb && drag->undecided) {
+        decide(engine, pointer);
+    } else if (drag->thumb) {
+        drag_thumb(engine, pointer->point);
+    }
+    return drag->thumb;
 }
 
 static bool same_bar(const JuiDrag *drag, JuiPlace target) {
@@ -270,9 +285,9 @@ static void widen(JuiEngine *engine, JuiPlace target) {
 void bar_tick(JuiEngine *engine) {
     JuiDrag *drag = &engine->drag;
     if (drag->bar_hold && engine->clock >= drag->bar_hold_at) {
-        fire_hold(engine);
+        take_thumb(engine, drag->moved);
     }
-    widen(engine, drag->thumb ? drag->place : drag->bar);
+    widen(engine, drag->bar);
 }
 
 bool bar_hover(JuiEngine *engine, SdkPoint point) {

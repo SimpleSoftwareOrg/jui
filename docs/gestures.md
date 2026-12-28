@@ -27,7 +27,10 @@ of the thumb's ends means the thumb (#1887), up and down as well as sideways, in
 
 - **The page stands:** the finger has the bar at once. It gets thicker from the first frame after the press, and from 4 px along it on it follows,
   without a jump over these 4 px; the page does not pan before. Nothing below looks pressed.
-- **A tap:** a finger that lifts within 500 ms where it came down, trembling by less than 4 px along the bar, presses what lies there; the press goes out with the lift.
+- **A tap:** a finger that lifts within 500 ms, before 4 px along the bar, presses what it came down on; the press goes out with the lift. When that has gone in
+  the meantime, nothing is pressed.
+- **Across the bar:** a finger that goes more than 8 px across the bar, and further than along it, gives the bar back before it has moved it. The bar gets thin, and
+  the swipe goes on as beside the bar, from where it began: a list that lies across scrolls, a slider moves, the page scrolls away from a lying bar.
 - **The page glides or springs back:** the touch stops it, and a flick at the edge goes on scrolling. A finger that rests for 150 ms catches the bar.
 - **Beside it:** a finger on the content leaves the bar as it looks (#1607), and one on something that lies over the page never catches the page's bar.
 

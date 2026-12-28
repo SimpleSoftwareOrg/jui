@@ -159,8 +159,9 @@ void input_tick(JuiEngine *engine) {
 }
 
 static void move(JuiEngine *engine, const PointerInput *pointer) {
+    bool barred = bar_move(engine, pointer);
     press_drag(engine, pointer);
-    bool taken = capture_move(engine, pointer->point) || bar_move(engine, pointer) || select_drag(engine, pointer->point) || pan_move(engine, pointer->point);
+    bool taken = barred || capture_move(engine, pointer->point) || select_drag(engine, pointer->point) || pan_move(engine, pointer->point);
     bool scrolled = !taken && scroll_move(engine, pointer->point, pointer->time);
     if (scrolled) {
         hover_clear(engine);
@@ -185,18 +186,6 @@ static void finger_takes_hover(JuiEngine *engine) {
     }
 }
 
-static void press_page(JuiEngine *engine, const PointerInput *pointer) {
-    bool caught = catches(engine, pointer) && engine->focus.finger;
-    engine->drag.dragging = caught && !engine->drag.bar_hold;
-    engine->drag.undecided = engine->drag.undecided && !caught;
-    pan_press(engine, pointer->point);
-    press_begin(engine, pointer);
-    engine->press.armed = engine->press.armed && !caught;
-    if (capture_press(engine, pointer->point)) {
-        engine->drag.pressed = false;
-    }
-}
-
 static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
     engine->drag.held = true;
     engine->focus.finger = (pointer->buttons & records_button_touch) != 0;
@@ -207,12 +196,14 @@ static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
         engine->focus.keyboard = jui_focus_pointed;
         return;
     }
-    press_page(engine, pointer);
-}
-
-static void tap_through_bar(JuiEngine *engine, const PointerInput *pointer) {
-    if (pointer->phase == jui_pointer_up && bar_tapped(engine, pointer)) {
-        press_page(engine, pointer);
+    bool caught = catches(engine, pointer) && engine->focus.finger;
+    engine->drag.dragging = caught && !engine->drag.bar_hold;
+    engine->drag.undecided = engine->drag.undecided && !caught;
+    pan_press(engine, pointer->point);
+    press_begin(engine, pointer);
+    engine->press.armed = engine->press.armed && !caught;
+    if (capture_press(engine, pointer->point)) {
+        engine->drag.pressed = false;
     }
 }
 
@@ -231,7 +222,6 @@ static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
     capture_release(engine);
     pan_release(engine);
     if (bar_release(engine)) {
-        engine->drag.bar = parts_nowhere;
         hover_after(engine, pointer->point, false);
         return;
     }
@@ -245,6 +235,9 @@ static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
 
 static void time_press(JuiEngine *engine, const PointerInput *pointer) {
     bool lifts = pointer->phase == jui_pointer_up;
+    if (lifts && engine->drag.thumb && engine->drag.undecided) {
+        bar_hand_back(engine, pointer->time);
+    }
     if (lifts || (pointer->phase == jui_pointer_move && select_near(pointer->point, engine->drag.mouse))) {
         press_hold(engine, pointer->point, pointer->time);
     }
@@ -257,7 +250,6 @@ static void time_press(JuiEngine *engine, const PointerInput *pointer) {
 
 void input_pointer(JuiEngine *engine, const PointerInput *pointer) {
     jui_frame_enter(engine);
-    tap_through_bar(engine, pointer);
     time_press(engine, pointer);
     if (pointer->phase == jui_pointer_down) {
         pointer_down(engine, pointer);

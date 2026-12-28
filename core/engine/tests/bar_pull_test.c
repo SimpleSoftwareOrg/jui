@@ -125,7 +125,7 @@ static void slow_pull(ctest_t *test, uint32_t profile, uint32_t left) {
         touch(records_pointer_move, left, top + step, step_time);
         CHECK_EQ_U64(test, only_scroll()->offset, offset);
     }
-    CHECK(test, engine.drag.thumb && engine.drag.pressed && engine.drag.bar_wide_share > 0);
+    CHECK(test, engine.drag.thumb && engine.drag.undecided && !engine.press.armed && engine.drag.bar_wide_share > 0);
     uint32_t most = 2 * jui_scroll_limit(only_scroll()) / (before.track - before.length);
     for (uint32_t place = top + still_slop; place < window_height; place++) {
         uint32_t last = only_scroll()->offset;
@@ -191,15 +191,18 @@ static uint32_t top_of_target(uint32_t left) {
     return top;
 }
 
-static uint32_t sent_after(uint32_t profile, uint64_t held, uint32_t aside) {
+static uint32_t sent_from(uint32_t left, uint32_t profile, uint64_t held, uint32_t aside) {
     show_bar("List", profile);
-    uint32_t left = window_width - from_edge[3];
     uint32_t top = top_of_target(left);
     touch(records_pointer_down, left, top, step_time);
     tick(held);
     touch(records_pointer_move, left - aside, top, 0);
     touch(records_pointer_up, left - aside, top, 0);
     return jui_engine_outbox(&engine).length;
+}
+
+static uint32_t sent_after(uint32_t profile, uint64_t held, uint32_t aside) {
+    return sent_from(window_width - from_edge[3], profile, held, aside);
 }
 
 static uint32_t sent_after_tremble(uint32_t profile, uint32_t reach, bool back) {
@@ -265,10 +268,10 @@ static void a_bar_under_an_open_overlay_is_not_caught(ctest_t *test) {
 static void a_tap_on_the_bar_presses_what_lies_below(ctest_t *test) {
     for (uint32_t i = 0; i < 2; i++) {
         CHECK(test, sent_after(profiles[i], 60000, 0) > 0);
-        CHECK(test, !engine.press.active && !engine.drag.thumb && !engine.drag.pressed);
+        CHECK(test, !engine.press.active && !engine.drag.thumb && !engine.drag.pressed && !engine.drag.undecided);
         CHECK(test, sent_after(profiles[i], 240000, 0) > 0);
         CHECK(test, sent_after(profiles[i], 60000, 3) > 0);
-        CHECK_EQ_U64(test, sent_after(profiles[i], 60000, 60), 0);
+        CHECK_EQ_U64(test, sent_after(profiles[i], 60000, 60), sent_from(window_width / 2, profiles[i], 60000, 60));
         CHECK_EQ_U64(test, sent_after(profiles[i], long_press + step_time, 0), 0);
     }
 }
@@ -280,8 +283,10 @@ static void a_bar_that_came_back_to_its_place_presses_nothing(ctest_t *test) {
     touch(records_pointer_down, left, top, step_time);
     touch(records_pointer_move, left, top + 4, step_time);
     touch(records_pointer_move, left, top, step_time);
+    CHECK(test, engine.drag.thumb && !engine.press.armed);
     touch(records_pointer_up, left, top, step_time);
     CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
+    CHECK(test, !engine.press.active && engine.focus.row == jui_row_none);
 }
 
 static void rows_that_come_while_the_bar_is_held_keep_it(ctest_t *test) {

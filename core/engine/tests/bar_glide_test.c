@@ -459,7 +459,26 @@ static void catching_the_bar_starts_no_ripple_under_the_finger(ctest_t *test) {
     CHECK(test, (engine.effect.flags & jui_effect_live) == 0);
 }
 
+static void catching_the_bar_in_a_glide_ends_the_ripple(ctest_t *test) {
+    flick_glide();
+    CHECK(test, engine.drag.gliding);
+    uint32_t top = thumb_now().start;
+    while (jui_engine_target_at(&engine, sdk_point(bar_x, top)) == jui_row_none) {
+        top++;
+    }
+    touch(records_pointer_down, bar_x, top, 0);
+    tick(120000);
+    CHECK(test, engine.drag.bar_hold && (engine.effect.flags & jui_effect_held) != 0);
+    tick(40000);
+    CHECK(test, engine.drag.thumb && (engine.effect.flags & jui_effect_held) == 0);
+    tick(1000000);
+    CHECK(test, (engine.effect.flags & jui_effect_live) == 0);
+    touch(records_pointer_up, bar_x, top, 0);
+    CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
+}
+
 CTEST_SUITE("bar_glide",
+            { "catching_the_bar_in_a_glide_ends_the_ripple", catching_the_bar_in_a_glide_ends_the_ripple },
             { "catching_the_bar_starts_no_ripple_under_the_finger", catching_the_bar_starts_no_ripple_under_the_finger },
             { "a_mouse_catches_only_the_bar_itself", a_mouse_catches_only_the_bar_itself },
             { "caught_during_glide_with_tremble", caught_during_glide_with_tremble },
