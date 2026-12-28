@@ -19,6 +19,8 @@ written (it leaves out some rules, so it decides nothing):
 
     .github/factory/early.sh
 
+It also names the steps of a new or changed scenario that no browser can play, or that one plays otherwise, each with what to write; `check.sh` is red for them.
+
 ## Checks before you end
 
 All of them side by side. Keep twenty minutes of yours for it: it takes about ten, says little meanwhile, and repeats what ran out of time:

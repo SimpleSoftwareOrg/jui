@@ -2,12 +2,17 @@
 # .github/factory/early.sh [COMMIT]: an early look at the gate's structure rules (function too long, too many parameters, casts and the like), only on the
 # packages whose C files or BUCK differ from COMMIT (default HEAD), new files included. The first call also builds the gate's programs.
 # Left out are declaration-type-mismatch and policy-module-without-facts, which are wrong when some packages are scanned without the others.
+# Before that the scenarios that differ from COMMIT: a step that no browser can play, or that one plays otherwise (platform/web/tests/live/early.mjs).
 # It decides nothing: .github/ci/gate.sh scans all packages with every rule. Exit 0: no finding; 1: findings; 2: the tools could not run.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 base="${1:-HEAD}" work="$PWD/buck-out/early"
 mkdir -p "$work"
 git rev-parse -q --verify "$base^{commit}" > /dev/null || { echo "early: $base is no commit" >&2; exit 2; }
+if ! node platform/web/tests/live/early.mjs . "$base"; then
+  # what is said of the C files comes after it, and may well be green
+  trap 'code=$?; echo "early: RED: the scenarios, see the FAIL lines above"; [ "$code" != 0 ] || exit 1' EXIT
+fi
 names="$(.github/ci/graded.sh)" || { echo "early: the graded folders cannot be told" >&2; exit 2; }
 mapfile -t graded <<< "$names"
 packages=()

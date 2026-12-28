@@ -3,6 +3,7 @@
 # BASE (default HEAD), new files included:
 #   - every scenario, after a change in a folder the scenarios draw with; otherwise the added and changed ones;
 #   - every relation of the added and changed scenarios (tools/scenario/changed_variants.sh);
+#   - every step of the added and changed scenarios, as the browser's player will read it, without a browser (platform/web/tests/live/early.mjs);
 #   - the sweeps of the hosted jobs that take scenario files (tools/scenario/explore, `sweeps` below), on the added and changed ones alone,
 #     each file by itself: one that does not end in time (FILE_WITHIN seconds, 60) is red. What was not begun when SWEEPS_WITHIN seconds (300)
 #     were over is named as NOT PLAYED, also in the last line;
@@ -181,6 +182,8 @@ core_size() { # the core as it ships is the recording one less what recording ad
 
 drawn='core/|packages/|catalogs/|records/|theme/|render/|text/|icons/|protocol/|demo/|tools/(fonts|looks|scenario)/'
 if touches "scenarios/|platform/web/js/text_input\.js|$drawn"; then
+  # before anything is built
+  [ -z "$(git diff --name-only --diff-filter=d "$base" -- 'scenarios/*.jsonl')" ] || check "steps in a browser" node platform/web/tests/live/early.mjs . "$base"
   RUNNER="$("${BUCK2:-gate/tools/buck2}" build --config-file .github/ci/local.buckconfig --show-full-output \
     --target-platforms toolchains//:linux_release //tools/scenario:runner 2> "$work/said" | awk '{ print $2 }')"
   [ -x "$RUNNER" ] || { tail -n 25 "$work/said"; echo "CHECKS RED: the scenario runner does not build"; exit 1; }
