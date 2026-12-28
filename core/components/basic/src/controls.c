@@ -8,19 +8,16 @@ typedef struct {
     uint32_t above;
 } TextLook;
 
-static uint32_t sized_style(SdkNode node, uint32_t slot, uint32_t room) {
-    uint32_t size = basic_listed(node, jui_basic_text_size, jui_basic_size_values, jui_basic_size_count);
+static uint32_t sized_style(SdkNode node, uint32_t size, uint32_t slot, uint32_t room) {
     if (size == 1) {
         return sdk_style_title;
-    }
-    if (size != jui_basic_size_count) {
-        return 0;
     }
     uint32_t full = sdk_width(sdk_text_size(node, slot, sdk_style_figure, 0));
     return full > room ? sdk_style_title : sdk_style_figure;
 }
 
 static TextLook look_of(SdkNode node, uint32_t room) {
+    uint32_t size = basic_listed(node, jui_basic_text_size, jui_basic_size_values, jui_basic_size_count);
     uint32_t strong = sdk_number(node, jui_basic_text_strong) != 0 ? sdk_text_strong : 0;
     uint32_t style = strong | (sdk_number(node, jui_basic_text_variant) == jui_basic_text_caption ? sdk_style_caption : sdk_style_body);
     uint32_t words = sdk_option(jui_basic_text_text, 0, sdk_option_heading);
@@ -29,8 +26,7 @@ static TextLook look_of(SdkNode node, uint32_t room) {
         return (TextLook){sdk_role_heading, words, strong | (level == 1 ? sdk_style_title : sdk_style_heading), sdk_heading_space(node)};
     }
     uint32_t slot = level == 0 ? words : jui_basic_text_text;
-    uint32_t sized = sized_style(node, slot, room);
-    return (TextLook){sdk_role_text, slot, sized != 0 ? sized : style, 0};
+    return (TextLook){sdk_role_text, slot, size != 0 ? sized_style(node, size, slot, room) : style, 0};
 }
 
 SdkSize basic_text_measure(SdkNode node, SdkSize max) {
