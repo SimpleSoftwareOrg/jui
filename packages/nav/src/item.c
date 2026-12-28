@@ -222,6 +222,9 @@ static void paint_label(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkS
     if (is_row(plan->state) && plan->mark != 0) {
         edge = nav_minus(sdk_left(mark_spot(plan, plan->icon, point, size)), plan->gap);
     }
+    if (is_row(plan->state) && plan->badged && plan->mark != 1) {
+        edge = nav_less(edge, nav_minus(sdk_left(plan->badge), plan->gap));
+    }
     uint32_t room = nav_minus(edge, sdk_left(plan->label));
     sdk_text_draw_width(node, nav_nav_item_label, plan->label, nav_item_words(plan->state) | sdk_text_one_line | room << sdk_text_width_shift);
 }
