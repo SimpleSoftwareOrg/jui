@@ -27,6 +27,11 @@ static uint32_t panes_list_width(SdkNode node, uint32_t width, uint32_t border) 
     return nav_less(base * font / panes_text_base, nav_minus(width, border) / nav_halves);
 }
 
+static uint32_t panes_air(const PanesPlan *plan) {
+    uint32_t air = sdk_token(sdk_token_card_padding);
+    return plan->wide && plan->count > 1 ? air : 0;
+}
+
 static void panes_plan(SdkNode node, SdkSize size, PanesPlan *plan) {
     uint32_t width = sdk_width(size);
     plan->count = sdk_child_count(node);
@@ -37,8 +42,7 @@ static void panes_plan(SdkNode node, SdkSize size, PanesPlan *plan) {
     plan->first = !plan->wide && plan->chosen && plan->count > 1 ? 1 : 0;
     uint32_t right = plan->chosen ? 1 : panes_empty_index;
     plan->second = plan->wide && plan->count > right ? right : sdk_node_none;
-    uint32_t air = sdk_token(sdk_token_card_padding);
-    plan->air = plan->wide && plan->count > 1 ? air : 0;
+    plan->air = panes_air(plan);
 }
 
 void nav_panes_constrain(SdkNode node, SdkSize max) {

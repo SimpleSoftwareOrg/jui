@@ -270,12 +270,17 @@ static void nothing_chosen_shows_the_third_child(ctest_t *test) {
     jui_engine_frame(&kit_engine);
     CHECK(test, !jui_frame_hidden(&kit_engine.frame, kit_node_for(detail_slot)));
     CHECK(test, jui_frame_hidden(&kit_engine.frame, empty));
+}
+
+static void nothing_chosen_without_a_third_child_shows_the_list_alone(ctest_t *test) {
+    uint32_t air = jui_host_token(sdk_token_card_padding);
     build(2, 1000, 600, false);
     kit_put_data("/chosen", "");
     jui_engine_frame(&kit_engine);
+    uint32_t list = kit_node_for(list_slot);
     CHECK(test, !jui_frame_hidden(&kit_engine.frame, list));
     CHECK(test, jui_frame_hidden(&kit_engine.frame, kit_node_for(detail_slot)));
-    line = divider_draw();
+    const JuiDraw *line = divider_draw();
     CHECK(test, line != 0);
     if (line != 0) {
         CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[list]), sdk_left(line->point) - air);
@@ -459,6 +464,7 @@ CTEST_SUITE("panes",
             { "without_a_width_there_is_one_pane", without_a_width_there_is_one_pane },
             { "the_chosen_word_decides_the_pane", the_chosen_word_decides_the_pane },
             { "nothing_chosen_shows_the_third_child", nothing_chosen_shows_the_third_child },
+            { "nothing_chosen_without_a_third_child_shows_the_list_alone", nothing_chosen_without_a_third_child_shows_the_list_alone },
             { "list_width_is_held_between_its_limits", list_width_is_held_between_its_limits },
             { "a_hidden_pane_is_not_laid_out", a_hidden_pane_is_not_laid_out },
             { "escape_closes_the_detail_only_when_narrow", escape_closes_the_detail_only_when_narrow },
