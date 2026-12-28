@@ -43,9 +43,10 @@ const known = [];
 export const pageStep = 400;
 export const emptyPages = 3;
 const barProfiles = ['ios', 'android'];
-const barModes = ['rest', 'glide'];
+const barModes = ['rest', 'glide', 'pull'];
 const barDistances = [5, 12, 20, 28];
 const barTrembles = [[3, 3], [-3, -3], [3, -3], [-3, 3], [0, 0]];
+const restFrames = Array(8).fill(100000);
 const barInset = 2;
 const barLeast = 24;
 const barHoldUs = 160000;
@@ -329,7 +330,7 @@ async function showBar(runner, target, find, mode) {
     const lines = [runner.at({ frame: wall }, restMicroseconds), runner.at({ pointer: ['down', ...point] })];
     for (const at of path) lines.push(runner.at({ pointer: ['move', ...at] }));
     if (!gliding) lines.push(runner.at({ pointer: ['move', ...end] }, 120000));
-    lines.push(runner.at({ pointer: ['up', ...end] }), runner.at({ frame: wall }, gliding ? 32000 : stepMicroseconds), runner.check);
+    lines.push(runner.at({ pointer: ['up', ...end] }), ...(mode === 'pull' ? restFrames : [gliding ? 32000 : stepMicroseconds]).map((later) => runner.at({ frame: wall }, later)), runner.check);
     const after = (await runner.play(lines)).at(-1);
     const entry = find(after);
     const moving = !gliding || ['glide', 'spring'].includes(after.wake?.cause);
@@ -354,8 +355,11 @@ async function catchBar(runner, target, distance, mode) {
   const atEnd = (value) => (thumb.vertical ? [point[0], value] : [value, point[1]]);
   const slide = (from, to) => Array.from({ length: moves }, (unused, index) => runner.at({ pointer: ['move', ...atEnd(Math.round(from + ((to - from) * (index + 1)) / moves))] }));
   const lines = [runner.at({ pointer: ['down', ...point] })];
-  for (const [dx, dy] of barTrembles) lines.push(runner.at({ pointer: ['move', point[0] + dx, point[1] + dy] }));
-  lines.push(runner.at({ frame: wall }, wait), runner.check, ...slide(along, thumb.trackStart), runner.check,
+  if (mode !== 'pull') {
+    for (const [dx, dy] of barTrembles) lines.push(runner.at({ pointer: ['move', point[0] + dx, point[1] + dy] }));
+    lines.push(runner.at({ frame: wall }, wait));
+  }
+  lines.push(runner.check, ...slide(along, thumb.trackStart), runner.check,
     ...slide(thumb.trackStart, thumb.trackStart + thumb.track), runner.check,
     runner.at({ pointer: ['up', ...atEnd(thumb.trackStart + thumb.track)] }), runner.check);
   const [held, up, down, after] = await runner.play(lines);

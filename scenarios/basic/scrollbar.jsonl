@@ -48,6 +48,6 @@
 {"expect": {"golden": "touch-dragged", "actions": []}}
 {"pointer": ["up", 235, 50]}
 {"expect": {"golden": "touch-released", "actions": []}}
-{"pointer": ["down", 230, 150]}
-{"pointer": ["up", 230, 150]}
+{"pointer": ["down", 230, 134]}
+{"pointer": ["up", 230, 134]}
 {"expect": {"actions": [{"name": "pick"}]}}

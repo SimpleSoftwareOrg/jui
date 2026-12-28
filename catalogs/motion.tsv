@@ -143,6 +143,10 @@ work	Palette	choice_moved	jumps	jumps	-	-	-	palette#part	data:/open=true key:Arr
 
 work	MoveList	none	none	none	-	-	-	-	-	A stub that draws its label only (#1725)
 
+work	SplitBar	none	none	none	-	-	-	-	-	shows a sum in parts, takes no press
+
+work	SplitPart	none	none	none	-	-	-	-	-	a piece of a SplitBar, takes no press
+
 code	DiffView	none	none	none	-	-	-	-	-	A stub that draws its label only (#1716)
 
 track	Spans	none	none	none	-	-	-	-	-	A stub that draws its label only (#1717)

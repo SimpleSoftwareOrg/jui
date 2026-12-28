@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_WORK_SRC_CATALOG_H
 #define JUI_PACKAGES_WORK_SRC_CATALOG_H
 
-#define work_catalog_hash 0xaa184185u
+#define work_catalog_hash 0x99c69b75u
 
 enum {
     work_state_row = 0,
@@ -11,7 +11,9 @@ enum {
     work_tree_list = 4,
     work_palette = 5,
     work_move_list = 6,
-    work_kind_count = 7
+    work_split_bar = 7,
+    work_split_part = 8,
+    work_kind_count = 9
 };
 
 enum {
@@ -61,6 +63,12 @@ enum {
     work_move_list_words = 3,
     work_move_list_label = 4,
     work_move_list_action = 5,
+    work_split_bar_label = 0,
+    work_split_part_length = 0,
+    work_split_part_start = 1,
+    work_split_part_tone = 2,
+    work_split_part_framed = 3,
+    work_split_part_text = 4,
 };
 
 enum {
@@ -96,6 +104,11 @@ enum {
     work_sparkline_tone_success = 3,
     work_sparkline_tone_warning = 4,
     work_sparkline_tone_error = 5,
+    work_split_part_tone_quiet = 1,
+    work_split_part_tone_accent = 2,
+    work_split_part_tone_success = 3,
+    work_split_part_tone_warning = 4,
+    work_split_part_tone_error = 5,
 };
 
 #endif

@@ -14,6 +14,7 @@
 # pictures_test.mjs: js/pictures.js comes with a page's first Image; held back, not there, and there again (#265).
 # idle_test.mjs counts the drawn frames while the mouse moves inside one Button (none), enters the next (one) and the canvas resizes (#868).
 # rest_test.mjs: a page that rests runs nothing, in every state a scenario does not have (hidden, with and without shared memory), and the judge calls six loops busy (#1089).
+# bar_finger_test.mjs presses on the scrollbar with a finger and pulls at once, as an Android phone and as an iPhone: the page follows (#2213).
 # busy_test.mjs taps while the page's main thread hangs for up to 1.5 s: each is a tap, and a press that stays is a long press (#1125).
 # fling_test.mjs flings a long list of Button rows as an iPhone with the render worker started a second late and no runner clock: the glide
 # starts at the release (frame times on the document's time base), and no frame has the picture of the frame before (#1090).
@@ -162,6 +163,7 @@ node --experimental-websocket "$here/clipboard_selection_test.mjs" "$stage" "$ca
 node --experimental-websocket "$here/touch_field_test.mjs" "$stage" "$cache/chrome-profile-touch-field" "$icd"
 node --experimental-websocket "$here/out_of_view_test.mjs" "$root" "$stage" "$cache/chrome-profile-out-of-view" "$icd"
 node --experimental-websocket "$here/long_press_test.mjs" "$stage" "$cache/chrome-profile-long-press" "$icd"
+node --experimental-websocket "$here/bar_finger_test.mjs" "$stage" "$cache/chrome-profile-bar-finger" "$icd"
 node --experimental-websocket "$here/password_test.mjs" "$stage" "$cache/chrome-profile-password" "$icd"
 node --experimental-websocket "$here/tab_password_test.mjs" "$stage" "$cache/chrome-profile-tab-password" "$icd"
 node --experimental-websocket "$here/same_text_test.mjs" "$stage" "$cache/chrome-profile-same-text" "$icd"

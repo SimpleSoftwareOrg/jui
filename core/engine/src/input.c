@@ -159,8 +159,9 @@ void input_tick(JuiEngine *engine) {
 }
 
 static void move(JuiEngine *engine, const PointerInput *pointer) {
+    bool barred = bar_move(engine, pointer);
     press_drag(engine, pointer);
-    bool taken = capture_move(engine, pointer->point) || bar_move(engine, pointer) || select_drag(engine, pointer->point) || pan_move(engine, pointer->point);
+    bool taken = barred || capture_move(engine, pointer->point) || select_drag(engine, pointer->point) || pan_move(engine, pointer->point);
     bool scrolled = !taken && scroll_move(engine, pointer->point, pointer->time);
     if (scrolled) {
         hover_clear(engine);
@@ -221,7 +222,6 @@ static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
     capture_release(engine);
     pan_release(engine);
     if (bar_release(engine)) {
-        engine->drag.bar = parts_nowhere;
         hover_after(engine, pointer->point, false);
         return;
     }
@@ -235,6 +235,9 @@ static void pointer_up(JuiEngine *engine, const PointerInput *pointer) {
 
 static void time_press(JuiEngine *engine, const PointerInput *pointer) {
     bool lifts = pointer->phase == jui_pointer_up;
+    if (lifts && engine->drag.thumb && engine->drag.undecided) {
+        bar_hand_back(engine, pointer->time);
+    }
     if (lifts || (pointer->phase == jui_pointer_move && select_near(pointer->point, engine->drag.mouse))) {
         press_hold(engine, pointer->point, pointer->time);
     }

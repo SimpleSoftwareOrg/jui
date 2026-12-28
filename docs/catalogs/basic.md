@@ -139,8 +139,9 @@ container and a heading above it do, on a page, beside a menu, in a `Card`. Its 
 reach one `gap` further out on both sides as far as there is room (a list that scrolls lets them out to its sides, a window's edge does not).
 A button alone stands at the edge the same way when a `Column` with `juiRows` holds it, also at the end of a `Row`.
 In a borderless `Button` that is a row, the lines of a `Column` that holds only texts (a `Row` of several texts counts as one line), also of one in the `Row` of that `Button` or one more `Column` inside it, stand `sdk_token_focus_width` (3 px) apart, and a `Button` whose content is higher than one line is that height and one `gap` above and below, never lower than `control_height`.
-While a `Button` that is a row has the focus, Up and Down go to the row above or below, Home and End to the first and the last, in the
-same column, overlay and scrolling area (a list whose content fits does not count as one). A templated `List` reaches only the rows it has built:
+While a `Button` that is a row has the focus, Up and Down go to the row above or below, in the same column, overlay and scrolling area (a
+list whose content fits does not count as one), and Home and End go to the first and the last row of the container the focused row is a child
+of, no further. A templated `List` reaches only the rows it has built:
 Down goes on as more are built, Home and End go to the first and the last built row. With no row further that way, the key scrolls as it did.
 A list with `juiSelection` keeps its own keys.
 `scenarios/basic/rows.jsonl`, `rows_edge.jsonl`, `rows_beside.jsonl`, `rows_lines.jsonl` and `rows_lines_beside.jsonl`, `scenarios/packages/rows_phone.jsonl` and `rows_desk.jsonl`.

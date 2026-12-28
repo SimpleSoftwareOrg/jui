@@ -50,6 +50,8 @@ MoveList	change	a stub that draws its label only (#1725)
 MoveList	words	a stub that draws its label only (#1725)
 MoveList	action	a stub that draws its label only (#1725)
 
+SplitPart	weight	its SplitBar places it (#1962)
+
 DiffView	rows	a stub that draws its label only (#1716)
 DiffView	remarks	a stub that draws its label only (#1716)
 DiffView	selection	a stub that draws its label only (#1716)
