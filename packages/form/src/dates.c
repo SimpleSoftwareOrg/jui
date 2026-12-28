@@ -164,17 +164,32 @@ void form_marks_range(FormDayMarks *marks, uint32_t first, uint32_t end, uint32_
                             false, picking, weekly, 0, 0, cursor_day, 0, form_less(first, chosen_end), form_more(first, chosen_end)};
 }
 
-bool form_range_pick(SdkNode node, uint32_t serial, uint32_t slots, uint32_t pick_bit) {
+static bool stands(SdkNode node, uint32_t slot, uint32_t serial) {
+    return sdk_text_length(node, slot) == form_date_bytes && form_serial_in(node, slot) == serial;
+}
+
+static void write_range(SdkNode node, uint32_t slots, uint32_t next_start, uint32_t next_end) {
     uint32_t start_slot = slots & UINT8_MAX, end_slot = slots >> form_slot_shift & UINT8_MAX;
-    uint32_t first = form_serial_in(node, start_slot);
+    bool wrote = !stands(node, start_slot, next_start);
+    if (wrote) {
+        form_write_serial(node, start_slot, next_start, form_date_bytes);
+    }
+    if (!stands(node, end_slot, next_end)) {
+        if (wrote) {
+            sdk_history_join(node);
+        }
+        form_write_serial(node, end_slot, next_end, form_date_bytes);
+    }
+}
+
+bool form_range_pick(SdkNode node, uint32_t serial, uint32_t slots, uint32_t pick_bit) {
+    uint32_t first = form_serial_in(node, slots & UINT8_MAX);
     if ((sdk_state(node) & pick_bit) == 0 || first == 0) {
-        form_write_serial(node, start_slot, serial, form_date_bytes);
-        form_write_serial(node, end_slot, serial, form_date_bytes);
+        write_range(node, slots, serial, serial);
         sdk_set_state(node, serial | pick_bit);
         return false;
     }
-    form_write_serial(node, start_slot, form_less(first, serial), form_date_bytes);
-    form_write_serial(node, end_slot, form_more(first, serial), form_date_bytes);
+    write_range(node, slots, form_less(first, serial), form_more(first, serial));
     return true;
 }
 
