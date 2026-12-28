@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # tools/ci/tests/factory_check_test.sh: .github/factory/check.sh names the scenario that failed, also when it is followed by hundreds of `ok`
-# lines, and a red check makes the script red. A small repository with stand-ins for the runner and the scenario tools; nothing is built.
+# lines, and a red check makes the script red; an added scenario goes through the sweeps of the hosted jobs, and what they had no time for is
+# never called green. A small repository with stand-ins for the runner and the scenario tools; nothing is built.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 work="$(mktemp -d)"
@@ -75,4 +76,85 @@ for name in demo/b.c $'demo/one\ntwo"\t.c'; do
   [ "$(git ls-files --stage)" = "$before" ] || fail "the caller's index is another one afterwards"
   rm "$name"
 done
+# the sweeps, with stand-ins that take the names they are called with
+sweeps="$(sed -nE 's/^sweeps=\((.*)\)$/\1/p' .github/factory/check.sh)"
+[ -n "$sweeps" ] || fail "check.sh has no list of sweeps"
+# each sweep of ci.yml that takes scenario files is in the list; one that check.sh has and ci.yml has not would be red by itself
+for name in $(grep -oE 'node tools/scenario/explore/[a-z_]+\.mjs' "$root/.github/workflows/ci.yml" | sed -E 's#.*/(.*)\.mjs#\1#' | sort -u); do
+  ! grep -qE '^//.*\[SCENARIO\.jsonl' "$root/tools/scenario/explore/$name.mjs" || [[ " $sweeps" == *" $name:"* ]] || fail "$name.mjs of ci.yml takes scenario files and is not in sweeps of check.sh"
+done
+# and each looks at the scenarios that its own list function gives it when none is named
+for each in $sweeps; do
+  case "$each" in
+    *:every) list=everyOpening ;;
+    *:default) list=defaultScenarios ;;
+    *) continue ;;
+  esac
+  grep -q "$list(root" "$root/tools/scenario/explore/${each%:*}.mjs" || fail "${each%:*}.mjs does not look at $list"
+done
+mkdir -p tools/scenario/explore .github/workflows scenarios/packages scenarios/demo
+cp "$root/.github/workflows/ci.yml" .github/workflows/
+cat > tools/scenario/explore/sweep.mjs <<'S'
+import { appendFileSync, existsSync, readdirSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const said = process.env.SAID;
+export const everyOpening = (root) => ['demo', 'packages'].flatMap((folder) => readdirSync(join(root, 'scenarios', folder)).filter((name) => name !== 'same.jsonl').map((name) => join(root, 'scenarios', folder, name)));
+export const defaultScenarios = (root) => everyOpening(root).filter((file) => file.includes('/packages/'));
+if (process.argv[1] && fileURLToPath(import.meta.url).endsWith('/' + basename(process.argv[1]))) {
+  const name = basename(process.argv[1], '.mjs');
+  appendFileSync(join(said, 'calls'), `${[name, ...process.argv.slice(2)].join(' ')}\n`);
+  if (existsSync(join(said, 'slow'))) await new Promise((done) => { setTimeout(done, 30000); });
+  const [bad, idle] = [`bad-${name}`, `idle-${name}`].map((word) => existsSync(join(said, word)));
+  if (bad && existsSync(join(said, 'named')) && process.argv.length === 2) process.exit(0);
+  if (bad) console.log('scenarios/packages/new.jsonl: a rule: first: is wrong');
+  console.log(`a rule: 0 things in 1 openings; ${bad ? 1 : 0} fail, known none, 0.1 s`);
+  process.exitCode = bad || idle ? 1 : 0;
+}
+S
+for each in $sweeps; do [ "${each%:*}" = sweep ] || cp tools/scenario/explore/sweep.mjs "tools/scenario/explore/${each%:*}.mjs"; done
+echo '{"type":"module"}' > package.json
+echo '{}' > scenarios/packages/old.jsonl
+printf '#!/bin/sh\necho "self_test: ok"\n' > tools/scenario/self.sh
+mkdir -p tools/scenario/tests && cp tools/scenario/self.sh tools/scenario/tests/self_test.sh && chmod +x tools/scenario/tests/self_test.sh
+git add -A && git -c user.name=t -c user.email=t@t commit -qm sweeps
+calls() { [ "$(sort "$work/calls" 2> /dev/null)" = "$1" ] || fail "the sweeps were called otherwise: $(cat "$work/calls" 2>&1)"; }
+echo after > demo/a.c
+judge 0 "CHECKS GREEN: 2"
+calls ""
+rm demo/a.c && git checkout -q -- demo/a.c
+echo '{}' > scenarios/packages/new.jsonl
+judge 0 "CHECKS GREEN: 4"
+new=scenarios/packages/new.jsonl
+calls "$(for each in $sweeps; do [ "$each" = reach:default ] && echo "reach --densities touch,compact --scales 100 $new" || echo "${each%:*} $new"; done | sort)"
+touch "$work/idle-cut"
+judge 0 "CHECKS GREEN: 4"
+grep -q '^    nothing to judge there for cut$' "$work/said" || fail "a sweep without anything to judge is not told"
+touch "$work/bad-smooth" "$work/bad-both"
+judge 1 "CHECKS RED: smooth.mjs, both.mjs"
+grep -qxF "    again: node tools/scenario/explore/both.mjs $new" "$work/said" || fail "the command of the red sweep is not told"
+grep -qxF "    FAIL $new: a rule: first: is wrong" "$work/said" || fail "the finding of the red sweep is not told"
+rm "$work"/bad-*
+# rows.mjs is harder on a page that is named: only its run as the job does it makes red
+touch "$work/bad-rows" "$work/named" && rm "$work/calls"
+judge 0 "CHECKS GREEN: 4"
+[ "$(grep '^rows' "$work/calls")" = "rows $new"$'\nrows' ] || fail "rows is not judged again over the pages of the job"
+rm "$work/named"
+judge 1 "CHECKS RED: rows.mjs"
+grep -qx '    again: node tools/scenario/explore/rows.mjs' "$work/said" || fail "the command of the red rows is not told"
+rm "$work"/bad-* "$work"/idle-* "$work/calls"
+# the page of a demo is no page of reach, twins and rows; one that opens like an earlier page is none of most sweeps
+mv "$new" scenarios/demo/same.jsonl
+judge 0 "CHECKS GREEN: 4"
+calls "$(printf '%s scenarios/demo/same.jsonl\n' both many)"
+grep -q 'opens like an earlier page.*: scenarios/demo/same.jsonl$' "$work/said" || fail "a page that most sweeps leave out is not told"
+mv scenarios/demo/same.jsonl "$new"
+touch "$work/slow"
+SWEEPS_WITHIN=1 judge 0 "CHECKS GREEN: 4, but NOT ALL PLAYED: 1 scenarios missed a sweep"
+grep -q '^sweeps of changed scenarios: exit 0 .*NOT ALL PLAYED$' "$work/said" || fail "a sweep without time counts as played"
+grep -qxF "    NOT PLAYED, no time left: $new:$(printf ' %s' $(sed -E 's/:[a-z]+//g' <<< "$sweeps"))" "$work/said" || fail "what was not played is not named"
+rm "$work/slow"
+git rm -q --cached tools/scenario/explore/swipe.mjs && rm tools/scenario/explore/swipe.mjs
+judge 1 "CHECKS RED: sweeps of changed scenarios"
 echo "factory_check_test: ok"

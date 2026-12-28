@@ -3,6 +3,10 @@
 # BASE (default HEAD), new files included:
 #   - every scenario, after a change in a folder the scenarios draw with; otherwise the added and changed ones;
 #   - every relation of the added and changed scenarios (tools/scenario/changed_variants.sh);
+#   - the sweeps of the hosted jobs that take scenario files (tools/scenario/explore, `sweeps` below), on the added and changed ones alone. What
+#     has no time left (SWEEPS_WITHIN seconds, 300) is named as NOT PLAYED, also in the last line. Not here, for they take no scenario file:
+#     hover, motion, settings, editors, gestures, roots, large, limits and fixed; nor what needs a browser or Vulkan: platform/web/tests/run.sh
+#     and render/tests/frames.sh;
 #   - the self test of the scenario tools, after a change in scenarios/, catalogs/, protocol/ or tools/scenario/;
 #   - the sizes of the core and of each package whose code changed, against budgets.json.
 # One line for each check with its exit status and last words, then of each red one its first FAIL lines and its end without the `ok` lines. Exit 0: all green; 1: a check is red.
@@ -32,6 +36,7 @@ echo "$(wc -l < "$work/changed") files differ from $base ($(git rev-parse --shor
 touches() { grep -qE "^($1)" "$work/changed"; }
 red=()
 count=0
+unplayed=()
 check() { # check NAME COMMAND...
   local name="$1" code=0
   shift
@@ -39,6 +44,80 @@ check() { # check NAME COMMAND...
   count=$((count + 1))
   echo "$name: exit $code | $(tail -n 1 "$work/said" | cut -c 1-200)"
   [ "$code" = 0 ] || { red+=("$name"); { grep -a '^FAIL ' "$work/said" | head -n 10; sed '/^ok   /d' "$work/said" | tail -n 25; } | cut -c 1-300 | sed 's/^/    /'; }
+}
+# The sweeps that a job of ci.yml plays and that take scenario files, each with the scenarios that the job looks at: `every` and `default` are the
+# lists of swipe.mjs and reach.mjs without the pages that open like an earlier one, `all` leaves none out.
+sweeps=(smooth:every both:all press:every reach:default twins:default swipe:every cut:every finger:every nest:every many:all rows:default turn:every over:every)
+sweep_lists() { # the changed scenarios of each list, one a line, in $work/every, $work/default and $work/all
+  printf '%s\n' "${scenarios[@]}" > "$work/all"
+  node --input-type=module - "$work" > "$work/said" 2>&1 <<'JS'
+import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const [root, work] = [process.cwd(), process.argv[2]];
+const load = (name) => import(pathToFileURL(`${root}/tools/scenario/explore/${name}.mjs`).href);
+const [{ everyOpening }, { defaultScenarios }] = [await load('swipe'), await load('reach')];
+const changed = readFileSync(`${work}/all`, 'utf8').split('\n').filter(Boolean);
+const lists = { every: everyOpening(root, 'ant-light-touch'), default: defaultScenarios(root) };
+for (const [name, files] of Object.entries(lists)) {
+  const held = new Set(files.map((file) => file.replace(`${root}/`, '')));
+  writeFileSync(`${work}/${name}`, changed.filter((file) => held.has(file)).map((file) => `${file}\n`).join(''));
+}
+JS
+}
+# sweep NAME FILE...: with the words that ci.yml of the base gives it. A sweep over every page is red when it met nothing to judge at all; a
+# few pages may well have nothing to swipe or no cut text, so here that is told, and red is a finding or a sweep that broke off.
+sweep() {
+  local name="$1" code=0 call words
+  shift
+  call="$(grep -oE "node tools/scenario/explore/$name\.mjs [^|>]*2>" "$work/ci.yml" | head -n 1)"
+  read -ra words <<< "$(sed -E 's/ 2>$//; s/ --since "[^"]*"//' <<< "$call")"
+  if [ -z "$call" ]; then
+    echo "ci.yml does not call $name.mjs" > "$work/said"
+    code=2
+  elif [ "$SECONDS" -lt "$sweeps_end" ]; then
+    OUT="$work/sweeps/$name" timeout -k 5 "$((sweeps_end - SECONDS))" "${words[@]}" "$@" < /dev/null > "$work/said" 2>&1 || code=$?
+  else
+    code=124
+  fi
+  case "$code" in
+    0) ;;
+    1) ! tail -n 2 "$work/said" | grep -qE '; 0 fail(,|$)' || { idle+=("$name"); return; } ;;
+    124 | 137) [ "$SECONDS" -lt "$sweeps_end" ] || { mapfile -t -O "${#unplayed[@]}" unplayed < <(printf "%s $name\n" "${@:-every-page}"); return; } ;;
+  esac
+  [ "$code" != 0 ] || return 0
+  # rows.mjs tries every component of a named page, the hosted job each type on its first pages only, and some pages of today are red when they
+  # are named: so a red one is judged again as the job does it, over the pages that it picks
+  if [ "$name" = rows ] && [ "$#" -gt 0 ]; then
+    [ "$rows_again" = 1 ] || { rows_again=1; sweep rows; }
+    return
+  fi
+  [[ " ${red[*]} " == *" $name.mjs "* ]] || red+=("$name.mjs")
+  echo "$name.mjs on changed scenarios: exit $code | $(tail -n 1 "$work/said" | cut -c 1-120)"
+  { grep -aE '^(FAIL |scenarios/|nothing_jumps: [^ ]*/)' "$work/said" | head -n 10 || tail -n 10 "$work/said"; } | sed -E 's/^(FAIL )?/    FAIL /' | cut -c 1-300
+  echo "    again: ${words[*]}${*:+ $*}"
+}
+play_sweeps() {
+  local at each some before=${#red[@]} idle=() rows_again=0
+  local sweeps_end=$((SECONDS + ${SWEEPS_WITHIN:-300}))
+  count=$((count + 1))
+  if ! git show "$base:.github/workflows/ci.yml" > "$work/ci.yml" || ! sweep_lists; then
+    red+=("sweeps of changed scenarios")
+    echo "sweeps of changed scenarios: exit 2 | which sweep takes which scenario cannot be told"
+    tail -n 10 "$work/said" | cut -c 1-300 | sed 's/^/    /'
+    return
+  fi
+  # eight files at a time through every sweep: when the time ends, the first ones have been through all of them
+  for ((at = 0; at < ${#scenarios[@]}; at += 8)); do
+    for each in "${sweeps[@]}"; do
+      mapfile -t some < <(printf '%s\n' "${scenarios[@]:at:8}" | grep -xFf "$work/${each#*:}")
+      [ "${#some[@]}" = 0 ] || sweep "${each%:*}" "${some[@]}"
+    done
+  done
+  [ "${#red[@]}" != "$before" ] || echo "sweeps of changed scenarios: exit 0 | ${#sweeps[@]} sweeps on ${#scenarios[@]} scenarios${unplayed[*]:+, NOT ALL PLAYED}"
+  [ "${#idle[@]}" = 0 ] || echo "    nothing to judge there for $(printf '%s\n' "${idle[@]}" | sort -u | paste -sd ' ')"
+  printf '%s\n' "${scenarios[@]}" | grep -vxFf "$work/every" | sed 's/^/    opens like an earlier page, so most hosted sweeps leave it out too: /'
+  [ "${#unplayed[@]}" = 0 ] || printf '%s\n' "${unplayed[@]}" | awk '{ missed[$1] = missed[$1] " " $2 } END { for (file in missed) print "    NOT PLAYED, no time left: " file ":" missed[file] }' | sort
 }
 size() { # size TARGET: measured, every number within its limit
   tools/budget/measure.sh "$1" "$work/size.json" > /dev/null || return 1
@@ -65,6 +144,7 @@ if touches "scenarios/|platform/web/js/text_input\.js|$drawn"; then
     check "changed scenarios" tools/scenario/run.sh "${scenarios[@]}"
   fi
   check "relations of changed scenarios" tools/scenario/changed_variants.sh "$base"
+  [ "${#scenarios[@]}" = 0 ] || play_sweeps
   ! touches 'scenarios/|catalogs/|protocol/|tools/scenario/' || check "self test of the scenario tools" env -u GIT_INDEX_FILE tools/scenario/tests/self_test.sh
 fi
 ! touches 'core/|catalogs/core/|records/|render/|text/|theme/|icons/|platform/web/host/' || check "size of the core" core_size
@@ -86,4 +166,4 @@ if [ "${#red[@]}" -gt 0 ]; then
   echo "CHECKS RED: ${names%, }"
   exit 1
 fi
-echo "CHECKS GREEN: $count"
+echo "CHECKS GREEN: $count${unplayed[*]:+, but NOT ALL PLAYED: $(printf '%s\n' "${unplayed[@]% *}" | sort -u | wc -l) scenarios missed a sweep}"
