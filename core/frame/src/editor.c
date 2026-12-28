@@ -56,7 +56,7 @@ uint32_t edit_shift(uint32_t node, uint32_t slot, uint32_t style) {
     return owner ? frame->text_shift : 0;
 }
 
-bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node) {
+__attribute__((noinline)) bool jui_frame_editor_at(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
     if (node == jui_row_none || node != frame->editor_node || node >= frame->nodes) {
         return false;

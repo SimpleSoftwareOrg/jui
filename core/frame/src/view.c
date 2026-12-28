@@ -23,7 +23,7 @@ void jui_view_of_raw(SdkPoint point, SdkSize size, JuiShift shift, JuiView *view
     span_of(sdk_top(point), sdk_height(size), shift.down, &view->down);
 }
 
-void jui_view_cut(const JuiView *view, const JuiView *bounds, JuiView *out) {
+__attribute__((noinline)) void jui_view_cut(const JuiView *view, const JuiView *bounds, JuiView *out) {
     span_cut(&view->across, &bounds->across, &out->across);
     span_cut(&view->down, &bounds->down, &out->down);
 }

@@ -45,9 +45,7 @@ static uintptr_t pointer_address(const void *pointer) {
 static uint32_t package_index(const JuiEngine *engine, SdkNode node) {
     const SdkPackage *package = engine->call_package;
     if (package == 0 && context_node(node)) {
-        uint32_t catalog = jui_component_catalog(&engine->tables, engine->frame.row[node]);
-        bool loaded = catalog > jui_catalog_basic && catalog < jui_catalog_count;
-        package = loaded ? engine->packages[catalog - jui_catalog_basic - 1] : 0;
+        package = jui_frame_package_of(engine, engine->frame.row[node]);
     }
     return package != 0 ? context_package_slot(engine->packages, records_cap_catalog, package) : records_cap_catalog;
 }

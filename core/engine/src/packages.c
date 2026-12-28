@@ -6,25 +6,19 @@
 
 #include "core/components/basic/basic.h"
 #include "core/frame/panels.h"
+#include "core/frame/window.h"
 #include "core/frame/acts.h"
 
 static uint32_t kind_of(const JuiEngine *engine, uint32_t node) {
     if (node >= engine->frame.nodes || jui_basic_package.abi_hash != sdk_abi_hash) {
         return jui_basic_kind_count;
     }
-    uint32_t row = engine->frame.row[node];
-    uint32_t kind = jui_component_kind(&engine->tables, row);
-    bool basic = jui_component_catalog(&engine->tables, row) == jui_catalog_basic;
-    return basic && kind < jui_basic_kind_count ? kind : jui_basic_kind_count;
+    return parts_min(page_basic_kind(engine, node), jui_basic_kind_count);
 }
 
 static const SdkComponent *row_part(const JuiEngine *engine, uint32_t row) {
-    uint32_t catalog = jui_component_catalog(&engine->tables, row);
     uint32_t kind = jui_component_kind(&engine->tables, row);
-    if (catalog <= jui_catalog_basic || catalog >= jui_catalog_count) {
-        return 0;
-    }
-    const SdkPackage *package = engine->packages[catalog - jui_catalog_basic - 1];
+    const SdkPackage *package = jui_frame_package_of(engine, row);
     return package != 0 && kind < package->component_count ? &package->components[kind] : 0;
 }
 

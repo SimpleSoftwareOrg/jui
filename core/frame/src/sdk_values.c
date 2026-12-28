@@ -28,7 +28,7 @@ static const uint64_t compact_units[compact_steps] = {1000000000000, 1000000000,
 static const uint8_t no_figure[] = {0xE2, 0x80, 0x93};
 static const int64_t figure_most = 9007199254740991;
 
-static void put(ValueText *out, const uint8_t *bytes, uint32_t length) {
+__attribute__((noinline)) static void put(ValueText *out, const uint8_t *bytes, uint32_t length) {
     for (uint32_t i = 0; i < length && out->used < value_bytes; i++) {
         out->bytes[out->used] = bytes[i];
         out->used++;
