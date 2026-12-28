@@ -4,7 +4,15 @@
 
 #include <string.h>
 
-enum { component_shift = 32, heading_gaps = 2 };
+enum {
+    component_shift = 32,
+    heading_gaps = 2,
+    basic_text_field = 7,
+    basic_slider = 11,
+    basic_date_time = 12,
+    basic_choice_picker = 13,
+    basic_date_label_slot = 5
+};
 
 _Static_assert(jui_mark_words * jui_mark_bits == jui_frame_node_cap, "one disabled mark per frame node");
 
@@ -241,6 +249,26 @@ void sdk_edge(SdkNode node) {
     if (context_node(node)) {
         context_engine()->frame.again[node] |= jui_round_edge;
     }
+}
+
+static uint32_t basic_label_slot(uint32_t kind) {
+    if (kind == basic_date_time) {
+        return basic_date_label_slot;
+    }
+    uint32_t first = 1u << basic_text_field | 1u << basic_slider | 1u << basic_choice_picker;
+    return kind <= basic_choice_picker && (first >> kind & 1) != 0 ? 0 : sdk_slot_count;
+}
+
+uint32_t sdk_label_space(SdkNode node) {
+    const JuiEngine *engine = context_engine();
+    uint32_t row = context_node(node) ? engine->frame.row[node] : jui_row_none;
+    if (jui_component_catalog(&engine->tables, row) != jui_catalog_basic) {
+        return 0;
+    }
+    uint32_t slot = basic_label_slot(jui_component_kind(&engine->tables, row));
+    return slot < sdk_slot_count && context_text(node, slot).length != 0
+               ? sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_gap)
+               : 0;
 }
 
 uint32_t sdk_heading_space(SdkNode node) {

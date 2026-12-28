@@ -86,6 +86,7 @@ _exports = [
     "sdk_item_size",
     "sdk_key_editor",
     "sdk_kind",
+    "sdk_label_space",
     "sdk_layer",
     "sdk_list_contains",
     "sdk_list_count",

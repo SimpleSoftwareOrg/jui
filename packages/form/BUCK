@@ -113,6 +113,18 @@ c_test(
     ],
 )
 
+c_test(
+    name = "form_inline_basic_test",
+    srcs = ["tests/form_inline_basic_test.c"],
+    deps = [
+        ":form",
+        ":form_inline_kit",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
 c_library(
     name = "month_kit",
     srcs = ["tests/month_kit.c"],

@@ -2,17 +2,10 @@
 
 enum { track_parts = 4 };
 
-static uint32_t label_height(SdkNode node) {
-    if (sdk_text_length(node, jui_basic_slider_label) == 0) {
-        return 0;
-    }
-    return sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_gap);
-}
-
 SdkSize basic_slider_measure(SdkNode node, SdkSize max) {
     basic_mark_disabled(node, jui_basic_slider_disabled);
     uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : basic_field_width;
-    return sdk_size(width, label_height(node) + sdk_token(sdk_token_control_height));
+    return sdk_size(width, sdk_label_space(node) + sdk_token(sdk_token_control_height));
 }
 
 static uint32_t thumb_left(SdkNode node, const BasicRange *range, uint32_t usable) {
@@ -51,7 +44,7 @@ static void paint_track(SdkNode node, SdkPoint row, uint32_t width, uint32_t err
 }
 
 void basic_slider_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t above = label_height(node);
+    uint32_t above = sdk_label_space(node);
     SdkPoint row = sdk_point(sdk_left(point), sdk_top(point) + above);
     uint32_t width = sdk_width(size);
     uint32_t control = sdk_token(sdk_token_control_height);

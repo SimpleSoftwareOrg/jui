@@ -156,6 +156,7 @@ sdk_log_count	pv
 sdk_log_dropped	lx
 sdk_log_line	gi
 sdk_heading_space	il
+sdk_label_space	gj
 sdk_heading	lv
 sdk_edge	ty
 sdk_unshown	tc
