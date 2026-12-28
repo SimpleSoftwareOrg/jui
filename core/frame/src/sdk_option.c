@@ -24,8 +24,7 @@ uint32_t sdk_text_hash(SdkNode node, uint32_t slot) {
 }
 
 uint32_t sdk_list_contains(SdkNode node, uint32_t slot, uint32_t option) {
-    ItemText chosen;
-    return context_node(node) && items_keep(node, option, &chosen) && items_place(node, slot, &chosen) != jui_row_none ? 1 : 0;
+    return sdk_list_has(node, node, slot, option);
 }
 
 static void put_text(LocalBatch *batch, JuiBytes path, JuiBytes text) {
@@ -48,13 +47,13 @@ static void list_cut(ListBatch *list, uint32_t index, uint32_t count) {
 }
 
 static void keep_no_undo(LocalBatch *batch) {
-    if (!batch->quiet) {
+    if (batch->mode != context_history_quiet) {
         jui_frame_history_forget(context_engine(), batch->surface);
     }
-    batch->quiet = true;
+    batch->mode = context_history_quiet;
 }
 
-static void list_write(SdkNode owner, uint32_t target, const ItemText *chosen, bool exclusive) {
+__attribute__((minsize)) static void list_write(SdkNode owner, uint32_t target, const ItemText *chosen, bool exclusive) {
     ListBatch list;
     if (!list_open(&list, owner, target)) {
         return;
@@ -73,7 +72,7 @@ static void list_write(SdkNode owner, uint32_t target, const ItemText *chosen, b
     context_batch_apply(&list.batch);
 }
 
-void sdk_list_toggle(SdkNode node, uint32_t slot, uint32_t option, uint32_t exclusive) {
+__attribute__((minsize)) void sdk_list_toggle(SdkNode node, uint32_t slot, uint32_t option, uint32_t exclusive) {
     ItemText chosen;
     if (context_node(node) && items_keep(node, option, &chosen)) {
         list_write(node, slot, &chosen, exclusive != 0);
@@ -90,17 +89,21 @@ uint32_t sdk_list_has(SdkNode item, SdkNode owner, uint32_t target, uint32_t sou
     return keep_item(item, owner, source, &chosen) && items_place(owner, target, &chosen) != jui_row_none ? 1 : 0;
 }
 
-void sdk_list_flip(SdkNode item, SdkNode owner, uint32_t target, uint32_t source) {
+__attribute__((noinline, minsize)) static bool can_list_act(SdkNode item, SdkNode owner, uint32_t source, ItemText *chosen) {
+    return !jui_act_refused(context_engine(), item, false) && keep_item(item, owner, source, chosen);
+}
+
+__attribute__((minsize)) void sdk_list_flip(SdkNode item, SdkNode owner, uint32_t target, uint32_t source) {
     ItemText chosen;
-    if (!jui_act_refused(context_engine(), item, false) && keep_item(item, owner, source, &chosen)) {
+    if (can_list_act(item, owner, source, &chosen)) {
         list_write(owner, target, &chosen, false);
     }
     context_clear_quiet();
 }
 
-void sdk_list_pick(SdkNode item, SdkNode owner, uint32_t target, uint32_t source) {
+__attribute__((minsize)) void sdk_list_pick(SdkNode item, SdkNode owner, uint32_t target, uint32_t source) {
     ItemText chosen;
-    if (!jui_act_refused(context_engine(), item, false) && keep_item(item, owner, source, &chosen)) {
+    if (can_list_act(item, owner, source, &chosen)) {
         list_write(owner, target, &chosen, true);
     }
     context_clear_quiet();
@@ -122,7 +125,7 @@ void sdk_write_text(SdkNode node, uint32_t target, uint32_t source) {
     context_clear_quiet();
 }
 
-void sdk_list_push(SdkNode node, uint32_t target, uint32_t source) {
+__attribute__((minsize)) void sdk_list_push(SdkNode node, uint32_t target, uint32_t source) {
     ListBatch list;
     if (!list_open(&list, node, target)) {
         context_clear_quiet();

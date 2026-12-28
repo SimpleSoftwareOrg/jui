@@ -81,3 +81,13 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "history_join_test",
+    srcs = ["tests/history_join_test.c"],
+    deps = [
+        "//core/components/basic:basic",
+        "//core/engine:engine",
+        "//core/host:text",
+    ],
+)

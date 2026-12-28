@@ -481,6 +481,7 @@ the `data_write` / `data_delete` records it applied, so undo and redo apply reco
   piece. The start of a selection stays before what is put in at it.
 - `sdk_history_step(node)`: what is written next is an undo step of its own and does not join what the same input already wrote (a date field rewriting a dotted date, #1366).
 - `sdk_history_quiet(node)`: the next write call is not recorded in the undo history and leaves the undo and redo stacks as they are (a write a package makes on its own, such as Dock's `change` line). It is cleared by that write call—even if the slot is unbound or `sdk_ref_local`—and at the end of the callback.
+- `sdk_history_join(node)`: the next write call joins the previous undo step when it came from the same input record (different paths or list changes in one press, such as `DateRangePicker`'s two dates and `DataGrid`'s select-all). Its before-records run in reverse order so undo and redo keep list order. If the combined step does not fit, neither write is kept and further joined writes of that input are dropped. Cleared like `sdk_history_quiet`.
 - `sdk_undo(node)`, `sdk_redo(node)` (1 when something changed) and `sdk_history(node)` (`sdk_history_can_undo`, `can_redo`) act on the
   node's surface, for a catalog's `undo` and `redo` functions and to enable their buttons.
 - A write by a masked editor (`sdk_editor_masked`) is not recorded (#909) and drops what was undone. If the history has a change of the same

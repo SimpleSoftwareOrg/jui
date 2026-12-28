@@ -11,7 +11,10 @@ enum {
     context_flag_wrong = 17,
     context_flag_changed = 18,
     context_flag_hushed = 19,
-    context_flag_late = 20
+    context_flag_late = 20,
+    context_history_none = 0,
+    context_history_quiet = 1,
+    context_history_join = 2
 };
 
 static const uint32_t context_changed_flags = (1u << context_flag_changed) | (1u << context_flag_late);
@@ -25,7 +28,7 @@ typedef struct {
 typedef struct {
     RecordsWriter writer;
     uint32_t surface;
-    bool quiet;
+    uint8_t mode;
     bool masked;
     bool emptied;
     bool turned;
@@ -162,7 +165,7 @@ static inline void context_describe(uint32_t node, JuiBytes text, bool keep_empt
 }
 
 static inline void context_clear_quiet(void) {
-    context_engine()->history_quiet = false;
+    context_engine()->history_mode = context_history_none;
 }
 
 #endif

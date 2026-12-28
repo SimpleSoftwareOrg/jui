@@ -121,62 +121,34 @@ uint32_t table_select_state(SdkNode grid) {
     return marked == total ? table_check_on : table_check_mixed;
 }
 
-enum {
-    kept_word_bits = 32,
-    kept_words = table_sort_cap / kept_word_bits
-};
-
-_Static_assert(table_sort_cap % kept_word_bits == 0, "kept_words covers table_sort_cap");
-
 static void empty_by_row(SdkNode grid, uint32_t row) {
     table_select(grid, row, false);
     sdk_history_quiet(grid);
     table_select(grid, row, true);
 }
 
-static void clear_shown(SdkNode grid, uint32_t total, uint32_t full) {
-    uint32_t kept[kept_words] = {0};
-    for (uint32_t row = 0; row < full; row++) {
-        if (table_selected(grid, row)) {
-            kept[row / kept_word_bits] |= 1u << (row % kept_word_bits);
-        }
-    }
+static void toggle_rows(SdkNode grid, uint32_t total, bool chosen) {
+    bool joined = false;
     for (uint32_t index = 0; index < total; index++) {
         uint32_t row = table_data_row(grid, index);
-        kept[row / kept_word_bits] &= ~(1u << (row % kept_word_bits));
-    }
-    empty_by_row(grid, table_data_row(grid, 0));
-    for (uint32_t row = 0; row < full; row++) {
-        if ((kept[row / kept_word_bits] & (1u << (row % kept_word_bits))) != 0) {
-            sdk_history_quiet(grid);
+        if (table_selected(grid, row) != chosen) {
+            if (joined) {
+                sdk_history_join(grid);
+            }
             table_select(grid, row, true);
+            joined = true;
         }
-    }
-}
-
-static void select_shown(SdkNode grid, uint32_t total, uint32_t full, bool chosen) {
-    if (!chosen) {
-        clear_shown(grid, total, full);
-        return;
-    }
-    for (uint32_t index = 0; index < total; index++) {
-        set_row(grid, index, true);
     }
 }
 
 void table_select_every(SdkNode grid, bool chosen) {
     uint32_t total = table_row_count(grid);
-    uint32_t full = sdk_list_count(grid, table_data_grid_rows);
     if (total == 0) {
         return;
     }
-    if (full <= table_sort_cap && total < full) {
-        select_shown(grid, total, full, chosen);
+    if (!chosen && total > table_sort_cap) {
+        empty_by_row(grid, table_data_row(grid, 0));
         return;
     }
-    if (chosen) {
-        table_select_range(grid, 0, total - 1);
-        return;
-    }
-    empty_by_row(grid, table_data_row(grid, 0));
+    toggle_rows(grid, total, chosen);
 }

@@ -178,7 +178,7 @@ static bool write_staged(uint32_t node, JuiBytes base, const Staged *staged) {
     }
     LocalBatch batch;
     context_batch_open(&batch, node);
-    batch.quiet = true;
+    batch.mode = context_history_quiet;
     LocalValue array = {records_value_array, 0, {0, 0}};
     put_quiet(&batch, items_array(&path), &array);
     put_staged_items(&batch, &path, context_engine()->payload, staged->count);
