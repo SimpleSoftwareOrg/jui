@@ -14,6 +14,7 @@
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/day", "value": "2027-01-22"}}
 {"expect": {"data": {"/day": "2027-01-22"}, "golden": "day22"}}
 {"preferences": {"textScale": 200}}
+{"expect": {}}
 {"viewport": [320, 720]}
 {"expect": {"golden": "large"}}
 {"preferences": {"textScale": 100}}
