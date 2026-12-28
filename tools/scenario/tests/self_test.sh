@@ -87,6 +87,9 @@ grep -q 'unnamed_button \[ant-light-comfortable\] frame 1 (after line 5): access
   "$report" || broken "an unlisted violation passes, or its report lacks the frame, line, rule, instance or image"
 grep -q 'unnamed_tablist \[ant-light-comfortable\] frame 1 (after line 5): accessible_name: tabs: tablist without an accessible name' \
   "$report" || broken "a focus stop without a name passes accessible_name"
+grep -q 'unnamed_dialog \[ant-light-comfortable\] frame 2 (after line 6): accessible_name: ask: dialog without an accessible name' \
+  "$report" || broken "a dialog without a name passes accessible_name"
+grep -q 'unnamed_dialog .* frame 1 ' "$report" && broken "a dialog with a title fails"
 [ -s "$work/invariants/invariants/unnamed_button/ant-light-comfortable/invariant-1.png" ] || broken "no image of the failing frame"
 grep -q 'known_stale: fixed: remove accessible_name:close#1 from known' "$report" || broken "a stale known entry passes"
 grep -q 'unnamed_select_all \[ant-light-comfortable\] frame 1 (after line 6): accessible_name: root: checkbox without an accessible name' \

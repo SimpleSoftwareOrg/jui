@@ -36,7 +36,7 @@ non-modal overlay.
 
 ## Keyboard and accessibility
 
-Dialog and Sheet report the dialog role with their title as name; Menu and ContextMenu the menu role, MenuItems the menuitem role;
+Dialog and Sheet report the dialog role with their title as name (one without a title needs `accessibility.label`); Menu and ContextMenu the menu role, MenuItems the menuitem role;
 Toast is a polite live region (assertive for `error`) with its action and `Close` as buttons: Tab reaches it, Left and Right move
 between the two, Enter and Space run the one with the focus ring, Escape closes the Toast that has the focus, and when it closes the
 focus goes back to where it was. In a menu, Up and Down move between items, Home and End go to the ends, Enter

@@ -343,6 +343,37 @@ static void unnamed_controls(ctest_t *test) {
     CHECK(test, broke("accessible_name"));
 }
 
+static void unnamed_dialogs(ctest_t *test) {
+    fresh(0);
+    entry(first_node, sdk_role_dialog, 0);
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.a11y[0].text_length = 0;
+    engine.frame.parent[second_node] = first_node;
+    entry(second_node, sdk_role_text, 0);
+    CHECK(test, broke("accessible_name"));
+    engine.frame.descriptions[engine.frame.description_count++] = (JuiDescription){.node = first_node, .length = 1};
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+    engine.frame.description_count = 0;
+    engine.frame.a11y[0].flags = sdk_a11y_hidden;
+    CHECK_EQ_U64(test, invariants_frame(&checks, &engine), 0);
+}
+
+static bool unnamed_row(uint32_t role) {
+    fresh(0);
+    JuiA11yRow *added = &engine.frame.a11y_rows.rows[engine.frame.a11y_rows.count++];
+    *added = (JuiA11yRow){.node = first_node, .role = (uint8_t)role, .text_length = 1};
+    bool quiet = invariants_frame(&checks, &engine) == 0;
+    added->text_length = 0;
+    return quiet && broke("accessible_name");
+}
+
+static void unnamed_rows(ctest_t *test) {
+    CHECK(test, unnamed_row(sdk_role_checkbox));
+    CHECK(test, unnamed_row(sdk_role_option));
+    CHECK(test, unnamed_row(sdk_role_treeitem));
+    CHECK(test, !unnamed_row(sdk_role_cell));
+}
+
 static void target(uint32_t node, uint32_t across, uint32_t width) {
     JuiTarget *added = &engine.frame.targets[engine.frame.target_count++];
     added->node = node;
@@ -615,6 +646,8 @@ CTEST_SUITE("invariants",
             { "a_page_opens_without_red", a_page_opens_without_red },
             { "a_list_without_rows_has_the_focus_itself", a_list_without_rows_has_the_focus_itself },
             { "unnamed_controls", unnamed_controls },
+            { "unnamed_dialogs", unnamed_dialogs },
+            { "unnamed_rows", unnamed_rows },
             { "small_targets", small_targets },
             { "unnamed_focus_stops", unnamed_focus_stops },
             { "phone_targets", phone_targets },
