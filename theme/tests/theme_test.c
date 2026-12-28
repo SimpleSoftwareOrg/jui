@@ -36,6 +36,20 @@ static const jui_theme_mode *dark(void) {
     return pick(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE);
 }
 
+static void cards_have_their_own_corner(ctest_t *test) {
+    static const int32_t wanted[JUI_THEME_ID_COUNT][JUI_THEME_DENSITY_COUNT] = {
+        [JUI_THEME_ID_ANT] = {6, 6, 6},
+        [JUI_THEME_ID_MATERIAL] = {12, 12, 12},
+        [JUI_THEME_ID_WORK] = {16, 12, 12},
+    };
+    for (uint32_t theme = 0; theme < JUI_THEME_ID_COUNT; theme++) {
+        for (uint32_t density = 0; density < JUI_THEME_DENSITY_COUNT; density++) {
+            const jui_theme_mode *mode = pick(theme, JUI_THEME_MODE_LIGHT, density);
+            CHECK_EQ_I64(test, jui_theme_metric(mode, JUI_THEME_METRIC_CARD_RADIUS), wanted[theme][density]);
+        }
+    }
+}
+
 static void a_table_fits_its_budget(ctest_t *test) {
     CHECK(test, sizeof(jui_theme_palette) <= PALETTE_BYTE_BUDGET);
     CHECK(test, sizeof(jui_theme_metrics) <= METRICS_BYTE_BUDGET);
@@ -246,6 +260,7 @@ static void no_letter_under_13_px(ctest_t *test) {
 }
 
 CTEST_SUITE("theme",
+            { "cards_have_their_own_corner", cards_have_their_own_corner },
             { "a_table_fits_its_budget", a_table_fits_its_budget },
             { "every_theme_mode_and_density_selects", every_theme_mode_and_density_selects },
             { "unknown_requests_are_refused", unknown_requests_are_refused },

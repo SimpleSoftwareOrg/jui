@@ -30,6 +30,21 @@ static void colours_come_from_the_host_tokens(ctest_t *test) {
     CHECK_EQ_U64(test, paint_colour(sdk_token_count).alpha, 0);
 }
 
+static void cards_use_their_own_corner(ctest_t *test) {
+    static const int32_t wanted[JUI_THEME_ID_COUNT][JUI_THEME_DENSITY_COUNT] = {
+        [JUI_THEME_ID_ANT] = {6, 6, 6},
+        [JUI_THEME_ID_MATERIAL] = {12, 12, 12},
+        [JUI_THEME_ID_WORK] = {16, 12, 12},
+    };
+    for (uint32_t theme = 0; theme < JUI_THEME_ID_COUNT; theme++) {
+        for (uint32_t density = 0; density < JUI_THEME_DENSITY_COUNT; density++) {
+            CHECK(test, jui_host_theme(theme, JUI_THEME_MODE_LIGHT, density));
+            CHECK_EQ_U64(test, (uint64_t)paint_box_style(sdk_box_card, unit).radii[0], (uint64_t)wanted[theme][density] * pixel);
+        }
+    }
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+}
+
 static void variants_change_the_look(ctest_t *test) {
     struct render_box_style plain = paint_box_style(sdk_box_button_primary, unit);
     struct render_box_style hovered = paint_box_style(sdk_box_button_primary | sdk_variant_hover << sdk_variant_shift, unit);
@@ -349,6 +364,7 @@ static void press_ripple_respects_contrast_and_shift(ctest_t *test) {
 }
 
 CTEST_SUITE("paint",
+            {"cards_use_their_own_corner", cards_use_their_own_corner},
             {"press_wave_spreads_outside_and_turns_red_on_error", press_wave_spreads_outside_and_turns_red_on_error},
             {"press_ripple_respects_contrast_and_shift", press_ripple_respects_contrast_and_shift},
             {"a_bar_is_cut_by_the_views_around_it", a_bar_is_cut_by_the_views_around_it},

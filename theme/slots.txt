@@ -287,7 +287,7 @@ metric switchHandleSizeChecked 1 spare
 metric tabBarHeight 1 spare
 metric tabIndicatorHeight 1 spare
 metric listItemHeight 1 spare
-metric cardRadius 1 spare
+metric cardRadius 1
 metric cardPadding 1 spare
 metric dialogRadius 1 spare
 metric dialogPaddingInline 1 spare

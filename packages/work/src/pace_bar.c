@@ -22,6 +22,9 @@ enum {
     goal_gap = 2,
     pair_count = 2,
     box_corners = 4,
+    pill_points = 14,
+    sine_scale = 222,
+    circle_scale = 256,
     flag_text = 1,
     flag_known = 2,
     flag_paint = 4,
@@ -32,6 +35,13 @@ enum {
     rect_bottom = 3,
     info_style = sdk_style_caption | (sdk_tone_quiet << sdk_text_tone_shift)
 };
+
+typedef struct {
+    uint32_t left;
+    uint32_t right;
+    uint32_t middle;
+    uint32_t radius;
+} Pill;
 
 typedef struct {
     uint32_t info_slot;
@@ -91,6 +101,49 @@ static void fill_box(const uint32_t *box, uint32_t colour) {
     sdk_fill(first, pair_count, colour);
 }
 
+static void pill_shape(const Pill *pill, uint32_t colour) {
+    uint32_t wide = pill->radius * sine_scale / circle_scale;
+    uint32_t half = pill->radius / halves;
+    uint32_t first = sdk_path_point(sdk_point(pill->left, pill->middle - pill->radius));
+    (void)sdk_path_point(sdk_point(pill->right, pill->middle - pill->radius));
+    (void)sdk_path_point(sdk_point(pill->right + half, pill->middle - wide));
+    (void)sdk_path_point(sdk_point(pill->right + wide, pill->middle - half));
+    (void)sdk_path_point(sdk_point(pill->right + pill->radius, pill->middle));
+    (void)sdk_path_point(sdk_point(pill->right + wide, pill->middle + half));
+    (void)sdk_path_point(sdk_point(pill->right + half, pill->middle + wide));
+    (void)sdk_path_point(sdk_point(pill->right, pill->middle + pill->radius));
+    (void)sdk_path_point(sdk_point(pill->left, pill->middle + pill->radius));
+    (void)sdk_path_point(sdk_point(pill->left - half, pill->middle + wide));
+    (void)sdk_path_point(sdk_point(pill->left - wide, pill->middle + half));
+    (void)sdk_path_point(sdk_point(pill->left - pill->radius, pill->middle));
+    (void)sdk_path_point(sdk_point(pill->left - wide, pill->middle - half));
+    (void)sdk_path_point(sdk_point(pill->left - half, pill->middle - wide));
+    sdk_fill(first, pill_points, colour);
+}
+
+static void rounded_fill(const uint32_t *bar, uint32_t width, uint32_t colour) {
+    uint32_t left = bar[rect_left];
+    uint32_t top = bar[rect_top];
+    uint32_t height = bar[rect_bottom] - bar[rect_top];
+    if (width < height) {
+        uint32_t middle_x = left * sdk_path_unit + width * halves;
+        Pill pill = {middle_x, middle_x, top * sdk_path_unit + height * halves, width * halves};
+        pill_shape(&pill, colour);
+        return;
+    }
+    uint32_t radius = height * halves;
+    Pill pill = {left * sdk_path_unit + radius, (left + width) * sdk_path_unit - radius, top * sdk_path_unit + radius, radius};
+    pill_shape(&pill, colour);
+}
+
+static void track_fill(const uint32_t *bar, uint32_t height, uint32_t colour) {
+    uint32_t radius = height * halves;
+    uint32_t middle_y = bar[rect_top] * sdk_path_unit + radius;
+    uint32_t first = sdk_path_point(sdk_point(bar[rect_left] * sdk_path_unit + radius, middle_y));
+    (void)sdk_path_point(sdk_point(bar[rect_right] * sdk_path_unit - radius, middle_y));
+    sdk_stroke(first, pair_count, colour, height * sdk_path_unit | (uint32_t)sdk_cap_round << sdk_pen_cap_shift);
+}
+
 static void draw_forecast(const uint32_t *box, uint32_t border, uint32_t colour) {
     fill_box(box, (colour >> alpha_bits << alpha_bits) | forecast_alpha);
     uint32_t inset = border * halves;
@@ -148,16 +201,14 @@ static void paint_used(SdkNode node, const uint32_t *bar, uint32_t border, uint3
         }
     }
     if (used > 0) {
-        uint32_t used_box[4] = {bar[rect_left], bar[rect_top], bar[rect_left] + used, bar[rect_bottom]};
-        fill_box(used_box, colour);
+        rounded_fill(bar, used, colour);
     }
 }
 
 static void paint_bar(SdkNode node, const uint32_t *bar, uint32_t border, uint32_t flags) {
-    uint32_t width = bar[rect_right] - bar[rect_left];
     uint32_t height = bar[rect_bottom] - bar[rect_top];
     uint32_t colour = sdk_token(tone_tokens[shared_tone(node, work_pace_bar_tone)]);
-    sdk_rect(sdk_point(bar[rect_left], bar[rect_top]), sdk_size(width, height), sdk_box_divider);
+    track_fill(bar, height, sdk_token(sdk_token_color_divider));
     if ((flags & flag_known) != 0) {
         paint_used(node, bar, border, colour);
     } else {

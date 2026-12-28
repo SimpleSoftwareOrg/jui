@@ -182,16 +182,31 @@ static uint32_t fill_count(void) {
     return count;
 }
 
-static uint32_t track_rect(uint32_t *left_out, uint32_t *width_out) {
+static bool bar_round_bounds(uint32_t *left_out, uint32_t *top_out, uint32_t *width_out, uint32_t *height_out) {
     for (uint32_t index = 0; index < engine.frame.draw_count; index++) {
         const JuiDraw *draw = &engine.frame.draws[index];
-        if (draw->kind == jui_draw_rect) {
-            *left_out = sdk_left(draw->point);
-            *width_out = sdk_width(draw->size);
-            return 1;
+        if (draw->kind != jui_draw_stroke || ((draw->size >> sdk_pen_cap_shift) & sdk_pen_style_mask) != sdk_cap_round) {
+            continue;
         }
+        uint32_t pen = draw->size & sdk_pen_width_mask;
+        uint32_t first = sdk_left(engine.frame.points[draw->text_offset]);
+        uint32_t second = sdk_left(engine.frame.points[draw->text_offset + 1]);
+        uint32_t least = first < second ? first : second;
+        uint32_t most = first > second ? first : second;
+        uint32_t top = sdk_top(engine.frame.points[draw->text_offset]) - pen / 2;
+        *left_out = (least - pen / 2) / sdk_path_unit;
+        *top_out = top / sdk_path_unit;
+        *width_out = (most - least + pen) / sdk_path_unit;
+        *height_out = pen / sdk_path_unit;
+        return true;
     }
-    return 0;
+    return false;
+}
+
+static uint32_t track_rect(uint32_t *left_out, uint32_t *width_out) {
+    uint32_t top = 0;
+    uint32_t height = 0;
+    return bar_round_bounds(left_out, &top, width_out, &height);
 }
 
 static bool draw_points_inside(const JuiDraw *draw, uint32_t min_x, uint32_t max_x) {
@@ -219,6 +234,44 @@ static bool all_shape_points_inside(uint32_t bar_left, uint32_t bar_width) {
         seen = true;
     }
     return seen;
+}
+
+static uint32_t fill_points(void) {
+    for (uint32_t index = 0; index < engine.frame.draw_count; index++) {
+        const JuiDraw *draw = &engine.frame.draws[index];
+        if (draw->kind == jui_draw_fill) {
+            return draw->text_length;
+        }
+    }
+    return 0;
+}
+
+static void round_ends_and_a_narrow_fill_stay_inside_the_bar(ctest_t *test) {
+    open_pace(default_view_width);
+    set_text(work_pace_bar_label, "Quota");
+    set_number(work_pace_bar_value, 0);
+    jui_engine_frame(&engine);
+    uint32_t left = 0;
+    uint32_t top = 0;
+    uint32_t width = 0;
+    uint32_t height = 0;
+    CHECK(test, bar_round_bounds(&left, &top, &width, &height));
+    CHECK(test, bar_round_bounds(&left, &top, &width, &height) && height > 0);
+
+    open_pace(default_view_width);
+    set_text(work_pace_bar_label, "Quota");
+    set_number(work_pace_bar_value, 500);
+    jui_engine_frame(&engine);
+    CHECK(test, bar_round_bounds(&left, &top, &width, &height));
+    CHECK(test, fill_points() > 2);
+
+    open_pace(default_view_width);
+    set_text(work_pace_bar_label, "Quota");
+    set_number(work_pace_bar_value, 20);
+    jui_engine_frame(&engine);
+    CHECK(test, bar_round_bounds(&left, &top, &width, &height));
+    CHECK(test, all_shape_points_inside(left, width));
+    CHECK(test, fill_points() > 2);
 }
 
 static uint64_t run_case(const char *extra_text, bool bind_null, bool has_zero) {
@@ -373,6 +426,7 @@ static void without_words_only_the_bar_is_drawn(ctest_t *test) {
 }
 
 CTEST_SUITE("pace_bar",
+            {"round_ends_and_a_narrow_fill_stay_inside_the_bar", round_ends_and_a_narrow_fill_stay_inside_the_bar},
             {"clamped_values_stay_inside_the_bar", clamped_values_stay_inside_the_bar},
             {"narrow_wraps_text_below_label", narrow_wraps_text_below_label},
             {"no_action_no_focus_and_min_width", no_action_no_focus_and_min_width},

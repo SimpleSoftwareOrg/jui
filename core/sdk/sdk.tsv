@@ -165,7 +165,8 @@ enum	sdk_token	color_error_active	70
 enum	sdk_token	color_text_on_error	71
 enum	sdk_token	check_radius	72
 enum	sdk_token	radio_size	73
-enum	sdk_token	count	74
+enum	sdk_token	card_radius	74
+enum	sdk_token	count	75
 enum	sdk_role	none	0
 enum	sdk_role	text	1
 enum	sdk_role	button	2

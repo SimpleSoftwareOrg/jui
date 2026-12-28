@@ -314,7 +314,7 @@ function controlparts() {
 }
 
 function surfaceparts() {
-  T["cardRadius"] = T["borderRadiusLG"]; T["cardPadding"] = T["paddingLG"]
+  T["cardRadius"] = ("given.cardRadius" in S) ? S["given.cardRadius"] : T["borderRadiusLG"]; T["cardPadding"] = T["paddingLG"]
   T["dialogRadius"] = T["borderRadiusLG"]; T["dialogPaddingInline"] = T["paddingContentHorizontalLG"]; T["dialogPaddingBlock"] = T["paddingMD"]
   T["dialogTitleSize"] = T["fontSizeLG"]; T["dialogTitleHeight"] = T["fontHeightLG"]; T["dialogTitleWeight"] = T["fontWeightStrong"]
   T["menuRadius"] = T["borderRadiusLG"]; T["menuPadding"] = T["paddingXXS"]; T["menuItemHeight"] = T["controlHeight"]
