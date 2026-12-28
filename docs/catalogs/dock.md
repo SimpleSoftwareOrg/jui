@@ -129,10 +129,11 @@ tabs come after the contents in the accessibility tree.
   and the Dock scrolls nothing. A Column that is higher than its group is cut at the edge of the Dock only, so it would lie on the group
   below.
 - **Give it a name**: `"@accessibility": {"label": "Panels"}`, as every control without a text of its own.
-- **Values must be different**: nothing reports two tabs with the same `value`, and a press on the second opens the first.
+- **Values must be different**: the protocol tells the agent once per duplicate `value` without refusing the page, and a press on the second opens the first.
 - **Change `tabs` and `children` together**, in any order of the tabs: the Dock takes the content of a tab by its place, one child per tab
   after the mark. `children` holds exactly one id more than `tabs` has entries, and each id must exist as a component. An id left out moves
-  the contents after it to the wrong tabs, and nothing reports it (#1770); an id whose component has not come yet shows an empty panel. To
+  the contents after it to the wrong tabs; the protocol tells the agent both numbers without refusing the page (#1770). An id whose component
+  has not come yet keeps its place and shows an empty panel. To
   close a panel for a while, leave its name out of the text: a tab that leaves `tabs` is forgotten, one that keeps its entry is not.
 - Keep the titles short: titles that do not fit are cut to the same width.
 
