@@ -5,9 +5,10 @@
 #   - every relation of the added and changed scenarios (tools/scenario/changed_variants.sh);
 #   - the sweeps of the hosted jobs that take scenario files (tools/scenario/explore, `sweeps` below), on the added and changed ones alone,
 #     each file by itself: one that does not end in time (FILE_WITHIN seconds, 60) is red. What was not begun when SWEEPS_WITHIN seconds (300)
-#     were over is named as NOT PLAYED, also in the last line. Not here, for they take no scenario file:
-#     hover, motion, settings, editors, gestures, roots, large, limits and fixed; nor what needs a browser or Vulkan: platform/web/tests/run.sh
-#     and render/tests/frames.sh;
+#     were over is named as NOT PLAYED, also in the last line;
+#   - two short sweeps of the hosted jobs that take no scenario file (`whole` below), over all their pages, after a change in any folder named
+#     so far. Not here, for they are longer: hover, motion, settings, editors, gestures, roots and large; nor what needs a browser or Vulkan:
+#     platform/web/tests/run.sh and render/tests/frames.sh;
 #   - the self test of the scenario tools, after a change in scenarios/, catalogs/, protocol/ or tools/scenario/;
 #   - the sizes of the core and of each package whose code changed, against budgets.json.
 # One line for each check with its exit status and last words, then of each red one its first FAIL lines (else its first errors) and its end without the `ok` lines. Exit 0: all green; 1: a check is red.
@@ -39,8 +40,8 @@ red=()
 count=0
 played=() # the added and changed scenarios, as they are named on the disk
 missed=() # by the number of the scenario in `played`: the sweeps that had no time left
-# The self test writes no FAIL lines: the names of what broke off and what it said, which would else be lost where only FAIL lines are kept.
-first_errors() { grep -aE '^[A-Za-z]*Error\b|^self_test: ' "$work/said" | grep -avE '^self_test: (ran|ok)' | head -n 5 | sed 's/^/FAIL /'; }
+# The self test and limits.mjs write no FAIL lines: the names of what broke off and what it said, which would else be lost where only FAIL lines are kept.
+first_errors() { grep -aE '^[A-Za-z]*Error\b|^(self_test|nothing_lost|advice_works|refusal_says): ' "$work/said" | grep -avE '^(self_test: (ran|ok)|[a-z_]+: judged [0-9]+ )' | head -n 5 | sed 's/^/FAIL /'; }
 check() { # check NAME COMMAND...
   local name="$1" code=0
   shift
@@ -52,6 +53,7 @@ check() { # check NAME COMMAND...
 # The sweeps that a job of ci.yml plays and that take scenario files, each with the scenarios that the job looks at: `every` and `default` are the
 # lists of swipe.mjs and reach.mjs without the pages that open like an earlier one, `all` leaves none out.
 sweeps=(smooth:every both:all press:every reach:default twins:default swipe:every cut:every finger:every nest:every many:all rows:default turn:every over:every)
+whole=(limits fixed) # with the words that the hosted job gives them: none
 sweep_lists() { # the numbers of the changed scenarios of each list, one a line, in $work/every, $work/default and $work/all: a name may hold anything
   printf '%s\0' "${played[@]}" > "$work/names"
   node --input-type=module - "$work" > "$work/said" 2>&1 <<'JS'
@@ -184,6 +186,7 @@ if touches "scenarios/|platform/web/js/text_input\.js|$drawn"; then
   fi
   check "relations of changed scenarios" tools/scenario/changed_variants.sh "$base"
   [ "${#scenarios[@]}" = 0 ] || play_sweeps
+  for each in "${whole[@]}"; do check "$each.mjs" env OUT="$work/whole/$each" node "tools/scenario/explore/$each.mjs"; done
   ! touches 'scenarios/|catalogs/|protocol/|tools/scenario/' || check "self test of the scenario tools" env -u GIT_INDEX_FILE tools/scenario/tests/self_test.sh
 fi
 ! touches 'core/|catalogs/core/|records/|render/|text/|theme/|icons/|platform/web/host/' || check "size of the core" core_size
