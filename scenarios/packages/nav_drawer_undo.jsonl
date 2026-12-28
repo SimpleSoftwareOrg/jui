@@ -1,0 +1,48 @@
+{"scenario": {"title": "Modal Drawer close writes no undo step: after Escape, outside press, or choosing a NavItem (current or other), Ctrl+Z leaves the Drawer closed, undoes a route change first, and undoes typed text cleanly without reopening the Drawer", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [600, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "o": false, "r": "h"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["field", "page", "drawer"]}, {"id": "field", "component": "TextField", "label": "Text", "value": {"@path": "/t"}}, {"id": "page", "component": "Text", "text": {"@path": "/r"}}, {"id": "drawer", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "Drawer", "variant": "modal", "open": {"@path": "/o"}, "route": {"@path": "/r"}, "accessibility": {"label": "Menu"}, "children": ["home", "bar"]}, {"id": "home", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Home", "icon": "home", "route": "h"}, {"id": "bar", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Bar", "icon": "person", "route": "b", "action": {"event": {"name": "go_bar"}}}]}}
+{"tap": "field"}
+{"expect": {"focus": "field"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"data": {"/o": true}, "focus": "home"}}
+{"key": "Escape"}
+{"expect": {"data": {"/o": false}, "focus": "field"}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/o": false}, "focus": "field"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"data": {"/o": true}, "focus": "home"}}
+{"tap": "bar"}
+{"expect": {"actions": [{"name": "go_bar", "sourceComponentId": "bar"}], "data": {"/r": "b", "/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"actions": [], "data": {"/r": "h", "/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"actions": [], "data": {"/r": "h", "/o": false}}}
+{"key": ["y", "control"]}
+{"expect": {"actions": [], "data": {"/r": "b", "/o": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"data": {"/o": true}}}
+{"pointer": ["down", 500, 200]}
+{"pointer": ["up", 500, 200]}
+{"expect": {"data": {"/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/o": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"data": {"/o": true}}}
+{"tap": "bar"}
+{"expect": {"actions": [{"name": "go_bar", "sourceComponentId": "bar"}], "data": {"/r": "b", "/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"actions": [], "data": {"/r": "b", "/o": false}}}
+{"tap": "field"}
+{"expect": {"focus": "field"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"data": {"/o": true}, "focus": "home"}}
+{"key": "Escape"}
+{"expect": {"data": {"/o": false}, "focus": "field"}}
+{"type": "ab"}
+{"expect": {"data": {"/t": "ab", "/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/o": false}}}

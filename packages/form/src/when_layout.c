@@ -237,6 +237,7 @@ void form_when_set_kept_hit(SdkNode node, uint32_t hit) {
 void form_when_set_open(SdkNode node, bool open, uint32_t value) {
     uint32_t next = 0;
     if (sdk_writes(node, form_when_input_open) != 0) {
+        sdk_history_quiet(node);
         sdk_write_flag(node, form_when_input_open, open ? 1 : 0);
     } else if ((sdk_number(node, form_when_input_open) != 0) != open) {
         next = form_when_local_open;

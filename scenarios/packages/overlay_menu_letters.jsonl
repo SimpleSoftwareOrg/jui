@@ -1,0 +1,68 @@
+{"scenario": {"title": "Menu and ContextMenu type-ahead: typing a letter moves focus to the next MenuItem whose label starts with it (case-insensitive, wrapping round, skipping dividers, sending no action); unmatched letter and Ctrl+letter stay; Space and Enter choose; single-item, long menu and menu inside Dialog all behave", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [320, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"menu": false, "single": false, "long": false, "dlg": false, "dlgMenu": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["menu", "context", "single", "long", "dlg"]}, {"id": "menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/menu"}, "children": ["menu_btn", "m_open", "m_copy", "m_print", "m_delete"]}, {"id": "menu_btn", "component": "Button", "child": "menu_btn_t", "action": {"event": {"name": "menu_btn"}}}, {"id": "menu_btn_t", "component": "Text", "text": "Действия"}, {"id": "m_open", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Отвори", "action": {"event": {"name": "open"}}}, {"id": "m_copy", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Копирай", "action": {"event": {"name": "copy"}}}, {"id": "m_print", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Отпечатай", "action": {"event": {"name": "print"}}}, {"id": "m_delete", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Изтрий", "action": {"event": {"name": "delete"}}}, {"id": "context", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "ContextMenu", "children": ["ctx_btn", "c_open", "c_div", "c_copy", "c_print", "c_delete"]}, {"id": "ctx_btn", "component": "Button", "child": "ctx_btn_t", "action": {"event": {"name": "ctx_btn"}}}, {"id": "ctx_btn_t", "component": "Text", "text": "Файл"}, {"id": "c_open", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Отвори", "action": {"event": {"name": "ctx_open"}}}, {"id": "c_div", "component": "Divider"}, {"id": "c_copy", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Копирай", "action": {"event": {"name": "ctx_copy"}}}, {"id": "c_print", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Отпечатай", "action": {"event": {"name": "ctx_print"}}}, {"id": "c_delete", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Изтрий", "action": {"event": {"name": "ctx_delete"}}}, {"id": "single", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/single"}, "children": ["single_btn", "s_open"]}, {"id": "single_btn", "component": "Button", "child": "single_btn_t", "action": {"event": {"name": "single_btn"}}}, {"id": "single_btn_t", "component": "Text", "text": "Едно"}, {"id": "s_open", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Отвори", "action": {"event": {"name": "single_open"}}}, {"id": "long", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/long"}, "children": ["long_btn", "l0", "l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "l10", "l11", "l12", "l13", "l14", "l15"]}, {"id": "long_btn", "component": "Button", "child": "long_btn_t", "action": {"event": {"name": "long_btn"}}}, {"id": "long_btn_t", "component": "Text", "text": "Дълго"}, {"id": "l0", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Анна", "action": {"event": {"name": "l0"}}}, {"id": "l1", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Борис", "action": {"event": {"name": "l1"}}}, {"id": "l2", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Виктор", "action": {"event": {"name": "l2"}}}, {"id": "l3", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Георги", "action": {"event": {"name": "l3"}}}, {"id": "l4", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Димитър", "action": {"event": {"name": "l4"}}}, {"id": "l5", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Елена", "action": {"event": {"name": "l5"}}}, {"id": "l6", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Жана", "action": {"event": {"name": "l6"}}}, {"id": "l7", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Захар", "action": {"event": {"name": "l7"}}}, {"id": "l8", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Иван", "action": {"event": {"name": "l8"}}}, {"id": "l9", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Калоян", "action": {"event": {"name": "l9"}}}, {"id": "l10", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Любен", "action": {"event": {"name": "l10"}}}, {"id": "l11", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Мария", "action": {"event": {"name": "l11"}}}, {"id": "l12", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Никола", "action": {"event": {"name": "l12"}}}, {"id": "l13", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Петър", "action": {"event": {"name": "l13"}}}, {"id": "l14", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Стефан", "action": {"event": {"name": "l14"}}}, {"id": "l15", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Ябълка", "action": {"event": {"name": "l15"}}}, {"id": "dlg", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Прозорец", "open": {"@path": "/dlg"}, "children": ["dlg_menu", "dlg_close"]}, {"id": "dlg_menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/dlgMenu"}, "children": ["dlg_menu_btn", "d_open", "d_delete"]}, {"id": "dlg_menu_btn", "component": "Button", "child": "dlg_menu_btn_t", "action": {"event": {"name": "dlg_menu_btn"}}}, {"id": "dlg_menu_btn_t", "component": "Text", "text": "Избор"}, {"id": "d_open", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Отвори", "action": {"event": {"name": "d_open"}}}, {"id": "d_delete", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Изтрий", "action": {"event": {"name": "d_delete"}}}, {"id": "dlg_close", "component": "Button", "child": "dlg_close_t", "action": {"event": {"name": "dlg_close"}}}, {"id": "dlg_close_t", "component": "Text", "text": "Затвори"}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "menu_btn", "data": {"/menu": false}}}
+{"key": "Enter"}
+{"expect": {"focus": "m_open", "data": {"/menu": true}, "actions": []}}
+{"type": "о"}
+{"expect": {"focus": "m_print", "data": {"/menu": true}, "actions": []}}
+{"type": "О"}
+{"expect": {"focus": "m_open", "data": {"/menu": true}, "actions": []}}
+{"type": "и"}
+{"expect": {"focus": "m_delete", "data": {"/menu": true}, "actions": []}}
+{"type": "я"}
+{"expect": {"focus": "m_delete", "data": {"/menu": true}, "actions": []}}
+{"key": ["к", "control"]}
+{"expect": {"focus": "m_delete", "data": {"/menu": true}, "actions": []}}
+{"key": "Space"}
+{"expect": {"focus": "menu_btn", "data": {"/menu": false}, "actions": [{"name": "delete"}]}}
+{"key": "Enter"}
+{"expect": {"focus": "m_open", "data": {"/menu": true}, "actions": []}}
+{"key": "Enter"}
+{"expect": {"focus": "menu_btn", "data": {"/menu": false}, "actions": [{"name": "open"}]}}
+{"key": "Tab"}
+{"expect": {"focus": "ctx_btn"}}
+{"key": ["F10", "shift"]}
+{"expect": {"focus": "c_open", "actions": []}}
+{"type": "о"}
+{"expect": {"focus": "c_print", "actions": []}}
+{"type": "О"}
+{"expect": {"focus": "c_open", "actions": []}}
+{"type": "и"}
+{"expect": {"focus": "c_delete", "actions": []}}
+{"type": "к"}
+{"expect": {"focus": "c_copy", "actions": []}}
+{"type": "я"}
+{"expect": {"focus": "c_copy", "actions": []}}
+{"key": "Escape"}
+{"expect": {"focus": "ctx_btn", "actions": []}}
+{"key": "Tab"}
+{"expect": {"focus": "single_btn"}}
+{"key": "Enter"}
+{"expect": {"focus": "s_open", "data": {"/single": true}, "actions": []}}
+{"type": "о"}
+{"expect": {"focus": "s_open", "data": {"/single": true}, "actions": []}}
+{"type": "и"}
+{"expect": {"focus": "s_open", "data": {"/single": true}, "actions": []}}
+{"key": "Escape"}
+{"expect": {"focus": "single_btn", "data": {"/single": false}}}
+{"key": "Tab"}
+{"expect": {"focus": "long_btn"}}
+{"key": "Enter"}
+{"expect": {"focus": "l0", "data": {"/long": true}, "actions": []}}
+{"type": "я"}
+{"expect": {"focus": "l15", "data": {"/long": true}, "actions": []}}
+{"key": "Escape"}
+{"expect": {"focus": "long_btn", "data": {"/long": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"menu": false, "single": false, "long": false, "dlg": true, "dlgMenu": false}}}
+{"expect": {"data": {"/dlg": true, "/dlgMenu": false}}}
+{"key": "Enter"}
+{"expect": {"focus": "d_open", "data": {"/dlg": true, "/dlgMenu": true}, "actions": []}}
+{"type": "и"}
+{"expect": {"focus": "d_delete", "data": {"/dlg": true, "/dlgMenu": true}, "actions": []}}
+{"key": "Escape"}
+{"expect": {"focus": "dlg_menu_btn", "data": {"/dlg": true, "/dlgMenu": false}, "actions": []}}

@@ -6,7 +6,7 @@
 // The row that comes in front of a grid has a key of its own, a number or a text in whatever field `rowKey` names, and the old rows keep theirs.
 import { deepStrictEqual, match, strictEqual } from 'node:assert';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { Both, changed, fresh } from '../explore/both.mjs';
 import { sweep } from '../explore/press.mjs';
 import { sdkEnums } from '../explore/reach.mjs';
@@ -146,50 +146,71 @@ class GoesAside extends LosesFinger {
   }
 }
 
-const judged = (Kind, file) => sweep(context, enums, `${Kind.name}`, file, { matrix }, Kind);
-const good = await judged(Both, pay);
-deepStrictEqual(good.findings, []);
-deepStrictEqual([good.pressed, good.glides], [2, 1]);
-match((await judged(Unseen, pay)).findings.join('\n'), /^cancel: press, a finger, front before: another action/m);
-match((await judged(Stopped, pay)).findings.join('\n'), /^root: glide: a page the agent writes into glides 0 px further/m);
-strictEqual((await judged(Both, name)).fields, 1);
-match((await judged(LostLetter, name)).findings.join('\n'), /^name: letters: a text that pushes the field between two letters leaves/m);
+// Each sweep has a folder of its own, named after the core and the page.
+const judged = (Kind, file) => sweep(context, enums, `${Kind.name}.${basename(file, '.jsonl')}`, file, { matrix }, Kind);
 const said = ({ findings, known }) => [...findings, ...known].join('\n');
-strictEqual(said(await judged(Further, tabs)) === '', false);
-strictEqual(said(await judged(Jumps, pay)) === '', false);
-strictEqual(said(await judged(Both, items)), '');
-match(said(await judged(OtherTab, items)), /^Dock: then, a finger, rows: \["item 0: selected active Alarms",[^\]]*\] instead of \["item 0: selected active Cost",/m);
-deepStrictEqual(fresh([{ id: 0, name: 'Rum', sold: 4 }, { id: 2 }, { id: 1 }]), { id: 3, name: 'new Rum', sold: 4 });
-deepStrictEqual(fresh([{ id: 'a' }, { id: 'new a' }]), { id: 'new new a' });
-deepStrictEqual(fresh([{ code: 7, place: 'x' }], new Set(['code'])), { code: 0, place: 'x' });
-deepStrictEqual(changed({ code: 7, sold: 1 }, new Set(['code'])), { code: 7, sold: 2 });
-const numbered = drinks('id', (index) => index + 1);
-for (const file of [numbered, drinks('code', (index) => 100 + index), drinks('place', (index) => `p${index}`)]) strictEqual(said(await judged(Both, file)), '');
-match(said(await judged(SameKey, numbered)), /^root: held: a finger [^\n]*: new Rum 0 is the first row instead of Rum 0$/m);
-// Every drink stands there twice, so only the Button has words that no other line has: the finger goes there.
-const orders = page('orders', { component: 'Column', children: ['grid', 'pay', 'story'] }, [
-  { id: 'grid', component: 'DataGrid', '@catalogId': tableId, rows: { '@path': '/rows' }, sort: { '@path': '/sort' }, children: ['name'] },
-  { id: 'name', component: 'DataColumn', '@catalogId': tableId, field: 'name', title: 'Drink' }, ...button('pay'), story('story', 40),
-], { sort: 'name:asc', rows: ['Beer', 'Beer', 'Gin', 'Gin', 'Rum', 'Rum'].map((each, index) => ({ id: index, name: each })) });
-strictEqual(said(await judged(Both, orders)), '');
-const below = 'read: a page scrolled by the wheel, rows: what is below the new entry moves by 48 px';
-strictEqual(said(await judged(KeepsTop, orders)), `grid: ${below}`);
-const finger = ['is on', 'tapped'].map((how) => `read: a finger ${how} "pay" of a page scrolled by the wheel, rows: it moves by 48 px`);
-const held = 'held: a finger is down at the top of the page, rows: what stands there moves by 48 px';
-strictEqual(said(await judged(LosesFinger, orders)), `grid: ${[...finger, held].join('; ')}`);
-// At its very start a List makes room for the new item after a tap, one item on it does not.
-const sides = Array.from({ length: 12 }, (each, index) => `side${index}`);
-const shelf = page('shelf', { component: 'Column', children: ['head', 'sides', 'story'] }, [story('head', 4), { id: 'sides', ...list(...sides), direction: 'horizontal' }, ...sides.flatMap(button), story('story', 40)]);
-const [atStart, further] = [said(await judged(Both, shelf)), said(await judged(GoesAside, shelf))];
-strictEqual(atStart, '');
-strictEqual(further, 'sides: read: a finger is on "side1" of a page scrolled by the wheel, rows: it is gone; read: a finger tapped "side1" of a page scrolled by the wheel, rows: it is gone');
-// At the top of the page too: the first place says nothing about what the finger is on. Without a finger, and after a tap, the List keeps its first
-// item, which is known (#1927).
-const rows = Array.from({ length: 12 }, (each, index) => `row${index}`);
-const pads = page('pads', list('grid', ...rows), [
-  { id: 'grid', component: 'DataGrid', '@catalogId': tableId, rows: { '@path': '/rows' }, children: ['name'] },
-  { id: 'name', component: 'DataColumn', '@catalogId': tableId, field: 'name', title: 'Drink' }, ...rows.flatMap(button),
-], { rows: ['Beer', 'Gin'].map((each, index) => ({ id: index, name: each })) });
-deepStrictEqual((await judged(Both, pads)).findings, []);
-const row = ['read: a finger is on "row6" of a page scrolled by the wheel, rows: it moves by 48 px', 'held: a finger is down at the top of the page, rows: "row1" moves by 48 px'];
-deepStrictEqual((await judged(LeavesTheTop, pads)).findings, [`root: ${row.join('; ')}`]);
+
+// The groups are played side by side, for they share nothing but what is read; each to its end, and every one that fails is told.
+const groups = {
+  async page_and_field() {
+    const good = await judged(Both, pay);
+    deepStrictEqual(good.findings, []);
+    deepStrictEqual([good.pressed, good.glides], [2, 1]);
+    match((await judged(Unseen, pay)).findings.join('\n'), /^cancel: press, a finger, front before: another action/m);
+    match((await judged(Stopped, pay)).findings.join('\n'), /^root: glide: a page the agent writes into glides 0 px further/m);
+    strictEqual((await judged(Both, name)).fields, 1);
+    match((await judged(LostLetter, name)).findings.join('\n'), /^name: letters: a text that pushes the field between two letters leaves/m);
+    strictEqual(said(await judged(Further, tabs)) === '', false);
+    strictEqual(said(await judged(Jumps, pay)) === '', false);
+    strictEqual(said(await judged(Both, items)), '');
+    match(said(await judged(OtherTab, items)), /^Dock: then, a finger, rows: \["item 0: selected active Alarms",[^\]]*\] instead of \["item 0: selected active Cost",/m);
+    deepStrictEqual(fresh([{ id: 0, name: 'Rum', sold: 4 }, { id: 2 }, { id: 1 }]), { id: 3, name: 'new Rum', sold: 4 });
+    deepStrictEqual(fresh([{ id: 'a' }, { id: 'new a' }]), { id: 'new new a' });
+    deepStrictEqual(fresh([{ code: 7, place: 'x' }], new Set(['code'])), { code: 0, place: 'x' });
+    deepStrictEqual(changed({ code: 7, sold: 1 }, new Set(['code'])), { code: 7, sold: 2 });
+  },
+  async keys_of_rows() {
+    const numbered = drinks('id', (index) => index + 1);
+    for (const file of [numbered, drinks('code', (index) => 100 + index), drinks('place', (index) => `p${index}`)]) strictEqual(said(await judged(Both, file)), '');
+    match(said(await judged(SameKey, numbered)), /^root: held: a finger [^\n]*: new Rum 0 is the first row instead of Rum 0$/m);
+  },
+  async sorted_grid() {
+    // Every drink stands there twice, so only the Button has words that no other line has: the finger goes there.
+    const orders = page('orders', { component: 'Column', children: ['grid', 'pay', 'story'] }, [
+      { id: 'grid', component: 'DataGrid', '@catalogId': tableId, rows: { '@path': '/rows' }, sort: { '@path': '/sort' }, children: ['name'] },
+      { id: 'name', component: 'DataColumn', '@catalogId': tableId, field: 'name', title: 'Drink' }, ...button('pay'), story('story', 40),
+    ], { sort: 'name:asc', rows: ['Beer', 'Beer', 'Gin', 'Gin', 'Rum', 'Rum'].map((each, index) => ({ id: index, name: each })) });
+    strictEqual(said(await judged(Both, orders)), '');
+    const below = 'read: a page scrolled by the wheel, rows: what is below the new entry moves by 48 px';
+    strictEqual(said(await judged(KeepsTop, orders)), `grid: ${below}`);
+    const finger = ['is on', 'tapped'].map((how) => `read: a finger ${how} "pay" of a page scrolled by the wheel, rows: it moves by 48 px`);
+    const held = 'held: a finger is down at the top of the page, rows: what stands there moves by 48 px';
+    strictEqual(said(await judged(LosesFinger, orders)), `grid: ${[...finger, held].join('; ')}`);
+  },
+  async list_on_its_side() {
+    // At its very start a List makes room for the new item after a tap, one item on it does not.
+    const sides = Array.from({ length: 12 }, (each, index) => `side${index}`);
+    const shelf = page('shelf', { component: 'Column', children: ['head', 'sides', 'story'] }, [story('head', 4), { id: 'sides', ...list(...sides), direction: 'horizontal' }, ...sides.flatMap(button), story('story', 40)]);
+    const [atStart, further] = [said(await judged(Both, shelf)), said(await judged(GoesAside, shelf))];
+    strictEqual(atStart, '');
+    strictEqual(further, 'sides: read: a finger is on "side1" of a page scrolled by the wheel, rows: it is gone; read: a finger tapped "side1" of a page scrolled by the wheel, rows: it is gone');
+  },
+  async top_of_the_page() {
+    // At the top of the page too: the first place says nothing about what the finger is on. Without a finger, and after a tap, the List keeps its first
+    // item, which is known (#1927).
+    const rows = Array.from({ length: 12 }, (each, index) => `row${index}`);
+    const pads = page('pads', list('grid', ...rows), [
+      { id: 'grid', component: 'DataGrid', '@catalogId': tableId, rows: { '@path': '/rows' }, children: ['name'] },
+      { id: 'name', component: 'DataColumn', '@catalogId': tableId, field: 'name', title: 'Drink' }, ...rows.flatMap(button),
+    ], { rows: ['Beer', 'Gin'].map((each, index) => ({ id: index, name: each })) });
+    deepStrictEqual((await judged(Both, pads)).findings, []);
+    const row = ['read: a finger is on "row6" of a page scrolled by the wheel, rows: it moves by 48 px', 'held: a finger is down at the top of the page, rows: "row1" moves by 48 px'];
+    deepStrictEqual((await judged(LeavesTheTop, pads)).findings, [`root: ${row.join('; ')}`]);
+  },
+};
+const results = await Promise.allSettled(Object.values(groups).map((play) => play()));
+Object.keys(groups).forEach((group, index) => {
+  if (results[index].status === 'fulfilled') return;
+  console.error(`Error in ${group}:`, results[index].reason);
+  process.exitCode = 1;
+});

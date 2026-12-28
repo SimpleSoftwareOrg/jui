@@ -104,9 +104,31 @@ static bool steps(uint32_t kind, uint32_t key) {
     return kind == sdk_event_key && vertical;
 }
 
+static uint32_t typed(SdkNode node, uint32_t letter) {
+    SdkNode menu = sdk_parent(node);
+    uint32_t span = sdk_child_count(menu) - 1;
+    uint8_t want[shared_letter_bytes];
+    uint32_t length = shared_letter_fold(menu, letter, want);
+    uint32_t from = item_index(menu, node);
+    if (length == 0) {
+        return 0;
+    }
+    for (uint32_t step = 1; step <= span; step++) {
+        SdkNode child = sdk_child(menu, 1 + (from - 1 + step) % span);
+        if (sdk_kind(child) == overlay_menu_item && shared_starts_with(child, overlay_menu_item_label, want, length)) {
+            sdk_focus_move(child);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 uint32_t overlay_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (steps(kind, argument) && sdk_child_count(sdk_parent(node)) > 1) {
         return stepped(node, argument);
+    }
+    if (kind == sdk_event_text && sdk_child_count(sdk_parent(node)) > 1) {
+        return typed(node, argument);
     }
     bool activate = overlay_activates(node, kind, argument);
     if (activate) {
