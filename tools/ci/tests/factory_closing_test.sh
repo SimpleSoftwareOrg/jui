@@ -142,6 +142,10 @@ for fault in 'echo "all scenarios: exit 1 | FAIL b"' 'echo "    FAIL scenarios/a
   judge 1 "CHECKS RED: check.sh"
   rm "$work/second"
 done
+# many findings in front of a limit, more than a pipe holds
+echo "$first; $slow; yes '    FAIL scenarios/a: 3 px' | head -n 20000; echo 'CHECKS RED: both.mjs'; exit 1; fi" > "$work/check"
+judge 1 "CHECKS RED: check.sh"
+rm "$work/second"
 rm "$work/check"
 # the same for a C test of the build, whose result Buck2 has to forget; not when something else is red
 printf '#!/bin/sh\necho "$1" >> "$SAID/told"\n' > "$work/buck2" && chmod +x "$work/buck2"

@@ -53,11 +53,12 @@ end_old() { # end_old: a closing.sh that was killed leaves its parts running, an
   local group began
   [ -e "$place/groups" ] || return 0
   while read -r group began; do
+    [[ "$(readlink "/proc/$group/cwd")/" == "$(pwd -P)"/* ]] || continue # a copy of this folder has the list too
     [ -z "$began" ] || [ "$(born "$group")" != "$began" ] || { echo "ended a part of an earlier run: $group"; kill -KILL -- "-$group"; }
   done < "$place/groups"
   rm -f "$place/groups"
 }
-end_daemon() { [ ! -d "$tree/buck-out/v2" ] || (cd "$tree" && "${BUCK2:-gate/tools/buck2}" kill) > /dev/null 2>&1 9>&-; } # that of the copy
+end_daemon() { [ ! -d "$tree/buck-out/v2" ] || (cd "$tree" && timeout -k 5 30 "${BUCK2:-gate/tools/buck2}" kill) > /dev/null 2>&1 9>&-; } # that of the copy
 processors() { # processors: how many the box may use; `nproc` says how many the machine has, and gate_job.sh would start a program for each
   local quota=max period=1 all
   all="$(nproc)"
@@ -67,8 +68,9 @@ processors() { # processors: how many the box may use; `nproc` says how many the
 end_parts() {
   local name
   for name in "${!part[@]}"; do kill -TERM -- "-${part[$name]}" 2> /dev/null; done
+  echo "CHECKS RED: closing.sh was ended before its parts: ${!part[*]}" # first: there may be little time left
   end_daemon
-  stop "closing.sh was ended before its parts: ${!part[*]}"
+  exit 1
 }
 judge() { # judge PART CODE: green is 0 and the last line that only a whole run writes
   local name="$1" code="$2" said why="" took
@@ -111,11 +113,11 @@ only_limits() { # only_limits PART: a time limit was reached, and every fault th
   local log="$logs/$1.log" codes
   if [ "$1" = build ]; then # after the last build come the tests that did not pass, one a line, then the counts
     sed '0,/^build linux_san: exit 0 in /d' "$log" | sed '$d' > "$logs/faults"
-    [ -s "$logs/faults" ] && ! grep -qavE '^  [^ ]+_results [^ :]+: fail timeout after [0-9]+ s$' "$logs/faults" && tail -n 1 "$log" | grep -qaxE "${last[build]}"
+    [ -s "$logs/faults" ] && ! grep -qavE '^  [^ ]+_results [^ :]+: fail timeout(: its own processes used [0-9]+ s of CPU while it waited for one| after [0-9]+ s)$' "$logs/faults" && tail -n 1 "$log" | grep -qaxE "${last[build]}"
     return
   fi
   codes="$(sed -nE 's/^[^ |][^|]*: exit ([0-9]+) \|.*/\1/p' "$log" | sort -u | paste -sd ' ')"
-  [[ "$codes" =~ ^(0 ?)?(124)?$ ]] && ! grep -aE '^    FAIL ' "$log" | grep -qavE ': does not end within [0-9]+ s$' &&
+  [[ "$codes" =~ ^(0 ?)?(124)?$ ]] && [ -z "$(grep -aE '^    FAIL ' "$log" | grep -avE ': does not end within [0-9]+ s$')" ] &&
     tail -n 1 "$log" | grep -qaE '^CHECKS (GREEN|RED): ' && { [[ "$codes" == *124 ]] || tail -n 1 "$log" | grep -q 'NOT ALL PLAYED'; }
 }
 killed() { # killed: how many processes the kernel has ended here for want of memory, nothing where it does not say so
@@ -155,7 +157,7 @@ for name in "${!red[@]}"; do [[ " ${again[*]} " == *" $name "* ]] || real=1; don
 if [ "$real" = 0 ]; then
   for name in "${again[@]}"; do
     echo "${script[$name]##*/} reached a time limit beside the others: once more alone, this run counts:"
-    grep -aE ': fail timeout after |: does not end within |NOT PLAYED, ' "$logs/$name.log" | head -n 20 | cut -c 1-300
+    grep -aE ': fail timeout|: does not end within |NOT PLAYED, ' "$logs/$name.log" | head -n 20 | cut -c 1-300
     mv "$logs/$name.log" "$logs/$name.beside.log"
     if [ "$name" = build ]; then # Buck2 keeps the result of a test, a red one too
       "${BUCK2:-gate/tools/buck2}" clean > "$logs/clean.log" 2>&1 9>&- || red[clean]="Buck2 cannot forget its results"
