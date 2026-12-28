@@ -11,7 +11,7 @@ typedef struct {
 
 
 static bool hidden_child(SdkNode child) {
-    return sdk_child_size(child) == 0 || sdk_kind(child) <= sdk_node_none;
+    return sdk_child_size(child) == 0 || sdk_kind(child) <= overlay_sheet || sdk_kind(child) == sdk_node_none;
 }
 
 static uint32_t first_action(SdkNode node) {
