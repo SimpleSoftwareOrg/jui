@@ -144,6 +144,7 @@ __attribute__((minsize)) static void place_change(JuiHistory *line, uint32_t bef
         last->before += before;
         last->after += after;
         last->kind = jui_change_other;
+        last->cause = ~context_engine()->input_cause;
         return;
     }
     JuiChange *slot = &line->changes[line->count];
@@ -154,13 +155,17 @@ __attribute__((minsize)) static void place_change(JuiHistory *line, uint32_t bef
 
 static bool coalesce(JuiEngine *engine, JuiHistory *line, const LocalBatch *batch);
 
+static bool causes(const JuiChange *change, uint32_t cause) {
+    return change->cause == cause || change->cause == ~cause;
+}
+
 __attribute__((minsize)) static bool store_change(JuiEngine *engine, JuiHistory *line, const LocalBatch *batch) {
     uint32_t cause = engine->input_cause;
     bool joins = batch->mode == context_history_join && cause != 0;
     if (joins && engine->history_dropped == cause) {
         return true;
     }
-    joins = joins && line->done > 0 && line->changes[line->done - 1].cause == cause;
+    joins = joins && line->done > 0 && causes(&line->changes[line->done - 1], cause);
     if (!joins && coalesce(engine, line, batch)) {
         return true;
     }

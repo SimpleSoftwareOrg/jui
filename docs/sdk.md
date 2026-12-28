@@ -466,14 +466,14 @@ declares it for the Button, so the shortcut runs the Button's action ([`scenario
 **Undo and redo (#127).** Every local data-model write (a text editor, `sdk_write_*`, `sdk_list_*`, `sdk_option` choices) is an undo
 step in one bounded history (`JuiHistory`, `jui_history_cap` changes in `jui_history_bytes`), except: local text (`sdk_ref_local`),
 selection writes, masked editor writes (#909), and any write preceded by `sdk_history_quiet(node)`. A package that writes something the
-person did not type or choose calls `sdk_history_quiet` first; today only the Dock, DateRangePicker, the DataGrid, when its header box clears the choice, and the DataPager, for a page that a new size leaves as it was, do; others, such as a Dialog's open, are still
+person did not type or choose calls `sdk_history_quiet` first; today only the Dock, DateRangePicker, the DataGrid, when its header box clears more than 256 rows, and the DataPager, for a page that a new size leaves as it was, do; others, such as a Dialog's open, are still
 steps. A change is a pair of record runs: the `data_write` / `data_delete` records that put back the values its paths had before, and
 the `data_write` / `data_delete` records it applied, so undo and redo apply records and replay sees only the keys that caused them.
 
 - Grouping: writes to one path caused by one input record form one change (a paste, an IME commit, a component's batch). Typing into the same text
   editor joins the previous change while the caret has not moved since, and a new change starts at each word (a non-space typed after a
   space); erasing joins erasing the same way; the preedits of one composition and its commit are one change. Taking an
-  item out of a list never joins another change (#2124). Anything else is a change of its own, and a new change drops what was undone.
+  item out of a list never joins another change (#2124), except after `sdk_history_join`. Anything else is a change of its own, and a new change drops what was undone.
 - Keys: Ctrl+Z (Meta+Z) undoes, Ctrl+Shift+Z (Meta+Shift+Z) and Ctrl+Y redo, on the focused node's surface (no focus: the surface of
   the history), when no package used the key. Undo in the focused text editor puts the caret at the end of what changed.
 - When data from outside change the text being edited, the caret and the selection go with the text (#1222): the common beginning and the
@@ -481,7 +481,7 @@ the `data_write` / `data_delete` records it applied, so undo and redo apply reco
   piece. The start of a selection stays before what is put in at it.
 - `sdk_history_step(node)`: what is written next is an undo step of its own and does not join what the same input already wrote (a date field rewriting a dotted date, #1366).
 - `sdk_history_quiet(node)`: the next write call is not recorded in the undo history and leaves the undo and redo stacks as they are (a write a package makes on its own, such as Dock's `change` line). It is cleared by that write call—even if the slot is unbound or `sdk_ref_local`—and at the end of the callback.
-- `sdk_history_join(node)`: the next write call joins the previous undo step when it came from the same input record (different paths or list changes in one press, such as `DateRangePicker`'s two dates and `DataGrid`'s select-all). Its before-records run in reverse order so undo and redo keep list order. If the combined step does not fit, neither write is kept and further joined writes of that input are dropped. Cleared like `sdk_history_quiet`.
+- `sdk_history_join(node)`: the next write call joins the previous undo step when it came from the same input record (different paths or list changes in one press, such as `DateRangePicker`'s two dates and `DataGrid`'s select-all). Its before-records run in reverse order so undo and redo keep list order. If the combined step does not fit, neither write is kept and further joined writes of that input are dropped. A write without the call after a joined step is a step of its own, also to a path the step holds. Cleared like `sdk_history_quiet`.
 - `sdk_undo(node)`, `sdk_redo(node)` (1 when something changed) and `sdk_history(node)` (`sdk_history_can_undo`, `can_redo`) act on the
   node's surface, for a catalog's `undo` and `redo` functions and to enable their buttons.
 - A write by a masked editor (`sdk_editor_masked`) is not recorded (#909) and drops what was undone. If the history has a change of the same

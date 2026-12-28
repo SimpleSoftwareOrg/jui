@@ -219,12 +219,16 @@ void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
     announce_closed(node);
 }
 
+static bool stands(SdkNode node, uint32_t slot, uint32_t serial) {
+    return sdk_text_length(node, slot) == form_date_bytes && form_serial_in(node, slot) == serial;
+}
+
 static void write_range(SdkNode node, uint32_t next_start, uint32_t next_end) {
-    bool wrote = sdk_writes(node, form_date_range_picker_start) != 0 && next_start != form_serial_in(node, form_date_range_picker_start);
+    bool wrote = sdk_writes(node, form_date_range_picker_start) != 0 && !stands(node, form_date_range_picker_start, next_start);
     if (wrote) {
         form_write_serial(node, form_date_range_picker_start, next_start, form_date_bytes);
     }
-    if (next_end != form_serial_in(node, form_date_range_picker_end)) {
+    if (!stands(node, form_date_range_picker_end, next_end)) {
         if (wrote) {
             sdk_history_join(node);
         }

@@ -247,6 +247,37 @@ static void unjoined_writes_stay_two_steps(ctest_t *test) {
     CHECK(test, text_is("/a", "old-a") && text_is("/b", "old-b"));
 }
 
+static void plain_write_after_a_join_is_a_step_of_its_own(ctest_t *test) {
+    setup_fields();
+    engine.input_cause = 22;
+    write_path(slot_first, jui_basic_field_value, "new-a");
+    sdk_history_join(node_for(slot_first));
+    write_path(slot_second, jui_basic_field_value, "new-b");
+    write_path(slot_first, jui_basic_field_value, "last-a");
+    CHECK(test, jui_frame_undo(&engine, surface_id));
+    CHECK(test, text_is("/a", "new-a") && text_is("/b", "new-b"));
+    CHECK(test, jui_frame_undo(&engine, surface_id));
+    CHECK(test, text_is("/a", "old-a") && text_is("/b", "old-b"));
+    CHECK(test, jui_frame_redo(&engine, surface_id));
+    CHECK(test, text_is("/a", "new-a") && text_is("/b", "new-b"));
+    CHECK(test, jui_frame_redo(&engine, surface_id));
+    CHECK(test, text_is("/a", "last-a") && text_is("/b", "new-b"));
+}
+
+static void third_write_joins_a_joined_step(ctest_t *test) {
+    setup_fields();
+    engine.input_cause = 23;
+    write_path(slot_first, jui_basic_field_value, "new-a");
+    sdk_history_join(node_for(slot_first));
+    write_path(slot_second, jui_basic_field_value, "new-b");
+    sdk_history_join(node_for(slot_first));
+    write_path(slot_first, jui_basic_field_value, "last-a");
+    CHECK(test, jui_frame_undo(&engine, surface_id));
+    CHECK(test, text_is("/a", "old-a") && text_is("/b", "old-b"));
+    CHECK(test, jui_frame_redo(&engine, surface_id));
+    CHECK(test, text_is("/a", "last-a") && text_is("/b", "new-b"));
+}
+
 static void overflow_keeps_neither_write(ctest_t *test) {
     setup_fields();
     set_raw("/a", 'x', big_text_bytes);
@@ -357,6 +388,8 @@ CTEST_SUITE("history_join",
             {"history_step_between_joined_writes_splits", history_step_between_joined_writes_splits},
             {"two_inputs_with_join_stay_two_steps", two_inputs_with_join_stay_two_steps},
             {"unjoined_writes_stay_two_steps", unjoined_writes_stay_two_steps},
+            {"plain_write_after_a_join_is_a_step_of_its_own", plain_write_after_a_join_is_a_step_of_its_own},
+            {"third_write_joins_a_joined_step", third_write_joins_a_joined_step},
             {"overflow_keeps_neither_write", overflow_keeps_neither_write},
             {"overflow_drops_oldest_when_joined_fits", overflow_drops_oldest_when_joined_fits},
             {"object_before_joined_keeps_neither", object_before_joined_keeps_neither},
