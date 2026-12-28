@@ -187,11 +187,7 @@ static void truncate(JuiHistory *line) {
     line->used = line->done > 0 ? line->changes[line->done - 1].start + line->changes[line->done - 1].before + line->changes[line->done - 1].after : 0;
 }
 
-__attribute__((minsize)) void history_record(const LocalBatch *batch) {
-    JuiHistory *line = history();
-    if (batch->writer.failed || batch->writer.used == 0) {
-        return;
-    }
+__attribute__((minsize)) static void record_change(JuiHistory *line, const LocalBatch *batch) {
     if (line->surface != batch->surface || line->count == 0) {
         jui_frame_history_forget(context_engine(), line->surface);
         line->surface = batch->surface;
@@ -200,8 +196,6 @@ __attribute__((minsize)) void history_record(const LocalBatch *batch) {
     if (!coalesce(line, batch) && !append(line, batch)) {
         jui_frame_history_forget(context_engine(), line->surface);
     }
-    line->hint = jui_change_other;
-    line->caret = history_none;
 }
 
 static bool within(JuiBytes outer, JuiBytes inner) {
@@ -232,16 +226,24 @@ static bool touches(const JuiHistory *line, const LocalBatch *batch) {
     return found;
 }
 
-void history_pass_masked(const LocalBatch *batch) {
-    JuiHistory *line = history();
-    if (batch->writer.failed || batch->writer.used == 0) {
-        return;
-    }
+static void pass_masked(JuiHistory *line, const LocalBatch *batch) {
     if (touches(line, batch)) {
         jui_frame_history_forget(context_engine(), line->surface);
         memset(line->bytes, 0, sizeof line->bytes);
     } else if (line->surface == batch->surface) {
         truncate(line);
+    }
+}
+
+void history_record(const LocalBatch *batch) {
+    JuiHistory *line = history();
+    if (batch->writer.failed || batch->writer.used == 0) {
+        return;
+    }
+    if (batch->masked) {
+        pass_masked(line, batch);
+    } else {
+        record_change(line, batch);
     }
     line->hint = jui_change_other;
     line->caret = history_none;

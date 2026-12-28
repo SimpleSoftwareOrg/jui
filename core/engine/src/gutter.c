@@ -1,6 +1,6 @@
 #include "parts.h"
 
-static uint32_t entry_of(const JuiFrame *frame, uint32_t node) {
+__attribute__((noinline, minsize)) static uint32_t entry_of(const JuiFrame *frame, uint32_t node) {
     uint32_t index = 0;
     while (index < frame->gutter_count && (frame->gutters[index].row != frame->row[node] || frame->gutters[index].item != frame->item[node])) {
         index++;

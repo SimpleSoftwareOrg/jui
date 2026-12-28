@@ -1,5 +1,6 @@
 #include "context.h"
 #include "core/frame/panels.h"
+#include "core/frame/window.h"
 
 #include <string.h>
 
@@ -97,19 +98,8 @@ uint32_t sdk_content_revision(void) {
     return context_engine()->content_revision;
 }
 
-static uint32_t bound_list(SdkNode node) {
-    JuiEngine *engine = context_engine();
-    JuiBytes children = jui_component_field(&engine->tables, engine->frame.row[node], jui_field_children);
-    uint32_t template_slot = 0;
-    JuiBytes path = {0, 0};
-    if (!jui_children_template(children, &template_slot, &path)) {
-        return jui_data_none;
-    }
-    return jui_data_find(&engine->data, engine->frame.context[node], path);
-}
-
 uint32_t sdk_data_count(SdkNode node) {
-    return context_node(node) ? jui_data_count(&context_engine()->data, bound_list(node)) : 0;
+    return context_node(node) ? jui_data_count(&context_engine()->data, jui_frame_list_of(context_engine(), node)) : 0;
 }
 
 int32_t sdk_data_value(SdkNode node, uint32_t index) {
@@ -117,7 +107,7 @@ int32_t sdk_data_value(SdkNode node, uint32_t index) {
         return 0;
     }
     JuiEngine *engine = context_engine();
-    uint32_t item = jui_data_item(&engine->data, bound_list(node), index);
+    uint32_t item = jui_data_item(&engine->data, jui_frame_list_of(engine, node), index);
     JuiValue value;
     memset(&value, 0, sizeof value);
     value.type = jui_data_kind(&engine->data, item) == jui_kind_number ? jui_type_number : jui_type_absent;

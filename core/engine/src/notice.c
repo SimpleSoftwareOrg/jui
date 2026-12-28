@@ -34,7 +34,7 @@ typedef struct {
     uint32_t length;
 } Message;
 
-static void put(Message *message, const char *text) {
+__attribute__((noinline, minsize)) static void put(Message *message, const char *text) {
     for (uint32_t i = 0; text[i] != 0; i++) {
         memcpy(message->bytes + message->length, text + i, 1);
         message->length++;
