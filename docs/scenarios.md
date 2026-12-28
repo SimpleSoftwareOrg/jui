@@ -118,7 +118,8 @@ input records: pointer down to up or cancel is one gesture, and an action sent t
 The `tap` step draws a frame between its pointer down and up, as a host does, except at `cadence: checks`. The first press after a message
 of the agent comes 250 ms later unless it has a `time`: the core judges a finger by the picture of 200 ms before it (#1284). The runner and the
 browser's player take these times from one file, `tools/scenario/js/pace.mjs`. Two taps on one text field need a `time` of their own: within
-500 ms they pick a word. The rules that no component
+500 ms they pick a word. An Enter or Space straight after such a message, whose action is expected, needs a `time` 250 ms after it (#2243); `.github/factory/early.sh` says which, and names a raw `record` that no browser can play.
+The rules that no component
 breaks on purpose have unit tests in `//tools/scenario/invariants:timeline_test`.
 
 The runner writes each first occurrence of a (rule, component, item) to `invariants.txt` beside the checks, with the frame, the input
