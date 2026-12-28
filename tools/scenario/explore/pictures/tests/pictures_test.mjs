@@ -406,7 +406,7 @@ function readJsonl(path) {
   const waitBudgetWatcher = new PictureWatcher({ table, runner, ids, out: join(out, 'wait-budget-found') }, {
     freshEvery: 0,
     async render() {
-      await new Promise((resolve) => setTimeout(resolve, 60));
+      await new Promise((resolve) => setTimeout(resolve, 600));
       return base;
     },
   });
@@ -415,7 +415,7 @@ function readJsonl(path) {
   waitBudgetWatcher.onStep([{ step: 3 }, { expect: {} }], fakeTried(['k1']));
   waitBudgetWatcher.onStep([{ step: 4 }, { expect: {} }], fakeTried(['k2']));
   waitBudgetWatcher.onStep([{ step: 5 }, { expect: {} }], fakeTried(['k2']));
-  const waitBudgetSummary = await waitBudgetWatcher.finish({ exploreCpuMs: 300 });
+  const waitBudgetSummary = await waitBudgetWatcher.finish({ exploreCpuMs: 3000 });
   assert.equal(waitBudgetSummary.compared, 3, 'waiting render must not spend CPU share');
   assert.equal(waitBudgetSummary.leftOut, 0, 'waiting render must leave no pairs out');
 
