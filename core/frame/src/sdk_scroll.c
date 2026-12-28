@@ -18,7 +18,7 @@ uint32_t jui_low_half(uint64_t value) {
     return halves[0];
 }
 
-int32_t jui_signed_part(int64_t value) {
+__attribute__((noinline)) int32_t jui_signed_part(int64_t value) {
     int64_t bounded = limited(value, -INT32_MAX, INT32_MAX);
     int32_t size = (int32_t)jui_low_half((uint64_t)(bounded < 0 ? -bounded : bounded));
     return bounded < 0 ? -size : size;
@@ -48,7 +48,7 @@ bool jui_frame_stands_raw(const JuiFrame *frame, uint32_t node, uint32_t row, ui
     return frame->row[node] == row && frame->item[node] == item;
 }
 
-uint32_t jui_scroll_limit(const JuiScroll *scroll) {
+__attribute__((noinline)) uint32_t jui_scroll_limit(const JuiScroll *scroll) {
     uint32_t view = context_along(scroll->rect.size, scroll->axis);
     return scroll->content > view ? scroll->content - view : 0;
 }

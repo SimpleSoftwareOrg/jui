@@ -6,7 +6,7 @@
 #include "core/frame/scroll.h"
 #include "core/frame/window.h"
 
-uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node) {
+__attribute__((noinline)) uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->overlay_count; i++) {
         if (frame->overlays[i].node == node) {
             return i;

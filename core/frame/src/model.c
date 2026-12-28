@@ -37,7 +37,7 @@ static JuiApplyStatus status_of(JuiDataStatus status) {
     }
 }
 
-static JuiKind kind_of(uint32_t value) {
+__attribute__((noinline)) static JuiKind kind_of(uint32_t value) {
     switch (value) {
     case records_value_null: return jui_kind_null;
     case records_value_boolean: return jui_kind_bool;

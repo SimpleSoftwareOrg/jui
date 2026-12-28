@@ -16,11 +16,11 @@ enum {
 
 _Static_assert(jui_mark_words * jui_mark_bits == jui_frame_node_cap, "one disabled mark per frame node");
 
-static bool marked(const uint32_t *words, uint32_t node) {
+__attribute__((noinline)) static bool marked(const uint32_t *words, uint32_t node) {
     return (words[node / jui_mark_bits] >> (node % jui_mark_bits) & 1) != 0;
 }
 
-static void mark(uint32_t *words, uint32_t node) {
+__attribute__((noinline)) static void mark(uint32_t *words, uint32_t node) {
     words[node / jui_mark_bits] |= (uint32_t)1 << (node % jui_mark_bits);
 }
 
@@ -158,7 +158,7 @@ uint32_t jui_frame_first_shown(const JuiFrame *frame, uint32_t node) {
     return child;
 }
 
-void jui_frame_hide(JuiFrame *frame, uint32_t node) {
+__attribute__((noinline)) void jui_frame_hide(JuiFrame *frame, uint32_t node) {
     if (node < frame->nodes) {
         frame->hidden[node / jui_frame_hidden_bits] |= (uint32_t)1 << (node % jui_frame_hidden_bits);
     }
@@ -175,7 +175,7 @@ bool jui_frame_left_out(const JuiFrame *frame, uint32_t node) {
     return node < frame->nodes && (frame->left_out[node / jui_frame_hidden_bits] >> (node % jui_frame_hidden_bits) & 1) != 0;
 }
 
-bool jui_frame_disabled(const JuiFrame *frame, uint32_t node) {
+__attribute__((noinline)) bool jui_frame_disabled(const JuiFrame *frame, uint32_t node) {
     for (uint32_t walked = node; walked < frame->nodes; walked = frame->parent[walked]) {
         if (marked(frame->marks.disabled, walked)) {
             return true;
