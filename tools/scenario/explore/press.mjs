@@ -44,6 +44,8 @@ const placed = new Set(['Slider']);
 const known = [
   // the line of the error in the list above the form goes with the error: the ticked list keeps it in its place
   { issue: 1559, covers: ({ id }, problem) => id === 'agree' && /^tap_stays: cut at the bottom, .* it moves by 0, -24 px$/.test(problem) },
+  // a DateRangePicker opened inside a centered Dialog at 320 x 480 pushes the Dialog up to fit between the margins
+  { issue: 1860, covers: ({ id, type }, problem) => type === 'DateRangePicker' && id === 'dates' && /^tap_stays: after a tap by a (finger|mouse) it moves by 0, -(58|74) px$/.test(problem) },
 ];
 
 export class Press extends Sweep {

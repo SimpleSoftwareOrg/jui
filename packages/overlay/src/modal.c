@@ -143,14 +143,42 @@ static void dialog_card(SdkNode node, SdkPoint point, SdkSize size) {
     scroll_panel(node, inner);
 }
 
+static const uint32_t child_dialog_bit = 2147483648u;
+
+static bool child_dialog_open(SdkNode node) {
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        SdkNode child = sdk_child(node, i);
+        if (sdk_kind(child) == overlay_dialog && sdk_child_size(child) != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static uint32_t dialog_top(SdkNode node, SdkSize size, SdkSize card) {
+    uint32_t room = sdk_height(size) > sdk_height(card) ? sdk_height(size) - sdk_height(card) : 0;
+    uint32_t mark = sdk_mark(node);
+    uint32_t child = child_dialog_open(node) ? child_dialog_bit : 0;
+    bool kept = (mark & ~child_dialog_bit) == size && (child == 0 || (mark & child_dialog_bit) != 0);
+    uint32_t top = kept ? overlay_less(sdk_state(node), room) : overlay_centered(sdk_height(size), sdk_height(card));
+    if (mark != (size | child)) {
+        sdk_set_mark(node, size | child);
+    }
+    overlay_settle(node, top);
+    return top;
+}
+
 void overlay_dialog_paint(SdkNode node, SdkPoint point, SdkSize size) {
     SdkSize card = overlay_dialog_measure(node, size);
     if (card == 0) {
         overlay_hide_from(node, 0);
+        if (sdk_mark(node) != 0) {
+            sdk_set_mark(node, 0);
+        }
         return;
     }
     uint32_t left = sdk_left(point) + overlay_centered(sdk_width(size), sdk_width(card));
-    dialog_card(node, sdk_point(left, sdk_top(point) + overlay_centered(sdk_height(size), sdk_height(card))), card);
+    dialog_card(node, sdk_point(left, sdk_top(point) + dialog_top(node, size, card)), card);
     sdk_a11y(node, sdk_role_dialog, overlay_dialog_title);
 }
 
