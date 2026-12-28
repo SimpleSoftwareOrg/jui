@@ -11,6 +11,8 @@
 {"expect": {"data": {"/shown": "2027-02"}, "actions": [{"name": "day"}], "golden": "next_month"}}
 {"key": "PageUp"}
 {"expect": {"data": {"/shown": "2027-01"}, "actions": [{"name": "day"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/day", "value": "2027-01-22"}}
+{"expect": {"data": {"/day": "2027-01-22"}, "golden": "day22"}}
 {"preferences": {"textScale": 200}}
 {"viewport": [320, 720]}
 {"expect": {"golden": "large"}}
