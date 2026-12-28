@@ -1,0 +1,106 @@
+{"scenario": {"title": "DataGrid single selection undo and redo (#2170): choosing a row keeps undo history for the previous row and typed text; Ctrl+Z gives back the previous row then the typed text, Ctrl+Y brings them back; same row pressed twice sends action and adds no undo step; missing or filtered key and two keys in single mode undo in order", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "f": "", "a": [], "rows": [{"id": "0", "name": "Alpha"}, {"id": "1", "name": "Beta"}, {"id": "2", "name": "Gamma"}, {"id": "3", "name": "Delta"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "grid"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "grid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "filter": {"@path": "/f"}, "selection": {"@path": "/a"}, "selectionMode": "single", "action": {"event": {"name": "pick", "context": {"picked": {"@path": "/a"}}}}, "children": ["name"], "@accessibility": {"label": "Items"}}, {"id": "name", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Name", "width": 240}]}}
+{"expect": {"data": {"/a": {"$count": 0}, "/t": ""}}}
+{"tap": "note"}
+{"type": "маса"}
+{"expect": {"data": {"/t": "маса"}}}
+{"pointer": ["down", 120, 180]}
+{"pointer": ["up", 120, 180]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2", "/t": "маса"}, "actions": []}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a": {"$count": 0}, "/t": "маса"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a": {"$count": 0}, "/t": ""}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/a": {"$count": 0}, "/t": "маса"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2", "/t": "маса"}}}
+{"pointer": ["down", 120, 180]}
+{"pointer": ["up", 120, 180]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2", "/t": "маса"}, "actions": []}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a": {"$count": 0}, "/t": "маса"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2", "/t": "маса"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/a", "value": ["0"]}}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "0"}}}
+{"key": "Home"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "Enter", "time": 2000000}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}, "actions": [{"name": "pick", "context": {"picked": ["2"]}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "0"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}}}
+{"key": "Space"}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}, "actions": []}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "0"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}}}
+{"key": "Enter", "time": 2400000}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}, "actions": [{"name": "pick", "context": {"picked": ["2"]}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "0"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}}}
+{"key": "ArrowDown"}
+{"key": "Space"}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "3"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "3"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/a", "value": ["9"]}}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "9"}}}
+{"key": "ArrowUp"}
+{"key": "Enter", "time": 2800000}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}, "actions": [{"name": "pick", "context": {"picked": ["2"]}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "9"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/a", "value": ["0"]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/f", "value": "name:contains:Gamma"}}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "0"}}}
+{"key": "Home"}
+{"key": "Enter", "time": 3200000}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}, "actions": [{"name": "pick", "context": {"picked": ["2"]}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "0"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/f", "value": ""}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/a", "value": ["0", "1"]}}
+{"expect": {"data": {"/a": {"$count": 2}, "/a/0": "0", "/a/1": "1"}}}
+{"key": "Home"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "Enter", "time": 3600000}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}, "actions": [{"name": "pick", "context": {"picked": ["2"]}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a": {"$count": 2}, "/a/0": "0", "/a/1": "1"}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/a", "value": ["0", "2"]}}
+{"expect": {"data": {"/a": {"$count": 2}, "/a/0": "0", "/a/1": "2"}}}
+{"key": "Enter", "time": 4000000}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}, "actions": [{"name": "pick", "context": {"picked": ["2"]}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a": {"$count": 2}, "/a/0": "0", "/a/1": "2"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/a", "value": ["2", "0"]}}
+{"expect": {"data": {"/a": {"$count": 2}, "/a/0": "2", "/a/1": "0"}}}
+{"key": "Enter", "time": 4400000}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}, "actions": [{"name": "pick", "context": {"picked": ["2"]}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a": {"$count": 2}, "/a/0": "2", "/a/1": "0"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/a", "value": ["0", "0"]}}
+{"expect": {"data": {"/a": {"$count": 2}, "/a/0": "0", "/a/1": "0"}}}
+{"key": "Enter", "time": 4800000}
+{"expect": {"data": {"/a": {"$count": 1}, "/a/0": "2"}, "actions": [{"name": "pick", "context": {"picked": ["2"]}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a": {"$count": 2}, "/a/0": "0", "/a/1": "0"}}}
