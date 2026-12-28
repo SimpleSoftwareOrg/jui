@@ -17,14 +17,16 @@ enum {
 };
 
 typedef struct {
+    SplitBox *boxes;
     SdkPoint origin;
     uint32_t width;
     uint32_t height;
     uint32_t border;
-    uint32_t count;
+    uint8_t count;
     bool any_known;
-    SplitBox boxes[split_lay_max_pieces];
 } SplitPaint;
+
+static SplitBox split_boxes[split_lay_max_pieces];
 
 static uint32_t larger(uint32_t first, uint32_t second) {
     return first > second ? first : second;
@@ -35,54 +37,36 @@ static uint32_t split_height(void) {
 }
 
 static bool read_piece(SdkNode child, SplitPiece *piece) {
-    bool known = bar_number_known(child, work_split_part_length);
-    bool has_start = bar_number_known(child, work_split_part_start);
-    piece->known = known;
-    piece->has_start = has_start;
-    piece->length = known ? sdk_number(child, work_split_part_length) : 0;
-    piece->start = has_start ? sdk_number(child, work_split_part_start) : 0;
-    return known;
+    piece->known = bar_number_known(child, work_split_part_length);
+    piece->length = sdk_number(child, work_split_part_length);
+    piece->start = sdk_number(child, work_split_part_start);
+    piece->has_start = piece->start > 0;
+    return piece->known;
 }
 
-static uint32_t read_children(SdkNode node, SplitPiece *pieces, bool *any_known) {
-    uint32_t count = sdk_child_count(node);
-    count = count > split_lay_max_pieces ? split_lay_max_pieces : count;
+static uint8_t read_children(SdkNode node, SplitPiece *pieces, bool *any_known) {
+    uint32_t total = sdk_child_count(node);
+    uint8_t count = 0;
     bool known = false;
-    for (uint32_t i = 0; i < count; i++) {
+    for (uint8_t i = 0; i < total && i < split_lay_max_pieces; i++) {
         known = read_piece(sdk_child(node, i), &pieces[i]) || known;
+        count += 1;
     }
     *any_known = known;
     return count;
 }
 
-static SplitPaint make_view(SdkPoint origin, uint32_t width, uint32_t height, uint32_t border) {
-    SplitPaint view = {0};
-    view.origin = origin;
-    view.width = width;
-    view.height = height;
-    view.border = border;
-    return view;
-}
-
-static void paint_piece(SdkNode child, const SplitPaint *view, uint32_t index) {
-    const SplitBox *box = &view->boxes[index];
-    if (!box->drawn) {
-        return;
-    }
+static void paint_piece(SdkNode child, const SplitPaint *view, const SplitBox *box) {
     uint32_t colour = bar_tone_colour(shared_tone(child, work_split_part_tone));
-    BarBox piece = {sdk_left(view->origin) + box->left, sdk_top(view->origin), box->right - box->left, view->height};
-    uint32_t flags = (box->round_left ? bar_round_left : 0) | (box->round_right ? bar_round_right : 0);
+    uint32_t box_left = split_box_left(box);
+    uint32_t box_right = split_box_right(box);
+    BarBox piece = {sdk_left(view->origin) + box_left, sdk_top(view->origin), box_right - box_left, view->height};
+    uint32_t flags = (box->flags >> 1) & (bar_round_left | bar_round_right);
     if (sdk_number(child, work_split_part_framed) != 0) {
         bar_piece_frame(&piece, flags, view->border, colour);
         return;
     }
     bar_piece_fill(&piece, flags, colour);
-}
-
-static void paint_pieces(SdkNode node, const SplitPaint *view) {
-    for (uint32_t i = 0; i < view->count; i++) {
-        paint_piece(sdk_child(node, i), view, i);
-    }
 }
 
 static void paint_unknown(const SplitPaint *view) {
@@ -94,53 +78,27 @@ static void paint_unknown(const SplitPaint *view) {
 
 static void expose_bar(SdkNode node, bool any_known) {
     sdk_a11y(node, sdk_role_group, work_split_bar_label);
-    if (any_known) {
-        sdk_a11y_state(node, 0, sdk_slot_count);
-        return;
+    if (!any_known) {
+        bar_put_unknown();
+        sdk_a11y_state(node, 0, sdk_ref_scratch);
     }
-    bar_put_unknown();
-    sdk_a11y_state(node, 0, sdk_ref_scratch);
 }
 
-static void place_child(SdkNode node, const SplitPaint *view, uint32_t index) {
-    SdkNode child = sdk_child(node, index);
-    const SplitBox *box = &view->boxes[index];
-    uint32_t left = box->drawn ? box->left : 0;
-    uint32_t width = box->drawn ? box->right - box->left : view->width;
-    SdkPoint origin = sdk_point(sdk_left(view->origin) + left, sdk_top(view->origin));
-    sdk_place(child, origin, sdk_size(width, view->height));
-    sdk_a11y(child, sdk_role_image, work_split_part_text);
-}
-
-static void place_children(SdkNode node, const SplitPaint *view) {
-    uint32_t count = sdk_child_count(node);
-    for (uint32_t i = 0; i < count; i++) {
-        if (i < view->count) {
-            place_child(node, view, i);
-        } else {
-            sdk_hide(sdk_child(node, i));
+static void finish_children(SdkNode node, const SplitPaint *view) {
+    for (uint32_t i = 0; i < view->count; i++) {
+        SdkNode child = sdk_child(node, i);
+        const SplitBox *box = &view->boxes[i];
+        bool drawn = (box->flags & split_box_drawn) != 0;
+        uint32_t box_left = split_box_left(box);
+        uint32_t box_right = split_box_right(box);
+        if (drawn) {
+            paint_piece(child, view, box);
         }
+        uint32_t left = drawn ? box_left : 0;
+        uint32_t width = drawn ? box_right - box_left : view->width;
+        sdk_place(child, sdk_point(sdk_left(view->origin) + left, sdk_top(view->origin)), sdk_size(width, view->height));
+        sdk_a11y(child, sdk_role_image, work_split_part_text);
     }
-}
-
-static uint32_t run_split(SdkNode node, SdkPoint point, uint32_t width, bool paint) {
-    uint32_t height = split_height();
-    if (!paint) {
-        return height;
-    }
-    uint32_t border = larger(sdk_token(sdk_token_border_width), min_border);
-    SplitPiece pieces[split_lay_max_pieces];
-    SplitPaint view = make_view(point, width, height, border);
-    view.count = read_children(node, pieces, &view.any_known);
-    split_lay(pieces, view.count, width, view.boxes);
-    if (view.any_known) {
-        paint_pieces(node, &view);
-    } else {
-        paint_unknown(&view);
-    }
-    expose_bar(node, view.any_known);
-    place_children(node, &view);
-    return height;
 }
 
 SdkSize work_split_bar_measure(SdkNode node, SdkSize max) {
@@ -151,7 +109,22 @@ SdkSize work_split_bar_measure(SdkNode node, SdkSize max) {
 }
 
 void work_split_bar_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    (void)run_split(node, point, sdk_width(size), true);
+    uint32_t width = sdk_width(size);
+    uint32_t height = sdk_height(size);
+    SplitPiece pieces[split_lay_max_pieces];
+    SplitPaint view;
+    view.boxes = split_boxes;
+    view.origin = point;
+    view.width = width;
+    view.height = height;
+    view.border = larger(sdk_token(sdk_token_border_width), min_border);
+    view.count = read_children(node, pieces, &view.any_known);
+    split_lay(pieces, view.count, width, view.boxes);
+    expose_bar(node, view.any_known);
+    if (!view.any_known) {
+        paint_unknown(&view);
+    }
+    finish_children(node, &view);
 }
 
 SdkSize work_split_part_measure(SdkNode node, SdkSize max) {

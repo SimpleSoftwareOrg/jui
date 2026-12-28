@@ -13,11 +13,11 @@ enum {
 };
 
 static SplitPiece piece(int32_t length) {
-    return (SplitPiece){length, 0, true, false};
+    return (SplitPiece){(int16_t)length, 0, true, false};
 }
 
 static SplitPiece start_piece(int32_t start, int32_t length) {
-    return (SplitPiece){length, start, true, true};
+    return (SplitPiece){(int16_t)length, (int16_t)start, true, true};
 }
 
 static void layout(const SplitPiece *pieces, uint32_t count, SplitBox *boxes) {
@@ -29,11 +29,11 @@ static void check_three_widths(ctest_t *test, const SplitPiece *pieces, uint32_t
     layout(pieces, count, boxes);
     uint32_t drawn = 0;
     for (uint32_t i = 0; i < count; i++) {
-        if (!boxes[i].drawn) {
+        if ((boxes[i].flags & split_box_drawn) == 0) {
             continue;
         }
-        CHECK_EQ_U64(test, boxes[i].left, wanted[drawn * 2]);
-        CHECK_EQ_U64(test, boxes[i].right, wanted[drawn * 2 + 1]);
+        CHECK_EQ_U64(test, split_box_left(&boxes[i]), wanted[drawn * 2]);
+        CHECK_EQ_U64(test, split_box_right(&boxes[i]), wanted[drawn * 2 + 1]);
         drawn += 1;
     }
     CHECK_EQ_U64(test, drawn, count);
@@ -61,8 +61,8 @@ static void late_start_is_not_drawn(ctest_t *test) {
     const SplitPiece pieces[] = {start_piece(800, 200), start_piece(600, 100)};
     SplitBox boxes[split_lay_max_pieces];
     layout(pieces, 2, boxes);
-    CHECK(test, boxes[0].drawn && boxes[0].left == 240 && boxes[0].right == 300);
-    CHECK(test, !boxes[1].drawn);
+    CHECK(test, (boxes[0].flags & split_box_drawn) != 0 && split_box_left(&boxes[0]) == 240 && split_box_right(&boxes[0]) == 300);
+    CHECK(test, (boxes[1].flags & split_box_drawn) == 0);
 }
 
 static void unknown_moves_nothing(ctest_t *test) {
@@ -70,9 +70,9 @@ static void unknown_moves_nothing(ctest_t *test) {
     static const uint32_t wanted[] = {0, 148, 151, 300};
     SplitBox boxes[split_lay_max_pieces];
     layout(pieces, 3, boxes);
-    CHECK(test, boxes[0].drawn && boxes[0].left == wanted[0] && boxes[0].right == wanted[1]);
-    CHECK(test, !boxes[1].drawn);
-    CHECK(test, boxes[2].drawn && boxes[2].left == wanted[2] && boxes[2].right == wanted[3]);
+    CHECK(test, (boxes[0].flags & split_box_drawn) != 0 && split_box_left(&boxes[0]) == wanted[0] && split_box_right(&boxes[0]) == wanted[1]);
+    CHECK(test, (boxes[1].flags & split_box_drawn) == 0);
+    CHECK(test, (boxes[2].flags & split_box_drawn) != 0 && split_box_left(&boxes[2]) == wanted[2] && split_box_right(&boxes[2]) == wanted[3]);
 }
 
 static void eight_equal_pieces(ctest_t *test) {
@@ -84,9 +84,9 @@ static void eight_equal_pieces(ctest_t *test) {
     layout(pieces, split_lay_max_pieces, boxes);
     uint32_t total = 0;
     for (uint32_t i = 0; i < split_lay_max_pieces; i++) {
-        uint32_t width = boxes[i].right - boxes[i].left;
-        CHECK(test, boxes[i].drawn && (width == 34 || width == 35));
-        CHECK(test, i == 0 || boxes[i].left >= boxes[i - 1].right);
+        uint32_t width = split_box_right(&boxes[i]) - split_box_left(&boxes[i]);
+        CHECK(test, (boxes[i].flags & split_box_drawn) != 0 && (width == 34 || width == 35));
+        CHECK(test, i == 0 || split_box_left(&boxes[i]) >= split_box_right(&boxes[i - 1]));
         total += width;
     }
     CHECK_EQ_U64(test, total, 279);
@@ -97,15 +97,15 @@ static void separate_runs(ctest_t *test) {
     static const uint32_t wanted[] = {0, 30, 150, 180};
     SplitBox boxes[split_lay_max_pieces];
     layout(pieces, 2, boxes);
-    CHECK(test, boxes[0].drawn && boxes[0].left == wanted[0] && boxes[0].right == wanted[1]);
-    CHECK(test, boxes[1].drawn && boxes[1].left == wanted[2] && boxes[1].right == wanted[3]);
+    CHECK(test, (boxes[0].flags & split_box_drawn) != 0 && split_box_left(&boxes[0]) == wanted[0] && split_box_right(&boxes[0]) == wanted[1]);
+    CHECK(test, (boxes[1].flags & split_box_drawn) != 0 && split_box_left(&boxes[1]) == wanted[2] && split_box_right(&boxes[1]) == wanted[3]);
 }
 
 static void all_unknown_draws_nothing(ctest_t *test) {
     const SplitPiece pieces[] = {{0, 0, false, false}, {50, 10, false, true}};
     SplitBox boxes[split_lay_max_pieces];
     layout(pieces, 2, boxes);
-    CHECK(test, !boxes[0].drawn && !boxes[1].drawn);
+    CHECK(test, (boxes[0].flags & split_box_drawn) == 0 && (boxes[1].flags & split_box_drawn) == 0);
 }
 
 static uint32_t next_rand(uint32_t *state) {
@@ -118,7 +118,7 @@ static SplitPiece generated_piece(uint32_t *state) {
     int32_t length = (int32_t)(next_rand(state) % 1001);
     bool has_start = next_rand(state) % 3 == 0;
     int32_t start = has_start ? (int32_t)(next_rand(state) % 900) : 0;
-    return (SplitPiece){length, start, known, has_start};
+    return (SplitPiece){(int16_t)length, (int16_t)start, known, has_start};
 }
 
 static void generated_pieces_stay_ordered_and_inside(ctest_t *test) {
@@ -135,14 +135,14 @@ static void generated_pieces_stay_ordered_and_inside(ctest_t *test) {
         uint32_t previous_right = 0;
         bool has_previous = false;
         for (uint32_t i = 0; i < count; i++) {
-            if (!boxes[i].drawn) {
+            if ((boxes[i].flags & split_box_drawn) == 0) {
                 continue;
             }
-            CHECK(test, boxes[i].left < boxes[i].right);
-            CHECK(test, boxes[i].right - boxes[i].left >= split_lay_min_width);
-            CHECK(test, boxes[i].right <= width);
-            CHECK(test, !has_previous || boxes[i].left >= previous_right);
-            previous_right = boxes[i].right;
+            CHECK(test, split_box_left(&boxes[i]) < split_box_right(&boxes[i]));
+            CHECK(test, split_box_right(&boxes[i]) - split_box_left(&boxes[i]) >= split_lay_min_width);
+            CHECK(test, split_box_right(&boxes[i]) <= width);
+            CHECK(test, !has_previous || split_box_left(&boxes[i]) >= previous_right);
+            previous_right = split_box_right(&boxes[i]);
             has_previous = true;
         }
     }

@@ -8,7 +8,11 @@ enum {
     split_lay_max_pieces = 8,
     split_lay_scale = 1000,
     split_lay_gap = 3,
-    split_lay_min_width = 4
+    split_lay_min_width = 4,
+    split_box_drawn = 1,
+    split_box_round_left = 2,
+    split_box_round_right = 4,
+    split_box_shift = 16
 };
 
 typedef struct {
@@ -19,12 +23,17 @@ typedef struct {
 } SplitPiece;
 
 typedef struct {
-    uint32_t left;
-    uint32_t right;
-    bool drawn;
-    bool round_left;
-    bool round_right;
+    uint32_t span;
+    uint32_t flags;
 } SplitBox;
+
+static inline uint32_t split_box_left(const SplitBox *box) {
+    return box->span & UINT16_MAX;
+}
+
+static inline uint32_t split_box_right(const SplitBox *box) {
+    return box->span >> split_box_shift;
+}
 
 void split_lay(const SplitPiece *pieces, uint32_t count, uint32_t width, SplitBox *boxes);
 
