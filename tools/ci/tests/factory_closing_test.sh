@@ -150,7 +150,7 @@ rm "$work/check"
 # the same for a C test of the build, whose result Buck2 has to forget; not when something else is red
 printf '#!/bin/sh\necho "$1" >> "$SAID/told"\n' > "$work/buck2" && chmod +x "$work/buck2"
 export BUCK2="$work/buck2"
-built() { # built LINE: the first run of build.sh says LINE after its builds and is red
+built() { # built LINE: the first run of the build says LINE at its end and is red
   printf 'if [ ! -e "$SAID/second" ]; then touch "$SAID/second"; echo "build linux_san: exit 0 in 9 s, 5 outputs"; %s; echo "result files 2, tests 3, passed 2"; exit 1; fi\n' "$1" > "$work/build"
 }
 limit='echo "  jui//a:b_results a/c: fail timeout after 10 s"'
