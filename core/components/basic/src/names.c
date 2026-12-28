@@ -214,15 +214,18 @@ static const char *next_word(const char *entry) {
 }
 
 uint32_t basic_listed(SdkNode node, uint32_t slot, uint32_t values, uint32_t count) {
+    uint8_t word[basic_word_bytes];
+    SdkTextSpan span = {word, sizeof word, 0};
+    uint32_t length = sdk_text_copy(node, slot, &span);
+    if (length == 0) {
+        return 0;
+    }
     int32_t number = sdk_number(node, slot);
     if (number != 0) {
         return number > 0 && (uint32_t)number <= count ? (uint32_t)number : 0;
     }
-    uint8_t word[basic_word_bytes];
-    SdkTextSpan span = {word, sizeof word, 0};
-    uint32_t length = sdk_text_copy(node, slot, &span);
     const char *entry = jui_basic_names_text + values;
-    for (uint32_t i = 0; length > 0 && length <= sizeof word && i < count; i++) {
+    for (uint32_t i = 0; length <= sizeof word && i < count; i++) {
         if (word_matches(entry, word, length)) {
             return i + 1;
         }
