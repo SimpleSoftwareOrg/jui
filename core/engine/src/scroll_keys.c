@@ -15,9 +15,13 @@ static const JuiScroll *keyed_container(const JuiEngine *engine) {
     if (index == jui_row_none) {
         return first_within(engine, overlays_top_modal(engine));
     }
-    uint32_t node = engine->frame.targets[index].node;
-    const JuiScroll *scroll = scroll_around(&engine->frame, node);
-    return scroll != 0 ? scroll : first_within(engine, jui_frame_owner(&engine->frame, node));
+    const JuiFrame *frame = &engine->frame;
+    uint32_t node = frame->targets[index].node;
+    const JuiScroll *scroll = scroll_around(frame, node);
+    uint32_t owner = jui_frame_owner(frame, node);
+    scroll = scroll != 0 ? scroll : first_within(engine, owner);
+    bool floats = owner < jui_overlay_cap && frame->overlays[owner].layer != sdk_overlay_modal;
+    return scroll == 0 && floats ? first_within(engine, overlays_top_modal(engine)) : scroll;
 }
 
 static uint32_t key_step(uint32_t key, uint32_t page, bool *back) {
