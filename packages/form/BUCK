@@ -17,6 +17,7 @@ c_library(
         "src/calendar.c",
         "src/date.c",
         "src/dates.c",
+        "src/day_box.c",
         "src/editing.c",
         "src/entries.c",
         "src/entry.c",
@@ -164,6 +165,27 @@ c_test(
         ":form",
         ":month_kit",
         "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "boxes_test",
+    srcs = ["tests/boxes_test.c"],
+    deps = [
+        ":form",
+        ":month_kit",
+        "//core/host:host",
+        "//theme:theme",
+    ],
+)
+
+c_test(
+    name = "boxes_list_test",
+    srcs = ["tests/boxes_list_test.c"],
+    deps = [
+        ":form",
+        ":month_kit",
+        "//core/host:host",
     ],
 )
 

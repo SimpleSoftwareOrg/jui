@@ -239,12 +239,12 @@
           "description": "Sent after the user chooses a day or pages to another month."
         },
         "min": {
-          "type": "string",
-          "description": "The first day that can be chosen (YYYY-MM-DD); days before it are drawn disabled and refuse a tap or Enter."
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The first day that can be chosen (YYYY-MM-DD), or a path to it; days before it are drawn disabled and refuse a tap or Enter."
         },
         "max": {
-          "type": "string",
-          "description": "The last day that can be chosen (YYYY-MM-DD); days after it are drawn disabled and refuse a tap or Enter."
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The last day that can be chosen (YYYY-MM-DD), or a path to it; days after it are drawn disabled and refuse a tap or Enter."
         },
         "firstDayOfWeek": {
           "type": "string",
@@ -267,6 +267,15 @@
         "emptyText": {
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Shown under the chosen day's heading in the narrow list when it has no entries. Default: Nothing planned. Set it where a month can be without entries: then such a month keeps the shape of the others."
+        },
+        "days": {
+          "type": "string",
+          "description": "How narrow days with entries look: signs under the day number, or a filled or framed box per day.",
+          "enum": [
+            "signs",
+            "boxes"
+          ],
+          "default": "signs"
         },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",

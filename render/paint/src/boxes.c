@@ -64,10 +64,20 @@ static uint8_t chosen(uint8_t base, uint8_t variant) {
     return variant == paint_keep ? base : variant;
 }
 
+static uint8_t error_colour(const struct paint_look *look, uint32_t variants) {
+    if ((variants & sdk_variant_pressed) != 0) {
+        return sdk_token_color_error_active;
+    }
+    if ((variants & sdk_variant_hover) != 0) {
+        return sdk_token_color_error_hover;
+    }
+    bool ink = look->border == sdk_token_color_text || look->border == sdk_token_color_warning_text;
+    return ink ? sdk_token_color_error_text : sdk_token_color_error;
+}
+
 static void settle(const struct paint_look *look, uint32_t variants, uint8_t *fill, uint8_t *border) {
     if ((variants & sdk_variant_error) != 0) {
-        uint8_t red = (variants & sdk_variant_hover) != 0 ? sdk_token_color_error_hover : sdk_token_color_error;
-        red = (variants & sdk_variant_pressed) != 0 ? sdk_token_color_error_active : red;
+        uint8_t red = error_colour(look, variants);
         *fill = look->border == paint_none && look->fill == sdk_token_color_primary ? red : *fill;
         *border = *border != paint_none ? red : paint_none;
     }

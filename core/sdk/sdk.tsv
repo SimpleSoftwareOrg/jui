@@ -71,7 +71,9 @@ enum	sdk_box	page	20
 enum	sdk_box	radio_off	21
 enum	sdk_box	radio_on	22
 enum	sdk_box	card_warning	23
-enum	sdk_box	count	24
+enum	sdk_box	day	24
+enum	sdk_box	day_warning	25
+enum	sdk_box	count	26
 enum	sdk_variant	shift	8
 enum	sdk_variant	hover	1
 enum	sdk_variant	pressed	2

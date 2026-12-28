@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_FORM_SRC_CATALOG_H
 #define JUI_PACKAGES_FORM_SRC_CATALOG_H
 
-#define form_catalog_hash 0x0fd6c8aau
+#define form_catalog_hash 0x464e12b6u
 
 enum {
     form_select = 0,
@@ -49,6 +49,7 @@ enum {
     form_calendar_first_day_of_week = 10,
     form_calendar_today = 11,
     form_calendar_empty_text = 12,
+    form_calendar_days = 13,
     form_money_input_label = 0,
     form_money_input_value = 1,
     form_money_input_currency = 2,
@@ -105,6 +106,8 @@ enum {
     form_calendar_first_day_of_week_friday = 5,
     form_calendar_first_day_of_week_saturday = 6,
     form_calendar_first_day_of_week_sunday = 7,
+    form_calendar_days_signs = 1,
+    form_calendar_days_boxes = 2,
     form_form_layout_horizontal = 1,
     form_form_layout_vertical = 2,
     form_form_layout_inline = 3,

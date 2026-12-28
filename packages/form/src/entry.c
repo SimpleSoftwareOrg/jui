@@ -98,16 +98,19 @@ uint32_t form_entry_day_count(SdkNode node, uint32_t serial) {
 }
 
 uint32_t form_entry_day_worst(SdkNode node, uint32_t serial, uint32_t *main_tone, bool *has_main) {
-    uint32_t worst = sdk_tone_quiet;
-    *has_main = false;
+    uint32_t worst = sdk_tone_plain;
+    if (has_main != 0) {
+        *has_main = false;
+    }
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode child = sdk_child(node, i);
         if ((sdk_state(child) & form_serial_mask) != serial) {
             continue;
         }
         uint32_t tone = form_entry_tone(child);
+        worst = worst == sdk_tone_plain ? sdk_tone_quiet : worst;
         worst = tone == sdk_tone_error ? sdk_tone_error : (tone == sdk_tone_warning && worst != sdk_tone_error ? sdk_tone_warning : worst);
-        if ((sdk_state(child) & form_entry_main_bit) != 0) {
+        if (has_main != 0 && (sdk_state(child) & form_entry_main_bit) != 0) {
             *main_tone = tone;
             *has_main = true;
         }

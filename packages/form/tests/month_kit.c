@@ -11,7 +11,7 @@ enum {
     form_slot = 1, calendar_type = 4, buffer_bytes = 512, program_bytes = 128, entry_cap = 100,
     slot_time = 2, slot_state = 3, slot_tone = 5, slot_main = 6, slot_entry_action = 8,
     slot_cal_value = 0, slot_cal_month = 2, slot_cal_action = 6, slot_cal_today = 11,
-    label_room = 12, style_bits = 0xff, id_bytes = sizeof(uint32_t)
+    label_room = 12, style_bits = 0xff, id_bytes = sizeof(uint32_t), cell_gap = 2, tone_mask = 7
 };
 
 static const char form_id[] = "io.github.simplesoftwareorg.jui.form.v1";
@@ -100,6 +100,21 @@ void month_prop_text(uint32_t key, const char *text) {
     record->value = records_value_string;
     record->text = records_writer_tail(&writer, text, length_of(text));
     apply(&writer);
+}
+
+void month_prop_number(uint32_t key, int32_t value) {
+    RecordsWriter writer;
+    open_record(&writer);
+    RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
+    record->component = current_component;
+    record->key = key;
+    record->value = records_value_number;
+    record->number = value;
+    apply(&writer);
+}
+
+void month_use_root(void) {
+    current_component = 0;
 }
 
 static void prop_bool(uint32_t key, bool value) {
@@ -237,6 +252,16 @@ void month_tap_point(uint32_t left, uint32_t top) {
     send_pointer(records_pointer_up, left, top);
 }
 
+uint32_t month_node_of(uint32_t slot) {
+    uint32_t row = jui_component_row(&month_engine.tables, slot);
+    for (uint32_t node = 0; node < month_engine.frame.nodes; node++) {
+        if (month_engine.frame.row[node] == row) {
+            return node;
+        }
+    }
+    return jui_row_none;
+}
+
 const JuiA11yRow *month_cell_at(uint32_t row, uint32_t column) {
     for (uint32_t i = 0; i < month_engine.frame.a11y_rows.count; i++) {
         const JuiA11yRow *entry = &month_engine.frame.a11y_rows.rows[i];
@@ -287,15 +312,25 @@ bool month_draw_contains(const char *needle) {
     return drawn_text(needle) != 0;
 }
 
-uint32_t month_style_of(const JuiA11yRow *cell, const char *needle) {
+static const JuiDraw *cell_text_of(const JuiA11yRow *cell, const char *needle) {
     for (uint32_t i = 0; i < month_engine.frame.draw_count; i++) {
         const JuiDraw *draw = &month_engine.frame.draws[i];
         bool inside = inside_cell(cell, draw->point) && draw->kind == jui_draw_text;
         if (inside && same_words(jui_frame_words(&month_engine.frame, draw), needle)) {
-            return draw->style & style_bits;
+            return draw;
         }
     }
-    return UINT32_MAX;
+    return 0;
+}
+
+uint32_t month_style_of(const JuiA11yRow *cell, const char *needle) {
+    const JuiDraw *draw = cell_text_of(cell, needle);
+    return draw != 0 ? draw->style & style_bits : UINT32_MAX;
+}
+
+uint32_t month_tone_of(const JuiA11yRow *cell, const char *needle) {
+    const JuiDraw *draw = cell_text_of(cell, needle);
+    return draw != 0 ? (draw->style >> sdk_text_tone_shift) & tone_mask : UINT32_MAX;
 }
 
 uint32_t month_top_of(const char *needle) {
@@ -303,17 +338,73 @@ uint32_t month_top_of(const char *needle) {
     return draw != 0 ? sdk_top(draw->point) : 0;
 }
 
+static bool draw_inside_cell(const JuiA11yRow *cell, const JuiDraw *draw) {
+    SdkPoint where = draw->point;
+    if (draw->kind == jui_draw_stroke && draw->text_offset < month_engine.frame.point_count) {
+        SdkPoint point = month_engine.frame.points[draw->text_offset];
+        where = sdk_point(sdk_left(point) / (uint32_t)sdk_path_unit, sdk_top(point) / (uint32_t)sdk_path_unit);
+    }
+    return inside_cell(cell, where);
+}
+
 bool month_draw_inside(const JuiA11yRow *cell, uint32_t kind) {
     for (uint32_t i = 0; i < month_engine.frame.draw_count; i++) {
         const JuiDraw *draw = &month_engine.frame.draws[i];
-        SdkPoint where = kind == jui_draw_stroke && draw->text_offset < month_engine.frame.point_count
-                             ? sdk_point(sdk_left(month_engine.frame.points[draw->text_offset]) / 4, sdk_top(month_engine.frame.points[draw->text_offset]) / 4)
-                             : draw->point;
-        if (draw->kind == kind && inside_cell(cell, where)) {
+        if (draw->kind == kind && draw_inside_cell(cell, draw)) {
             return true;
         }
     }
     return false;
+}
+
+bool month_has_rect(const JuiA11yRow *cell, uint32_t style) {
+    return month_rect_count(cell, style) != 0;
+}
+
+uint32_t month_rect_count(const JuiA11yRow *cell, uint32_t style) {
+    uint32_t count = 0;
+    for (uint32_t i = 0; i < month_engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &month_engine.frame.draws[i];
+        if (draw->kind == jui_draw_rect && draw->style == style && inside_cell(cell, draw->point)) {
+            count++;
+        }
+    }
+    return count;
+}
+
+bool month_rect_away(const JuiA11yRow *cell, uint32_t style) {
+    uint32_t left = sdk_left(cell->point), top = sdk_top(cell->point);
+    uint32_t right = left + sdk_width(cell->size), bottom = top + sdk_height(cell->size);
+    for (uint32_t i = 0; i < month_engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &month_engine.frame.draws[i];
+        if (draw->kind != jui_draw_rect || draw->style != style || !inside_cell(cell, draw->point)) {
+            continue;
+        }
+        uint32_t across = sdk_left(draw->point), down = sdk_top(draw->point);
+        uint32_t end = across + sdk_width(draw->size), base = down + sdk_height(draw->size);
+        if (across >= left + cell_gap && down >= top && end <= right - cell_gap && base < bottom) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool month_text_fits(const JuiA11yRow *cell) {
+    uint32_t left = sdk_left(cell->point), right = left + sdk_width(cell->size);
+    for (uint32_t i = 0; i < month_engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &month_engine.frame.draws[i];
+        if (draw->kind == jui_draw_text && inside_cell(cell, draw->point)) {
+            uint32_t edge = sdk_left(draw->point);
+            if (edge < left || edge + sdk_width(draw->size) > right) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool month_has_icon(const JuiA11yRow *cell) {
+    return month_draw_inside(cell, jui_draw_icon);
 }
 
 bool month_cell_reads(uint32_t row, uint32_t column, const char *expected) {
@@ -328,4 +419,18 @@ bool month_entry_reads(uint32_t index, uint32_t role, const char *expected) {
     const JuiA11y *item = &month_engine.frame.a11y[index];
     JuiBytes name = jui_frame_name(&month_engine, item->node, item->text_offset, item->text_length);
     return item->role == role && (expected == 0 || same_words(name, expected));
+}
+
+void month_start_boxes(const char *day, const char *today) {
+    month_start_calendar(390, 100);
+    month_setup_root(day, "2027-01", today);
+    month_prop_number(month_days, 2);
+}
+
+void month_add_main(uint32_t slot, const char *day, const char *text) {
+    month_add_entry(slot, (MonthEntry){day, text, 0, 0, 0, true, false});
+}
+
+void month_add_side(uint32_t slot, const char *day, const char *text, const char *tone) {
+    month_add_entry(slot, (MonthEntry){day, text, 0, 0, tone, false, false});
 }

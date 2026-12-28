@@ -49,8 +49,12 @@ static bool colours_differ(struct render_colour one, struct render_colour other)
     return one.red != other.red || one.green != other.green || one.blue != other.blue;
 }
 
+static bool same_colour(struct render_colour one, struct render_colour other) {
+    return one.alpha == other.alpha && !colours_differ(one, other);
+}
+
 static bool same_ground(struct render_colour one, struct render_colour other) {
-    return one.alpha != 0 && one.alpha == other.alpha && !colours_differ(one, other);
+    return one.alpha != 0 && same_colour(one, other);
 }
 
 static void a_warning_card_differs_from_a_plain_one_in_high_contrast(ctest_t *test) {
@@ -67,6 +71,36 @@ static void a_warning_card_differs_from_a_plain_one_in_high_contrast(ctest_t *te
         }
     }
     CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, JUI_THEME_CONTRAST_NORMAL, 0, 100));
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+}
+
+static void check_day_frame(ctest_t *test, uint32_t theme, uint32_t mode) {
+    CHECK(test, jui_host_theme(theme, mode, JUI_THEME_DENSITY_COMFORTABLE));
+    struct render_box_style day = paint_box_style(sdk_box_day, unit);
+    struct render_box_style warning = paint_box_style(sdk_box_day_warning, unit);
+    struct render_box_style error = paint_box_style(sdk_box_day | sdk_variant_error << sdk_variant_shift, unit);
+    struct render_box_style button = paint_box_style(sdk_box_button, unit);
+    struct render_box_style ring = paint_box_style(sdk_box_focus_ring, unit);
+    struct render_box_style past = paint_box_style(sdk_box_placeholder, unit);
+    CHECK(test, day.fill.alpha == 0 && warning.fill.alpha == 0 && error.fill.alpha == 0);
+    CHECK(test, past.fill.alpha != 0 && past.border_width == 0);
+    CHECK_EQ_U64(test, day.border_width, ring.border_width);
+    CHECK_EQ_U64(test, warning.border_width, ring.border_width);
+    CHECK_EQ_U64(test, error.border_width, ring.border_width);
+    CHECK_EQ_U64(test, day.radii[0], button.radii[0]);
+    CHECK_EQ_U64(test, warning.radii[0], button.radii[0]);
+    CHECK_EQ_U64(test, error.radii[0], button.radii[0]);
+    CHECK(test, same_colour(day.border, paint_colour(sdk_token_color_text)));
+    CHECK(test, same_colour(warning.border, paint_colour(sdk_token_color_warning_text)));
+    CHECK(test, same_colour(error.border, paint_colour(sdk_token_color_error_text)));
+}
+
+static void day_frames_match_their_tokens(ctest_t *test) {
+    for (uint32_t theme = 0; theme < JUI_THEME_ID_COUNT; theme++) {
+        for (uint32_t mode = 0; mode < JUI_THEME_MODE_COUNT; mode++) {
+            check_day_frame(test, theme, mode);
+        }
+    }
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
 }
 
@@ -390,6 +424,7 @@ static void press_ripple_respects_contrast_and_shift(ctest_t *test) {
 
 CTEST_SUITE("paint",
             {"cards_use_their_own_corner", cards_use_their_own_corner},
+            {"day_frames_match_their_tokens", day_frames_match_their_tokens},
             {"a_warning_card_differs_from_a_plain_one_in_high_contrast", a_warning_card_differs_from_a_plain_one_in_high_contrast},
             {"press_wave_spreads_outside_and_turns_red_on_error", press_wave_spreads_outside_and_turns_red_on_error},
             {"press_ripple_respects_contrast_and_shift", press_ripple_respects_contrast_and_shift},
