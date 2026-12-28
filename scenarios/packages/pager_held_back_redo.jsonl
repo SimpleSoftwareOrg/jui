@@ -1,0 +1,81 @@
+{"scenario": {"title": "A DataPager page or size held back leaves nothing to redo, and leaves the redo that the person had", "matrix": ["ant-light-comfortable"], "pointer": "mouse"}}
+{"viewport": [480, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"page": 2, "size": 20, "flag": false, "total": 120}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["Flag", "Pager"]}, {"id": "Flag", "component": "CheckBox", "label": "Agree", "value": {"@path": "/flag"}}, {"id": "Pager", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": {"@path": "/size"}, "total": {"@path": "/total"}, "action": {"event": {"name": "page", "context": {"page": {"@path": "/page"}, "size": {"@path": "/size"}}}}}]}}
+{"expect": {}}
+{"frame": 1786000001000, "time": 1000000}
+{"expect": {}}
+{"frame": 1786000002300, "time": 2300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/size", "value": 20.5}}
+{"expect": {"data": {"/page": 2, "/size": 20.5, "/flag": false}, "actions": []}}
+{"pointer": ["move", 288, 56], "time": 2398000}
+{"pointer": ["down", 288, 56], "time": 2400000}
+{"pointer": ["up", 288, 56], "time": 2460000}
+{"expect": {"data": {"/page": 2, "/size": 20.5, "/flag": false}, "actions": [], "pageChanged": true}}
+{"frame": 1786000005000, "time": 5000000}
+{"expect": {"pageChanged": true}}
+{"key": ["y", "control"], "time": 5500000}
+{"expect": {"data": {"/page": 2, "/size": 20.5, "/flag": false}, "actions": [], "pageChanged": true}}
+{"key": ["z", "control"], "time": 6000000}
+{"expect": {"data": {"/page": 2, "/size": 20.5, "/flag": false}, "actions": [], "pageChanged": true}}
+{"frame": 1786000008000, "time": 8000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"page": 2, "size": 20, "flag": false, "total": 120}}}
+{"expect": {"pageChanged": true}}
+{"frame": 1786000009000, "time": 9000000}
+{"expect": {"pageChanged": true}}
+{"frame": 1786000010300, "time": 10300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/page", "value": 3}}
+{"expect": {"data": {"/page": 3, "/size": 20, "/flag": false}, "actions": [], "pageChanged": true}}
+{"pointer": ["move", 256, 56], "time": 10398000}
+{"pointer": ["down", 256, 56], "time": 10400000}
+{"pointer": ["up", 256, 56], "time": 10460000}
+{"expect": {"data": {"/page": 3, "/size": 20, "/flag": false}, "actions": [], "pageChanged": true}}
+{"frame": 1786000013000, "time": 13000000}
+{"expect": {"pageChanged": true}}
+{"key": ["y", "control"], "time": 13500000}
+{"expect": {"data": {"/page": 3, "/size": 20, "/flag": false}, "actions": [], "pageChanged": true}}
+{"key": ["z", "control"], "time": 14000000}
+{"expect": {"data": {"/page": 3, "/size": 20, "/flag": false}, "actions": [], "pageChanged": true}}
+{"frame": 1786000016000, "time": 16000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"page": 2, "size": 20, "flag": false, "total": 120}}}
+{"expect": {"pageChanged": true}}
+{"frame": 1786000017000, "time": 17000000}
+{"expect": {"pageChanged": true}}
+{"tap": "Flag"}
+{"expect": {"data": {"/page": 2, "/size": 20, "/flag": true}, "actions": []}}
+{"key": ["z", "control"], "time": 17500000}
+{"expect": {"data": {"/page": 2, "/size": 20, "/flag": false}, "actions": []}}
+{"frame": 1786000018300, "time": 18300000}
+{"expect": {}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "Pager", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": {"@path": "/size"}, "total": {"@path": "/total"}, "action": {"event": {"name": "other", "context": {"page": {"@path": "/page"}, "size": {"@path": "/size"}}}}}]}}
+{"expect": {}}
+{"pointer": ["move", 288, 56], "time": 18398000}
+{"pointer": ["down", 288, 56], "time": 18400000}
+{"pointer": ["up", 288, 56], "time": 18460000}
+{"expect": {"data": {"/page": 2, "/size": 20, "/flag": false}, "actions": [], "pageChanged": true}}
+{"frame": 1786000021000, "time": 21000000}
+{"expect": {"pageChanged": true}}
+{"key": ["y", "control"], "time": 21500000}
+{"expect": {"data": {"/page": 2, "/size": 20, "/flag": true}, "actions": [], "pageChanged": true}}
+{"frame": 1786000024000, "time": 24000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"page": 2, "size": 20, "flag": false, "total": 120}}}
+{"expect": {"pageChanged": true}}
+{"frame": 1786000025000, "time": 25000000}
+{"expect": {"pageChanged": true}}
+{"tap": "Flag"}
+{"expect": {"data": {"/page": 2, "/size": 20, "/flag": true}, "actions": []}}
+{"key": ["z", "control"], "time": 25500000}
+{"expect": {"data": {"/page": 2, "/size": 20, "/flag": false}, "actions": []}}
+{"frame": 1786000026300, "time": 26300000}
+{"expect": {}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "Pager", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": {"@path": "/size"}, "total": {"@path": "/total"}, "action": {"event": {"name": "page", "context": {"page": {"@path": "/page"}, "size": {"@path": "/size"}}}}}]}}
+{"expect": {}}
+{"pointer": ["move", 256, 56], "time": 26398000}
+{"pointer": ["down", 256, 56], "time": 26400000}
+{"pointer": ["up", 256, 56], "time": 26460000}
+{"expect": {"data": {"/page": 2, "/size": 20, "/flag": false}, "actions": [], "pageChanged": true}}
+{"frame": 1786000029000, "time": 29000000}
+{"expect": {"pageChanged": true}}
+{"key": ["y", "control"], "time": 29500000}
+{"expect": {"data": {"/page": 2, "/size": 20, "/flag": true}, "actions": [], "pageChanged": true}}

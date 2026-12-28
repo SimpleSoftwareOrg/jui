@@ -1,0 +1,58 @@
+{"scenario": {"title": "DataPager: Ctrl+Z takes back a page turn and a page size and Ctrl+Y does them again; a size that also moves the page is two steps, one that leaves it is one, and an absent page is sent as 0", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [480, 120]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"page": 0, "size": 20}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": {"@path": "/size"}, "total": 120, "action": {"event": {"name": "page", "context": {"page": {"@path": "/page"}, "size": {"@path": "/size"}}}}}]}}
+{"expect": {"data": {"/page": 0, "/size": 20}}}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/page": 1, "/size": 20}, "a11y": {"root": {"value": "Page 2 of 6, per page 20"}}, "actions": [{"name": "page", "context": {"page": 1, "size": 20}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/page": 0, "/size": 20}, "a11y": {"root": {"value": "Page 1 of 6, per page 20"}}, "actions": []}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/page": 1, "/size": 20}, "a11y": {"root": {"value": "Page 2 of 6, per page 20"}}, "actions": []}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/page": 0, "/size": 20}}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/page": 0, "/size": 50}, "a11y": {"root": {"value": "Page 1 of 3, per page 50"}}, "actions": [{"name": "page", "context": {"page": 0, "size": 50}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/page": 0, "/size": 20}, "a11y": {"root": {"value": "Page 1 of 6, per page 20"}}, "actions": []}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/page": 0, "/size": 50}, "a11y": {"root": {"value": "Page 1 of 3, per page 50"}}, "actions": []}}
+{"key": ["z", "control"]}
+{"key": "End"}
+{"expect": {"data": {"/page": 5, "/size": 20}, "actions": [{"name": "page", "context": {"page": 5, "size": 20}}]}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/page": 2, "/size": 50}, "actions": [{"name": "page", "context": {"page": 2, "size": 50}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/page": 2, "/size": 20}, "actions": []}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/page": 5, "/size": 20}, "actions": []}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/page": 0, "/size": 20}, "actions": []}}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/page": 1, "/size": 20}, "actions": [{"name": "page", "context": {"page": 1, "size": 20}}]}}
+{"key": "Home"}
+{"expect": {"data": {"/page": 0, "/size": 20}, "actions": [{"name": "page", "context": {"page": 0, "size": 20}}]}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/page": 0, "/size": 50}, "actions": [{"name": "page", "context": {"page": 0, "size": 50}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/page": 0, "/size": 20}, "actions": []}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/page": 1, "/size": 20}, "actions": []}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/page": 0, "/size": 20}, "actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"page": 2, "size": 20}}}
+{"expect": {"data": {"/page": 2, "/size": 20}}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/page": 0, "/size": 50}, "actions": [{"name": "page", "context": {"page": 0, "size": 50}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/page": 0, "/size": 20}, "actions": []}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/page": 2, "/size": 20}, "actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"size": 20}}}
+{"expect": {"data": {"/page": "$absent", "/size": 20}}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/page": 0, "/size": 50}, "actions": [{"name": "page", "context": {"page": 0, "size": 50}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/page": 0, "/size": 20}, "actions": []}}
