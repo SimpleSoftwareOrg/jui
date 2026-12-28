@@ -11,7 +11,8 @@
 #     platform/web/tests/run.sh and render/tests/frames.sh;
 #   - the self test of the scenario tools, after a change in scenarios/, catalogs/, protocol/ or tools/scenario/;
 #   - the sizes of the core and of each package whose code changed, against budgets.json.
-# One line for each check with its exit status and last words, then of each red one its first FAIL lines (else its first errors) and its end without the `ok` lines. Exit 0: all green; 1: a check is red.
+# One line for each check with its exit status and last words, then of each red one its first FAIL lines (else its first errors), before them the red
+# steps of the self test, and its end without the `ok` lines. Exit 0: all green; 1: a check is red.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 unset UPDATE TOLERANCE # it compares, it never writes a golden
@@ -42,13 +43,19 @@ played=() # the added and changed scenarios, as they are named on the disk
 missed=() # by the number of the scenario in `played`: the sweeps that had no time left
 # The self test and limits.mjs write no FAIL lines: the names of what broke off and what it said, which would else be lost where only FAIL lines are kept.
 first_errors() { grep -aE '^[A-Za-z]*Error\b|^(self_test|nothing_lost|advice_works|refusal_says): ' "$work/said" | grep -avE '^(self_test: (ran|ok)|[a-z_]+: judged [0-9]+ )' | head -n 5 | sed 's/^/FAIL /'; }
+# What a red self test says at its end about itself: which steps are red, then each with its reason. The FAIL lines before that may be of scenarios that
+# have to fail there.
+red_steps() {
+  grep -aqE '^self_test: RED: ' "$work/said" || return 0
+  { tail -n 1 "$work/said"; sed -n '/^self_test: ran /,$p' "$work/said" | sed '1d;$d'; } | grep -a '^self_test: ' | head -n 11 | sed 's/^/FAIL /'
+}
 check() { # check NAME COMMAND...
   local name="$1" code=0
   shift
   "$@" < /dev/null > "$work/said" 2>&1 || code=$?
   count=$((count + 1))
   echo "$name: exit $code | $(tail -n 1 "$work/said" | cut -c 1-200)"
-  [ "$code" = 0 ] || { red+=("$name"); { grep -a '^FAIL ' "$work/said" | head -n 10 || first_errors; sed '/^ok   /d' "$work/said" | tail -n 25; } | cut -c 1-300 | sed 's/^/    /'; }
+  [ "$code" = 0 ] || { red+=("$name"); { red_steps; grep -a '^FAIL ' "$work/said" | head -n 10 || first_errors; sed '/^ok   /d' "$work/said" | tail -n 25; } | cut -c 1-300 | sed 's/^/    /'; }
 }
 # The sweeps that a job of ci.yml plays and that take scenario files, each with the scenarios that the job looks at: `every` and `default` are the
 # lists of swipe.mjs and reach.mjs without the pages that open like an earlier one, `all` leaves none out.

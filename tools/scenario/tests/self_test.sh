@@ -25,8 +25,8 @@
 # the check of every setting (settings.mjs, #1158) fails on a setting that nothing reads and on a word drawn as another;
 # rest (#1089) fails on a clock that tools/scenario/rest.tsv does not list, on a wake-up that is left and on a run it could not judge.
 # The steps run side by side (beside.sh, which says how), each in a process and a folder of its own, $work: a step reads no file of another. What needs
-# the result of something before it stands in the same step. A new step is a function step_NAME here, and nothing else; one that takes long
-# belongs into `long`. `self_test.sh --step NAME` plays one alone.
+# the result of something before it stands in the same step. A new step is a function step_NAME here and its name in the list of
+# beside_test.sh, and nothing else; one that takes long belongs into `long`. `self_test.sh --step NAME` plays one alone.
 # RUNNER as for run.sh; RING_CHECK the ring_check binary (default: built here); SELF_TEST_BESIDE and SELF_TEST_WITHIN: see beside.sh.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"

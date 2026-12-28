@@ -163,6 +163,7 @@ echo '{"type":"module"}' > package.json
 echo '{}' > scenarios/packages/old.jsonl
 cat > tools/scenario/self.sh <<'S'
 #!/usr/bin/env bash
+[ ! -e "$SAID/steps" ] || { cat "$SAID/steps"; exit 1; }
 [ -e "$SAID/broken" ] || { echo "self_test: ok"; exit 0; }
 echo 'AssertionError [ERR_ASSERTION]: two is not three'
 for number in {1..60}; do echo "    at line $number"; done
@@ -265,6 +266,19 @@ for each in 'AssertionError [ERR_ASSERTION]: two is not three' 'self_test: x_tes
   grep -qxF "    FAIL $each" "$work/said" || fail "of a red self test the line \"$each\" is not kept"
 done
 rm "$work/broken"
+# its own words about what is red come first, not the failures that a red step expects and tells with all the rest
+{
+  echo '---- wrong_scenario: exit 1 after 3 s; all that it said:'
+  for number in {1..12}; do echo "FAIL case/wrong.jsonl: expected $number"; done
+  printf 'self_test: %s\n' 'the report shows no action' 'ran 61 of 61 steps, 6 side by side, in 60 s; the longest: both 40 s' \
+    'wrong_scenario: exit 1 after 3 s: the report shows no action; alone: self_test.sh --step wrong_scenario' 'hover: ended by signal 9' 'RED: wrong_scenario, hover'
+} > "$work/steps"
+judge 1 "CHECKS RED: self test of the scenario tools"
+[ "$(grep '^    FAIL ' "$work/said" | head -n 4)" = "    FAIL self_test: RED: wrong_scenario, hover
+    FAIL self_test: wrong_scenario: exit 1 after 3 s: the report shows no action; alone: self_test.sh --step wrong_scenario
+    FAIL self_test: hover: ended by signal 9
+    FAIL case/wrong.jsonl: expected 1" ] || fail "the reasons of a red self test do not stand first"
+rm "$work/steps"
 git rm -q --cached tools/scenario/explore/swipe.mjs && rm tools/scenario/explore/swipe.mjs
 judge 1 "CHECKS RED: sweeps of changed scenarios"
 "$root/tools/ci/tests/factory_closing_test.sh"
