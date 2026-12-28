@@ -10,6 +10,7 @@ enum {
     slot_label,
     item_total = 200,
     bar_x = 395,
+    slack = 3,
     start_time = 1000000,
     step_time = 8000,
     early_us = 200000,
@@ -174,11 +175,9 @@ static void android_holds_the_shown_thumb_but_not_the_track(ctest_t *test) {
     CHECK_EQ_U64(test, offset_now(), offset);
     pointer(records_pointer_cancel, bar_x - 6, 190);
     pointer(records_pointer_down, bar_x - 6, before.start + 3);
-    CHECK(test, engine.drag.bar_hold && !engine.drag.thumb);
-    tick(160000);
-    CHECK(test, engine.drag.thumb);
+    CHECK(test, engine.drag.thumb && !engine.drag.bar_hold);
     pointer(records_pointer_move, bar_x - 6, before.start + 43);
-    CHECK(test, distance(thumb_now().start, before.start + 40) <= 1);
+    CHECK(test, distance(thumb_now().start, before.start + 40 - slack) <= 1);
     pointer(records_pointer_up, bar_x - 6, before.start + 43);
 }
 
@@ -195,7 +194,7 @@ static bool late_press_holds(uint32_t since_move) {
     JuiThumb thumb = thumb_now();
     tick(late_us);
     kit_touch_at(&engine, records_pointer_down, (KitPlace){bar_x - 6, thumb.start + 3, moved + since_move});
-    return engine.drag.bar_hold;
+    return engine.drag.thumb;
 }
 
 static void a_press_taken_late_holds_the_bar_that_it_saw(ctest_t *test) {
@@ -233,13 +232,8 @@ static void ios_indicator_shows_only_while_scrolling(ctest_t *test) {
 
 static void hold_the_indicator(ctest_t *test, uint32_t top) {
     pointer(records_pointer_down, bar_x - 25, top);
-    CHECK(test, engine.drag.bar_hold);
-    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), engine.drag.bar_hold_at);
-    tick(100000);
-    pointer(records_pointer_move, bar_x - 21, top + 4);
-    CHECK(test, !engine.drag.thumb);
-    tick(60000);
-    CHECK(test, engine.drag.thumb);
+    CHECK(test, engine.drag.thumb && !engine.drag.bar_hold);
+    tick(16000);
     CHECK(test, engine.drag.bar_wide_share > 0 && engine.drag.bar_wide_share < jui_motion_full);
     CHECK_EQ_U64(test, jui_engine_wake_at(&engine), engine.clock);
 }
@@ -282,7 +276,7 @@ static void ios_long_press_on_the_indicator_drags_fast(ctest_t *test) {
     hold_the_indicator(test, shown.start + 3);
     CHECK(test, !engine.press.active);
     pointer(records_pointer_move, bar_x - 25, shown.start + 63);
-    CHECK(test, distance(thumb_now().start, shown.start + 60) <= 1);
+    CHECK(test, distance(thumb_now().start, shown.start + 60 - slack) <= 1);
     CHECK(test, offset_now() > glided + 60);
     check_wide_release(test);
     CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
@@ -295,7 +289,7 @@ static void drag_from_end_pad(ctest_t *test, uint32_t from, uint32_t end) {
     tick(160000);
     CHECK(test, engine.drag.thumb);
     pointer(records_pointer_move, 370, end);
-    CHECK(test, distance(thumb_now().start, start + end - from) <= 1);
+    CHECK(test, distance(thumb_now().start, start + end - from - slack) <= 1);
     CHECK(test, offset_now() > held);
     pointer(records_pointer_up, 370, end);
 }
@@ -352,12 +346,12 @@ static uint32_t target_top_on_bar(uint32_t left, uint32_t start, uint32_t length
 static void edge_flicks_and_tap(ctest_t *test, uint32_t profile) {
     show_bar(profile);
     uint32_t before = offset_now();
-    pointer(records_pointer_down, 372, thumb_now().start + 4);
-    pointer(records_pointer_move, 372, thumb_now().start + 24);
+    pointer(records_pointer_down, 369, thumb_now().start + 4);
+    pointer(records_pointer_move, 369, thumb_now().start + 24);
     tick(200000);
     CHECK(test, !engine.drag.thumb);
     CHECK(test, offset_now() < before);
-    pointer(records_pointer_up, 372, thumb_now().start + 24);
+    pointer(records_pointer_up, 369, thumb_now().start + 24);
     jui_engine_outbox_clear(&engine);
     JuiThumb shown = thumb_now();
     uint32_t tap = target_top_on_bar(372, shown.start, shown.length);

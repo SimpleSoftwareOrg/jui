@@ -46,8 +46,8 @@ static uint32_t bar_variants(const JuiEngine *engine, const JuiScroll *scroll) {
     const JuiDrag *drag = &engine->drag;
     bool across = scroll->axis == sdk_axis_horizontal;
     bool chosen = drag->bar_across == across;
-    bool held = drag->thumb && chosen && jui_frame_stands(&engine->frame, scroll->node, drag->place);
-    bool hovered = held || (chosen && jui_frame_stands(&engine->frame, scroll->node, drag->bar));
+    bool hovered = chosen && jui_frame_stands(&engine->frame, scroll->node, drag->bar);
+    bool held = hovered && drag->thumb;
     bool same = drag->bar_was_across == across && jui_frame_stands(&engine->frame, scroll->node, drag->bar_was);
     uint32_t wide = same ? drag->bar_wide_share : 0;
     return (held ? sdk_variant_pressed : 0) | (hovered ? sdk_variant_hover : 0) | wide << paint_bar_wide_shift;

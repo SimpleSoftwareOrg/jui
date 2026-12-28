@@ -1,5 +1,9 @@
 #include "parts.h"
 
+enum {
+    lying_shift = 2
+};
+
 static uint32_t offset_of(const JuiEngine *engine, const JuiScroll *scroll) {
     return scroll->row > 0 ? scroll->offset : jui_frame_scrolled(engine, scroll->node);
 }
@@ -51,7 +55,12 @@ static bool taken(const JuiEngine *engine) {
     const JuiDrag *drag = &engine->drag;
     const JuiScroll *scroll = drag->dragging ? scroll_of_place(&engine->frame, drag->place) : 0;
     bool moved = scroll != 0 && offset_of(engine, scroll) != drag->start_offset;
-    return drag->held && (engine->press.captured || drag->thumb || drag->pan.active || moved);
+    return drag->held && (engine->press.captured || (drag->thumb && !drag->undecided) || drag->pan.active || moved);
+}
+
+static uint32_t bar_ways(const JuiDrag *drag) {
+    uint32_t ways = drag->thumb ? jui_way_up | jui_way_down : 0;
+    return ways << (uint32_t)drag->bar_across * lying_shift;
 }
 
 uint32_t jui_engine_ways(const JuiEngine *engine) {
@@ -60,5 +69,5 @@ uint32_t jui_engine_ways(const JuiEngine *engine) {
         return jui_ways_all;
     }
     bool anywhere = !engine->drag.held && !engine->drag.mouse_known;
-    return ways_of(engine, anywhere) | (drags(engine, anywhere) ? jui_way_left | jui_way_right : 0u);
+    return ways_of(engine, anywhere) | (drags(engine, anywhere) ? jui_way_left | jui_way_right : 0u) | bar_ways(&engine->drag);
 }
