@@ -605,6 +605,7 @@ tools/scenario/run.sh                           # every scenario under scenarios
 tools/scenario/run.sh scenarios/basic/list.jsonl
 UPDATE=1 tools/scenario/run.sh scenarios/basic/list.jsonl
 tools/scenario/tests/self_test.sh               # a wrong scenario fails with the report above
+tools/scenario/tests/self_test.sh --step hover  # one step of it alone; the whole plays them side by side (tests/beside.sh)
 ```
 
 `RUNNER` names a runner binary (default: Buck2 builds `//tools/scenario:runner` for `linux_release`), `OUT` the output directory
