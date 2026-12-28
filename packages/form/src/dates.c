@@ -211,14 +211,19 @@ static uint32_t day_box(uint32_t serial, const FormDayMarks *marks) {
     return ends ? sdk_box_button_primary : band_box(marks);
 }
 
-void form_paint_outline(SdkPoint cell, SdkSize size, uint32_t box) {
-    uint32_t thin = sdk_token(sdk_token_border_width);
-    SdkSize across = sdk_size(sdk_width(size), thin);
-    SdkSize down = sdk_size(thin, sdk_height(size));
+void form_paint_frame(SdkPoint cell, SdkSize size, uint32_t box, uint32_t thick) {
+    SdkSize across = sdk_size(sdk_width(size), thick);
+    SdkSize down = sdk_size(thick, sdk_height(size));
+    SdkPoint bottom = sdk_point(sdk_left(cell), sdk_top(cell) + sdk_height(size) - thick);
+    SdkPoint right = sdk_point(sdk_left(cell) + sdk_width(size) - thick, sdk_top(cell));
     sdk_rect(cell, across, box);
-    sdk_rect(sdk_point(sdk_left(cell), sdk_top(cell) + sdk_height(size) - thin), across, box);
+    sdk_rect(bottom, across, box);
     sdk_rect(cell, down, box);
-    sdk_rect(sdk_point(sdk_left(cell) + sdk_width(size) - thin, sdk_top(cell)), down, box);
+    sdk_rect(right, down, box);
+}
+
+void form_paint_outline(SdkPoint cell, SdkSize size, uint32_t box) {
+    form_paint_frame(cell, size, box, sdk_token(sdk_token_border_width));
 }
 
 static void paint_pointed(SdkPoint cell, SdkSize size, uint32_t box, bool open_end) {

@@ -34,7 +34,8 @@ const judged = async (name, trial) => {
 
 const works = { changes: true, onlySet: false, alike: [] };
 const dead = { changes: false, onlySet: false, alike: [] };
-for (const name of ['Image.fit', 'DateTimeInput.min', 'DateTimeInput.max', 'MenuItem.shortcut']) {
+for (const name of ['Image.fit', 'DateTimeInput.min', 'DateTimeInput.max', 'MenuItem.shortcut', 'Text.juiSize',
+  'Calendar.days', 'Calendar.min', 'Calendar.max']) {
   const property = name.split('.')[1];
   deepStrictEqual(await judged(name, trialOf(name)), works, name);
   const { changes, onlySet } = await judged(name, changed(name, (part) => { delete part[property]; }));

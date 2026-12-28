@@ -20,6 +20,7 @@ static bool described(const char *needle) {
 }
 
 #define BASIC "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+#define FORM "io.github.simplesoftwareorg.jui.form.v1"
 #define NAV "io.github.simplesoftwareorg.jui.nav.v1"
 #define OVERLAY "io.github.simplesoftwareorg.jui.overlay.v1"
 #define TABLE "io.github.simplesoftwareorg.jui.table.v1"
@@ -92,7 +93,7 @@ static const KnownCatalog known_catalogs[] = {
     {NAV, &protocol_catalog_nav, 8, 2, 0x5bd00f6a5c5cd26bu},
     {OVERLAY, &protocol_catalog_overlay, 8, 0, 0x93a000e6c1842032u},
     {TABLE, &protocol_catalog_table, 6, 2, 0xbf10d7687001eb16u},
-    {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 10, 1, 0x7940df160fd6c8aau},
+    {"io.github.simplesoftwareorg.jui.form.v1", &protocol_catalog_form, 10, 1, 0x88b821a5464e12b6u},
     {"io.github.simplesoftwareorg.jui.display.v1", &protocol_catalog_display, 6, 0, 0x7b90fc27e6963226u},
     {"io.github.simplesoftwareorg.jui.pos.v1", &protocol_catalog_pos, 4, 1, 0x0015e9af6f87da71u},
     {"io.github.simplesoftwareorg.jui.chart.v1", &protocol_catalog_chart, 7, 0, 0x6657ce333a62b6f7u},
@@ -104,6 +105,16 @@ static const KnownCatalog known_catalogs[] = {
     {"io.github.simplesoftwareorg.jui.track.v1", &protocol_catalog_track, 2, 0, 0x63fb23993279d14eu},
     {"io.github.simplesoftwareorg.jui.mark.v1", &protocol_catalog_mark, 2, 0, 0x34b263fe5d20979au},
 };
+
+static void form_days_word_is_listed(ctest_t *test) {
+    run_known(true, SURFACE(FORM) "{\"id\":\"root\",\"component\":\"Calendar\",\"value\":\"2027-01-09\",\"days\":\"boxes\"}" END);
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    CHECK(test, described("'days'#13 2\n"));
+    run_known(true, SURFACE(FORM) "{\"id\":\"root\",\"component\":\"Calendar\",\"value\":\"2027-01-09\",\"days\":\"weeks\"}" END);
+    CHECK_EQ_U64(test, protocol.errors, 1);
+    CHECK(test, capture_has(&capture, REFUSED("VALIDATION_FAILED", "/days",
+            "root (Calendar): \\\"days\\\" is \\\"weeks\\\"; one of signs, boxes")));
+}
 
 static void package_catalogs_are_known(ctest_t *test) {
     CHECK_EQ_U64(test, protocol_catalog_known_count, 1 + sizeof known_catalogs / sizeof known_catalogs[0]);
@@ -395,6 +406,7 @@ static void local_bar_is_only_in_our_four_catalogs(ctest_t *test) {
 }
 
 CTEST_SUITE("package", {"package_catalogs_are_known", package_catalogs_are_known},
+            {"form_days_word_is_listed", form_days_word_is_listed},
             {"local_bar_is_only_in_our_four_catalogs", local_bar_is_only_in_our_four_catalogs},
             {"catalogs_are_added_later", catalogs_are_added_later},
             {"package_catalogs_are_not_defaults", package_catalogs_are_not_defaults},
