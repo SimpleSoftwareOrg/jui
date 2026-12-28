@@ -46,7 +46,7 @@
     "colorLink": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.11372549019607843, 0.33725490196078434, 0.7490196078431373], "alpha": 1, "hex": "#1d56bf" } },
     "colorFocusRing": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.1450980392156863, 0.38823529411764707, 0.8313725490196079], "alpha": 1, "hex": "#2563d4" } },
     "colorBorder": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.788235294117647, 0.803921568627451, 0.8313725490196079], "alpha": 1, "hex": "#c9cdd4" } },
-    "colorSplit": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.8823529411764706, 0.8941176470588236, 0.9098039215686274], "alpha": 1, "hex": "#e1e4e8" } },
+    "colorSplit": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.8274509803921568, 0.8392156862745098, 0.8627450980392157], "alpha": 1, "hex": "#d3d6dc" } },
     "colorPrimaryBgHover": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.8588235294117647, 0.9098039215686274, 0.9921568627450981], "alpha": 1, "hex": "#dbe8fd" } },
     "controlItemBgActive": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.8941176470588236, 0.9019607843137255, 0.9176470588235294], "alpha": 1, "hex": "#e4e6ea" } },
     "colorPageActive": { "$type": "color", "$value": { "colorSpace": "srgb", "components": [0.8941176470588236, 0.9019607843137255, 0.9176470588235294], "alpha": 1, "hex": "#e4e6ea" } },
