@@ -134,6 +134,16 @@ static void end_stays_in_its_list_and_down_goes_on(ctest_t *test) {
     CHECK(test, is_on(slot_third));
 }
 
+static void end_on_the_last_row_of_a_list_scrolls(ctest_t *test) {
+    two_stacked_lists(short_height);
+    press(key_down, 0);
+    CHECK(test, is_on(slot_second));
+    uint32_t before = page_at();
+    press(key_end, 0);
+    CHECK(test, is_on(slot_second));
+    CHECK(test, page_at() > before);
+}
+
 static void home_on_the_first_row_of_a_list_scrolls(ctest_t *test) {
     two_stacked_lists(short_height);
     CHECK(test, is_on(slot_first));
@@ -196,7 +206,7 @@ static void rows_of_two_groups_are_one_way(ctest_t *test) {
         press(key_up, 0);
         CHECK(test, is_on(slot_second));
         press(key_end, 0);
-        CHECK(test, is_on(slot_fourth));
+        CHECK(test, is_on(slot_second));
         press(key_home, 0);
         CHECK(test, is_on(slot_first));
     }
@@ -298,6 +308,7 @@ CTEST_SUITE("row_keys",
            { "past_the_last_row_the_page_scrolls", past_the_last_row_the_page_scrolls },
            { "home_stays_in_the_list_under_its_head", home_stays_in_the_list_under_its_head },
            { "end_stays_in_its_list_and_down_goes_on", end_stays_in_its_list_and_down_goes_on },
+           { "end_on_the_last_row_of_a_list_scrolls", end_on_the_last_row_of_a_list_scrolls },
            { "home_on_the_first_row_of_a_list_scrolls", home_on_the_first_row_of_a_list_scrolls },
            { "a_templated_list_ends_at_its_last_built_row", a_templated_list_ends_at_its_last_built_row },
            { "rows_of_two_groups_are_one_way", rows_of_two_groups_are_one_way },

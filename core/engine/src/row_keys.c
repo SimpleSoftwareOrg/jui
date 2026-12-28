@@ -33,7 +33,8 @@ static uint32_t row_from(const JuiFrame *frame, uint32_t start, uint32_t key) {
     const JuiTarget *from = &frame->targets[start];
     uint32_t found = jui_row_none;
     for (uint32_t i = back ? start - 1 : start + 1; i < frame->target_count && (far || found == jui_row_none); i = back ? i - 1 : i + 1) {
-        found = joins(frame, &frame->targets[i], from) ? i : found;
+        bool stays = !far || frame->parent[frame->targets[i].node] == frame->parent[from->node];
+        found = joins(frame, &frame->targets[i], from) && stays ? i : found;
     }
     return found;
 }
