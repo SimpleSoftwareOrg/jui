@@ -29,5 +29,5 @@
 2 0 756 125 20 0 2 ""
 2 0 784 135 20 0 2 ""
 2 0 812 147 20 0 2 ""
-2 385 0 95 20 32768 1 "No parcel open"
-2 385 28 347 20 0 1 "Pick a parcel from the list to inspect its notes and route."
+2 409 0 95 20 32768 1 "No parcel open"
+2 409 28 347 20 0 1 "Pick a parcel from the list to inspect its notes and route."
