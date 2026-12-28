@@ -429,6 +429,65 @@ static void sort_is_not_filtered_by_operator_table(ctest_t *test) {
     CHECK_EQ_U64(test, table_data_row(0, 2), 2);
 }
 
+static void data_null(const char *path) {
+    RecordsWriter writer;
+    RecordsDataWrite *record = scene_start(&writer, records_kind_data_write);
+    record->surface = 0;
+    record->value = records_value_null;
+    record->path = records_writer_tail(&writer, path, (uint32_t)strlen(path));
+    scene_apply(&writer);
+}
+
+static void seed_sort_pair(bool as_number) {
+    static const char *const value_paths[6] = {"/rows/0/v", "/rows/1/v", "/rows/2/v", "/rows/3/v", "/rows/4/v", "/rows/5/v"};
+    static const char *const name_paths[6] = {"/rows/0/n", "/rows/1/n", "/rows/2/n", "/rows/3/n", "/rows/4/n", "/rows/5/n"};
+    static const char *const names[6] = {"b", "c", "b", "a", "a", "a"};
+    static const int8_t vals[6] = {1, 0, -1, -2, 1, 0};
+    data_text("/rows", 0);
+    for (uint32_t i = 0; i < 6; i++) {
+        data_text(name_paths[i], names[i]);
+        if (vals[i] == -1) {
+            data_null(value_paths[i]);
+        } else if (vals[i] >= 0 && as_number) {
+            data_number(value_paths[i], vals[i]);
+        } else if (vals[i] >= 0) {
+            data_flag(value_paths[i], vals[i] != 0);
+        }
+    }
+}
+
+static void check_rows(ctest_t *test, const uint32_t *expected, uint32_t count) {
+    CHECK_EQ_U64(test, table_row_count(0), count);
+    for (uint32_t i = 0; i < count; i++) {
+        CHECK_EQ_U64(test, table_data_row(0, i), expected[i]);
+    }
+}
+
+static void boolean_sorts_like_zero_and_one(ctest_t *test) {
+    static const uint32_t children[] = {1, 2};
+    static const char *const sorts[4] = {"v:asc", "v:desc", "v:asc,n:asc", "v:desc,n:asc"};
+    static const uint32_t expected[4][6] = {
+        {1, 2, 3, 5, 0, 4}, {0, 4, 1, 2, 3, 5}, {3, 5, 2, 1, 4, 0}, {4, 0, 3, 5, 2, 1},
+    };
+    static const uint32_t kept[2] = {4, 0};
+    for (uint32_t mode = 0; mode < 2; mode++) {
+        scene_open();
+        seed_sort_pair(mode == 1);
+        scene_grid(0, "root", "");
+        scene_column(1, "v_col", "v", mode == 1 ? table_data_column_type_number : table_data_column_type_boolean);
+        scene_column(2, "n_col", "n", table_data_column_type_text);
+        scene_children(0, children, 2);
+        for (uint32_t sort_index = 0; sort_index < 4; sort_index++) {
+            scene_text(0, table_data_grid_sort, sorts[sort_index]);
+            paint_after_frame(0);
+            check_rows(test, expected[sort_index], 6);
+        }
+        scene_text(0, table_data_grid_filter, mode == 1 ? "v:eq:1" : "v:eq:true");
+        paint_after_frame(0);
+        check_rows(test, kept, 2);
+    }
+}
+
 CTEST_SUITE("table_filter",
             { "every_type_and_operator_filters_or_leaves_out", every_type_and_operator_filters_or_leaves_out },
             { "dropped_clause_keeps_other_clauses_and_same_field_first", dropped_clause_keeps_other_clauses_and_same_field_first },
@@ -437,4 +496,5 @@ CTEST_SUITE("table_filter",
             { "duplicate_field_columns_use_first_column_type", duplicate_field_columns_use_first_column_type },
             { "two_grids_same_filter_different_types", two_grids_same_filter_different_types },
             { "dropped_filter_exports_same_rows_as_grid", dropped_filter_exports_same_rows_as_grid },
-            { "sort_is_not_filtered_by_operator_table", sort_is_not_filtered_by_operator_table })
+            { "sort_is_not_filtered_by_operator_table", sort_is_not_filtered_by_operator_table },
+            { "boolean_sorts_like_zero_and_one", boolean_sorts_like_zero_and_one })
