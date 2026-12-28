@@ -76,7 +76,7 @@ static uint64_t place_key(const JuiFrame *frame, const uint32_t *layer_rank, uin
     return ((rank << sdk_pack_shift << sdk_pack_shift | place) << index_bits) + 1;
 }
 
-__attribute__((noinline, minsize)) static uint64_t order_key(const JuiFrame *frame, const uint32_t *layer_rank, uint32_t index) {
+__attribute__((noinline)) static uint64_t order_key(const JuiFrame *frame, const uint32_t *layer_rank, uint32_t index) {
     return place_key(frame, layer_rank, frame->targets[index].node, frame->targets[index].rect.point) + index;
 }
 
@@ -154,7 +154,7 @@ static bool spot_less(const Spot *one, const Spot *two) {
     return one->key < two->key || (one->key == two->key && one->side < two->side);
 }
 
-__attribute__((noinline, minsize)) static bool ahead(const Leap *leap, const Spot *spot, const Spot *start) {
+__attribute__((noinline)) static bool ahead(const Leap *leap, const Spot *spot, const Spot *start) {
     return leap->backward ? spot_less(spot, start) : spot_less(start, spot);
 }
 

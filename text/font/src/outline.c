@@ -50,7 +50,7 @@ static uint32_t take16(struct cursor *cursor) {
     return value;
 }
 
-__attribute__((noinline, minsize)) static uint32_t take8(struct cursor *cursor) {
+__attribute__((noinline)) static uint32_t take8(struct cursor *cursor) {
     cursor->failed = cursor->failed || cursor->offset >= cursor->face->size;
     uint32_t value = cursor->failed ? 0 : cursor->face->bytes[cursor->offset];
     cursor->offset++;

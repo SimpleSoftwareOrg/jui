@@ -43,7 +43,7 @@ void sdk_ink(SdkNode node, uint32_t style) {
     frame->ink_count++;
 }
 
-__attribute__((noinline, minsize)) static uint32_t room(const JuiFrame *frame, uint32_t node, SdkPoint point) {
+__attribute__((noinline)) static uint32_t room(const JuiFrame *frame, uint32_t node, SdkPoint point) {
     uint32_t inset = sdk_left(point) > sdk_left(frame->point[node]) ? sdk_left(point) - sdk_left(frame->point[node]) : 0;
     uint32_t width = sdk_width(frame->size[node]);
     return width > inset * halves ? width - inset * halves : 0;
