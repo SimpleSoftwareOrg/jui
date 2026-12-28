@@ -1,0 +1,30 @@
+{"scenario": {"title": "DataGrid resizeHint is told as the accessible description while no other description is shown, is never drawn, and leaves resizing and grids without it unchanged (#1806)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [480, 720]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"r1": [], "f1": "", "s1": []}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["g1", "g2", "g3"]}, {"id": "g1", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/r1"}, "rowKey": "id", "filter": {"@path": "/f1"}, "selection": {"@path": "/s1"}, "selectionMode": "single", "resizeHint": {"@path": "/hint1"}, "children": ["g1_name", "g1_nr"], "@accessibility": {"label": "With hint"}}, {"id": "g1_name", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Name", "width": 120}, {"id": "g1_nr", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "nr", "title": "Nr", "type": "number", "width": 80}, {"id": "g2", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": [{"id": "1", "name": "Ana", "nr": 1}, {"id": "2", "name": "Boris", "nr": 2}], "rowKey": "id", "children": ["g2_name", "g2_nr"], "@accessibility": {"label": "Without hint"}}, {"id": "g2_name", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Name", "width": 120}, {"id": "g2_nr", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "nr", "title": "Nr", "type": "number", "width": 80}, {"id": "g3", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": [{"id": "1", "name": "Ana", "nr": 1}, {"id": "2", "name": "Boris", "nr": 2}], "rowKey": "id", "resizeHint": "Use Alt+Left and Alt+Right to resize", "children": ["g3_name"], "@accessibility": {"label": "Other hint"}}, {"id": "g3_name", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Name", "width": 120}]}}
+{"expect": {"a11y": {"g1": {"role": "grid", "description": "No rows"}, "g2": {"role": "grid", "description": ""}, "g3": {"role": "grid", "description": "Use Alt+Left and Alt+Right to resize"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/r1", "value": [{"id": "1", "name": "Ana", "nr": 1}, {"id": "2", "name": "Boris", "nr": 2}]}}
+{"expect": {"a11y": {"g1": {"role": "grid", "description": ""}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/hint1", "value": ""}}
+{"expect": {"a11y": {"g1": {"role": "grid", "description": ""}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/hint1", "value": "Alt+Left and Alt+Right change the width of a column"}}
+{"expect": {"a11y": {"g1": {"role": "grid", "description": "Alt+Left and Alt+Right change the width of a column"}, "g2": {"role": "grid", "description": ""}, "g3": {"role": "grid", "description": "Use Alt+Left and Alt+Right to resize"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/r1", "value": []}}
+{"expect": {"a11y": {"g1": {"role": "grid", "description": "No rows"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/r1", "value": [{"id": "1", "name": "Ana", "nr": 1}, {"id": "2", "name": "Boris", "nr": 2}]}}
+{"expect": {"a11y": {"g1": {"role": "grid", "description": "Alt+Left and Alt+Right change the width of a column"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/s1", "value": ["2"]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/f1", "value": "name:contains:a"}}
+{"expect": {"a11y": {"g1": {"role": "grid", "description": "Hidden by the filter: 1 chosen"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/f1", "value": ""}}
+{"expect": {"a11y": {"g1": {"role": "grid", "description": "Alt+Left and Alt+Right change the width of a column"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/hint1", "value": "ШиринастолбцаменяетсястрелкамивлевоивправоШиринастолбцаменяетсястрелкамивлевоивправоШиринастолбцаменяетсястрелкамивлевои"}}
+{"expect": {"a11y": {"g1": {"role": "grid", "description": "ШиринастолбцаменяетсястрелкамивлевоивправоШиринастолбцаменяетсястрелкамивлевоивправоШиринастолбцаменяетсястрелкамивлевои"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/hint1", "value": "Alt+Left and Alt+Right change the width of a column"}}
+{"tap": "g1_name"}
+{"key": ["ArrowRight", "alt"]}
+{"expect": {"a11y": {"g1_name": {"box": [0, 0, 136, 32]}, "g1": {"role": "grid", "description": "Alt+Left and Alt+Right change the width of a column"}}}}
+{"tap": "g2_name"}
+{"key": ["ArrowRight", "alt"]}
+{"expect": {"a11y": {"g2_name": {"box": [0, 104, 136, 32]}, "g2": {"role": "grid", "description": ""}}}}
