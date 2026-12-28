@@ -20,7 +20,7 @@ const grid = { component: 'DataGrid', rows: bound('/rows'), rowKey: 'id', childr
 
 export const bases = {
   // juiVerbatim shows only where the text would be a heading.
-  Text: { x: { text: bound('/words') }, data: { words: 'A line of words long enough to wrap on a narrow phone screen, and then some more of them' }, judgedWith: { juiVerbatim: { words: '# Words' } } },
+  Text: { x: { text: bound('/words') }, data: { words: 'A line of words long enough to wrap on a narrow phone screen, and then some more of them' }, judgedWith: { juiVerbatim: { words: '# Words' }, juiSize: { words: '1,234 €' } } },
   Image: { x: { url: 'pattern:200x400:a', description: 'Poster' } },
   Icon: { x: { name: 'home' } },
   Video: { x: { url: 'https://example.org/v.mp4', posterUrl: 'pattern:200x400:p' } },
