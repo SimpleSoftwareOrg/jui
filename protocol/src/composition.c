@@ -147,11 +147,183 @@ static void look_under(Protocol *protocol, uint32_t owner) {
     }
 }
 
+typedef struct {
+    ProtocolText ident;
+    uint32_t index;
+    uint32_t tabs;
+    uint32_t children;
+} DockFound;
+
+static bool is_dock(const Protocol *protocol, const RecordsComponent *record) {
+    const ProtocolCatalog *catalog = catalog_table(protocol, record->catalog);
+    if (catalog == NULL || record->type >= catalog->type_count) {
+        return false;
+    }
+    ProtocolText name = catalog_text(catalog, catalog->types[record->type].name);
+    return strcmp(catalog->catalog_id, "io.github.simplesoftwareorg.jui.dock.v1") == 0 && text_is(&name, "Dock");
+}
+
+static void tell_dock(Protocol *protocol, const ProtocolPlace *place, const ProtocolText *member, const ProtocolWriter *writer) {
+    static const ProtocolText dock_type = {(const uint8_t *)"Dock", sizeof "Dock" - 1};
+    ProtocolComponent *component = &protocol->message.component;
+    if (writer->failed) {
+        return;
+    }
+    protocol->message.answer_used = writer->used;
+    component->ident.present = name_set(&component->ident, &place->component);
+    component->type.present = name_set(&component->type, &dock_type);
+    place_member(protocol, place, member);
+    (void)protocol_tell(protocol);
+}
+
+static void dock_count_tell(Protocol *protocol, const DockFound *dock, uint32_t tabs, uint32_t kids) {
+    static const uint8_t key[] = {'c', 'h', 'i', 'l', 'd', 'r', 'e', 'n'};
+    static const ProtocolText empty = {NULL, 0};
+    ProtocolWriter writer = {protocol->message.said, protocol_answer_cap, 0, false};
+    writer_text(&writer, "\"children\" has ");
+    writer_unsigned(&writer, kids, 1);
+    writer_text(&writer, ", \"tabs\" has ");
+    writer_unsigned(&writer, tabs, 1);
+    writer_text(&writer, " (expected ");
+    writer_unsigned(&writer, tabs + 1, 1);
+    writer_text(&writer, ")");
+    ProtocolPlace place = {dock->index, dock->ident, {key, sizeof key}, RECORDS_NONE};
+    tell_dock(protocol, &place, &empty, &writer);
+}
+
+static void dock_dup_tell(Protocol *protocol, const DockFound *dock, uint32_t item, const ProtocolText *value) {
+    static const uint8_t tabs_key[] = {'t', 'a', 'b', 's'};
+    static const uint8_t value_key[] = {'v', 'a', 'l', 'u', 'e'};
+    ProtocolWriter writer = {protocol->message.said, protocol_answer_cap, 0, false};
+    writer_text(&writer, "\"tabs\" has duplicate value \"");
+    writer_raw(&writer, value->bytes, value->length);
+    writer_text(&writer, "\"");
+    ProtocolPlace place = {dock->index, dock->ident, {tabs_key, sizeof tabs_key}, item};
+    ProtocolText member = {value_key, sizeof value_key};
+    tell_dock(protocol, &place, &member, &writer);
+}
+
+static ProtocolText tab_value(const RecordsProgramWriter *program, uint32_t object) {
+    ProtocolText empty = {NULL, 0};
+    if (program->ops[object].code != records_op_object) {
+        return empty;
+    }
+    OpMember member = op_member_last(program->ops, object);
+    for (uint32_t pair = 0; pair < program->ops[object].count && member.key != RECORDS_NONE; pair++) {
+        ProtocolText key = {program->pool + program->ops[member.key].offset, program->ops[member.key].length};
+        bool keyed = program->ops[member.key].code == records_op_string && text_is(&key, "value");
+        if (keyed && program->ops[member.value].code == records_op_string) {
+            return (ProtocolText){program->pool + program->ops[member.value].offset, program->ops[member.value].length};
+        }
+        member = op_member_previous(program->ops, &member);
+    }
+    return empty;
+}
+
+static bool same_value(const ProtocolText *left, const ProtocolText *right) {
+    return left->bytes != NULL && right->bytes != NULL && left->length == right->length &&
+           (left->length == 0 || memcmp(left->bytes, right->bytes, left->length) == 0);
+}
+
+static bool value_in_range(const RecordsProgramWriter *program, uint32_t from_end, uint32_t stop_end, const ProtocolText *wanted) {
+    uint32_t end = from_end;
+    while (end > stop_end) {
+        uint32_t object = end - 1;
+        ProtocolText value = tab_value(program, object);
+        if (same_value(&value, wanted)) {
+            return true;
+        }
+        end = op_subtree_start(program->ops, object);
+    }
+    return false;
+}
+
+static void dock_check_dups(Protocol *protocol, const DockFound *dock, uint32_t list) {
+    const RecordsProgramWriter *program = &protocol->program;
+    uint32_t end = list;
+    for (uint32_t item = program->ops[list].count; item > 0 && end > 0; item--) {
+        uint32_t object = end - 1;
+        uint32_t prev = op_subtree_start(program->ops, object);
+        ProtocolText value = tab_value(program, object);
+        if (value.bytes != NULL && value_in_range(program, prev, 0, &value) && !value_in_range(program, list, end, &value)) {
+            dock_dup_tell(protocol, dock, item - 1, &value);
+        }
+        end = prev;
+    }
+}
+
+static bool dock_load_tabs(Protocol *protocol, uint32_t tabs_place, uint32_t *list) {
+    const uint8_t *record = outbox_view(&protocol->outbox) + tabs_place;
+    RecordsProperty prop;
+    memcpy(&prop, record, sizeof prop);
+    if (prop.value != records_value_program || !program_load(protocol, record + prop.text.offset, prop.text.length)) {
+        return false;
+    }
+    *list = protocol->program.op_count - 1;
+    return protocol->program.ops[*list].code == records_op_list;
+}
+
+static bool dock_children_count(const Protocol *protocol, uint32_t place, uint32_t *count) {
+    RecordsChildren record;
+    memcpy(&record, outbox_view(&protocol->outbox) + place, sizeof record);
+    *count = record.count;
+    return record.template == RECORDS_NONE;
+}
+
+static void dock_scan(Protocol *protocol, uint32_t start, DockFound *dock) {
+    const ProtocolOutbox *outbox = &protocol->outbox;
+    uint32_t cursor = start + outbox_record_length(outbox, start);
+    for (; cursor < outbox->used && outbox_record_kind(outbox, cursor) != records_kind_component; cursor += outbox_record_length(outbox, cursor)) {
+        uint32_t kind = outbox_record_kind(outbox, cursor);
+        ProtocolText key = record_key_text(protocol, cursor);
+        if (kind == records_kind_property && text_is(&key, "tabs")) {
+            dock->tabs = cursor;
+        } else if (kind == records_kind_children && text_is(&key, "children")) {
+            dock->children = cursor;
+        }
+    }
+}
+
+static void dock_check_one(Protocol *protocol, uint32_t place, uint32_t index) {
+    const uint8_t *bytes = outbox_view(&protocol->outbox) + place;
+    RecordsComponent record;
+    memcpy(&record, bytes, sizeof record);
+    if (!is_dock(protocol, &record)) {
+        return;
+    }
+    DockFound dock = {{bytes + record.component_id.offset, record.component_id.length}, index, RECORDS_NONE, RECORDS_NONE};
+    dock_scan(protocol, place, &dock);
+    uint32_t list = 0;
+    uint32_t kids = 0;
+    if (dock.tabs == RECORDS_NONE || !dock_load_tabs(protocol, dock.tabs, &list)) {
+        return;
+    }
+    uint32_t tabs = protocol->program.ops[list].count;
+    if (dock.children != RECORDS_NONE && dock_children_count(protocol, dock.children, &kids) && kids != tabs + 1) {
+        dock_count_tell(protocol, &dock, tabs, kids);
+    }
+    dock_check_dups(protocol, &dock, list);
+}
+
+static void dock_look(Protocol *protocol) {
+    const ProtocolOutbox *outbox = &protocol->outbox;
+    uint32_t index = 0;
+    for (uint32_t place = protocol->message.start; place < outbox->used; place += outbox_record_length(outbox, place)) {
+        if (outbox_record_kind(outbox, place) == records_kind_component) {
+            dock_check_one(protocol, place, index);
+            index++;
+        }
+    }
+}
+
 void weights_look(Protocol *protocol) {
     uint32_t slots = protocol->message.components != 0 ? protocol->slots.high_water : 0;
     for (uint32_t owner = 0; owner < slots; owner++) {
         if (protocol->graph.member[owner] != 0 && !gives_room(protocol, owner)) {
             look_under(protocol, owner);
         }
+    }
+    if (protocol->message.components != 0) {
+        dock_look(protocol);
     }
 }

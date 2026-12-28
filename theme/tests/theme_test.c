@@ -239,10 +239,13 @@ static uint32_t contrast_tenths(uint32_t first, uint32_t second) {
     return (uint32_t)(ratio * 10.0);
 }
 
-static void white_on_the_accent(ctest_t *test) {
+static void words_on_the_accent(ctest_t *test) {
     for (uint32_t mode_id = 0; mode_id < JUI_THEME_MODE_COUNT; mode_id++) {
         const jui_theme_mode *mode = pick(JUI_THEME_ID_WORK, mode_id, JUI_THEME_DENSITY_COMFORTABLE);
-        CHECK(test, contrast_tenths(0xffffffffu, jui_theme_colour(mode, JUI_THEME_COLOUR_PRIMARY)) >= 45u);
+        uint32_t word = jui_theme_colour(mode, JUI_THEME_COLOUR_TEXT_LIGHT_SOLID);
+        CHECK(test, contrast_tenths(word, jui_theme_colour(mode, JUI_THEME_COLOUR_PRIMARY)) >= 45u);
+        CHECK(test, contrast_tenths(word, jui_theme_colour(mode, JUI_THEME_COLOUR_PRIMARY_HOVER)) >= 45u);
+        CHECK(test, contrast_tenths(word, jui_theme_colour(mode, JUI_THEME_COLOUR_PRIMARY_ACTIVE)) >= 45u);
     }
 }
 
@@ -266,16 +269,16 @@ static void the_line_is_seen_on_the_page(ctest_t *test) {
 
 static void given_is_what_was_given(ctest_t *test) {
     const jui_theme_mode *mode = pick(JUI_THEME_ID_WORK, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE);
-    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BG_LAYOUT), 0x101113ffu);
-    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BG_CONTAINER), 0x18191cffu);
-    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BG_POPUP), 0x25272cffu);
-    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_TEXT), 0xe4e6eaffu);
-    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_TEXT_SECONDARY), 0xb0b5beffu);
-    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_TEXT_PLACEHOLDER), 0x979da8ffu);
-    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_PRIMARY), 0x2f6fdeffu);
-    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_LINK), 0x82b1ffffu);
-    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BORDER), 0x3c4047ffu);
-    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_ERROR_TEXT), 0xf7817affu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BG_LAYOUT), 0x121117ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BG_CONTAINER), 0x1e1d26ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BG_POPUP), 0x2a2933ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_TEXT), 0xf3f2f7ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_TEXT_SECONDARY), 0xb3b0c0ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_TEXT_PLACEHOLDER), 0xa19daeffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_PRIMARY), 0xf3f2f7ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_LINK), 0xb3a4ffffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BORDER), 0x464354ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_ERROR_TEXT), 0xff8f87ffu);
 }
 
 static void no_letter_under_13_px(ctest_t *test) {
@@ -309,7 +312,7 @@ CTEST_SUITE("theme",
             { "eases_are_each_systems_own", eases_are_each_systems_own },
             { "high_contrast_changes_colours_in_both_modes_of_both_themes", high_contrast_changes_colours_in_both_modes_of_both_themes },
             { "a_focus_ring_has_a_colour_in_every_theme", a_focus_ring_has_a_colour_in_every_theme },
-            { "white_on_the_accent", white_on_the_accent },
+            { "words_on_the_accent", words_on_the_accent },
             { "hint_on_a_chosen_row", hint_on_a_chosen_row },
             { "the_line_is_seen_on_the_page", the_line_is_seen_on_the_page },
             { "given_is_what_was_given", given_is_what_was_given },

@@ -257,6 +257,7 @@ static bool store_changed(const Edit *edit, uint32_t node) {
         return false;
     }
     if (engine->focus.slot == sdk_ref_local) {
+        hint(edit);
         bool kept = context_local_put(node, edit_text(edit));
         engine->frame.editor_changed = engine->frame.editor_changed || kept;
         return kept;
@@ -280,7 +281,9 @@ bool edit_store(const Edit *edit) {
     if (deletes) {
         edit_read();
     }
-    history_hint(jui_change_other, history_none);
+    if (engine->focus.slot != sdk_ref_local || !engine->frame.editor_changed) {
+        history_hint(jui_change_other, history_none);
+    }
     engine->focus.caret = edit->caret;
     engine->focus.anchor = edit->anchor;
     return true;
@@ -422,4 +425,12 @@ bool jui_frame_editor_carry(JuiEngine *engine) {
     focus->caret = caret;
     focus->anchor = anchor;
     return moved;
+}
+
+void jui_frame_editor_settled(JuiEngine *engine) {
+    jui_frame_enter(engine);
+    history_hint(jui_change_other, history_none);
+    if (engine->focus.slot == sdk_ref_local) {
+        history_caret(edit_masked(engine->frame.editor_node) ? history_none : engine->focus.caret);
+    }
 }

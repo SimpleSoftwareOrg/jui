@@ -525,6 +525,7 @@ enum	sdk_select	range	3
 enum	sdk_select	all	4
 enum	sdk_select	none	5
 fn	void	sdk_selection	SdkNode node, uint32_t slot, uint32_t flags
+fn	void	sdk_open_item	SdkNode node, uint32_t slot
 fn	uint32_t	sdk_selected	SdkNode node, uint32_t item
 fn	uint32_t	sdk_select	SdkNode node, uint32_t item, uint32_t how
 fn	void	sdk_shortcut	SdkNode node, uint32_t slot
@@ -585,6 +586,7 @@ fn	uint32_t	sdk_log_count	SdkNode node
 fn	uint32_t	sdk_log_dropped	SdkNode node
 fn	uint32_t	sdk_log_line	SdkNode node, uint32_t index
 fn	uint32_t	sdk_heading_space	SdkNode node
+fn	uint32_t	sdk_label_space	SdkNode node
 fn	uint32_t	sdk_heading	SdkNode node, uint32_t slot
 fn	void	sdk_edge	SdkNode node
 enum	sdk_ref	figure	247

@@ -48,6 +48,15 @@ void sdk_selection(SdkNode node, uint32_t slot, uint32_t flags) {
     frame->selection_count++;
 }
 
+void sdk_open_item(SdkNode node, uint32_t slot) {
+    if (!context_node(node) || slot >= sdk_slot_count) {
+        return;
+    }
+    JuiFrame *frame = &context_engine()->frame;
+    frame->open_node = node;
+    frame->open_slot = slot;
+}
+
 uint32_t jui_frame_selection_items(const JuiEngine *engine, uint32_t node) {
     uint32_t list = node < engine->frame.nodes ? jui_frame_list_of(engine, node) : jui_data_none;
     return list == jui_data_none ? 0 : jui_data_count(&engine->data, list);
@@ -111,6 +120,37 @@ uint32_t sdk_selected(SdkNode node, uint32_t item) {
     JuiValue selected;
     context_eval(node, mark->slot, &selected);
     return items_find(&selected, key_bytes()) != jui_row_none ? 1 : 0;
+}
+
+enum { open_row_reach = 3 };
+
+static bool open_key_matches(JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    JuiValue open;
+    context_eval(frame->open_node, frame->open_slot, &open);
+    JuiBytes text = {0, 0};
+    if (jui_expr_text_raw(&engine->expr, &open, &text) != jui_expr_ok) {
+        return false;
+    }
+    JuiBytes key = key_bytes();
+    return text.length == key.length && (text.length == 0 || memcmp(text.bytes, key.bytes, text.length) == 0);
+}
+
+bool jui_frame_row_open(uint32_t node) {
+    JuiEngine *engine = context_engine();
+    const JuiFrame *frame = &engine->frame;
+    if (frame->open_node == jui_row_none || (frame->rows[node] & jui_row_answers) == 0) {
+        return false;
+    }
+    uint32_t parent = frame->parent[node];
+    for (uint32_t depth = 0; depth < open_row_reach && parent != jui_row_none; depth++) {
+        uint32_t list = jui_frame_list_of(engine, parent);
+        if (list != jui_data_none) {
+            return find_key(engine, list, frame->index[node]) && open_key_matches(engine);
+        }
+        parent = frame->parent[parent];
+    }
+    return false;
 }
 
 static void stage(Staged *staged, JuiBytes text) {

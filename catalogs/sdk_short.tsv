@@ -114,6 +114,7 @@ sdk_history_step	gq
 sdk_history_quiet	mb
 sdk_history_join	ds
 sdk_selection	cl
+sdk_open_item	lr
 sdk_selected	fd
 sdk_select	vp
 sdk_shortcut	ep
@@ -156,6 +157,7 @@ sdk_log_count	pv
 sdk_log_dropped	lx
 sdk_log_line	gi
 sdk_heading_space	il
+sdk_label_space	gj
 sdk_heading	lv
 sdk_edge	ty
 sdk_unshown	tc

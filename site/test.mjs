@@ -269,11 +269,11 @@ async function themeChoice(session, base) {
   check('theme=work shows Work in the theme choice', choice[0] === 'work' && choice[1] === 'Work', JSON.stringify(choice));
   const corner = await evaluate(session, '(() => { const box = document.getElementById("screen").getBoundingClientRect(); return [Math.floor(box.x) + 2, Math.floor(box.y) + 2]; })()');
   let ground = '';
-  for (const deadline = Date.now() + 10000; ground !== '#101113' && Date.now() < deadline; await sleep(50)) {
+  for (const deadline = Date.now() + 10000; ground !== '#121117' && Date.now() < deadline; await sleep(50)) {
     const shot = await session.send('Page.captureScreenshot', { format: 'png', clip: { x: corner[0], y: corner[1], width: 1, height: 1, scale: 1 } });
     ground = pixelHex(Buffer.from(shot.result.data, 'base64'));
   }
-  check('theme=work&mode=dark draws the work dark ground #101113', ground === '#101113', ground);
+  check('theme=work&mode=dark draws the work dark ground #121117', ground === '#121117', ground);
   await session.send('Page.navigate', { url: `${base}/index.html?view=screen:till&theme=nosuch&mode=light` });
   await until(session, 'window.siteReady', 30000, 'the site with an unknown theme');
   await until(session, 'window.firstFrame', 30000, 'the first frame with an unknown theme');

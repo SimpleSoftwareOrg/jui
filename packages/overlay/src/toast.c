@@ -246,6 +246,7 @@ static bool expired(SdkNode node, SdkPoint point, SdkSize card) {
     }
     uint32_t elapsed = now - sdk_state(node);
     if (elapsed >= (uint32_t)duration) {
+        sdk_history_quiet(node);
         sdk_write_flag(node, overlay_toast_open, 0);
         return true;
     }
@@ -272,6 +273,7 @@ void overlay_toast_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 static uint32_t close_toast(SdkNode node) {
+    sdk_history_quiet(node);
     sdk_write_flag(node, overlay_toast_open, 0);
     sdk_set_anchor(node, part_card);
     return 1;
