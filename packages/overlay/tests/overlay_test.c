@@ -15,6 +15,7 @@ enum {
     overlay_menu_item_kind = 6,
     overlay_menu_item_label_slot = 0,
     overlay_menu_item_icon_slot = 1,
+    overlay_menu_item_shortcut_slot = 2,
     icon_account_index = 0,
     icon_warning_index = 58,
     icon_local_bar_index = 62,
@@ -227,8 +228,40 @@ static void menu_losing_focus_leaves_history_alone(ctest_t *test) {
     CHECK(test, !jui_frame_undo(&engine, 0));
 }
 
+static void send_shortcut_property(uint32_t seq, const char *shortcut) {
+    if (shortcut == 0) {
+        return;
+    }
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, seq);
+    RecordsProperty *mark = records_writer_start(&writer, records_kind_property, 0);
+    mark->key = overlay_menu_item_shortcut_slot;
+    mark->value = records_value_string;
+    mark->text = records_writer_tail(&writer, shortcut, (uint32_t)strlen(shortcut));
+    apply_buffer(&writer);
+}
+
+static void paint_item_shortcut(const char *shortcut) {
+    paint_menu_item(-1);
+    send_shortcut_property(7, shortcut);
+    jui_engine_frame(&engine);
+}
+
+static void menu_item_shortcut_description_skips_empty(ctest_t *test) {
+    paint_item_shortcut(0);
+    CHECK_EQ_U64(test, engine.frame.description_count, 0);
+    paint_item_shortcut("");
+    CHECK_EQ_U64(test, engine.frame.description_count, 0);
+    paint_item_shortcut("Ctrl+C");
+    CHECK_EQ_U64(test, engine.frame.description_count, 1);
+    JuiDescription *note = &engine.frame.descriptions[0];
+    CHECK_EQ_U64(test, note->length, strlen("Ctrl+C"));
+    CHECK(test, memcmp(engine.frame.text + note->offset, "Ctrl+C", note->length) == 0);
+}
+
 CTEST_SUITE("overlay",
             { "menu_item_signs_map_to_the_icon_font", menu_item_signs_map_to_the_icon_font },
+            { "menu_item_shortcut_description_skips_empty", menu_item_shortcut_description_skips_empty },
             { "menu_losing_focus_leaves_history_alone", menu_losing_focus_leaves_history_alone },
             { "the_descriptor_has_every_component", the_descriptor_has_every_component },
             { "the_core_binds_overlay_to_its_catalog", the_core_binds_overlay_to_its_catalog },
