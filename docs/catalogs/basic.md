@@ -49,7 +49,7 @@ The Button is then red in all three variants, filled for `primary`. It is not fo
 
 ## Card asking for something
 
-`juiTone: "warning"` on a Card (or a path to it) draws its frame in the warning text colour, same width, same room inside and no other ground. Any other word, or a word from the data that is not `warning`, leaves the plain Card. The tone says nothing to a screen reader: the Card's own words must say what is asked.
+`juiTone: "warning"` on a Card (or a path to it) draws its frame in the warning text colour, same width, same room inside, on the ground every Card has. Any other word, or a word from the data that is not `warning`, leaves the plain Card. The tone says nothing to a screen reader: the Card's own words must say what is asked.
 
 ## The page
 

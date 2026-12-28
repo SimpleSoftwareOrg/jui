@@ -148,7 +148,6 @@ static uint32_t panel_height(SdkNode panel, uint32_t room) {
 }
 
 void basic_tabs_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    if (sdk_kind(sdk_parent(node)) == jui_basic_card) { sdk_clip(node, point, size); }
     uint32_t bar = sdk_token(sdk_token_control_height);
     uint32_t count = tab_count(node);
     uint32_t width = count > 0 ? sdk_width(size) / count : sdk_width(size);

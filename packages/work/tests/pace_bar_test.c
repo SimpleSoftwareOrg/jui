@@ -255,7 +255,6 @@ static void round_ends_and_a_narrow_fill_stay_inside_the_bar(ctest_t *test) {
     uint32_t top = 0;
     uint32_t width = 0;
     uint32_t height = 0;
-    CHECK(test, bar_round_bounds(&left, &top, &width, &height));
     CHECK(test, bar_round_bounds(&left, &top, &width, &height) && height > 0);
 
     open_pace(default_view_width);

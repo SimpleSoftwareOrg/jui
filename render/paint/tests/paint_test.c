@@ -56,7 +56,7 @@ static void a_warning_card_differs_from_a_plain_one_in_high_contrast(ctest_t *te
             CHECK(test, jui_host_preferences(mode, JUI_THEME_CONTRAST_HIGH, 0, 100));
             struct render_box_style plain = paint_box_style(sdk_box_card, unit);
             struct render_box_style warning = paint_box_style(sdk_box_card_warning, unit);
-            CHECK(test, warning.fill.alpha == 0);
+            CHECK(test, plain.fill.alpha != 0 && !colours_differ(warning.fill, plain.fill) && warning.fill.alpha == plain.fill.alpha);
             CHECK(test, colours_differ(warning.border, plain.border));
             CHECK_EQ_U64(test, warning.border_width, plain.border_width);
             CHECK_EQ_U64(test, warning.radii[0], plain.radii[0]);

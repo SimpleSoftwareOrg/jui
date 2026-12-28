@@ -29,7 +29,7 @@ enum {
 const struct paint_look paint_looks[paint_look_count] = {
     [sdk_box_surface] = {background, none, keep, keep, keep, keep, keep, line, 0},
     [sdk_box_card] = {container, divider, keep, keep, keep, keep, keep, line, card_round},
-    [sdk_box_card_warning] = {none, warning, keep, keep, keep, keep, keep, line, card_round},
+    [sdk_box_card_warning] = {container, warning, keep, keep, keep, keep, keep, line, card_round},
     [sdk_box_divider] = {divider, none, keep, keep, keep, keep, keep, line, 0},
     [sdk_box_button] = {container, border, keep, hover, keep, active, primary, line, round},
     [sdk_box_button_primary] = {primary, none, hover, keep, active, keep, keep, line, round},
