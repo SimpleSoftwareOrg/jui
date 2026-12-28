@@ -9,6 +9,7 @@ c_library(
         "src/bar_draw.c",
         "src/pace_bar.c",
         "src/split_bar.c",
+        "src/split_part.c",
         "src/split_lay.c",
         "src/sparkline.c",
         "src/tree_list.c",
@@ -59,6 +60,12 @@ c_test(
     name = "split_bar_test",
     srcs = ["tests/split_bar_test.c"],
     deps = [":work", "//packages/shared:scene", "//records:records", "//core/host:host", "//theme:theme"],
+)
+
+c_test(
+    name = "split_part_test",
+    srcs = ["tests/split_part_test.c"],
+    deps = [":work", "//packages/shared:scene"],
 )
 
 c_test(
