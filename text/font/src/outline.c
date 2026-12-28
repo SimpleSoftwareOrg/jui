@@ -43,7 +43,7 @@ struct walk {
     bool failed;
 };
 
-static uint32_t take16(struct cursor *cursor) {
+__attribute__((noinline)) static uint32_t take16(struct cursor *cursor) {
     uint32_t value = font_read16(cursor->face, cursor->offset);
     cursor->failed = cursor->failed || cursor->offset >= cursor->face->size;
     cursor->offset += word_bytes;
