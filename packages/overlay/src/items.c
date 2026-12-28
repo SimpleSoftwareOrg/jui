@@ -56,6 +56,9 @@ void overlay_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_focus(node, point, size);
     sdk_shortcut(node, overlay_menu_item_shortcut);
     sdk_a11y(node, sdk_role_menuitem, overlay_menu_item_label);
+    if (sdk_text_length(node, overlay_menu_item_shortcut) > 0) {
+        sdk_a11y_description(node, overlay_menu_item_shortcut);
+    }
 }
 
 static void close_menu(SdkNode node) {
