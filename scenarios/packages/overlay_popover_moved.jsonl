@@ -1,0 +1,84 @@
+{"scenario": {"title": "A finger press on an open Popover stays in that Popover when a new Text moves it before the lift (#1328)", "matrix": ["ant-light-touch", "material-light-touch"], "pointer": "touch"}}
+{"viewport": [320, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"pop": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pop", "send"]}, {"id": "pop", "component": "Popover", "open": {"@path": "/pop"}, "children": ["pop_anchor", "pop_card"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}, {"id": "pop_anchor", "component": "Button", "child": "pop_anchor_word", "action": {"event": {"name": "pop_anchor"}}}, {"id": "pop_anchor_word", "component": "Text", "text": "Details"}, {"id": "pop_card", "component": "Card", "child": "pop_column"}, {"id": "pop_column", "component": "Column", "children": ["pop_first", "pop_more", "pop_last"]}, {"id": "pop_first", "component": "Text", "text": "Table 7, two guests"}, {"id": "pop_more", "component": "Text", "text": "One birthday cake at nine, two chairs from the terrace, no nuts, the window seat, and the bill split in two at the end of the evening."}, {"id": "pop_last", "component": "Text", "text": "Booked by Maria"}, {"id": "send", "component": "Button", "child": "send_t", "action": {"event": {"name": "send"}}}, {"id": "send_t", "component": "Text", "text": "Send to the kitchen"}]}}
+{"frame": 1766000000000, "time": 0}
+{"expect": {}}
+{"pointer": ["down", 60, 62], "time": 1000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "notice", "component": "Text", "text": "New text"}, {"id": "root", "component": "Column", "children": ["notice", "pop", "send"]}]}}
+{"pointer": ["up", 60, 62], "time": 1050000}
+{"expect": {"actions": [], "data": {"/pop": true}}}
+{"pointer": ["down", 60, 62], "time": 2000000}
+{"pointer": ["up", 60, 62], "time": 2050000}
+{"expect": {"actions": [], "data": {"/pop": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/pop", "value": true}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pop", "send"]}]}}
+{"expect": {}}
+{"pointer": ["down", 60, 62], "time": 3000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["notice", "pop", "send"]}]}}
+{"expect": {}}
+{"pointer": ["up", 60, 62], "time": 3050000}
+{"expect": {"actions": [], "data": {"/pop": true}}}
+{"pointer": ["down", 60, 62], "time": 4000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pop", "send"]}]}}
+{"pointer": ["up", 60, 62], "time": 4050000}
+{"expect": {"actions": [], "data": {"/pop": false}}}
+{"viewport": [320, 1200]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/pop", "value": true}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "tall", "component": "Text", "text": "Line one of a long notice that pushes the popover well below its own height. Line two keeps pushing it further down the page. Line three adds even more height. Line four adds still more height. Line five adds still more height. Line six keeps pushing it down. Line seven pushes it further. Line eight pushes it further. Line nine pushes it further. Line ten pushes it further. Line eleven pushes it further. Line twelve finishes this block."}, {"id": "root", "component": "Column", "children": ["pop", "send"]}]}}
+{"expect": {}}
+{"pointer": ["down", 60, 62], "time": 5000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tall", "pop", "send"]}]}}
+{"expect": {}}
+{"pointer": ["up", 60, 62], "time": 5050000}
+{"expect": {"actions": [], "data": {"/pop": true}}}
+{"viewport": [320, 480]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "a", "label": "One", "pop": false}, {"id": "b", "label": "Two", "pop": true}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["list"]}, {"id": "list", "component": "List", "children": {"path": "/rows", "componentId": "row_pop"}}, {"id": "row_pop", "component": "Popover", "open": {"@path": "pop"}, "children": ["row_anchor", "row_card"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}, {"id": "row_anchor", "component": "Button", "child": "row_anchor_t", "action": {"event": {"name": "row_anchor"}}}, {"id": "row_anchor_t", "component": "Text", "text": {"@path": "label"}}, {"id": "row_card", "component": "Card", "child": "row_body"}, {"id": "row_body", "component": "Text", "text": "Row details here"}]}}
+{"expect": {}}
+{"pointer": ["down", 60, 120], "time": 6000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["notice", "list"]}]}}
+{"expect": {}}
+{"pointer": ["up", 60, 120], "time": 6050000}
+{"expect": {"actions": [], "data": {"/rows/0/pop": false, "/rows/1/pop": true}}}
+{"viewport": [320, 720]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dialog": true, "pop": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["dlg"]}, {"id": "dlg", "component": "Dialog", "title": "Order", "open": {"@path": "/dialog"}, "children": ["pop"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}, {"id": "pop", "component": "Popover", "open": {"@path": "/pop"}, "children": ["pop_anchor", "pop_card"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}]}}
+{"expect": {}}
+{"pointer": ["down", 60, 440], "time": 7000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "dlg", "component": "Dialog", "title": "Order", "open": {"@path": "/dialog"}, "children": ["tall", "pop"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}]}}
+{"expect": {}}
+{"pointer": ["up", 60, 440], "time": 7050000}
+{"expect": {"actions": [], "data": {"/dialog": true, "/pop": true}}}
+{"viewport": [320, 360]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"pop": false, "dialog": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pop", "send"]}, {"id": "pop", "component": "Popover", "open": {"@path": "/pop"}, "children": ["pop_anchor", "pop_card"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}]}}
+{"expect": {}}
+{"pointer": ["down", 240, 110], "time": 8000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/pop", "value": true}}
+{"expect": {}}
+{"pointer": ["up", 240, 110], "time": 8050000}
+{"expect": {"actions": [], "data": {"/pop": true}, "pageChanged": false}}
+{"pointer": ["down", 240, 300], "time": 8500000}
+{"pointer": ["up", 240, 300], "time": 8550000}
+{"expect": {"actions": [], "data": {"/pop": false}, "pageChanged": false}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"pop": false, "dialog": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["dlg"]}, {"id": "dlg", "component": "Dialog", "title": "Order", "open": {"@path": "/dialog"}, "children": ["pop_more"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}]}}
+{"expect": {}}
+{"pointer": ["down", 240, 110], "time": 9000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dialog", "value": true}}
+{"expect": {}}
+{"pointer": ["up", 240, 110], "time": 9050000}
+{"expect": {"actions": [], "data": {"/dialog": true}, "pageChanged": false}}
+{"pointer": ["down", 240, 20], "time": 9500000}
+{"pointer": ["up", 240, 20], "time": 9550000}
+{"expect": {"actions": [], "data": {"/dialog": false}, "pageChanged": false}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"pop": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["pop", "send"]}]}}
+{"expect": {}}
+{"pointer": ["down", 60, 62], "time": 10000000}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["send"]}]}}
+{"expect": {}}
+{"pointer": ["up", 60, 62], "time": 10050000}
+{"expect": {"actions": [], "data": {"/pop": true}, "pageChanged": true}}

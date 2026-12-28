@@ -367,7 +367,7 @@ contact, `sdk_event_release`, and closing what lies open beside it. It is a tap 
 control, and lifts on the part of it that it pressed (see below); on a text field and on empty ground, while it moved no further than `jui_scroll_slop`. A finger that stops a glide is no tap.
 A long press takes the focus after `jui_long_press_us`. What is pressed is the
 control of the first contact, at the same spot of it, also when the page moved it meanwhile; when it is gone or
-is covered by a dialog or a panel, nothing is, and never what slid under the finger. A control that a text pushed out of the window,
+is covered by a dialog or a panel, nothing is, and never what slid under the finger. A press on an open panel keeps that panel too, wherever it moves before the lift, and a press beside it stays beside it; when that panel is gone before the lift, nothing is pressed and the same line is shown (#1328). A panel that opens after a press on empty ground stays open at the lift. A control that a text pushed out of the window,
 downwards or to the side, still acts (#1296). Two cases do nothing: a row of a List that is so far out that the List no longer lays it
 out, and a control that went out of the window at the top. Here a finger and a mouse
 differ: a mouse button lifted beside the control it pressed is no click, as in a browser, also when a sorted List moved the control away. A
