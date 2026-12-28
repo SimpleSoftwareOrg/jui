@@ -26,10 +26,10 @@
 {"frame": 1766000002416, "time": 2416000}
 {"expect": {"actions": []}}
 {"pointer": ["move", 230, 45], "time": 2700000}
-{"pointer": ["move", 230, 75], "time": 2716000}
+{"pointer": ["move", 230, 78], "time": 2716000}
 {"frame": 1766000002732, "time": 2732000}
 {"expect": {"golden": "fast-dragged", "actions": []}}
-{"pointer": ["up", 230, 75], "time": 2800000}
+{"pointer": ["up", 230, 78], "time": 2800000}
 {"frame": 1766000002816, "time": 2816000}
 {"expect": {"golden": "released", "actions": []}}
 {"frame": 1766000003000, "time": 3000000}

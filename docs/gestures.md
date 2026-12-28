@@ -25,9 +25,9 @@ Two quick taps of two thumbs count as two only when the first has lifted before 
 On a phone the bar shows while a page scrolls and 1 s after it, then it fades in 0.3 s. While it shows, a finger that comes down within 28 px of the edge and 10 px
 of the thumb's ends means the thumb (#1887), up and down as well as sideways, in both touch profiles (#2213):
 
-- **The page stands:** the finger has the bar at once. It gets thicker from the first frame after the press, and the first move along it drags it; the page does
-  not pan before. Nothing below looks pressed.
-- **A tap:** a finger that lifts within 500 ms where it came down, without a move along the bar, presses what lies there; the press goes out with the lift.
+- **The page stands:** the finger has the bar at once. It gets thicker from the first frame after the press, and from 4 px along it on it follows,
+  without a jump over these 4 px; the page does not pan before. Nothing below looks pressed.
+- **A tap:** a finger that lifts within 500 ms where it came down, trembling by less than 4 px along the bar, presses what lies there; the press goes out with the lift.
 - **The page glides or springs back:** the touch stops it, and a flick at the edge goes on scrolling. A finger that rests for 150 ms catches the bar.
 - **Beside it:** a finger on the content leaves the bar as it looks (#1607), and one on something that lies over the page never catches the page's bar.
 

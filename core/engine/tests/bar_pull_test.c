@@ -8,28 +8,60 @@ enum {
     slot_root,
     slot_item,
     slot_label,
+    slot_page,
+    slot_sheet,
+    slot_cover,
+    catalog = 1,
+    sheet_hash = 0x5b2213,
     item_total = 200,
     window_width = 400,
     window_height = 200,
     step_time = 16000,
     from_total = 4,
     wait_total = 5,
-    long_press = 500000
+    long_press = 500000,
+    still_slop = 4
 };
 
 static const uint32_t profiles[] = {records_scroll_ios, records_scroll_android};
 static const uint32_t from_edge[from_total] = {5, 12, 20, 28};
 static const uint64_t waits[wait_total] = {0, 50000, 100000, 149000, 200000};
 
+static const uint32_t cover_of[] = {slot_cover};
+static uint32_t sheet_layer;
+static const char *list_name = "root";
 static JuiEngine engine;
 static char path[32];
 static uint64_t clock_now;
+
+static void sheet_constrain(SdkNode node, SdkSize max) {
+    if (sheet_layer == 0 || max == 0) {
+        sdk_hide(sdk_child(node, 0));
+        return;
+    }
+    sdk_overlay(sdk_child(node, 0), sheet_layer);
+}
+
+static SdkSize sheet_measure(SdkNode node, SdkSize max) {
+    (void)node;
+    return max != 0 ? sdk_size(1, 1) : 0;
+}
+
+static void sheet_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    (void)point;
+    (void)size;
+    sdk_place(sdk_child(node, 0), sdk_point(0, 0), sdk_size(window_width, window_height));
+}
+
+static const SdkComponent components[] = {{sheet_constrain, sheet_measure, sheet_paint, 0, 0}};
+
+static const SdkPackage sheets = {.abi_hash = sdk_abi_hash, .catalog_hash = sheet_hash, .component_count = 1, .components = components};
 
 static void items_screen(const char *root, uint32_t profile) {
     jui_engine_init(&engine);
     kit_create(&engine);
     kit_viewport(&engine, window_width, window_height);
-    kit_component(&engine, slot_root, "root", root);
+    kit_component(&engine, slot_root, list_name, root);
     kit_template(&engine, slot_root, slot_item, "/items");
     kit_component(&engine, slot_item, "item", "Button");
     kit_child_at(&engine, slot_item, "child", slot_label);
@@ -59,7 +91,7 @@ static void tick(uint64_t elapsed) {
 
 static const JuiScroll *only_scroll(void) {
     jui_engine_frame(&engine);
-    return &engine.frame.scrolls[0];
+    return &engine.frame.scrolls[engine.frame.scroll_count - 1];
 }
 
 static JuiThumb thumb_now(void) {
@@ -69,14 +101,46 @@ static JuiThumb thumb_now(void) {
     return thumb;
 }
 
-static void show_bar(const char *root, uint32_t profile) {
-    items_screen(root, profile);
+static void scroll_a_bit(void) {
     touch(records_pointer_down, 100, 150, step_time);
     touch(records_pointer_move, 100, 120, step_time);
     touch(records_pointer_move, 100, 120, 120000);
     touch(records_pointer_up, 100, 120, step_time);
     tick(step_time);
     jui_engine_outbox_clear(&engine);
+}
+
+static void show_bar(const char *root, uint32_t profile) {
+    items_screen(root, profile);
+    scroll_a_bit();
+}
+
+static void slow_pull(ctest_t *test, uint32_t profile, uint32_t left) {
+    show_bar("List", profile);
+    JuiThumb before = thumb_now();
+    uint32_t top = before.start + before.length / 2;
+    uint32_t offset = only_scroll()->offset;
+    touch(records_pointer_down, left, top, step_time);
+    for (uint32_t step = 1; step < still_slop; step++) {
+        touch(records_pointer_move, left, top + step, step_time);
+        CHECK_EQ_U64(test, only_scroll()->offset, offset);
+    }
+    CHECK(test, engine.drag.thumb && engine.drag.pressed && engine.drag.bar_wide_share > 0);
+    uint32_t most = 2 * jui_scroll_limit(only_scroll()) / (before.track - before.length);
+    for (uint32_t place = top + still_slop; place < window_height; place++) {
+        uint32_t last = only_scroll()->offset;
+        touch(records_pointer_move, left, place, step_time);
+        CHECK(test, only_scroll()->offset >= last && only_scroll()->offset - last <= most);
+        CHECK(test, place > top + still_slop || only_scroll()->offset > last);
+    }
+    CHECK_EQ_U64(test, only_scroll()->offset, jui_scroll_limit(only_scroll()));
+    touch(records_pointer_up, left, window_height - 1, step_time);
+    CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
+}
+
+static void a_slow_pull_starts_without_a_jump_and_reaches_the_end(ctest_t *test) {
+    slow_pull(test, profiles[0], window_width - from_edge[0]);
+    slow_pull(test, profiles[1], window_width - from_edge[3]);
 }
 
 static void check_pull(ctest_t *test, uint32_t left, uint64_t wait) {
@@ -138,6 +202,66 @@ static uint32_t sent_after(uint32_t profile, uint64_t held, uint32_t aside) {
     return jui_engine_outbox(&engine).length;
 }
 
+static uint32_t sent_after_tremble(uint32_t profile, uint32_t reach, bool back) {
+    show_bar("List", profile);
+    uint32_t left = window_width - from_edge[2];
+    uint32_t top = top_of_target(left) + still_slop;
+    touch(records_pointer_down, left, top, step_time);
+    for (uint32_t step = 1; step <= reach; step++) {
+        touch(records_pointer_move, left, back ? top - step : top + step, step_time);
+    }
+    touch(records_pointer_up, left, back ? top - reach : top + reach, step_time);
+    return jui_engine_outbox(&engine).length;
+}
+
+static void a_tap_that_trembles_along_the_bar_presses(ctest_t *test) {
+    for (uint32_t i = 0; i < 4; i++) {
+        for (uint32_t reach = 1; reach < still_slop; reach++) {
+            CHECK(test, sent_after_tremble(profiles[i / 2], reach, i % 2 != 0) > 0);
+        }
+        CHECK_EQ_U64(test, sent_after_tremble(profiles[i / 2], still_slop, i % 2 != 0), 0);
+    }
+}
+
+static void page_with_sheet(void) {
+    static const uint32_t parts[] = {slot_root, slot_sheet};
+    list_name = "list";
+    items_screen("List", profiles[0]);
+    list_name = "root";
+    kit_catalog(&engine, catalog, "https://example.org/sheet.json", sheet_hash);
+    kit_number(&engine, slot_root, "weight", 1);
+    kit_typed(&engine, slot_sheet, catalog, 0);
+    kit_children(&engine, slot_sheet, cover_of, 1);
+    kit_component(&engine, slot_cover, "cover", "Button");
+    kit_component(&engine, slot_page, "root", "Column");
+    kit_children(&engine, slot_page, parts, 2);
+    jui_engine_register(&engine, &sheets);
+    tick(step_time);
+}
+
+static bool caught_under(uint32_t layer) {
+    page_with_sheet();
+    scroll_a_bit();
+    sheet_layer = layer;
+    kit_typed(&engine, slot_sheet, catalog, 0);
+    kit_children(&engine, slot_sheet, cover_of, 1);
+    tick(step_time);
+    uint32_t before = only_scroll()->offset;
+    uint32_t top = thumb_now().start + 5;
+    touch(records_pointer_down, window_width - from_edge[1], top, step_time);
+    touch(records_pointer_move, window_width - from_edge[1], window_height - 1, step_time);
+    bool caught = engine.drag.thumb || engine.drag.bar_hold || only_scroll()->offset > before;
+    touch(records_pointer_up, window_width - from_edge[1], window_height - 1, step_time);
+    sheet_layer = 0;
+    return caught;
+}
+
+static void a_bar_under_an_open_overlay_is_not_caught(ctest_t *test) {
+    CHECK(test, caught_under(0));
+    CHECK(test, !caught_under(sdk_overlay_modal));
+    CHECK(test, !caught_under(sdk_overlay_anchored));
+}
+
 static void a_tap_on_the_bar_presses_what_lies_below(ctest_t *test) {
     for (uint32_t i = 0; i < 2; i++) {
         CHECK(test, sent_after(profiles[i], 60000, 0) > 0);
@@ -178,6 +302,9 @@ static void rows_that_come_while_the_bar_is_held_keep_it(ctest_t *test) {
 }
 
 CTEST_SUITE("bar_pull",
+            { "a_slow_pull_starts_without_a_jump_and_reaches_the_end", a_slow_pull_starts_without_a_jump_and_reaches_the_end },
+            { "a_tap_that_trembles_along_the_bar_presses", a_tap_that_trembles_along_the_bar_presses },
+            { "a_bar_under_an_open_overlay_is_not_caught", a_bar_under_an_open_overlay_is_not_caught },
             { "a_finger_that_presses_and_pulls_has_the_bar_of_a_list", a_finger_that_presses_and_pulls_has_the_bar_of_a_list },
             { "a_finger_that_presses_and_pulls_has_the_bar_of_a_column", a_finger_that_presses_and_pulls_has_the_bar_of_a_column },
             { "a_tap_on_the_bar_presses_what_lies_below", a_tap_on_the_bar_presses_what_lies_below },

@@ -7,7 +7,8 @@ enum {
     touch_reach = 28,
     touch_pad = 10,
     reach_share = 3,
-    halves = 2
+    halves = 2,
+    still_slop = jui_scroll_slop / halves
 };
 
 static uint32_t along(SdkPoint point, uint32_t axis) {
@@ -95,10 +96,10 @@ __attribute__((minsize)) static uint32_t bar_at(const JuiEngine *engine, const P
     return jui_row_none;
 }
 
-static void start_thumb(JuiEngine *engine, const JuiScroll *scroll) {
+static void start_thumb(JuiEngine *engine, const JuiScroll *scroll, bool finger) {
     JuiDrag *drag = &engine->drag;
     drag->thumb = true;
-    drag->pressed = false;
+    drag->pressed = finger;
     drag->dragging = false;
     drag->gliding = false;
     drag->springing = false;
@@ -138,8 +139,7 @@ static bool press_on(JuiEngine *engine, const JuiScroll *scroll, const JuiThumb 
         page(engine, scroll, place < thumb->start);
         return true;
     }
-    start_thumb(engine, scroll);
-    engine->drag.pressed = finger;
+    start_thumb(engine, scroll, finger);
     return true;
 }
 
@@ -179,9 +179,12 @@ static void drag_thumb(JuiEngine *engine, SdkPoint point) {
         return;
     }
     uint32_t place = along(inner_of(&engine->frame, scroll, point), scroll->axis);
-    if (place == drag->last) {
+    int32_t moved = (int32_t)place - (int32_t)drag->last;
+    int32_t slack = drag->pressed ? still_slop - 1 : 0;
+    if (moved >= -slack && moved <= slack) {
         return;
     }
+    drag->grab += moved < 0 ? -slack : slack;
     drag->last = place;
     drag->pressed = false;
     slide_to(engine, scroll, offset_for(scroll, &thumb, (int64_t)place - drag->grab));
@@ -196,7 +199,7 @@ static void fire_hold(JuiEngine *engine) {
     }
     parts_cancel_press(engine);
     engine->press.armed = false;
-    start_thumb(engine, scroll);
+    start_thumb(engine, scroll, false);
 }
 
 bool bar_move(JuiEngine *engine, const PointerInput *pointer) {
@@ -222,9 +225,10 @@ bool bar_release(JuiEngine *engine) {
     return held;
 }
 
-__attribute__((minsize)) bool bar_tapped(JuiEngine *engine, uint64_t time) {
+__attribute__((minsize)) bool bar_tapped(JuiEngine *engine, const PointerInput *pointer) {
     const JuiDrag *drag = &engine->drag;
-    return drag->thumb && drag->pressed && time < drag->moved_at + jui_long_press_us && bar_release(engine);
+    bool tapped = drag->thumb && drag->pressed && pointer->time < drag->moved_at + jui_long_press_us && select_near(pointer->point, drag->mouse);
+    return tapped && bar_release(engine);
 }
 
 static bool same_bar(const JuiDrag *drag, JuiPlace target) {

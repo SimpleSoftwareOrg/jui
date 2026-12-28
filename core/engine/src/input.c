@@ -211,8 +211,7 @@ static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
 }
 
 static void tap_through_bar(JuiEngine *engine, const PointerInput *pointer) {
-    bool still = pointer->phase == jui_pointer_up && select_near(pointer->point, engine->drag.mouse);
-    if (still && bar_tapped(engine, pointer->time)) {
+    if (pointer->phase == jui_pointer_up && bar_tapped(engine, pointer)) {
         press_page(engine, pointer);
     }
 }

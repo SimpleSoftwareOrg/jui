@@ -1,4 +1,4 @@
-{"scenario": {"pointer": "touch", "title": "A finger that comes down beside the shown scroll bar and pulls at once has the bar (#2213): the list goes to its end and nothing is pressed, seen by the row a tap picks there; on both touch profiles, from 5 and 20 px beside the edge", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"pointer": "touch", "title": "A finger that comes down beside the shown scroll bar and pulls at once has the bar (#2213): the list goes to its end and nothing is pressed, seen by the row a tap picks there; a finger that trembles by 3 px on the bar picks the row below; on both touch profiles, from 5 and 20 px beside the edge", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
@@ -84,3 +84,25 @@
 {"pointer": ["up", 100, 20], "time": 16240000}
 {"frame": 1766000016256, "time": 16256000}
 {"expect": {"actions": [{"name": "pick", "context": {"index": 0}}]}}
+{"frame": 1766000018256, "time": 18256000}
+{"pointer": ["down", 100, 140], "time": 18272000}
+{"pointer": ["move", 100, 110], "time": 18288000}
+{"pointer": ["move", 100, 80], "time": 18304000}
+{"pointer": ["move", 100, 80], "time": 18504000}
+{"pointer": ["up", 100, 80], "time": 18520000}
+{"frame": 1766000018820, "time": 18820000}
+{"expect": {"actions": []}}
+{"pointer": ["down", 220, 24], "time": 18836000}
+{"frame": 1766000018852, "time": 18852000}
+{"pointer": ["move", 220, 25], "time": 18868000}
+{"pointer": ["move", 220, 26], "time": 18884000}
+{"pointer": ["move", 220, 27], "time": 18900000}
+{"expect": {"actions": []}}
+{"pointer": ["up", 220, 27], "time": 18916000}
+{"frame": 1766000018932, "time": 18932000}
+{"frame": 1766000020932, "time": 20932000}
+{"pointer": ["down", 100, 140], "time": 20948000}
+{"frame": 1766000021008, "time": 21008000}
+{"pointer": ["up", 100, 140], "time": 21024000}
+{"frame": 1766000021040, "time": 21040000}
+{"expect": {"actions": [{"name": "pick", "context": {"index": 2}}, {"name": "pick", "context": {"index": 5}}]}}
