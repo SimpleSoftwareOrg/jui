@@ -14,8 +14,6 @@ enum {
     test_sheet_kind = 1,
     test_dialog_title_slot = 0,
     test_dialog_open_slot = 1,
-    test_sheet_side_slot = 2,
-    test_sheet_side_end = 2,
     test_surface = 0,
     test_buffer_bytes = 4096,
     test_program_bytes = 128,
@@ -87,17 +85,32 @@ static void apply_record(RecordsWriter *writer) {
     (void)jui_engine_apply(&engine, bytes);
 }
 
-static void start_page(uint32_t width, uint32_t height, uint32_t scale) {
+static void set_preferences(uint32_t scale) {
     RecordsWriter writer;
-    sequence = 0;
-    root_written = false;
-    jui_engine_init(&engine);
+    RecordsPreferences *prefs = begin_record(&writer, records_kind_preferences);
+    prefs->scheme = records_scheme_light;
+    prefs->contrast = records_contrast_normal;
+    prefs->motion = records_motion_full;
+    prefs->text_scale = scale;
+    apply_record(&writer);
+}
+
+static void start_catalog(void) {
+    RecordsWriter writer;
     RecordsCatalog *catalog = begin_record(&writer, records_kind_catalog);
     catalog->catalog = test_overlay_slot;
     catalog->catalog_hash = overlay_package()->catalog_hash;
     catalog->catalog_id = records_writer_tail(&writer, test_overlay_id, (uint32_t)sizeof test_overlay_id - 1);
     apply_record(&writer);
     (void)jui_engine_register(&engine, overlay_package());
+}
+
+static void start_page(uint32_t width, uint32_t height, uint32_t scale) {
+    RecordsWriter writer;
+    sequence = 0;
+    root_written = false;
+    jui_engine_init(&engine);
+    start_catalog();
     RecordsSurfaceCreate *surface = begin_record(&writer, records_kind_surface_create);
     surface->surface = test_surface;
     surface->catalog = 0;
@@ -108,38 +121,33 @@ static void start_page(uint32_t width, uint32_t height, uint32_t scale) {
     viewport->height = height;
     viewport->scale = jui_scale_unit;
     apply_record(&writer);
-    RecordsPreferences *prefs = begin_record(&writer, records_kind_preferences);
-    prefs->scheme = records_scheme_light;
-    prefs->contrast = records_contrast_normal;
-    prefs->motion = records_motion_full;
-    prefs->text_scale = scale;
-    apply_record(&writer);
+    set_preferences(scale);
 }
 
 static void add_basic(uint32_t slot, const char *type) {
-    char id[4];
-    uint32_t length = put_id(slot, id);
+    char identifier[4];
+    uint32_t length = put_id(slot, identifier);
     RecordsWriter writer;
     RecordsComponent *component = begin_record(&writer, records_kind_component);
     component->surface = test_surface;
     component->component = slot;
     component->catalog = 0;
     component->type = RECORDS_NONE;
-    component->component_id = records_writer_tail(&writer, id, length);
+    component->component_id = records_writer_tail(&writer, identifier, length);
     component->type_name = tail_text(&writer, type);
     apply_record(&writer);
 }
 
 static void add_overlay(uint32_t slot, uint32_t type) {
-    char id[4];
-    uint32_t length = put_id(slot, id);
+    char identifier[4];
+    uint32_t length = put_id(slot, identifier);
     RecordsWriter writer;
     RecordsComponent *component = begin_record(&writer, records_kind_component);
     component->surface = test_surface;
     component->component = slot;
     component->catalog = test_overlay_slot;
     component->type = type;
-    component->component_id = records_writer_tail(&writer, id, length);
+    component->component_id = records_writer_tail(&writer, identifier, length);
     apply_record(&writer);
 }
 
@@ -165,17 +173,6 @@ static void set_property_flag(uint32_t slot, uint32_t key, bool flag) {
     property->key = key;
     property->value = records_value_boolean;
     property->number = flag ? 1 : 0;
-    apply_record(&writer);
-}
-
-static void set_property_number(uint32_t slot, uint32_t key, double number) {
-    RecordsWriter writer;
-    RecordsProperty *property = begin_record(&writer, records_kind_property);
-    property->surface = test_surface;
-    property->component = slot;
-    property->key = key;
-    property->value = records_value_number;
-    property->number = number;
     apply_record(&writer);
 }
 
@@ -241,14 +238,11 @@ static void add_dialog(uint32_t slot, const char *title, const uint32_t *kids, u
     set_children(slot, kids, count);
 }
 
-static void add_sheet(uint32_t slot, const char *title, bool side_end, const uint32_t *kids, uint32_t count) {
+static void add_sheet(uint32_t slot, const char *title, const uint32_t *kids, uint32_t count) {
     attach_root(slot);
     add_overlay(slot, test_sheet_kind);
     set_property_text(slot, test_dialog_title_slot, 0, title);
     set_property_flag(slot, test_dialog_open_slot, true);
-    if (side_end) {
-        set_property_number(slot, test_sheet_side_slot, test_sheet_side_end);
-    }
     set_children(slot, kids, count);
 }
 
@@ -287,12 +281,12 @@ static void send_key(uint32_t code) {
     jui_engine_frame(&engine);
 }
 
-static void send_scroll(uint32_t x, uint32_t y, int32_t delta) {
+static void send_scroll(uint32_t left, uint32_t top, int32_t delta) {
     RecordsWriter writer;
     RecordsPointer *pointer = begin_record(&writer, records_kind_pointer);
     pointer->phase = records_pointer_scroll;
-    pointer->pos_x = (int32_t)x * jui_pointer_unit;
-    pointer->pos_y = (int32_t)y * jui_pointer_unit;
+    pointer->pos_x = (int32_t)left * jui_pointer_unit;
+    pointer->pos_y = (int32_t)top * jui_pointer_unit;
     pointer->delta_y = (int32_t)delta * jui_pointer_unit;
     pointer->time = (uint64_t)sequence * test_event_step;
     apply_record(&writer);
@@ -332,9 +326,10 @@ static void only_buttons_are_actions_without_body(ctest_t *test) {
     add_button(test_second_button, test_label_second, "Close anyway", "close");
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, sdk_top(point_of(test_first_button)), sdk_top(point_of(test_second_button)));
-    uint32_t dialog = node_of(test_dialog_slot);
     uint32_t padding = sdk_token(sdk_token_card_padding);
-    CHECK_EQ_U64(test, sdk_height(engine.frame.size[dialog]), padding * 2 + sdk_height(size_of(test_first_button)));
+    uint32_t gap = sdk_token(sdk_token_gap);
+    JuiRect card = engine.frame.overlays[0].box;
+    CHECK_EQ_U64(test, sdk_height(card.size), padding * 2 + gap * 2 + sdk_height(size_of(test_first_button)));
 }
 
 static void first_button_before_text_belongs_to_body(ctest_t *test) {
@@ -364,23 +359,26 @@ static void without_any_button_every_child_is_body(ctest_t *test) {
     CHECK_EQ_U64(test, sdk_left(point_of(test_more_text)), sdk_left(point_of(test_third_slot)));
 }
 
-static void hidden_and_pending_children_do_not_cut_actions(ctest_t *test) {
-    uint32_t hidden_kids[] = {test_body_text, test_first_button, test_second_button, test_hidden_slot};
+static void hidden_child_at_end_does_not_cut_actions(ctest_t *test) {
+    uint32_t kids[] = {test_body_text, test_first_button, test_second_button, test_hidden_slot};
     start_page(test_wide, test_tall, 100);
-    add_dialog(test_dialog_slot, "Pay", hidden_kids, 4);
+    add_dialog(test_dialog_slot, "Pay", kids, 4);
     add_text(test_body_text, "Line");
     add_button(test_first_button, test_label_first, "Keep open", "keep");
     add_button(test_second_button, test_label_second, "Close anyway", "close");
-    add_sheet(test_hidden_slot, "", false, 0, 0);
+    add_sheet(test_hidden_slot, "", 0, 0);
     set_property_flag(test_hidden_slot, test_dialog_open_slot, false);
     jui_engine_frame(&engine);
-    uint32_t dialog = node_of(test_dialog_slot);
     uint32_t padding = sdk_token(sdk_token_card_padding);
+    JuiRect card = engine.frame.overlays[0].box;
     CHECK_EQ_U64(test, sdk_top(point_of(test_first_button)), sdk_top(point_of(test_second_button)));
-    CHECK_EQ_U64(test, right_of(test_second_button), sdk_left(engine.frame.point[dialog]) + sdk_width(engine.frame.size[dialog]) - padding);
-    uint32_t pending_kids[] = {test_body_text, test_first_button, test_second_button, test_pending_slot};
+    CHECK_EQ_U64(test, right_of(test_second_button), sdk_left(card.point) + sdk_width(card.size) - padding);
+}
+
+static void pending_child_at_end_does_not_cut_actions(ctest_t *test) {
+    uint32_t kids[] = {test_body_text, test_first_button, test_second_button, test_pending_slot};
     start_page(test_wide, test_tall, 100);
-    add_dialog(test_dialog_slot, "Pay", pending_kids, 4);
+    add_dialog(test_dialog_slot, "Pay", kids, 4);
     add_text(test_body_text, "Line");
     add_button(test_first_button, test_label_first, "Keep open", "keep");
     add_button(test_second_button, test_label_second, "Close anyway", "close");
@@ -421,38 +419,44 @@ static void tab_order_follows_children_before_and_after(ctest_t *test) {
     CHECK_EQ_U64(test, focused_slot(focusable, 3), test_third_slot);
 }
 
-static void low_window_scrolls_body_and_keeps_buttons(ctest_t *test) {
-    uint32_t body_kids[12];
+static void add_long_body(uint32_t *body_kids) {
     for (uint32_t i = 0; i < 12; i++) {
         body_kids[i] = test_label_body + i;
+        add_text(body_kids[i], "A long line of the body that has to scroll");
     }
+}
+
+static bool buttons_inside_window(void) {
+    bool first = sdk_top(point_of(test_first_button)) >= 0 && bottom_of(test_first_button) <= 300;
+    bool second = sdk_top(point_of(test_second_button)) >= 0 && bottom_of(test_second_button) <= 300;
+    return first && second;
+}
+
+static void low_window_scrolls_body_and_keeps_buttons(ctest_t *test) {
+    uint32_t body_kids[12];
     uint32_t kids[] = {test_body_slot, test_first_button, test_second_button};
     start_page(test_phone, 300, 100);
     add_dialog(test_dialog_slot, "Pay", kids, 3);
+    add_long_body(body_kids);
     add_column(test_body_slot, body_kids, 12);
-    for (uint32_t i = 0; i < 12; i++) {
-        add_text(body_kids[i], "A long line of the body that has to scroll");
-    }
     add_button(test_first_button, test_label_first, "Keep", "keep");
     add_button(test_second_button, test_label_second, "Close", "close");
     jui_engine_frame(&engine);
     uint32_t body = node_of(test_body_slot);
     const JuiScroll *before = jui_frame_scroll_of(&engine.frame, body);
     CHECK(test, before != 0 && jui_scroll_limit(before) > 0);
-    CHECK(test, sdk_top(point_of(test_first_button)) >= 0 && bottom_of(test_first_button) <= 300);
-    CHECK(test, sdk_top(point_of(test_second_button)) >= 0 && bottom_of(test_second_button) <= 300);
+    CHECK(test, buttons_inside_window());
     uint32_t middle = sdk_left(engine.frame.point[body]) + sdk_width(engine.frame.size[body]) / 2;
     send_scroll(middle, 120, 120);
     const JuiScroll *after = jui_frame_scroll_of(&engine.frame, body);
     CHECK(test, after != 0 && after->offset > 0);
-    CHECK(test, sdk_top(point_of(test_first_button)) >= 0 && bottom_of(test_first_button) <= 300);
-    CHECK(test, sdk_top(point_of(test_second_button)) >= 0 && bottom_of(test_second_button) <= 300);
+    CHECK(test, buttons_inside_window());
 }
 
 static void sheet_actions_follow_the_same_rule(ctest_t *test) {
     uint32_t kids[] = {test_body_text, test_more_text, test_first_button, test_second_button};
     start_page(test_wide, test_tall, 100);
-    add_sheet(test_dialog_slot, "Pay", false, kids, 4);
+    add_sheet(test_dialog_slot, "Pay", kids, 4);
     add_text(test_body_text, "Line");
     add_text(test_more_text, "A line of words that takes the whole width of the sheet so the old row cannot hold it.");
     add_button(test_first_button, test_label_first, "Keep open", "keep");
@@ -468,7 +472,8 @@ CTEST_SUITE("dialog_actions",
             { "only_buttons_are_actions_without_body", only_buttons_are_actions_without_body },
             { "first_button_before_text_belongs_to_body", first_button_before_text_belongs_to_body },
             { "without_any_button_every_child_is_body", without_any_button_every_child_is_body },
-            { "hidden_and_pending_children_do_not_cut_actions", hidden_and_pending_children_do_not_cut_actions },
+            { "hidden_child_at_end_does_not_cut_actions", hidden_child_at_end_does_not_cut_actions },
+            { "pending_child_at_end_does_not_cut_actions", pending_child_at_end_does_not_cut_actions },
             { "narrow_large_text_stacks_long_buttons", narrow_large_text_stacks_long_buttons },
             { "tab_order_follows_children_before_and_after", tab_order_follows_children_before_and_after },
             { "low_window_scrolls_body_and_keeps_buttons", low_window_scrolls_body_and_keeps_buttons },
