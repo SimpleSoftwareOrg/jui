@@ -227,6 +227,7 @@ static void paint_title(SdkNode node, SdkPoint point, const FormDayMarks *marks,
     form_centered_scratch(node, point, sdk_size(width, metrics->title_height), sdk_style_strong);
     form_paint_turn(point, arrow, form_hit_previous, marks->pointed);
     form_paint_turn(sdk_point(sdk_left(point) + (uint32_t)metrics->column * (form_week_days - 1), sdk_top(point)), arrow, form_hit_next, marks->pointed);
+    form_month_arrows(node, point, arrow);
 }
 
 static void paint_weekdays(SdkNode node, SdkPoint point, const FormDayMarks *marks, const FormEntriesMetrics *metrics) {

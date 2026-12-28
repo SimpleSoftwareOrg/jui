@@ -68,6 +68,17 @@ c_test(
 )
 
 c_test(
+    name = "month_arrows_test",
+    srcs = ["tests/month_arrows_test.c"],
+    deps = [
+        ":form",
+        ":month_kit",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
     name = "form_required_test",
     srcs = ["tests/form_required_test.c"],
     deps = [

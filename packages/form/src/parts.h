@@ -119,6 +119,7 @@ void form_paint_turn(SdkPoint cell, SdkSize box, uint32_t turn, uint32_t pointed
 void form_paint_outline(SdkPoint cell, SdkSize size, uint32_t box);
 void form_month_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks);
 void form_month_a11y(SdkNode node, const FormDayMarks *marks, uint32_t label, uint32_t flags);
+void form_month_arrows(SdkNode node, SdkPoint point, SdkSize box);
 uint32_t form_cursor_moved(uint32_t serial, uint32_t key, uint32_t start);
 uint32_t form_month_turn(SdkNode node, uint32_t next, uint32_t keep);
 uint32_t form_week_start(SdkNode node, uint32_t slot);
@@ -209,6 +210,7 @@ void form_entry_put_today(void);
 void form_entry_put_nothing(void);
 void form_entry_put_more(uint32_t count);
 void form_entry_put_month(uint32_t month);
+void form_entry_put_month_turn(bool previous);
 void form_entry_heading(uint32_t serial);
 SdkSize form_entry_measure(SdkNode node, SdkSize max);
 void form_entry_paint(SdkNode node, SdkPoint point, SdkSize size);

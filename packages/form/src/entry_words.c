@@ -3,15 +3,17 @@
 enum {
     digits_cap = 10, short_len = 3,
     off_today = 0, off_day = 2, off_more = 5, off_empty = 10, off_trouble = 25, off_needs = 32, off_tails = 41,
+    off_previous = 55, off_next = 63, off_month_word = 67,
     len_today = 5, len_day = 3, len_more = 5, len_empty = 15, len_trouble = 7, len_needs = 9,
+    len_previous = 8, len_next = 4, len_month_word = 6,
     nibble_shift = 4, nibble_mask = 15, byte_shift = 8, tail_len_bits = 0x352223, tail_len_mask = 7,
     wed_idx = 2, thu_idx = 3, sat_idx = 5,
     half_months = 6, half_leads = 3, leads_lo = 0x200010, leads_hi = 0x006543,
     tails_lo = 0x003211, tails_hi = 0x556540, lead_chars_lo = 0x796572, lead_chars_hi = 0x6f7475,
-    words_len = 55
+    words_len = 73
 };
 
-static const uint8_t entry_words[words_len] = "today moreNothing plannedtroubleneeds youuarchilstember";
+static const uint8_t entry_words[words_len] = "today moreNothing plannedtroubleneeds youuarchilstemberPreviousNext month";
 
 void form_entry_put_decimal(uint32_t value) {
     uint8_t digits[digits_cap];
@@ -47,6 +49,11 @@ void form_entry_put_nothing(void) {
 void form_entry_put_more(uint32_t count) {
     form_entry_put_decimal(count);
     form_put_bytes(entry_words + off_more, len_more);
+}
+
+void form_entry_put_month_turn(bool previous) {
+    form_put_bytes(entry_words + (previous ? off_previous : off_next), previous ? len_previous : len_next);
+    form_put_bytes(entry_words + off_month_word, len_month_word);
 }
 
 void form_entry_put_month(uint32_t month) {

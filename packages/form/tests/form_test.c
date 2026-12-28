@@ -389,7 +389,7 @@ static void calendar_is_a_grid_of_week_rows_and_day_cells(ctest_t *test) {
     CHECK(test, engine.frame.a11y_count > 0 && engine.frame.a11y[0].role == sdk_role_grid);
     CHECK(test, entry_text_is(engine.frame.a11y[0].node, engine.frame.a11y[0].text_offset, engine.frame.a11y[0].text_length, "Dec 2026"));
     CHECK_EQ_U64(test, engine.frame.a11y[0].flags & (sdk_a11y_has_selected | sdk_a11y_selected), 0);
-    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 36);
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 38);
     check_week_box(test);
     check_day(test, 3 << 8 | 4, "2026-12-16", sdk_a11y_active | sdk_a11y_selected);
     check_day(test, 1 << 8 | 3, "2026-12-01", sdk_a11y_disabled);
@@ -402,14 +402,14 @@ static void calendar_monday_first_and_six_week_month(ctest_t *test) {
     text_property(0, 2, "2026-12");
     number_property(10, 1);
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 36);
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 38);
     check_day(test, 3 << 8 | 3, "2026-12-16", sdk_a11y_active | sdk_a11y_selected);
     check_day(test, 1 << 8 | 2, "2026-12-01", 0);
     open_component(4);
     text_property(0, 2, "2026-08");
     number_property(10, 7);
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 37);
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 39);
 }
 
 static void calendar_week_view_emits_only_cursor_week(ctest_t *test) {
@@ -418,7 +418,7 @@ static void calendar_week_view_emits_only_cursor_week(ctest_t *test) {
     text_property(0, 2, "2026-12");
     number_property(3, 2);
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 5);
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 7);
     CHECK(test, find_a11y_row(5, 0) != 0);
     check_day(test, 5 << 8 | 4, "2026-12-31", sdk_a11y_active | sdk_a11y_selected);
     open_component(4);
@@ -426,7 +426,7 @@ static void calendar_week_view_emits_only_cursor_week(ctest_t *test) {
     text_property(0, 2, "2026-12");
     number_property(3, 2);
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 7);
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 9);
     CHECK(test, find_a11y_row(1, 0) != 0);
     check_day(test, 1 << 8 | 2, "2026-12-01", sdk_a11y_active | sdk_a11y_selected);
 }
@@ -462,7 +462,7 @@ static void date_range_picker_shares_month_rows_when_open(ctest_t *test) {
     number_property(5, 1);
     jui_engine_frame(&engine);
     check_picker_grid(test, "2026-12-10");
-    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 36);
+    CHECK_EQ_U64(test, engine.frame.a11y_rows.count, 38);
     check_day(test, 2 << 8 | 4, "2026-12-10", sdk_a11y_active | sdk_a11y_selected);
     check_day(test, 2 << 8 | 6, "2026-12-12", sdk_a11y_selected);
     check_day(test, 2 << 8 | 7, "2026-12-13", 0);
