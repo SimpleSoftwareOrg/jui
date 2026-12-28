@@ -308,25 +308,27 @@ void table_pager_paint(SdkNode node, SdkPoint point, SdkSize size) {
     expose(node);
 }
 
-static void write_view(SdkNode node, int32_t size, int64_t page) {
-    sdk_history_quiet(node);
-    sdk_write_number(node, table_data_pager_page_size, size);
-    sdk_history_quiet(node);
-    sdk_write_wide(node, table_data_pager_page, page);
+static void write_slot(SdkNode node, uint32_t slot, uint64_t value) {
+    if (sdk_number_wide(node, slot) == (int64_t)value) {
+        sdk_history_quiet(node);
+    }
+    sdk_write_wide(node, slot, (int64_t)value);
+}
+
+static uint32_t show(SdkNode node, uint64_t page, uint32_t size) {
+    if (sdk_action(node, sdk_slot_count) != 0) {
+        write_slot(node, table_data_pager_page, page);
+        if (size > 0) {
+            write_slot(node, table_data_pager_page_size, size);
+        }
+        (void)sdk_action(node, table_data_pager_action);
+    }
+    return 1;
 }
 
 static uint32_t go_to(SdkNode node, uint64_t page) {
-    int64_t before = sdk_number_wide(node, table_data_pager_page);
     uint64_t next = lesser(page, page_count(node) - 1);
-    if (next != current_page(node)) {
-        sdk_history_quiet(node);
-        sdk_write_wide(node, table_data_pager_page, (int64_t)next);
-        if (sdk_action(node, table_data_pager_action) == 0) {
-            sdk_history_quiet(node);
-            sdk_write_wide(node, table_data_pager_page, before);
-        }
-    }
-    return 1;
+    return next != current_page(node) ? show(node, next, 0) : 1;
 }
 
 static uint32_t next_size(uint64_t size, bool larger) {
@@ -340,15 +342,8 @@ static uint32_t next_size(uint64_t size, bool larger) {
 }
 
 static uint32_t resized(SdkNode node, bool larger) {
-    int32_t old_size = sdk_number(node, table_data_pager_page_size);
-    int64_t old_page = sdk_number_wide(node, table_data_pager_page);
     uint32_t next = next_size(page_size(node), larger);
-    uint64_t first = current_page(node) * page_size(node);
-    write_view(node, (int32_t)next, (int64_t)(first / next));
-    if (sdk_action(node, table_data_pager_action) == 0) {
-        write_view(node, old_size, old_page);
-    }
-    return 1;
+    return show(node, current_page(node) * page_size(node) / next, next);
 }
 
 static uint32_t keyed(SdkNode node, uint32_t key) {
