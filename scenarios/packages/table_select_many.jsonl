@@ -27,4 +27,4 @@
 {"pointer": ["up", 20, 16]}
 {"expect": {"data": {"/grid/selection": {"$count": 0}}}}
 {"key": ["z", "control"]}
-{"expect": {"data": {"/grid/selection": {"$count": 0}}}}
+{"expect": {"data": {"/grid/selection": {"$count": 60}}}}

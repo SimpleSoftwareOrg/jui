@@ -12,4 +12,4 @@
 {"pointer": ["up", 20, 16]}
 {"expect": {"data": {"/grid/selection": {"$count": 3}, "/grid/selection/0": "2", "/grid/selection/1": "3", "/grid/selection/2": "5", "/grid/selection/3": "$absent"}, "a11yRows": {"root": {"entries": [{"row": "header", "role": "checkbox", "name": "Select all rows", "flags": {"checked": false, "mixed": false}}]}}}}
 {"key": ["z", "control"]}
-{"expect": {"data": {"/grid/selection": {"$count": 3}, "/grid/selection/0": "2", "/grid/selection/1": "3", "/grid/selection/2": "5", "/grid/selection/3": "$absent"}}}
+{"expect": {"data": {"/grid/selection": {"$count": 5}, "/grid/selection/0": "1", "/grid/selection/1": "2", "/grid/selection/2": "3", "/grid/selection/3": "4", "/grid/selection/4": "5"}}}

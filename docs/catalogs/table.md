@@ -93,7 +93,7 @@ A column without `type` counts as `text`. A filter clause whose operator does no
 ### Keyboard and accessibility
 
 Arrow keys move the cell focus, Home and End go to the row's ends, PageUp and PageDown by a view, Space selects a row, Shift+Space
-extends the selection, Ctrl+A selects all shown rows. When the filter hides some of the rows the grid holds (up to 256), the header box and Ctrl+A tick only the rows shown, the box clears only those, and ticked hidden rows stay ticked. When it hides none (no filter, or an agent that sends only the matching rows), or over more than 256 rows (a windowed grid), they act on the whole list as before. Clearing also drops keys of rows that are no longer in the data. Enter picks: in `single` mode it selects the cursor row (the selection becomes that row's
+extends the selection, Ctrl+A selects all shown rows. When the filter hides some of the rows the grid holds (up to 256), the header box and Ctrl+A tick only the rows shown, the box clears only those, and ticked hidden rows stay ticked. When it hides none (no filter, or an agent that sends only the matching rows), or over more than 256 rows (a windowed grid), they act on the whole list as before. Clearing also drops keys of rows that are no longer in the data. Up to 256 rows a press of the box and Ctrl+A are one step of undo each; a step that the history has no room for is not kept at all (#2123). Enter picks: in `single` mode it selects the cursor row (the selection becomes that row's
 `rowKey`), and in every mode it sends the grid's `action` (#610). A row whose key has not arrived yet cannot be
 selected; in `single` mode Enter then sends nothing. Headers are buttons with their title as name and the sort as state; rows are
 list items.

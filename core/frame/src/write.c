@@ -53,20 +53,20 @@ uint32_t sdk_holds(SdkNode node) {
     return context_node(node) && !context_engine()->call_unheld ? 1 : 0;
 }
 
-void context_batch_open(LocalBatch *batch, uint32_t node) {
+__attribute__((minsize)) void context_batch_open(LocalBatch *batch, uint32_t node) {
     JuiEngine *engine = context_engine();
     records_writer_open(&batch->writer, engine->local, sizeof engine->local, engine->input_cause);
     engine->typed.stale = true;
     batch->surface = jui_component_surface(&engine->tables, engine->frame.row[node]);
-    batch->quiet = engine->history_quiet;
-    engine->history_quiet = false;
+    batch->mode = engine->history_mode;
+    engine->history_mode = context_history_none;
     batch->masked = edit_masked(node);
     batch->emptied = false;
     batch->turned = false;
     batch->node = node;
 }
 
-static void write_local_body(LocalBatch *batch, RecordsDataWrite *record, const LocalValue *value) {
+__attribute__((minsize)) static void write_local_body(LocalBatch *batch, RecordsDataWrite *record, const LocalValue *value) {
     batch->turned = value->kind == records_value_boolean;
     batch->emptied = value->text.length == 0 && !(value->number > 0 || value->number < 0);
     record->value = value->kind;
@@ -124,7 +124,7 @@ __attribute__((minsize)) void context_batch_apply(const LocalBatch *batch) {
         engine->frame.refused++;
         return;
     }
-    if (batch->masked || !batch->quiet) {
+    if (batch->masked || batch->mode != context_history_quiet) {
         history_record(batch);
     }
     note_change(batch);
@@ -138,13 +138,23 @@ __attribute__((minsize)) void context_write_raw(uint32_t node, const uint8_t *pa
     context_batch_apply(&batch);
 }
 
-void sdk_write_scaled(SdkNode node, uint32_t slot, int32_t value, uint32_t scale) {
+__attribute__((noinline, minsize)) static void write_scalar(SdkNode node, uint32_t slot, uint32_t kind, double number) {
     JuiBytes path = {0, 0};
-    if (scale > 0 && context_target_path(node, slot, &path)) {
-        LocalValue local = {records_value_number, (double)value / scale, {0, 0}};
+    if (context_target_path(node, slot, &path)) {
+        LocalValue local = {kind, number, {0, 0}};
         context_write(node, path, &local);
+    } else if (kind == records_value_boolean && context_slot_unbound(node, slot)) {
+        context_set_local_flags(node, 1u << slot, number != 0);
     }
     context_clear_quiet();
+}
+
+void sdk_write_scaled(SdkNode node, uint32_t slot, int32_t value, uint32_t scale) {
+    if (scale > 0) {
+        write_scalar(node, slot, records_value_number, (double)value / scale);
+    } else {
+        context_clear_quiet();
+    }
 }
 
 bool jui_frame_holds(uint32_t node, uint32_t slot, int64_t most) {
@@ -160,37 +170,15 @@ int32_t sdk_number_scaled(SdkNode node, uint32_t slot, uint32_t scale) {
 }
 
 void sdk_write_flag(SdkNode node, uint32_t slot, uint32_t value) {
-    JuiBytes path = {0, 0};
-    if (context_target_path(node, slot, &path)) {
-        LocalValue local = {records_value_boolean, value != 0 ? 1 : 0, {0, 0}};
-        context_write(node, path, &local);
-    } else if (context_slot_unbound(node, slot)) {
-        context_set_local_flags(node, 1u << slot, value != 0);
-    }
-    context_clear_quiet();
+    write_scalar(node, slot, records_value_boolean, value != 0 ? 1 : 0);
 }
 
 void sdk_write_wide(SdkNode node, uint32_t slot, int64_t value) {
-    JuiBytes path = {0, 0};
-    if (context_target_path(node, slot, &path)) {
-        LocalValue local = {records_value_number, (double)value, {0, 0}};
-        context_write(node, path, &local);
-    }
-    context_clear_quiet();
+    write_scalar(node, slot, records_value_number, (double)value);
 }
 
 void sdk_write_number(SdkNode node, uint32_t slot, int32_t value) {
     sdk_write_wide(node, slot, value);
-}
-
-static const double decimal_base = 10.0;
-
-static double number_of(JuiNumber number) {
-    double value = (double)number.mantissa;
-    for (uint32_t i = 0; i < number.scale && i < jui_data_scale_cap; i++) {
-        value /= decimal_base;
-    }
-    return value;
 }
 
 static LocalValue value_of(uint32_t node, uint32_t source) {
@@ -202,7 +190,7 @@ static LocalValue value_of(uint32_t node, uint32_t source) {
         local.number = value.flag ? 1 : 0;
     } else if (value.type == jui_type_number) {
         local.kind = records_value_number;
-        local.number = number_of(value.number);
+        local.number = jui_number_to_double(value.number);
     } else {
         local.text = context_text(node, source);
     }

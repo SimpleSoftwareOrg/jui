@@ -390,6 +390,7 @@ typedef struct {
     uint32_t scale;
     uint64_t wall;
     uint32_t input_cause;
+    uint32_t history_dropped;
     bool input_unsettled;
     bool activating;
     bool key_repeated;
@@ -398,7 +399,7 @@ typedef struct {
     bool text_refused;
     bool call_fixed;
     bool call_unheld;
-    bool history_quiet;
+    uint8_t history_mode;
     bool hover_pane;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];

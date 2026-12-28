@@ -1,0 +1,79 @@
+{"scenario": {"title": "DateRangePicker (#2123): two presses for a new range (also later day first and by key), keeping first day, single day, three times in a row, and agent write in between", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 720]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"from": "2026-12-24", "to": "2026-12-27", "open": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["stay"]}, {"id": "stay", "component": "DateRangePicker", "label": "Stay", "start": {"@path": "/from"}, "end": {"@path": "/to"}, "open": {"@path": "/open"}}]}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"pointer": ["down", 90, 194]}
+{"pointer": ["up", 90, 194]}
+{"pointer": ["down", 198, 194]}
+{"pointer": ["up", 198, 194]}
+{"expect": {"data": {"/from": "2026-12-09", "/to": "2026-12-12", "/open": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/from": "2026-12-24", "/to": "2026-12-27"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/from": "2026-12-09", "/to": "2026-12-12"}}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"pointer": ["down", 234, 230]}
+{"pointer": ["up", 234, 230]}
+{"pointer": ["down", 198, 194]}
+{"pointer": ["up", 198, 194]}
+{"expect": {"data": {"/from": "2026-12-12", "/to": "2026-12-20", "/open": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/from": "2026-12-09", "/to": "2026-12-12"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/from": "2026-12-12", "/to": "2026-12-20"}}}
+{"key": "Enter"}
+{"key": "ArrowRight"}
+{"key": "Enter"}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"key": "Enter"}
+{"expect": {"data": {"/from": "2026-12-13", "/to": "2026-12-15", "/open": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/from": "2026-12-12", "/to": "2026-12-20"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/from": "2026-12-13", "/to": "2026-12-15"}}}
+{"key": ["z", "control"]}
+{"key": ["z", "control"]}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/from": "2026-12-24", "/to": "2026-12-27"}}}
+{"key": ["z", "control", "shift"]}
+{"key": ["z", "control", "shift"]}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/from": "2026-12-13", "/to": "2026-12-15"}}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"pointer": ["down", 126, 266]}
+{"pointer": ["up", 126, 266]}
+{"pointer": ["down", 234, 266]}
+{"pointer": ["up", 234, 266]}
+{"expect": {"data": {"/from": "2026-12-24", "/to": "2026-12-27", "/open": false}}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"pointer": ["down", 126, 266]}
+{"pointer": ["up", 126, 266]}
+{"pointer": ["down", 54, 302]}
+{"pointer": ["up", 54, 302]}
+{"expect": {"data": {"/from": "2026-12-24", "/to": "2026-12-29", "/open": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/from": "2026-12-24", "/to": "2026-12-27"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/from": "2026-12-13", "/to": "2026-12-15"}}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"pointer": ["down", 90, 194]}
+{"pointer": ["up", 90, 194]}
+{"pointer": ["down", 90, 194]}
+{"pointer": ["up", 90, 194]}
+{"expect": {"data": {"/from": "2026-12-09", "/to": "2026-12-09", "/open": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/from": "2026-12-13", "/to": "2026-12-15"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/from": "2026-12-09", "/to": "2026-12-09"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/from", "value": "2026-12-01"}}
+{"expect": {"data": {"/from": "2026-12-01", "/to": "2026-12-09"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/from": "2026-12-01", "/to": "2026-12-09"}}}
