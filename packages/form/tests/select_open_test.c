@@ -338,7 +338,7 @@ static void build_letter_select_page(void) {
     set_text(slot_empty, 0, "label", "");
     set_text(slot_empty, 1, "value", "empty");
     add_form(slot_button, "short", 1);
-    set_text(slot_button, 0, "label", "A");
+    set_text(slot_button, 0, "label", " A");
     set_text(slot_button, 1, "value", "short");
     add_form(slot_tea, "tea", 1);
     set_bound(slot_tea, 0, "label", "/label");

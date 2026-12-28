@@ -1,4 +1,4 @@
-{"scenario": {"title": "Select type-ahead: while open, typing a letter moves focus to the next option whose label starts with it (case-insensitive, wrapping round, from the field after the chosen option or at the first; moving chooses nothing; unmatched letter, space and Ctrl+F move nothing; closed Select ignores letters; multiple Select keeps list open and selection unchanged; live data label change is read immediately; AutoComplete still takes typed text)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"scenario": {"title": "Select type-ahead: while open, typing a letter moves focus to the next option whose label starts with it (case-insensitive, wrapping round, from the field after the chosen option or at the first; moving chooses nothing; unmatched letter and Ctrl+F move nothing; the Space key chooses the option with the focus and is no typing; closed Select ignores letters; multiple Select keeps list open and selection unchanged; live data label change is read immediately; AutoComplete still takes typed text)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
 {"viewport": [360, 640]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"drink": ["v1"], "open": false, "empty": [], "emptyOpen": false, "many": ["v2", "v5"], "manyOpen": false, "cyr": [], "cyrOpen": false, "dyn": [], "dynOpen": false, "dynLabel": "Tea", "guest": ""}}}
@@ -24,8 +24,6 @@
 {"expect": {"focus": "v4", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
 {"type": "z"}
 {"expect": {"focus": "v4", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
-{"type": " "}
-{"expect": {"focus": "v4", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
 {"key": ["f", "control"]}
 {"expect": {"focus": "v4", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
 {"type": "e"}
@@ -46,14 +44,16 @@
 {"expect": {"focus": "empty", "data": {"/emptyOpen": true}}}
 {"type": "e"}
 {"expect": {"focus": "e0", "data": {"/emptyOpen": true, "/empty/0": "$absent"}}}
-{"key": "Escape"}
-{"expect": {"focus": "empty", "data": {"/emptyOpen": false}}}
+{"key": "Space"}
+{"expect": {"focus": "empty", "data": {"/emptyOpen": false, "/empty/0": "e0", "/empty/1": "$absent"}}}
 {"key": "Tab"}
 {"expect": {"focus": "many"}}
 {"key": "ArrowDown"}
 {"expect": {"focus": "many", "data": {"/manyOpen": true, "/many/0": "v2", "/many/1": "v5", "/many/2": "$absent"}}}
 {"type": "t"}
 {"expect": {"focus": "m3", "data": {"/manyOpen": true, "/many/0": "v2", "/many/1": "v5", "/many/2": "$absent"}}}
+{"key": "Space"}
+{"expect": {"focus": "m3", "data": {"/manyOpen": true, "/many/0": "v2", "/many/1": "v5", "/many/2": "v3", "/many/3": "$absent"}}}
 {"key": "Escape"}
 {"expect": {"focus": "many", "data": {"/manyOpen": false}}}
 {"key": "Tab"}
