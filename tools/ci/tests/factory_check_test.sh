@@ -227,4 +227,5 @@ done
 rm "$work/broken"
 git rm -q --cached tools/scenario/explore/swipe.mjs && rm tools/scenario/explore/swipe.mjs
 judge 1 "CHECKS RED: sweeps of changed scenarios"
+"$root/tools/ci/tests/factory_closing_test.sh"
 echo "factory_check_test: ok"
