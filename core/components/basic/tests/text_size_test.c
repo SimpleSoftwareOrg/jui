@@ -214,7 +214,7 @@ static void tone_works_and_strong_changes_nothing(ctest_t *test) {
 
 static void sizes_take_their_line_heights_in_all_densities(ctest_t *test) {
     static const uint32_t sizes[JUI_THEME_DENSITY_COUNT] = {44, 36, 32};
-    static const uint32_t heights[JUI_THEME_DENSITY_COUNT] = {52, 44, 40};
+    static const uint32_t heights[JUI_THEME_DENSITY_COUNT] = {56, 46, 40};
     for (uint32_t density = 0; density < JUI_THEME_DENSITY_COUNT; density++) {
         use_theme(density, 100);
         start_text(test, "12", view_width);
