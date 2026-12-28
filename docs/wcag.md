@@ -105,8 +105,9 @@ them first (demo agent screens, core lane), so that every check above runs on th
 
 These parts need a person, for each flow in Ant and Material, light and dark:
 
-- Screen readers on the real hosts: NVDA and JAWS with Chrome and Firefox, VoiceOver on macOS and iOS Safari, TalkBack on Android.
-  Check that names, roles, states, live announcements and the reading order come out as the a11y tree says.
+- Screen readers on the real hosts: NVDA and JAWS with Chrome and Firefox, VoiceOver on macOS and iOS Safari, TalkBack on Android (Android
+  tells descriptions after the name, or in a text box's hint). Check that names, descriptions, roles, states, live announcements and the
+  reading order come out as the a11y tree says; a real device is still to be heard.
 - Wording: link purpose (2.4.4), headings and labels (2.4.6), instructions (3.3.2), error suggestions (3.3.3), sensory references
   (1.3.3), consistent naming across screens (3.2.4).
 - Error prevention for the payment and booking steps (3.3.4): review, correct and confirm before the purchase is final.

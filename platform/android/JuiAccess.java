@@ -83,6 +83,7 @@ final class JuiAccess extends AccessibilityNodeProvider {
         final Rect box = new Rect();
         String name = "";
         String value = "";
+        String description = "";
         final int[] position = new int[POSITION_WORDS];
         int rows;
         int columns;
@@ -167,9 +168,11 @@ final class JuiAccess extends AccessibilityNodeProvider {
             moved = moved || node.parent == scrolled && scrolled != NOBODY;
             String name = new String(update, text, nameLength, StandardCharsets.UTF_8);
             String value = new String(update, text + nameLength, valueLength, StandardCharsets.UTF_8);
-            speak(node, known && !(name.equals(node.name) && value.equals(node.value)));
+            String description = new String(update, text + nameLength + valueLength, describedLength, StandardCharsets.UTF_8);
+            speak(node, known && !(name.equals(node.name) && value.equals(node.value) && description.equals(node.description)));
             node.name = name;
             node.value = value;
+            node.description = description;
         }
         return text + ((nameLength + valueLength + describedLength + WORD - 1) & -WORD);
     }
@@ -332,15 +335,26 @@ final class JuiAccess extends AccessibilityNodeProvider {
         info.setVisibleToUser(!node.has(HIDDEN) && Rect.intersects(node.box, surface));
     }
 
+    static String joined(String name, String value, String description) {
+        String text = name;
+        if (!value.isEmpty()) {
+            text = text.isEmpty() ? value : text + ", " + value;
+        }
+        if (!description.isEmpty() && !description.equals(name) && !description.equals(value)) {
+            text = text.isEmpty() ? description : text + ", " + description;
+        }
+        return text;
+    }
+
     private static void label(AccessibilityNodeInfo info, Node node) {
         if (node.role == ROLE_TEXTBOX) {
             info.setEditable(!node.has(READ_ONLY));
             info.setText(node.value);
-            info.setHintText(node.name);
+            info.setHintText(joined(node.name, "", node.description.equals(node.value) ? "" : node.description));
         } else if (node.role == ROLE_IMAGE) {
-            info.setContentDescription(node.name);
-        } else if (!node.name.isEmpty() || node.role == ROLE_TEXT) {
-            info.setText(node.value.isEmpty() ? node.name : node.name + ", " + node.value);
+            info.setContentDescription(joined(node.name, "", node.description));
+        } else if (!node.name.isEmpty() || !node.description.isEmpty() || node.role == ROLE_TEXT) {
+            info.setText(joined(node.name, node.value, node.description));
         }
         if (node.has(LIVE_POLITE) || node.has(LIVE_ASSERTIVE)) {
             info.setLiveRegion(node.has(LIVE_ASSERTIVE) ? View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE : View.ACCESSIBILITY_LIVE_REGION_POLITE);
