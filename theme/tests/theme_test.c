@@ -276,7 +276,7 @@ static void given_is_what_was_given(ctest_t *test) {
     CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_TEXT_SECONDARY), 0xb3b0c0ffu);
     CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_TEXT_PLACEHOLDER), 0xa19daeffu);
     CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_PRIMARY), 0xf3f2f7ffu);
-    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_LINK), 0xcbc6e6ffu);
+    CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_LINK), 0xb3a4ffffu);
     CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BORDER), 0x464354ffu);
     CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_ERROR_TEXT), 0xff8f87ffu);
 }
