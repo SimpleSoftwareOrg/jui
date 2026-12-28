@@ -6,6 +6,9 @@ enum {
     when_mix = 31,
     when_style_at = 8,
     when_point_at = 16,
+    when_form_kind = 6,
+    when_form_label_width = 1,
+    when_form_label = 68,
     when_tall = 2200,
     when_placeholder_slot = 8,
     when_disabled_slot = 10
@@ -100,10 +103,13 @@ static uint32_t field_height_now(void) {
 }
 
 static void add_root_when(void) {
-    uint32_t kid = ok_slot_field;
-    ok_add_basic(ok_slot_root, "Column");
+    uint32_t form = ok_slot_inner, field = ok_slot_field;
+    ok_add_basic(ok_slot_root, "Card");
+    ok_add_form(ok_slot_inner, "Form", when_form_kind);
+    ok_prop_num(when_form_label_width, when_form_label);
     ok_add_when(ok_slot_field, "Slot", "/when", "/open");
-    ok_set_kids(ok_slot_root, &kid, 1);
+    ok_set_kids(ok_slot_inner, &field, 1);
+    ok_set_kids(ok_slot_root, &form, 1);
 }
 
 static uint32_t closed_height(uint32_t width) {
