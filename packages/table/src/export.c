@@ -5,7 +5,12 @@ enum {
     export_parts = 3,
     export_base = 10,
     export_wake = 1,
-    export_name_bytes = 128
+    export_name_bytes = 128,
+    export_ext_bytes = 4,
+    export_stem_bytes = export_name_bytes - export_ext_bytes,
+    export_case_bit = 0x20u,
+    export_cont_mask = 0xC0u,
+    export_cont_tag = 0x80u
 };
 
 typedef struct {
@@ -184,17 +189,46 @@ void table_export_resume(SdkNode grid) {
     }
 }
 
-static void put_name(SdkNode node, uint32_t slot) {
+static bool has_csv(const uint8_t *bytes, uint32_t length) {
+    if (length < export_ext_bytes || bytes[length - export_ext_bytes] != '.') {
+        return false;
+    }
+    for (uint32_t i = 1; i < export_ext_bytes; i++) {
+        if ((bytes[length - export_ext_bytes + i] | export_case_bit) != (uint8_t)extension[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static uint32_t trim_name(uint32_t length) {
+    if (length <= export_stem_bytes || (length <= export_name_bytes && has_csv(export_buffer, length))) {
+        return length;
+    }
+    uint32_t used = export_stem_bytes;
+    while (used > 0 && (export_buffer[used] & export_cont_mask) == export_cont_tag) {
+        used--;
+    }
+    return used;
+}
+
+static bool put_name(SdkNode node, uint32_t slot) {
     export_span = (SdkTextSpan){export_buffer, export_name_bytes, 0};
     uint32_t length = sdk_text_copy(node, slot, &export_span);
-    uint32_t used = length < export_name_bytes ? length : export_name_bytes;
+    uint32_t used = trim_name(length);
+    if (used == 0 || (length == export_ext_bytes && has_csv(export_buffer, length))) {
+        return false;
+    }
     sdk_scratch_clear();
     for (uint32_t i = 0; i < used; i++) {
         (void)sdk_scratch_put(export_buffer[i]);
     }
-    for (uint32_t i = 0; extension[i] != 0; i++) {
-        (void)sdk_scratch_put((uint8_t)extension[i]);
+    if (!has_csv(export_buffer, used)) {
+        for (uint32_t i = 0; i < export_ext_bytes; i++) {
+            (void)sdk_scratch_put((uint8_t)extension[i]);
+        }
     }
+    return true;
 }
 
 uint32_t table_export_csv(SdkNode node, uint32_t grid_text, uint32_t name_text) {
@@ -202,8 +236,9 @@ uint32_t table_export_csv(SdkNode node, uint32_t grid_text, uint32_t name_text) 
     if (grid == sdk_node_none || sdk_kind(grid) != table_data_grid || sdk_child_count(grid) == 0 || sdk_text_length(grid, sdk_ref_local) > 0) {
         return 0;
     }
-    uint32_t named = sdk_text_length(node, sdk_argument(name_text)) > 0 ? name_text : grid_text;
-    put_name(node, sdk_argument(named));
+    if (!put_name(node, sdk_argument(name_text)) && !put_name(node, sdk_argument(grid_text))) {
+        return 0;
+    }
     if (sdk_save_begin(node, sdk_ref_scratch, sdk_mime_csv) == 0) {
         return 0;
     }

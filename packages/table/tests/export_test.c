@@ -136,26 +136,37 @@ static void bind_rows(void) {
     apply_wide(&writer, buffer);
 }
 
-static JuiApplyStatus add_export_action(void) {
-    uint8_t program[192];
+static JuiApplyStatus write_action_program(uint8_t *program, uint32_t length, uint32_t key, uint32_t seq) {
     RecordsWriter writer;
-    records_program_reset(&program_writer);
-    records_program_text(&program_writer, records_op_string, (const uint8_t *)"grid", 4);
-    records_program_text(&program_writer, records_op_string, (const uint8_t *)"root", 4);
-    records_program_text(&program_writer, records_op_string, (const uint8_t *)"fileName", 8);
-    records_program_text(&program_writer, records_op_string, (const uint8_t *)"out", 3);
-    records_program_emit(&program_writer, records_op_object, 2, 0);
-    records_program_text(&program_writer, records_op_call, (const uint8_t *)"exportCsv", 9);
-    records_program_resolve(&program_writer, table_slot, RECORDS_NONE);
-    uint32_t length = records_program_finish(&program_writer, program, sizeof program);
-    records_writer_open(&writer, wide_buffer, sizeof wide_buffer, 13);
+    records_writer_open(&writer, wide_buffer, sizeof wide_buffer, seq);
     RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
     record->surface = 0;
     record->component = 0;
-    record->key = 5;
+    record->key = key;
     record->value = records_value_program;
     record->text = records_writer_tail(&writer, program, length);
     return apply_wide(&writer, wide_buffer);
+}
+
+static JuiApplyStatus add_export_named(const char *file_name, uint32_t key, uint32_t seq) {
+    uint8_t program[384];
+    uint32_t pairs = file_name != 0 ? 2 : 1;
+    records_program_reset(&program_writer);
+    records_program_text(&program_writer, records_op_string, (const uint8_t *)"grid", 4);
+    records_program_text(&program_writer, records_op_string, (const uint8_t *)"root", 4);
+    if (file_name != 0) {
+        records_program_text(&program_writer, records_op_string, (const uint8_t *)"fileName", 8);
+        records_program_text(&program_writer, records_op_string, (const uint8_t *)file_name, (uint32_t)strlen(file_name));
+    }
+    records_program_emit(&program_writer, records_op_object, pairs, 0);
+    records_program_text(&program_writer, records_op_call, (const uint8_t *)"exportCsv", 9);
+    records_program_resolve(&program_writer, table_slot, RECORDS_NONE);
+    uint32_t length = records_program_finish(&program_writer, program, sizeof program);
+    return write_action_program(program, length, key, seq);
+}
+
+static JuiApplyStatus add_export_action(void) {
+    return add_export_named("out", 5, 13);
 }
 
 static void setup_export_grid(void) {
@@ -304,7 +315,137 @@ static void export_resumes_after_save_fills_without_byte_loop(ctest_t *test) {
     CHECK_EQ_U64(test, resume_evals, idle_evals + resume_evals_over_idle);
 }
 
+static uint32_t setup_single_row_export(void) {
+    setup_export_grid();
+    uint32_t exp = append_csv_line(expected, 0, "text", 4);
+    write_row_text(0, "alpha", 5, 20);
+    exp = append_csv_line(expected, exp, "alpha", 5);
+    bind_rows();
+    return exp;
+}
+
+static void check_export_name(ctest_t *test, const char *given, const char *want, uint32_t exp) {
+    static uint32_t next_seq = 100;
+    CHECK_EQ_U64(test, add_export_named(given, 5, next_seq++), jui_apply_ok);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    (void)sdk_action(0, 5);
+    JuiSaveChunk chunk = jui_engine_save_take(&engine);
+    uint32_t want_len = (uint32_t)strlen(want);
+    CHECK_EQ_U64(test, chunk.flags, jui_save_begun | jui_save_ended);
+    CHECK_EQ_U64(test, chunk.name.length, want_len);
+    CHECK_EQ_U64(test, memcmp(chunk.name.bytes, want, want_len), 0);
+    CHECK_EQ_U64(test, chunk.bytes.length, exp);
+    CHECK_EQ_U64(test, memcmp(chunk.bytes.bytes, expected, exp), 0);
+}
+
+static void fill_ascii(char *out, uint32_t count, const char *tail) {
+    memset(out, 'a', count);
+    uint32_t tail_len = (uint32_t)strlen(tail);
+    memcpy(out + count, tail, tail_len);
+    out[count + tail_len] = 0;
+}
+
+static void export_name_lengths_and_ascii_edges(ctest_t *test) {
+    uint32_t exp = setup_single_row_export();
+    char want[140];
+    fill_ascii(want, 123, ".csv");
+    fill_ascii(cell_text, 123, "");
+    check_export_name(test, cell_text, want, exp);
+    fill_ascii(want, 124, ".csv");
+    fill_ascii(cell_text, 124, "");
+    check_export_name(test, cell_text, want, exp);
+    fill_ascii(cell_text, 125, "");
+    check_export_name(test, cell_text, want, exp);
+    fill_ascii(cell_text, 128, "");
+    check_export_name(test, cell_text, want, exp);
+    fill_ascii(cell_text, 200, "");
+    check_export_name(test, cell_text, want, exp);
+    fill_ascii(cell_text, 196, ".csv");
+    check_export_name(test, cell_text, want, exp);
+    fill_ascii(cell_text, 121, ".csv");
+    check_export_name(test, cell_text, cell_text, exp);
+    fill_ascii(cell_text, 124, ".CSV");
+    check_export_name(test, cell_text, cell_text, exp);
+    fill_ascii(cell_text, 120, ".csvX.csv");
+    fill_ascii(want, 120, ".csv");
+    check_export_name(test, cell_text, want, exp);
+}
+
+static void check_multibyte_edge(ctest_t *test, uint32_t total, uint32_t start, const char *glyph) {
+    char want[140];
+    uint32_t glyph_len = (uint32_t)strlen(glyph);
+    memset(cell_text, 'a', total);
+    memcpy(cell_text + start, glyph, glyph_len);
+    cell_text[total] = 0;
+    fill_ascii(want, start, ".csv");
+    uint32_t exp = append_csv_line(expected, 0, "text", 4);
+    exp = append_csv_line(expected, exp, "alpha", 5);
+    check_export_name(test, cell_text, want, exp);
+}
+
+static void export_name_multibyte_edges(ctest_t *test) {
+    (void)setup_single_row_export();
+    check_multibyte_edge(test, 125, 123, "\xd0\xb0");
+    check_multibyte_edge(test, 128, 123, "\xd0\xb0");
+    check_multibyte_edge(test, 200, 123, "\xd0\xb0");
+    check_multibyte_edge(test, 128, 122, "\xe2\x82\xac");
+    check_multibyte_edge(test, 128, 123, "\xe2\x82\xac");
+    check_multibyte_edge(test, 128, 121, "\xf0\x9f\x98\x80");
+    check_multibyte_edge(test, 128, 122, "\xf0\x9f\x98\x80");
+    check_multibyte_edge(test, 128, 123, "\xf0\x9f\x98\x80");
+    check_multibyte_edge(test, 128, 124, "\xf0\x9f\x98\x80");
+}
+
+static void export_name_short_and_special_cases(ctest_t *test) {
+    uint32_t exp = setup_single_row_export();
+    char want[140];
+    fill_ascii(cell_text, 121, "\xd0\xb0");
+    fill_ascii(want, 121, "\xd0\xb0.csv");
+    check_export_name(test, cell_text, want, exp);
+    fill_ascii(cell_text, 122, "\xd0\xb0");
+    fill_ascii(want, 122, "\xd0\xb0.csv");
+    check_export_name(test, cell_text, want, exp);
+    check_export_name(test, "orders", "orders.csv", exp);
+    check_export_name(test, "", "root.csv", exp);
+    check_export_name(test, 0, "root.csv", exp);
+    check_export_name(test, ".csv", "root.csv", exp);
+    check_export_name(test, ".CSV", "root.csv", exp);
+    check_export_name(test, ".CsV", "root.csv", exp);
+    check_export_name(test, "ab.csv", "ab.csv", exp);
+    check_export_name(test, "ab.CSV", "ab.CSV", exp);
+}
+
+static void export_second_press_while_running_does_nothing(ctest_t *test) {
+    uint32_t expected_length = setup_resumable_export();
+    CHECK_EQ_U64(test, add_export_named("first", 5, 13), jui_apply_ok);
+    CHECK_EQ_U64(test, add_export_named("second", 6, 14), jui_apply_ok);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    (void)sdk_action(0, 5);
+    CHECK(test, engine.calls.save.open);
+    JuiSaveChunk first = jui_engine_save_take(&engine);
+    CHECK_EQ_U64(test, first.flags, jui_save_begun);
+    CHECK_EQ_U64(test, first.name.length, 9);
+    CHECK_EQ_U64(test, memcmp(first.name.bytes, "first.csv", 9), 0);
+    memcpy(exported, first.bytes.bytes, first.bytes.length);
+    uint32_t used = first.bytes.length;
+    uint32_t flags = 0;
+    (void)sdk_action(0, 6);
+    CHECK_EQ_U64(test, engine.calls.save.length, 0);
+    CHECK_EQ_U64(test, engine.calls.save.flags, 0);
+    table_package()->components[0].paint(0, sdk_point(0, 0), sdk_size(400, 300));
+    used = collect_save_chunk(used, &flags);
+    CHECK_EQ_U64(test, flags, jui_save_ended);
+    CHECK_EQ_U64(test, used, expected_length);
+    CHECK_EQ_U64(test, memcmp(exported, expected, expected_length), 0);
+}
+
 CTEST_SUITE("table_export",
             { "grid_filter_evals_do_not_grow_with_length", grid_filter_evals_do_not_grow_with_length },
             { "export_matches_exact_bytes_across_boundaries", export_matches_exact_bytes_across_boundaries },
-            { "export_resumes_after_save_fills_without_byte_loop", export_resumes_after_save_fills_without_byte_loop })
+            { "export_resumes_after_save_fills_without_byte_loop", export_resumes_after_save_fills_without_byte_loop },
+            { "export_name_lengths_and_ascii_edges", export_name_lengths_and_ascii_edges },
+            { "export_name_multibyte_edges", export_name_multibyte_edges },
+            { "export_name_short_and_special_cases", export_name_short_and_special_cases },
+            { "export_second_press_while_running_does_nothing", export_second_press_while_running_does_nothing })
