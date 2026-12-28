@@ -120,13 +120,65 @@ static void write_text(char *target, const AccessNode *node, const uint8_t *byte
     }
 }
 
+static uint32_t description_offset(const AccessNode *node) {
+    return node->text_at + position_bytes(node) + node->name_length + node->value_length + 2u;
+}
+
+static uint32_t drop_description(AccessTree *tree, AccessNode *node, uint64_t need) {
+    uint32_t used = description_bytes(node);
+    if (need >= used) {
+        node->description_length = 0;
+        return used;
+    }
+    char *desc = tree->text + description_offset(node);
+    uint32_t kept = kept_of((const uint8_t *)desc, node->description_length, node->description_length - (uint32_t)need);
+    if (kept == 0) {
+        node->description_length = 0;
+        return used;
+    }
+    uint32_t freed = (uint32_t)node->description_length - kept;
+    desc[kept] = 0;
+    node->description_length = (uint16_t)kept;
+    return freed;
+}
+
+static uint32_t longest_description(const AccessTree *tree) {
+    uint32_t best = tree->count;
+    for (uint32_t i = 0; i < tree->count; i++) {
+        bool longer = best == tree->count || tree->nodes[i].description_length > tree->nodes[best].description_length;
+        best = tree->nodes[i].description_length > 0 && longer ? i : best;
+    }
+    return best;
+}
+
+static void reclaim_descriptions(AccessTree *tree, uint64_t need) {
+    bool changed = false;
+    while (need > 0) {
+        uint32_t slot = longest_description(tree);
+        if (slot == tree->count) {
+            break;
+        }
+        uint32_t freed = drop_description(tree, &tree->nodes[slot], need);
+        need = freed >= need ? 0 : need - freed;
+        changed = true;
+    }
+    if (changed) {
+        compact(tree);
+    }
+}
+
 static bool place_text(AccessTree *tree, AccessNode *node, const uint8_t *bytes) {
     const uint8_t *text = bytes + (size_t)words_before_text(bytes) * word_bytes;
     uint32_t name = word_at(bytes, field_name);
     uint32_t value = word_at(bytes, field_value);
     uint32_t description = word_at(bytes, field_description);
     uint32_t reserved = position_bytes(node) + 2u;
-    uint32_t room = room_for(tree, (uint64_t)name + value + description_room(description) + reserved);
+    uint64_t needed = (uint64_t)reserved + name + value;
+    uint32_t room = room_for(tree, needed + description_room(description));
+    if (room < needed) {
+        reclaim_descriptions(tree, needed - room);
+        room = access_text_bytes - tree->text_used;
+    }
     if (room < reserved) {
         return false;
     }
@@ -256,5 +308,5 @@ const char *access_value(const AccessTree *tree, const AccessNode *node) {
 }
 
 const char *access_description(const AccessTree *tree, const AccessNode *node) {
-    return node->description_length > 0 ? tree->text + node->text_at + position_bytes(node) + node->name_length + node->value_length + 2u : "";
+    return node->description_length > 0 ? tree->text + description_offset(node) : "";
 }
