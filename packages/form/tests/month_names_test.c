@@ -8,7 +8,7 @@ enum {
     day_row = 2, day_column = 6, min_wide = 24, sign_factor = 6, sign_divisor = 7
 };
 
-static const char sixty_name[] = "Velvet Saturday Evening Lantern Garden Closing Showcase Part";
+static const char sixty_name[] = "Velvet Saturday Evening Lantern Garden Closing Showcase Parting Four";
 static const char other_long[] = "Lantern Garden Closing Showcase Velvet Saturday Evening";
 static const char forty_word[] = "Brightwatercandlenightmarketfestivalclub";
 
