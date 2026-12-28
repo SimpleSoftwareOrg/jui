@@ -69,9 +69,9 @@ bool is_on(uint32_t slot) {
     return on_node(kit_node_of(&engine, slot));
 }
 
-void templated(uint32_t list, uint32_t row, const char *items) {
+void templated_rows(uint32_t list, uint32_t row, const char *items, uint32_t count) {
     static char path[32];
-    for (uint32_t i = 0; i < item_count; i++) {
+    for (uint32_t i = 0; i < count; i++) {
         snprintf(path, sizeof path, "%s/%u", items, i);
         kit_data_text(&engine, path, "Row");
     }
@@ -80,6 +80,10 @@ void templated(uint32_t list, uint32_t row, const char *items) {
     kit_component(&engine, list, items, "List");
     rows_of(list);
     kit_template(&engine, list, row, items);
+}
+
+void templated(uint32_t list, uint32_t row, const char *items) {
+    templated_rows(list, row, items, item_count);
 }
 
 uint32_t holder_of_focus(void) {
