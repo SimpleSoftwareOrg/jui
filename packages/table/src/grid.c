@@ -21,12 +21,15 @@ static const uint32_t whole_row = 0x40000000u;
 static const uint32_t no_row = 0x3FFFFFFFu;
 static const char word_ascending[] = "ascending";
 static const char word_descending[] = "descending";
-static const char word_no_rows[] = "No rows";
 static const char word_stuck[] = "More than 256 rows: not sorted or filtered";
 _Static_assert(table_sort_cap == 256, "word_stuck names table_sort_cap");
 
+static uint32_t note_height(SdkNode grid, uint32_t width) {
+    return table_noted(grid) ? table_row_height() : table_hidden_height(grid, width, table_hidden_chosen(grid));
+}
+
 uint32_t table_rows_height(SdkNode grid, SdkSize size) {
-    uint32_t below = (table_noted(grid) ? table_row_height() : 0) + (table_skip_limit(grid) > 0 ? sdk_scroll_room() : 0);
+    uint32_t below = note_height(grid, sdk_width(size)) + (table_skip_limit(grid) > 0 ? sdk_scroll_room() : 0);
     return sdk_height(size) > below ? sdk_height(size) - below : 0;
 }
 
@@ -67,11 +70,13 @@ void table_grid_constrain(SdkNode node, SdkSize max) {
 
 SdkSize table_grid_measure(SdkNode node, SdkSize max) {
     table_build_view(node);
-    SdkSize rows = sdk_size(sdk_width(max), table_row_height() + table_body_height(node) * shown_rows(node, max));
+    uint32_t extra = table_hidden_height(node, sdk_width(max), table_hidden_chosen(node));
+    uint32_t body = table_more(table_body_height(node) * shown_rows(node, max), table_empty_height(node, sdk_width(max)));
+    SdkSize rows = sdk_size(sdk_width(max), table_row_height() + body);
     (void)table_share_columns(node, sdk_width(max));
     uint32_t width = table_rows_width(node, rows);
     table_measure_columns(node, width);
-    uint32_t height = sdk_height(rows) + (table_columns_width(node) > width ? sdk_scroll_room() : 0);
+    uint32_t height = sdk_height(rows) + extra + (table_columns_width(node) > width ? sdk_scroll_room() : 0);
     return sdk_size(table_fill(max, table_columns_width(node) + bar_room(node, rows)), table_less(height, sdk_height(max)));
 }
 
@@ -244,25 +249,42 @@ static void paint_row(SdkNode grid, SdkPoint point, SdkSize size, const TableRow
     paint_row_marks(grid, point, box, (selected && pointed ? mark_edge : 0) | (look->row == table_cursor_row(grid) ? mark_focus : 0));
 }
 
-static void paint_empty(SdkNode grid, SdkPoint body, uint32_t width) {
-    uint32_t slot = table_data_grid_empty_text;
-    if (table_row_count(grid) > 0 || sdk_list_known(grid, table_data_grid_rows) != 1) {
+static void draw_empty_text(SdkNode grid, SdkPoint body, uint32_t slot, uint32_t width) {
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t room = table_text_room(width);
+    uint32_t line = sdk_token(sdk_token_line_height_body);
+    if (slot == sdk_ref_scratch && table_filter_empty(grid)) {
+        uint32_t text_h = sdk_height(sdk_text_size(grid, slot, sdk_style_body, room));
+        uint32_t top = sdk_top(body) + table_centered(table_wrapped_height(grid, width, sdk_style_body, line), text_h);
+        sdk_text_draw_width(grid, slot, sdk_point(sdk_left(body) + padding, top), sdk_style_body | room << sdk_text_width_shift);
         return;
     }
-    if (sdk_text_length(grid, slot) == 0) {
-        sdk_scratch_clear();
-        table_speak_bytes(word_no_rows, sizeof word_no_rows - 1);
+    uint32_t top = sdk_top(body) + table_centered(table_row_height(), line);
+    sdk_text_draw(grid, slot, sdk_point(sdk_left(body) + padding, top), sdk_style_body | sdk_text_one_line | room << sdk_text_width_shift);
+}
+
+static void paint_empty(SdkNode grid, SdkPoint body, uint32_t width) {
+    if (!table_grid_empty(grid)) {
+        return;
+    }
+    uint32_t slot = table_data_grid_empty_text;
+    bool use_filter = table_filter_empty(grid);
+    if (use_filter || sdk_text_length(grid, slot) == 0) {
+        table_speak_empty(use_filter);
         slot = sdk_ref_scratch;
     }
-    uint32_t padding = sdk_token(sdk_token_control_padding);
-    uint32_t top = sdk_top(body) + table_centered(table_row_height(), sdk_token(sdk_token_line_height_body));
-    uint32_t room = width > padding + padding ? width - padding - padding : 0;
-    sdk_text_draw(grid, slot, sdk_point(sdk_left(body) + padding, top), sdk_style_body | sdk_text_one_line | room << sdk_text_width_shift);
-    sdk_a11y_description(grid, slot);
+    draw_empty_text(grid, body, slot, width);
+    if (table_hidden_chosen(grid) == 0) {
+        sdk_a11y_description(grid, slot);
+    }
 }
 
 static void paint_note(SdkNode grid, SdkPoint point, SdkSize size) {
     if (!table_noted(grid)) {
+        uint32_t hidden = table_hidden_chosen(grid);
+        if (hidden > 0) {
+            table_paint_hidden_note(grid, point, size, hidden);
+        }
         return;
     }
     uint32_t padding = sdk_token(sdk_token_control_padding);

@@ -121,3 +121,14 @@ c_test(
         "//records:records",
     ],
 )
+
+c_test(
+    name = "hidden_test",
+    srcs = ["tests/hidden_test.c"],
+    deps = [
+        ":table",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
