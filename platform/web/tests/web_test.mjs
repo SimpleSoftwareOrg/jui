@@ -344,6 +344,25 @@ async function pressedNamesScenario(jui, label) {
     JSON.stringify(found) === JSON.stringify([plain, named, plain]), JSON.stringify(found));
 }
 
+// A value that Chrome's tree does not take from `aria-valuetext` is in the name, or is the text of a field.
+async function saidValuesScenario(jui, label) {
+  const [button, combobox, date, alert, focusable] = [2, 31, 26, 11, 1 << 8];
+  const update = JSON.stringify(namedUpdate([[971, 0, button, focusable, 'Stay', '24 to 27 December'], [972, 0, combobox, focusable, 'Size', 'Large'],
+    [973, 0, date, focusable, 'Date', '24.12.2026'], [974, 0, alert, focusable, 'Card declined']]));
+  await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    window.saidValues = { canvas, a11y: createA11y(canvas, () => {}, { element: document.createElement('textarea') }) };
+    window.saidValues.a11y.apply(new Uint8Array(${update}));
+  })`);
+  const { result } = await jui.session.send('Accessibility.getFullAXTree');
+  const elements = result.nodes.filter(({ role }) => !/Text/.test(role?.value));
+  const found = elements.map(({ name, value }) => [name?.value, value?.value]).filter(([name]) => /^(Stay|Size|Date|Card)/.test(name));
+  await page(jui, '(window.saidValues.a11y.destroy(), window.saidValues.canvas.remove(), delete window.saidValues)');
+  const wanted = [['Stay 24 to 27 December', undefined], ['Size', 'Large'], ['Date', '24.12.2026'], ['Card declined', undefined]];
+  check(`${label}: the value of a button is in its name, that of a field its text, and an alert with the focus has a name`, wanted.every(([name, value]) => found.some((each) => each[0] === name && each[1] === value)),
+    JSON.stringify(found));
+}
+
 // The part Modal is the button that opens it and the parent of its dialog.
 async function openedDialogScenario(jui, label) {
   const [text, button, dialog, focusable] = [1, 2, 12, 1 << 8];
@@ -521,6 +540,7 @@ async function run(jui, base, query, label, withText) {
   if (withText) await namesBesideChildrenScenario(jui, label);
   if (withText) await groupLabelScenario(jui, label);
   if (withText) await pressedNamesScenario(jui, label);
+  if (withText) await saidValuesScenario(jui, label);
   if (withText) await openedDialogScenario(jui, label);
   if (withText) await listItemScenario(jui, label);
   if (withText) await shortenedFieldScenario(jui, label);
