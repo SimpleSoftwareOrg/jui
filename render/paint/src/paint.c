@@ -128,7 +128,7 @@ static void paint_effect(struct paint_target *target, const JuiWayEffect *effect
     }
 }
 
-static void paint_rect(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw, uint32_t index) {
+__attribute__((noinline)) static void paint_rect(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw, uint32_t index) {
     JuiRect rect = {draw->point, draw->size};
     struct render_area area = paint_area(&rect, target->scale);
     struct render_box_style style = paint_box_style(draw->style, target->scale);
