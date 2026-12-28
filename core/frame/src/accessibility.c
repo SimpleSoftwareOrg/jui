@@ -153,6 +153,18 @@ void sdk_a11y_hint(SdkNode node, uint32_t flags, SdkNode source, uint32_t slot) 
     mark->hint_slot = slot;
 }
 
+static void append_hint_format(JuiFrame *frame, JuiDescription *description, JuiBytes joint, JuiBytes format) {
+    uint32_t saved = frame->text_used;
+    uint32_t joint_at = context_keep_text(joint);
+    uint32_t format_at = frame->text_used == joint_at + joint.length ? context_keep_text(format) : saved;
+    if (frame->text_used == format_at + format.length) {
+        description->length += joint.length + format.length;
+        return;
+    }
+    frame->text_used = saved;
+    context_mark_shortened(description->node);
+}
+
 static void describe_hint(JuiFrame *frame, uint32_t node, const JuiNameFrom *mark) {
     JuiBytes hint = mark->hint_slot != sdk_slot_count ? context_text(mark->hint_source, mark->hint_slot) : (JuiBytes){0, 0};
     JuiBytes format = {frame->text + mark->format_offset, mark->format_length};
@@ -162,14 +174,11 @@ static void describe_hint(JuiFrame *frame, uint32_t node, const JuiNameFrom *mar
     }
     uint32_t before = frame->description_count;
     context_describe(node, hint, false);
-    uint8_t last = hint.bytes[hint.length - 1];
-    JuiBytes joint = jui_bytes_of(last == '.' || last == '!' || last == '?' || last == ':' ? " " : ". ");
-    if (frame->description_count == before || format.length == 0 || joint.length + format.length > jui_frame_text_bytes - frame->text_used) {
-        return;
+    if (frame->description_count != before && format.length > 0) {
+        uint8_t last = hint.bytes[hint.length - 1];
+        JuiBytes joint = jui_bytes_of(last == '.' || last == '!' || last == '?' || last == ':' ? " " : ". ");
+        append_hint_format(frame, &frame->descriptions[before], joint, format);
     }
-    (void)context_keep_text(joint);
-    (void)context_keep_text(format);
-    frame->descriptions[before].length += joint.length + format.length;
 }
 
 static const JuiNameFrom *hint_of(const JuiMarks *marks, uint32_t node) {
