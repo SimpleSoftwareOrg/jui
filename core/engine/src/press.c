@@ -97,7 +97,7 @@ static void hold_as_shown(JuiEngine *engine, const JuiShownTarget *seen) {
     press->part = one ? seen->part : part_at(engine, target, point);
 }
 
-static const JuiTarget *target_at(const JuiEngine *engine, SdkPoint point) {
+__attribute__((noinline, minsize)) static const JuiTarget *target_at(const JuiEngine *engine, SdkPoint point) {
     uint32_t index = jui_engine_target_at(engine, point);
     return index != jui_row_none ? &engine->frame.targets[index] : 0;
 }
