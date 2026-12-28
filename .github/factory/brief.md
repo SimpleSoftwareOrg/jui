@@ -26,7 +26,8 @@ All of them side by side. Keep twenty minutes of yours for it: it takes about te
     .github/factory/closing.sh
 
 It has every check of the hosted gate job, builds and tests everything in release and san, and judges what you changed: the scenarios, their relations,
-the self test of the scenario tools, the sizes of core and packages, and the hosted sweeps that take scenario files; for each red one it prints
+the self test of the scenario tools, the sizes of core and packages, the hosted sweeps that take scenario files, and `limits.mjs` (a page that is too
+large says so) and `fixed.mjs` (an input without a path is read-only) over all their pages; for each red one it prints
 the command that plays it again, with `RUNNER` as below. Other sweeps, sizes and the browser tests are hosted only. When a sweep was NOT PLAYED, play
 it by hand, or say so in your result.
 
