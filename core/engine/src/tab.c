@@ -197,9 +197,8 @@ static void list_span(const JuiEngine *engine, const uint32_t *layer_rank, SpanN
 
 static bool virtual_list(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
-    uint32_t row = frame->row[node];
-    bool basic = jui_component_catalog(&engine->tables, row) == jui_catalog_basic && jui_component_kind(&engine->tables, row) == jui_basic_list;
-    return basic && jui_frame_scroll_of(frame, node) != 0 && jui_frame_selection_of(frame, node) == jui_row_none;
+    bool list = page_basic_kind(engine, node) == jui_basic_list;
+    return list && jui_frame_scroll_of(frame, node) != 0 && jui_frame_selection_of(frame, node) == jui_row_none;
 }
 
 static void consider(const Leap *leap, const Gap *gap, Gap *best) {

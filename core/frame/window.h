@@ -23,6 +23,7 @@ typedef struct {
 bool jui_frame_range_inside(JuiRange range, uintptr_t address, uintptr_t size);
 void jui_frame_package_window(JuiEngine *engine, const SdkPackage *package, uintptr_t start, uintptr_t end);
 void jui_frame_package_windows_clear(void);
+const SdkPackage *jui_frame_package_of(const JuiEngine *engine, uint32_t row);
 uint32_t jui_frame_list_path(const JuiEngine *engine, uint32_t node, JuiBytes *path);
 uint32_t jui_frame_list_of(const JuiEngine *engine, uint32_t node);
 bool jui_frame_window_send(JuiEngine *engine, const JuiVisibleRange *seen);

@@ -19,7 +19,7 @@ _Static_assert(jui_log_line_bytes > log_ellipsis_bytes && jui_log_line_bytes <= 
 
 static const uint8_t log_ellipsis[log_ellipsis_bytes] = {0xe2, 0x80, 0xa6};
 
-static void ring_reset(JuiLog *ring, uint32_t surface, uint32_t component) {
+__attribute__((noinline)) static void ring_reset(JuiLog *ring, uint32_t surface, uint32_t component) {
     ring->surface = surface;
     ring->component = component;
     ring->first = 0;
