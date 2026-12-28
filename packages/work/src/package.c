@@ -17,8 +17,8 @@ static const SdkComponent work_components[work_kind_count] = {
     [work_tree_list] = {work_tree_list_constrain, work_tree_list_measure, work_tree_list_paint, work_tree_list_event, work_tree_list_writes},
     [work_palette] = {work_palette_constrain, work_palette_measure, work_palette_paint, work_palette_event, work_palette_writes},
     [work_move_list] = {work_move_list_constrain, work_move_list_measure, work_move_list_paint, work_move_list_event, work_move_list_writes},
-    [work_split_bar] = {work_split_bar_constrain, work_split_bar_measure, work_split_bar_paint, work_split_bar_event, work_split_bar_writes},
-    [work_split_part] = {work_split_part_constrain, work_split_part_measure, work_split_part_paint, work_split_part_event, work_split_part_writes},
+    [work_split_bar] = {work_badge_constrain, work_split_bar_measure, work_split_bar_paint, work_badge_event, work_split_bar_writes},
+    [work_split_part] = {work_badge_constrain, work_split_part_measure, work_split_part_paint, work_badge_event, work_split_part_writes},
 };
 
 const SdkPackage work_descriptor = {

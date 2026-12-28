@@ -113,8 +113,13 @@ static void place_child(SdkNode node, const SplitPaint *view, uint32_t index) {
 }
 
 static void place_children(SdkNode node, const SplitPaint *view) {
-    for (uint32_t i = 0; i < view->count; i++) {
-        place_child(node, view, i);
+    uint32_t count = sdk_child_count(node);
+    for (uint32_t i = 0; i < count; i++) {
+        if (i < view->count) {
+            place_child(node, view, i);
+        } else {
+            sdk_hide(sdk_child(node, i));
+        }
     }
 }
 
@@ -138,14 +143,6 @@ static uint32_t run_split(SdkNode node, SdkPoint point, uint32_t width, bool pai
     return height;
 }
 
-void work_split_bar_constrain(SdkNode node, SdkSize max) {
-    (void)max;
-    uint32_t count = sdk_child_count(node);
-    for (uint32_t i = split_lay_max_pieces; i < count; i++) {
-        sdk_hide(sdk_child(node, i));
-    }
-}
-
 SdkSize work_split_bar_measure(SdkNode node, SdkSize max) {
     (void)node;
     uint32_t limit = sdk_width(max);
@@ -155,18 +152,6 @@ SdkSize work_split_bar_measure(SdkNode node, SdkSize max) {
 
 void work_split_bar_paint(SdkNode node, SdkPoint point, SdkSize size) {
     (void)run_split(node, point, sdk_width(size), true);
-}
-
-uint32_t work_split_bar_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    (void)node;
-    (void)kind;
-    (void)argument;
-    return 0;
-}
-
-void work_split_part_constrain(SdkNode node, SdkSize max) {
-    (void)node;
-    (void)max;
 }
 
 SdkSize work_split_part_measure(SdkNode node, SdkSize max) {
@@ -179,11 +164,4 @@ void work_split_part_paint(SdkNode node, SdkPoint point, SdkSize size) {
     (void)node;
     (void)point;
     (void)size;
-}
-
-uint32_t work_split_part_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    (void)node;
-    (void)kind;
-    (void)argument;
-    return 0;
 }
