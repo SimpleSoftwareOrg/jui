@@ -43,85 +43,97 @@ static void start_boxes(const char *value, const char *today) {
     month_prop_number(month_days, 2);
 }
 
-static void add_day(uint32_t slot, const char *day, const char *text, const char *tone, bool main) {
-    month_add_entry(slot, (MonthEntry){day, text, 0, 0, tone, main, false});
+static void check_true(ctest_t *test, bool condition) {
+    CHECK(test, condition);
+}
+
+static void add_main_day(uint32_t slot, const char *day, const char *text) {
+    month_add_entry(slot, (MonthEntry){day, text, 0, 0, 0, true, false});
+}
+
+static void add_toned_main(uint32_t slot, const char *day, const char *text, const char *tone) {
+    month_add_entry(slot, (MonthEntry){day, text, 0, 0, tone, true, false});
+}
+
+static void add_side_day(uint32_t slot, const char *day, const char *text, const char *tone) {
+    month_add_entry(slot, (MonthEntry){day, text, 0, 0, tone, false, false});
 }
 
 static void past_is_filled_today_and_next_are_framed(ctest_t *test) {
     start_boxes("2027-01-09", "2027-01-16");
-    add_day(1, "2027-01-15", "Earlier", 0, true);
-    add_day(2, "2027-01-16", "Today", 0, true);
-    add_day(3, "2027-01-17", "Later", 0, true);
+    add_main_day(1, "2027-01-15", "Earlier");
+    add_main_day(2, "2027-01-16", "Today");
+    add_main_day(3, "2027-01-17", "Later");
     month_attach_children();
     jui_engine_frame(&month_engine);
     const JuiA11yRow *day15 = month_cell_at(3, 5);
     const JuiA11yRow *day16 = month_cell_at(3, 6);
     const JuiA11yRow *day17 = month_cell_at(3, 7);
-    CHECK(test, day15 != 0 && month_has_rect(day15, sdk_box_button) && !framed(day15));
-    CHECK(test, day16 != 0 && !month_has_rect(day16, sdk_box_button) && framed(day16));
-    CHECK(test, day17 != 0 && !month_has_rect(day17, sdk_box_button) && framed(day17));
+    check_true(test, day15 != 0 && month_has_rect(day15, sdk_box_button) && !framed(day15));
+    check_true(test, day16 != 0 && !month_has_rect(day16, sdk_box_button) && framed(day16));
+    check_true(test, day17 != 0 && !month_has_rect(day17, sdk_box_button) && framed(day17));
     CHECK_EQ_U64(test, month_style_of(day16, "16"), sdk_style_chosen);
     month_use_root();
     month_prop_text(month_today, "2027-01-17");
     jui_engine_frame(&month_engine);
     day16 = month_cell_at(3, 6);
-    CHECK(test, day16 != 0 && month_has_rect(day16, sdk_box_button) && !framed(day16));
+    check_true(test, day16 != 0 && month_has_rect(day16, sdk_box_button) && !framed(day16));
 }
 
 static void warning_frames_and_colours_only_from_today(ctest_t *test) {
     start_boxes("2027-01-09", "2027-01-16");
-    add_day(1, "2027-01-22", "Plain", 0, true);
-    add_day(2, "2027-01-22", "Check", "warning", false);
-    add_day(3, "2027-01-08", "Past", "warning", true);
-    add_day(4, "2027-01-23", "Fault", "error", true);
+    add_main_day(1, "2027-01-22", "Plain");
+    add_side_day(2, "2027-01-22", "Check", "warning");
+    add_toned_main(3, "2027-01-08", "Past", "warning");
+    add_toned_main(4, "2027-01-23", "Fault", "error");
     month_attach_children();
     jui_engine_frame(&month_engine);
     const JuiA11yRow *day22 = month_cell_at(4, 5);
     const JuiA11yRow *day8 = month_cell_at(2, 5);
     const JuiA11yRow *day23 = month_cell_at(4, 6);
-    CHECK(test, day22 != 0 && !month_has_rect(day22, sdk_box_button));
-    CHECK(test, warning_framed(day22));
-    CHECK(test, day23 != 0 && month_has_rect(day23, error_frame_style()) && month_tone_of(day23, "23") == sdk_tone_error);
-    CHECK(test, month_cell_reads(4, 6, "Saturday 23 January, Fault, trouble"));
+    check_true(test, day22 != 0 && !month_has_rect(day22, sdk_box_button));
+    check_true(test, warning_framed(day22));
+    check_true(test, day23 != 0 && month_has_rect(day23, error_frame_style()) && month_tone_of(day23, "23") == sdk_tone_error);
+    check_true(test, month_cell_reads(4, 6, "Saturday 23 January, Fault, trouble"));
     CHECK_EQ_U64(test, month_tone_of(day22, "22"), sdk_tone_warning);
-    CHECK(test, month_cell_reads(4, 5, "Friday 22 January, Plain, 1 needs you"));
-    CHECK(test, day8 != 0 && month_has_rect(day8, sdk_box_button));
-    CHECK(test, !framed(day8));
+    check_true(test, month_cell_reads(4, 5, "Friday 22 January, Plain, 1 needs you"));
+    check_true(test, day8 != 0 && month_has_rect(day8, sdk_box_button));
+    check_true(test, !framed(day8));
     CHECK_EQ_U64(test, month_tone_of(day8, "8"), sdk_tone_plain);
-    CHECK(test, !month_has_rect(day8, sdk_box_selection));
-    CHECK(test, month_cell_reads(2, 5, "Friday 8 January, Past, needs you"));
+    check_true(test, !month_has_rect(day8, sdk_box_selection));
+    check_true(test, month_cell_reads(2, 5, "Friday 8 January, Past, needs you"));
 }
 
 static void chosen_entry_is_solid_and_chosen_empty_is_outline(ctest_t *test) {
     start_boxes("2027-01-22", "2027-01-16");
-    add_day(1, "2027-01-22", "Plain", 0, true);
-    add_day(2, "2027-01-22", "Check", "warning", false);
+    add_main_day(1, "2027-01-22", "Plain");
+    add_side_day(2, "2027-01-22", "Check", "warning");
     month_attach_children();
     jui_engine_frame(&month_engine);
     const JuiA11yRow *day22 = month_cell_at(4, 5);
-    CHECK(test, day22 != 0 && month_rect_count(day22, sdk_box_button_primary) == 1);
-    CHECK(test, warning_framed(day22));
+    check_true(test, day22 != 0 && month_rect_count(day22, sdk_box_button_primary) == 1);
+    check_true(test, warning_framed(day22));
     CHECK_EQ_U64(test, month_style_of(day22, "22"), sdk_style_inverse);
     start_boxes("2027-01-20", "2027-01-16");
-    add_day(1, "2027-01-22", "Plain", 0, true);
+    add_main_day(1, "2027-01-22", "Plain");
     month_attach_children();
     jui_engine_frame(&month_engine);
     const JuiA11yRow *day20 = month_cell_at(4, 3);
-    CHECK(test, day20 != 0 && month_rect_count(day20, sdk_box_button_primary) == 4);
-    CHECK(test, !framed(day20) && !month_has_rect(day20, sdk_box_button));
+    check_true(test, day20 != 0 && month_rect_count(day20, sdk_box_button_primary) == 4);
+    check_true(test, !framed(day20) && !month_has_rect(day20, sdk_box_button));
 }
 
 static void month_without_entries_keeps_heights_and_numbers_only(ctest_t *test) {
     start_boxes("2027-01-09", "2027-01-16");
-    add_day(1, "2027-01-15", "Earlier", 0, true);
+    add_main_day(1, "2027-01-15", "Earlier");
     month_attach_children();
     jui_engine_frame(&month_engine);
     const JuiA11yRow *jan = month_cell_at(3, 5);
-    CHECK(test, jan != 0 && month_has_rect(jan, sdk_box_button));
+    check_true(test, jan != 0 && month_has_rect(jan, sdk_box_button));
     uint32_t height = jan != 0 ? sdk_height(jan->size) : 0;
     start_boxes("2027-01-09", "2027-01-16");
     month_prop_text(month_month, "2027-02");
-    add_day(1, "2027-01-15", "Earlier", 0, true);
+    add_main_day(1, "2027-01-15", "Earlier");
     month_attach_children();
     jui_engine_frame(&month_engine);
     for (uint32_t row = 2; row <= 6; row++) {
@@ -131,8 +143,8 @@ static void month_without_entries_keeps_heights_and_numbers_only(ctest_t *test) 
                 continue;
             }
             CHECK_EQ_U64(test, sdk_height(cell->size), height);
-            CHECK(test, !month_has_rect(cell, sdk_box_button) && !month_has_rect(cell, sdk_box_selection));
-            CHECK(test, !month_has_rect(cell, sdk_box_button_primary) && !month_draw_inside(cell, jui_draw_stroke));
+            check_true(test, !month_has_rect(cell, sdk_box_button) && !month_has_rect(cell, sdk_box_selection));
+            check_true(test, !month_has_rect(cell, sdk_box_button_primary) && !month_draw_inside(cell, jui_draw_stroke));
         }
     }
 }
@@ -141,56 +153,56 @@ static void large_text_keeps_numbers_whole_and_boxes_apart(ctest_t *test) {
     month_start_calendar(320, 200);
     month_setup_root("2027-01-09", "2027-01", "2027-01-16");
     month_prop_number(month_days, 2);
-    add_day(1, "2027-01-14", "A", 0, true);
-    add_day(2, "2027-01-15", "B", 0, true);
-    add_day(3, "2027-01-16", "C", 0, true);
-    add_day(4, "2027-01-17", "D", 0, true);
-    add_day(5, "2027-01-21", "E", 0, true);
-    add_day(6, "2027-01-22", "F", 0, true);
-    add_day(7, "2027-01-23", "G", 0, true);
+    add_main_day(1, "2027-01-14", "A");
+    add_main_day(2, "2027-01-15", "B");
+    add_main_day(3, "2027-01-16", "C");
+    add_main_day(4, "2027-01-17", "D");
+    add_main_day(5, "2027-01-21", "E");
+    add_main_day(6, "2027-01-22", "F");
+    add_main_day(7, "2027-01-23", "G");
     month_attach_children();
     jui_engine_frame(&month_engine);
-    CHECK(test, !month_draw_contains("+") && !month_draw_contains(" more"));
+    check_true(test, !month_draw_contains("+") && !month_draw_contains(" more"));
     for (uint32_t row = 2; row <= 6; row++) {
         for (uint32_t col = 1; col <= 7; col++) {
             const JuiA11yRow *cell = month_cell_at(row, col);
             if (cell != 0) {
-                CHECK(test, month_text_fits(cell) && !month_has_icon(cell));
+                check_true(test, month_text_fits(cell) && !month_has_icon(cell));
             }
         }
     }
     const JuiA11yRow *past = month_cell_at(3, 5);
     const JuiA11yRow *future = month_cell_at(3, 6);
-    CHECK(test, past != 0 && month_rect_away(past, sdk_box_button));
-    CHECK(test, future != 0 && month_rect_away(future, sdk_box_caret));
+    check_true(test, past != 0 && month_rect_away(past, sdk_box_button));
+    check_true(test, future != 0 && month_rect_away(future, sdk_box_caret));
 }
 
 static void disabled_entry_before_min_is_filled(ctest_t *test) {
     start_boxes("2027-01-09", "2027-01-16");
     month_prop_text(month_least, "2027-01-10");
-    add_day(1, "2027-01-08", "Early", 0, true);
+    add_main_day(1, "2027-01-08", "Early");
     month_attach_children();
     jui_engine_frame(&month_engine);
     const JuiA11yRow *day8 = month_cell_at(2, 5);
-    CHECK(test, day8 != 0 && month_has_rect(day8, sdk_box_button));
+    check_true(test, day8 != 0 && month_has_rect(day8, sdk_box_button));
     CHECK_EQ_U64(test, month_style_of(day8, "8"), sdk_style_placeholder);
 }
 
 static void unknown_days_word_is_signs(ctest_t *test) {
     start_boxes("2027-01-09", "2027-01-16");
     month_prop_text(month_days, "weeks");
-    add_day(1, "2027-01-22", "Plain", 0, true);
-    add_day(2, "2027-01-22", "Check", "warning", false);
+    add_main_day(1, "2027-01-22", "Plain");
+    add_side_day(2, "2027-01-22", "Check", "warning");
     month_attach_children();
     jui_engine_frame(&month_engine);
     const JuiA11yRow *day22 = month_cell_at(4, 5);
-    CHECK(test, day22 != 0 && month_has_icon(day22));
-    CHECK(test, !month_has_rect(day22, sdk_box_button) && !warning_framed(day22));
+    check_true(test, day22 != 0 && month_has_icon(day22));
+    check_true(test, !month_has_rect(day22, sdk_box_button) && !warning_framed(day22));
     uint64_t unknown_digest = month_engine.frame.digest;
     start_boxes("2027-01-09", "2027-01-16");
     month_prop_number(month_days, 1);
-    add_day(1, "2027-01-22", "Plain", 0, true);
-    add_day(2, "2027-01-22", "Check", "warning", false);
+    add_main_day(1, "2027-01-22", "Plain");
+    add_side_day(2, "2027-01-22", "Check", "warning");
     month_attach_children();
     jui_engine_frame(&month_engine);
     CHECK_EQ_U64(test, month_engine.frame.digest, unknown_digest);
@@ -198,24 +210,24 @@ static void unknown_days_word_is_signs(ctest_t *test) {
 
 static void today_without_entry_keeps_its_pill(ctest_t *test) {
     start_boxes("2027-01-09", "2027-01-16");
-    add_day(1, "2027-01-15", "Earlier", 0, true);
+    add_main_day(1, "2027-01-15", "Earlier");
     month_attach_children();
     jui_engine_frame(&month_engine);
     const JuiA11yRow *day16 = month_cell_at(3, 6);
-    CHECK(test, day16 != 0 && !month_has_rect(day16, sdk_box_button) && !framed(day16));
+    check_true(test, day16 != 0 && !month_has_rect(day16, sdk_box_button) && !framed(day16));
     CHECK_EQ_U64(test, month_style_of(day16, "16"), sdk_style_chosen);
-    CHECK(test, day16 != 0 && month_draw_inside(day16, jui_draw_stroke));
+    check_true(test, day16 != 0 && month_draw_inside(day16, jui_draw_stroke));
 }
 
 static void without_today_every_entry_is_to_come(ctest_t *test) {
     start_boxes("2027-01-09", 0);
-    add_day(1, "2027-01-08", "Plain", 0, true);
-    add_day(2, "2027-01-08", "Check", "warning", false);
+    add_main_day(1, "2027-01-08", "Plain");
+    add_side_day(2, "2027-01-08", "Check", "warning");
     month_attach_children();
     jui_engine_frame(&month_engine);
     const JuiA11yRow *day8 = month_cell_at(2, 5);
-    CHECK(test, day8 != 0 && !month_has_rect(day8, sdk_box_button));
-    CHECK(test, warning_framed(day8));
+    check_true(test, day8 != 0 && !month_has_rect(day8, sdk_box_button));
+    check_true(test, warning_framed(day8));
     CHECK_EQ_U64(test, month_tone_of(day8, "8"), sdk_tone_warning);
 }
 
@@ -227,34 +239,34 @@ static void bound_max_changes_disabled_days(ctest_t *test) {
     month_attach_children();
     jui_engine_frame(&month_engine);
     const JuiA11yRow *day12 = month_cell_at(3, 2);
-    CHECK(test, day12 != 0 && month_style_of(day12, "12") == sdk_style_placeholder);
+    check_true(test, day12 != 0 && month_style_of(day12, "12") == sdk_style_placeholder);
     month_data_text("/limit", "2027-01-20");
     jui_engine_frame(&month_engine);
     day12 = month_cell_at(3, 2);
-    CHECK(test, day12 != 0 && month_style_of(day12, "12") == sdk_style_body);
+    check_true(test, day12 != 0 && month_style_of(day12, "12") == sdk_style_body);
 }
 
 static void the_week_columns_carry_the_boxes(ctest_t *test) {
     start_boxes("2027-01-09", "2027-01-16");
     month_prop_number(month_first_day, 7);
-    add_day(1, "2027-01-15", "Earlier", 0, true);
-    add_day(2, "2027-01-16", "Today", 0, true);
-    add_day(3, "2027-01-17", "Later", 0, true);
+    add_main_day(1, "2027-01-15", "Earlier");
+    add_main_day(2, "2027-01-16", "Today");
+    add_main_day(3, "2027-01-17", "Later");
     month_attach_children();
     jui_engine_frame(&month_engine);
     const JuiA11yRow *friday = month_cell_at(3, 6);
     const JuiA11yRow *saturday = month_cell_at(3, 7);
     const JuiA11yRow *sunday = month_cell_at(4, 1);
-    CHECK(test, friday != 0 && month_has_rect(friday, sdk_box_button));
-    CHECK(test, saturday != 0 && framed(saturday));
-    CHECK(test, sunday != 0 && framed(sunday));
+    check_true(test, friday != 0 && month_has_rect(friday, sdk_box_button));
+    check_true(test, saturday != 0 && framed(saturday));
+    check_true(test, sunday != 0 && framed(sunday));
     CHECK_EQ_U64(test, month_style_of(sunday, "17"), sdk_style_body);
 }
 
 static void work_contrast_reaches(ctest_t *test) {
     for (uint32_t mode = 0; mode < 2; mode++) {
-        CHECK(test, jui_host_theme(JUI_THEME_ID_WORK, mode, JUI_THEME_DENSITY_COMFORTABLE));
-        CHECK(test, jui_host_preferences(mode, 0, 0, 100));
+        check_true(test, jui_host_theme(JUI_THEME_ID_WORK, mode, JUI_THEME_DENSITY_COMFORTABLE));
+        check_true(test, jui_host_preferences(mode, 0, 0, 100));
         uint32_t card = jui_host_token(sdk_token_color_container);
         uint32_t text = jui_host_token(sdk_token_color_text);
         uint32_t warning = jui_host_token(sdk_token_color_warning_text);
@@ -262,17 +274,17 @@ static void work_contrast_reaches(ctest_t *test) {
         uint32_t primary = jui_host_token(sdk_token_color_primary);
         uint32_t inverse = jui_host_token(sdk_token_color_text_inverse);
         uint32_t border = jui_host_token(sdk_token_color_border);
-        CHECK(test, contrast_tenths(text, card) >= 30);
-        CHECK(test, contrast_tenths(warning, card) >= 30);
-        CHECK(test, contrast_tenths(error, card) >= 30);
-        CHECK(test, contrast_tenths(inverse, primary) >= 45);
-        CHECK(test, contrast_tenths(text, card) >= 45);
-        CHECK(test, contrast_tenths(warning, card) >= 45);
-        CHECK(test, contrast_tenths(error, card) >= 45);
-        CHECK(test, contrast_tenths(border, card) >= 12);
+        check_true(test, contrast_tenths(text, card) >= 30);
+        check_true(test, contrast_tenths(warning, card) >= 30);
+        check_true(test, contrast_tenths(error, card) >= 30);
+        check_true(test, contrast_tenths(inverse, primary) >= 45);
+        check_true(test, contrast_tenths(text, card) >= 45);
+        check_true(test, contrast_tenths(warning, card) >= 45);
+        check_true(test, contrast_tenths(error, card) >= 45);
+        check_true(test, contrast_tenths(border, card) >= 12);
     }
-    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
-    CHECK(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, 0, 0, 100));
+    check_true(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
+    check_true(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, 0, 0, 100));
 }
 
 CTEST_SUITE("boxes",

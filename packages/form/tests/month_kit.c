@@ -11,7 +11,7 @@ enum {
     form_slot = 1, calendar_type = 4, buffer_bytes = 512, program_bytes = 128, entry_cap = 100,
     slot_time = 2, slot_state = 3, slot_tone = 5, slot_main = 6, slot_entry_action = 8,
     slot_cal_value = 0, slot_cal_month = 2, slot_cal_action = 6, slot_cal_today = 11,
-    label_room = 12, style_bits = 0xff, id_bytes = sizeof(uint32_t), cell_gap = 2
+    label_room = 12, style_bits = 0xff, id_bytes = sizeof(uint32_t), cell_gap = 2, tone_mask = 7
 };
 
 static const char form_id[] = "io.github.simplesoftwareorg.jui.form.v1";
@@ -320,7 +320,7 @@ uint32_t month_style_of(const JuiA11yRow *cell, const char *needle) {
 
 uint32_t month_tone_of(const JuiA11yRow *cell, const char *needle) {
     const JuiDraw *draw = cell_text_of(cell, needle);
-    return draw != 0 ? (draw->style >> sdk_text_tone_shift) & 7 : UINT32_MAX;
+    return draw != 0 ? (draw->style >> sdk_text_tone_shift) & tone_mask : UINT32_MAX;
 }
 
 uint32_t month_top_of(const char *needle) {
@@ -329,9 +329,11 @@ uint32_t month_top_of(const char *needle) {
 }
 
 static bool draw_inside_cell(const JuiA11yRow *cell, const JuiDraw *draw) {
-    SdkPoint where = draw->kind == jui_draw_stroke && draw->text_offset < month_engine.frame.point_count
-                         ? sdk_point(sdk_left(month_engine.frame.points[draw->text_offset]) / 4, sdk_top(month_engine.frame.points[draw->text_offset]) / 4)
-                         : draw->point;
+    SdkPoint where = draw->point;
+    if (draw->kind == jui_draw_stroke && draw->text_offset < month_engine.frame.point_count) {
+        SdkPoint point = month_engine.frame.points[draw->text_offset];
+        where = sdk_point(sdk_left(point) / (uint32_t)sdk_path_unit, sdk_top(point) / (uint32_t)sdk_path_unit);
+    }
     return inside_cell(cell, where);
 }
 
