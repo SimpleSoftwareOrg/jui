@@ -17,13 +17,52 @@ static void close_list(SdkNode node) {
     sdk_set_state(node, 0);
 }
 
+static void flip_entry(SdkNode item, SdkNode select, uint32_t source, bool *joined) {
+    if (*joined) {
+        sdk_history_join(select);
+    }
+    sdk_list_flip(item, select, form_select_value, source);
+    *joined = true;
+}
+
+static bool same_entry(SdkNode option, SdkNode select, uint32_t index) {
+    uint32_t entry = sdk_option(form_select_value, index, sdk_option_value);
+    for (uint32_t pos = 0;; pos++) {
+        uint32_t left = sdk_text_byte(select, entry, pos);
+        if (left != sdk_text_byte(option, form_select_option_value, pos)) {
+            return false;
+        }
+        if (left == sdk_byte_end) {
+            return true;
+        }
+    }
+}
+
+static void pick_one(SdkNode option, SdkNode select) {
+    bool joined = false;
+    if (!form_chosen(option)) {
+        flip_entry(option, select, form_select_option_value, &joined);
+        if (!form_chosen(option)) {
+            return;
+        }
+    }
+    for (uint32_t left = sdk_list_count(select, form_select_value); left > 0; left--) {
+        if (!same_entry(option, select, left - 1)) {
+            flip_entry(select, select, sdk_option(form_select_value, left - 1, sdk_option_value), &joined);
+        }
+    }
+    if (sdk_list_count(select, form_select_value) != 1) {
+        sdk_list_pick(option, select, form_select_value, form_select_option_value);
+    }
+}
+
 void form_choose(SdkNode option) {
     SdkNode select = sdk_parent(option);
     if (multiple(select)) {
         sdk_list_flip(option, select, form_select_value, form_select_option_value);
         return;
     }
-    sdk_list_pick(option, select, form_select_value, form_select_option_value);
+    pick_one(option, select);
     close_list(select);
     sdk_focus_move(select);
 }
