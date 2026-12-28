@@ -23,14 +23,20 @@ Run these three, in this order, and repair your change when one fails:
 
 The first has every check of the hosted gate job; the second builds and tests everything in release and san. The third looks at the files you changed and
 runs a part of what the hosted jobs judge beyond that: the scenarios, their relations, the self test of the scenario tools and the sizes of the core and
-the packages. The sweeps over all pages, the browser tests and the other sizes run only there. Together the three take several minutes: keep fifteen of
-yours for them.
+the packages. The scenarios you added or changed also go through the hosted sweeps that take scenario files; for each red one it prints the command
+that plays it again, with `RUNNER` as below. The sweeps over all pages, the browser tests and the other sizes run only there. Together
+the three take several minutes: keep fifteen of yours for them. When it says that a sweep was NOT PLAYED, play it by hand, or say so in your result.
 
 Run the third again after your last edit. It must end with `CHECKS GREEN`; copy all its lines into your result. Do not commit before it, or give it the
 commit you began from: `.github/factory/check.sh COMMIT`. While you work you can play one scenario alone:
 
     tools/scenario/run.sh scenarios/packages/NAME.jsonl
     tools/scenario/variants.sh scenarios/packages/NAME.jsonl
+
+and through one sweep, `both` for example:
+
+    export RUNNER="$(b2 build --show-full-output --target-platforms toolchains//:linux_release //tools/scenario:runner | awk '{ print $2 }')"
+    node tools/scenario/explore/both.mjs scenarios/packages/NAME.jsonl
 
 - **A scenario you added or changed** passes with every relation, without a new exception in its header (`known`, `variants` and the like). When it needs
   one, say why in `open_questions`. A new file below `scenarios/demo/` or `scenarios/hosts/` needs `"page": true` in its first line, also when the text of

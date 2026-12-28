@@ -76,6 +76,32 @@ void table_select_range(SdkNode grid, uint32_t anchor, uint32_t cursor) {
     }
 }
 
+static uint32_t selected_shown(const TableView *slot, SdkNode grid, uint32_t shown) {
+    uint32_t visible = 0;
+    for (uint32_t index = 0; index < shown; index++) {
+        uint32_t row = slot->ordered ? slot->order[index] : index;
+        visible += table_selected(grid, row) ? 1 : 0;
+    }
+    return visible;
+}
+
+uint32_t table_count_hidden(const TableView *slot, SdkNode grid) {
+    uint32_t full = sdk_list_count(grid, table_data_grid_rows);
+    uint32_t shown = slot->count;
+    if (full > table_sort_cap || shown >= full || sdk_list_count(grid, table_data_grid_selection) == 0) {
+        return 0;
+    }
+    uint32_t total = 0;
+    for (uint32_t row = 0; row < full; row++) {
+        if (!table_row_known(grid, row)) {
+            return 0;
+        }
+        total += table_selected(grid, row) ? 1 : 0;
+    }
+    uint32_t visible = selected_shown(slot, grid, shown);
+    return total > visible ? total - visible : 0;
+}
+
 uint32_t table_select_state(SdkNode grid) {
     uint32_t total = table_row_count(grid);
     uint32_t chosen = sdk_list_count(grid, table_data_grid_selection);

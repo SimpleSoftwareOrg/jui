@@ -1,0 +1,81 @@
+{"scenario": {"title": "Select type-ahead: while open, typing a letter moves focus to the next option whose label starts with it (case-insensitive, wrapping round, from the field after the chosen option or at the first; moving chooses nothing; unmatched letter and Ctrl+F move nothing; the Space key chooses the option with the focus and is no typing; closed Select ignores letters; multiple Select keeps list open and selection unchanged; live data label change is read immediately; AutoComplete still takes typed text)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"drink": ["v1"], "open": false, "empty": [], "emptyOpen": false, "many": ["v2", "v5"], "manyOpen": false, "cyr": [], "cyrOpen": false, "dyn": [], "dynOpen": false, "dynLabel": "Tea", "guest": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["drink", "empty", "many", "cyr", "dyn", "guest"]}, {"id": "drink", "component": "Select", "label": "Drink", "placeholder": "Choose", "value": {"@path": "/drink"}, "open": {"@path": "/open"}, "children": ["v0", "v1", "v2", "v3", "v4", "v5"], "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "v0", "component": "SelectOption", "label": "Espresso", "value": "v0", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "v1", "component": "SelectOption", "label": "Flat white", "value": "v1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "v2", "component": "SelectOption", "label": "Tea", "value": "v2", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "v3", "component": "SelectOption", "label": "Tonic", "value": "v3", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "v4", "component": "SelectOption", "label": "Кафе", "value": "v4", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "v5", "component": "SelectOption", "label": "Toast", "value": "v5", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "empty", "component": "Select", "label": "Empty", "placeholder": "None", "value": {"@path": "/empty"}, "open": {"@path": "/emptyOpen"}, "children": ["e0", "e1", "e2"], "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "e0", "component": "SelectOption", "label": "Espresso", "value": "e0", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "e1", "component": "SelectOption", "label": "Flat white", "value": "e1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "e2", "component": "SelectOption", "label": "Tea", "value": "e2", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "many", "component": "Select", "label": "Many", "placeholder": "Pick", "mode": "multiple", "value": {"@path": "/many"}, "open": {"@path": "/manyOpen"}, "children": ["m0", "m1", "m2", "m3", "m4", "m5"], "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "m0", "component": "SelectOption", "label": "Espresso", "value": "v0", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "m1", "component": "SelectOption", "label": "Flat white", "value": "v1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "m2", "component": "SelectOption", "label": "Tea", "value": "v2", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "m3", "component": "SelectOption", "label": "Tonic", "value": "v3", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "m4", "component": "SelectOption", "label": "Кафе", "value": "v4", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "m5", "component": "SelectOption", "label": "Toast", "value": "v5", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "cyr", "component": "Select", "label": "Cyr", "placeholder": "Pick", "value": {"@path": "/cyr"}, "open": {"@path": "/cyrOpen"}, "children": ["c0", "c1"], "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "c0", "component": "SelectOption", "label": "Кафе", "value": "c0", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "c1", "component": "SelectOption", "label": "Леха", "value": "c1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "dyn", "component": "Select", "label": "Dyn", "placeholder": "Pick", "value": {"@path": "/dyn"}, "open": {"@path": "/dynOpen"}, "children": ["d0", "d1"], "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "d0", "component": "SelectOption", "label": "Apple", "value": "d0", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "d1", "component": "SelectOption", "label": {"@path": "/dynLabel"}, "value": "d1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "guest", "component": "AutoComplete", "label": "Guest", "placeholder": "Name", "value": {"@path": "/guest"}, "action": {"event": {"name": "suggest", "context": {"text": {"@path": "/guest"}}}}, "children": ["ivan", "iva"], "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "ivan", "component": "SelectOption", "label": "Ivan Petrov", "value": "Ivan Petrov", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "iva", "component": "SelectOption", "label": "Iva Koleva", "value": "Iva Koleva", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "drink", "data": {"/open": false, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "drink", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "v1", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"type": "t"}
+{"expect": {"focus": "v2", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"type": "T"}
+{"expect": {"focus": "v3", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"type": "t"}
+{"expect": {"focus": "v5", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"type": "t"}
+{"expect": {"focus": "v2", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"type": "к"}
+{"expect": {"focus": "v4", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"type": "К"}
+{"expect": {"focus": "v4", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"type": "z"}
+{"expect": {"focus": "v4", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"key": ["f", "control"]}
+{"expect": {"focus": "v4", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"type": "e"}
+{"expect": {"focus": "v0", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"key": "Escape"}
+{"expect": {"focus": "drink", "data": {"/open": false, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"type": "t"}
+{"expect": {"focus": "drink", "data": {"/open": false, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "drink", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"type": "t"}
+{"expect": {"focus": "v2", "data": {"/open": true, "/drink/0": "v1", "/drink/1": "$absent"}}}
+{"key": "Escape"}
+{"expect": {"focus": "drink", "data": {"/open": false}}}
+{"key": "Tab"}
+{"expect": {"focus": "empty"}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "empty", "data": {"/emptyOpen": true}}}
+{"type": "e"}
+{"expect": {"focus": "e0", "data": {"/emptyOpen": true, "/empty/0": "$absent"}}}
+{"key": "Space"}
+{"expect": {"focus": "empty", "data": {"/emptyOpen": false, "/empty/0": "e0", "/empty/1": "$absent"}}}
+{"key": "Tab"}
+{"expect": {"focus": "many"}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "many", "data": {"/manyOpen": true, "/many/0": "v2", "/many/1": "v5", "/many/2": "$absent"}}}
+{"type": "t"}
+{"expect": {"focus": "m3", "data": {"/manyOpen": true, "/many/0": "v2", "/many/1": "v5", "/many/2": "$absent"}}}
+{"key": "Space"}
+{"expect": {"focus": "m3", "data": {"/manyOpen": true, "/many/0": "v2", "/many/1": "v5", "/many/2": "v3", "/many/3": "$absent"}}}
+{"key": "Escape"}
+{"expect": {"focus": "many", "data": {"/manyOpen": false}}}
+{"key": "Tab"}
+{"expect": {"focus": "cyr"}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "cyr", "data": {"/cyrOpen": true}}}
+{"type": "л"}
+{"expect": {"focus": "c1", "data": {"/cyrOpen": true, "/cyr/0": "$absent"}}}
+{"key": "Escape"}
+{"expect": {"focus": "cyr", "data": {"/cyrOpen": false}}}
+{"key": "Tab"}
+{"expect": {"focus": "dyn"}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "dyn", "data": {"/dynOpen": true}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dynLabel", "value": "Mocha"}}
+{"type": "t"}
+{"expect": {"focus": "dyn", "data": {"/dynOpen": true, "/dyn/0": "$absent"}}}
+{"type": "m"}
+{"expect": {"focus": "d1", "data": {"/dynOpen": true, "/dyn/0": "$absent"}}}
+{"key": "Escape"}
+{"expect": {"focus": "dyn", "data": {"/dynOpen": false}}}
+{"key": "Tab"}
+{"expect": {"focus": "guest"}}
+{"type": "t"}
+{"expect": {"focus": "guest", "data": {"/guest": "t"}, "actions": [{"name": "suggest", "context": {"text": "t"}}]}}
