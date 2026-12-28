@@ -255,6 +255,7 @@ static JuiApplyStatus noticed(JuiEngine *engine, JuiApplyStatus status) {
         uint32_t used = parts_event(engine, frame->editor_node, sdk_event_change, 0);
         (void)used;
         frame->editor_changed = false;
+        jui_frame_editor_settled(engine);
     }
     return status;
 }
