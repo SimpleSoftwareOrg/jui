@@ -55,6 +55,10 @@
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "What the body says when the rows are there and there are none. Default: No rows. Nothing is said while the path of `rows` has no value."
         },
+        "resizeHint": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What a screen reader is told about the grid while it has nothing else to tell: that columns can be made wider and narrower, such as `Alt+Left and Alt+Right change the width of a column`. Never drawn; the grid has no built-in text, so without it nothing says so."
+        },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "DataColumn components, in display order."

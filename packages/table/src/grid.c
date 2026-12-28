@@ -279,12 +279,18 @@ static void paint_empty(SdkNode grid, SdkPoint body, uint32_t width) {
     }
 }
 
+static void paint_other_note(SdkNode grid, SdkPoint point, SdkSize size) {
+    uint32_t hidden = table_hidden_chosen(grid);
+    if (hidden > 0) {
+        table_paint_hidden_note(grid, point, size, hidden);
+    } else if (!table_grid_empty(grid) && sdk_text_length(grid, table_data_grid_resize_hint) > 0) {
+        sdk_a11y_description(grid, table_data_grid_resize_hint);
+    }
+}
+
 static void paint_note(SdkNode grid, SdkPoint point, SdkSize size) {
     if (!table_noted(grid)) {
-        uint32_t hidden = table_hidden_chosen(grid);
-        if (hidden > 0) {
-            table_paint_hidden_note(grid, point, size, hidden);
-        }
+        paint_other_note(grid, point, size);
         return;
     }
     uint32_t padding = sdk_token(sdk_token_control_padding);
