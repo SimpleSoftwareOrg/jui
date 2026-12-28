@@ -133,23 +133,18 @@ static uint32_t piece_path(const BarBox *box, uint32_t flags, uint32_t *count) {
 }
 
 void bar_piece_fill(const BarBox *box, uint32_t flags, uint32_t colour) {
-    uint32_t left = box->left;
-    uint32_t top = box->top;
-    uint32_t right = left + box->width;
-    uint32_t bottom = top + box->height;
-    uint32_t bar[4] = {left, top, right, bottom};
+    uint32_t bar[4] = {box->left, box->top, box->left + box->width, box->top + box->height};
     if (flags == 0 || (flags != (bar_round_left | bar_round_right) && box->width < box->height)) {
         bar_fill_box(bar, colour);
         return;
     }
-    bar_rounded_fill(bar, box->width, colour);
     if (flags == (bar_round_left | bar_round_right)) {
+        bar_rounded_fill(bar, box->width, colour);
         return;
     }
-    uint32_t radius = box->height / bar_halves;
-    bool left_round = (flags & bar_round_left) != 0;
-    uint32_t side[4] = {left_round ? right - radius : left, top, left_round ? right : left + radius, bottom};
-    bar_fill_box(side, colour);
+    uint32_t count = 0;
+    uint32_t first = piece_path(box, flags, &count);
+    sdk_fill(first, count, colour);
 }
 
 void bar_piece_frame(const BarBox *box, uint32_t flags, uint32_t border, uint32_t colour) {

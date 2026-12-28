@@ -284,13 +284,11 @@ static void round_ends_sit_on_the_first_and_last_piece(ctest_t *test) {
     set_number(part_base + 1, work_split_part_length, 254);
     set_number(part_base + 2, work_split_part_length, 167);
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, draw_count_of(jui_draw_fill), 5);
+    CHECK_EQ_U64(test, draw_count_of(jui_draw_fill), 3);
     CHECK_EQ_U64(test, draw_count_of(jui_draw_stroke), 0);
-    CHECK_EQ_U64(test, nth_draw(jui_draw_fill, 0)->text_length, 14);
+    CHECK_EQ_U64(test, nth_draw(jui_draw_fill, 0)->text_length, 9);
     CHECK_EQ_U64(test, nth_draw(jui_draw_fill, 1)->text_length, 2);
-    CHECK_EQ_U64(test, nth_draw(jui_draw_fill, 2)->text_length, 2);
-    CHECK_EQ_U64(test, nth_draw(jui_draw_fill, 3)->text_length, 14);
-    CHECK_EQ_U64(test, nth_draw(jui_draw_fill, 4)->text_length, 2);
+    CHECK_EQ_U64(test, nth_draw(jui_draw_fill, 2)->text_length, 9);
     uint32_t left = sdk_left(engine.frame.point[node_of(bar_slot)]);
     uint32_t top = sdk_top(engine.frame.point[node_of(bar_slot)]);
     uint32_t bar_h = sdk_height(engine.frame.size[node_of(bar_slot)]);
@@ -300,10 +298,10 @@ static void round_ends_sit_on_the_first_and_last_piece(ctest_t *test) {
     CHECK_EQ_U64(test, bounds[2], (left + 170) * sdk_path_unit);
     CHECK_EQ_U64(test, bounds[1], top * sdk_path_unit);
     CHECK_EQ_U64(test, bounds[3], (top + bar_h) * sdk_path_unit);
-    draw_bounds(nth_draw(jui_draw_fill, 2), bounds);
+    draw_bounds(nth_draw(jui_draw_fill, 1), bounds);
     CHECK_EQ_U64(test, bounds[0], (left + 173) * sdk_path_unit);
     CHECK_EQ_U64(test, bounds[2], (left + 247) * sdk_path_unit);
-    draw_bounds(nth_draw(jui_draw_fill, 3), bounds);
+    draw_bounds(nth_draw(jui_draw_fill, 2), bounds);
     CHECK_EQ_U64(test, bounds[0], (left + 250) * sdk_path_unit);
     CHECK_EQ_U64(test, bounds[2], (left + 300) * sdk_path_unit);
 }
@@ -347,7 +345,7 @@ static void framed_is_only_a_line_in_the_tone(ctest_t *test) {
     set_flag(part_base + 1, work_split_part_framed, true);
     set_text(part_base + 1, work_split_part_tone, "error");
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, draw_count_of(jui_draw_fill), 4); CHECK_EQ_U64(test, draw_count_of(jui_draw_stroke), 1);
+    CHECK_EQ_U64(test, draw_count_of(jui_draw_fill), 2); CHECK_EQ_U64(test, draw_count_of(jui_draw_stroke), 1);
     check_framed_line(test);
 }
 
@@ -404,7 +402,7 @@ static void nine_children_leave_the_last_out(ctest_t *test) {
         set_number(part_base + i, work_split_part_length, 125);
     }
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, draw_count_of(jui_draw_fill), 10);
+    CHECK_EQ_U64(test, draw_count_of(jui_draw_fill), 8);
     CHECK_EQ_U64(test, role_count(sdk_role_image), 8);
     CHECK(test, a11y_of(part_base + 7) != 0); CHECK(test, a11y_of(part_base + 8) == 0);
     CHECK(test, jui_component_noted(&engine.tables, jui_component_row(&engine.tables, bar_slot), jui_note_unshown_told));
