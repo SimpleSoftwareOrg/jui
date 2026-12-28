@@ -456,3 +456,17 @@ bool month_entry_reads(uint32_t index, uint32_t role, const char *expected) {
     JuiBytes name = jui_frame_name(&month_engine, item->node, item->text_offset, item->text_length);
     return item->role == role && (expected == 0 || same_words(name, expected));
 }
+
+void month_start_boxes(const char *day, const char *today) {
+    month_start_calendar(390, 100);
+    month_setup_root(day, "2027-01", today);
+    month_prop_number(month_days, 2);
+}
+
+void month_add_main(uint32_t slot, const char *day, const char *text) {
+    month_add_entry(slot, (MonthEntry){day, text, 0, 0, 0, true, false});
+}
+
+void month_add_side(uint32_t slot, const char *day, const char *text, const char *tone) {
+    month_add_entry(slot, (MonthEntry){day, text, 0, 0, tone, false, false});
+}
