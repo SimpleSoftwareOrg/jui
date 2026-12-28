@@ -4,7 +4,8 @@ enum {
     part_minus = 1,
     part_plus = 2,
     stepper_cells = 3,
-    minus_parts = 3
+    minus_parts = 3,
+    narrow_room = 96
 };
 
 static uint32_t text_start(void) {
@@ -19,20 +20,49 @@ static uint32_t text_room(uint32_t width) {
     return remaining(width, text_start());
 }
 
+static uint32_t label_width(SdkNode node) {
+    return sdk_width(sdk_text_size(node, pos_cart_line_label, sdk_style_body, 0));
+}
+
 static uint32_t price_width(SdkNode node) {
     return sdk_width(sdk_text_size(node, pos_cart_line_price, sdk_style_strong, 0));
 }
 
+static uint32_t note_height(SdkNode node) {
+    return sdk_text_length(node, pos_cart_line_note) > 0 ? sdk_token(sdk_token_line_height_caption) : 0;
+}
+
 static bool stacked(SdkNode node, uint32_t width) {
-    uint32_t label = sdk_width(sdk_text_size(node, pos_cart_line_label, sdk_style_body, 0));
-    return label + sdk_token(sdk_token_gap) + price_width(node) > text_room(width);
+    return label_width(node) + sdk_token(sdk_token_gap) + price_width(node) > text_room(width);
+}
+
+static bool below(SdkNode node, uint32_t width) {
+    uint32_t room = text_room(width);
+    return room < price_width(node) || (room < narrow_room && room < label_width(node));
+}
+
+static bool price_under(SdkNode node, uint32_t width) {
+    uint32_t used = sdk_token(sdk_token_control_height) * stepper_cells + sdk_token(sdk_token_gap);
+    return price_width(node) > remaining(width, used);
+}
+
+static uint32_t stepper_top(SdkNode node, uint32_t width) {
+    return below(node, width) ? sdk_token(sdk_token_line_height_body) + note_height(node) : 0;
 }
 
 static uint32_t line_height(SdkNode node, uint32_t width) {
     uint32_t body = sdk_token(sdk_token_line_height_body);
-    uint32_t text = stacked(node, width) ? body * pos_halves : body;
-    text += sdk_text_length(node, pos_cart_line_note) > 0 ? sdk_token(sdk_token_line_height_caption) : 0;
-    return pos_more(sdk_token(sdk_token_control_height), text) + sdk_token(sdk_token_gap) * pos_halves;
+    uint32_t note = note_height(node);
+    uint32_t cell = sdk_token(sdk_token_control_height);
+    uint32_t head = body + note;
+    uint32_t height;
+    if (below(node, width)) {
+        height = head + (price_under(node, width) ? cell + body : pos_more(cell, body));
+    } else {
+        uint32_t text = head + (stacked(node, width) ? body : 0);
+        height = pos_more(cell, text);
+    }
+    return height + sdk_token(sdk_token_gap) * pos_halves;
 }
 
 SdkSize pos_line_measure(SdkNode node, SdkSize max) {
@@ -45,9 +75,17 @@ static int32_t lowest(SdkNode node) {
     return min > 0 ? min : 0;
 }
 
-static uint32_t part_at(SdkPoint where) {
-    uint32_t cell = sdk_token(sdk_token_control_height);
-    uint32_t column = sdk_left(where) / pos_more(cell, 1);
+static uint32_t part_at(SdkNode node, SdkPoint where) {
+    uint32_t cell = pos_more(sdk_token(sdk_token_control_height), 1);
+    uint32_t width = sdk_width(sdk_child_size(node));
+    if (below(node, width)) {
+        uint32_t top = sdk_token(sdk_token_gap) + stepper_top(node, width);
+        uint32_t row = sdk_top(where);
+        if (row < top || (price_under(node, width) && row >= top + cell)) {
+            return 0;
+        }
+    }
+    uint32_t column = sdk_left(where) / cell;
     return column == 0 ? part_minus : (column == pos_halves ? part_plus : 0);
 }
 
@@ -62,7 +100,7 @@ static uint32_t pressed_part(SdkNode node) {
 
 static uint32_t pointed_part(SdkNode node, uint32_t pressed) {
     SdkPoint where = sdk_hover_point(node);
-    uint32_t part = where == sdk_hover_none ? 0 : part_at(where);
+    uint32_t part = where == sdk_hover_none ? 0 : part_at(node, where);
     if (part != 0) {
         sdk_hover_takes(node, part_off(node, part) ? 0 : 1);
     }
@@ -124,25 +162,31 @@ static void draw_line(SdkNode node, uint32_t slot, SdkPoint point, uint32_t styl
 }
 
 static void texts(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t room = text_room(sdk_width(size));
-    bool two = stacked(node, sdk_width(size));
+    uint32_t width = sdk_width(size);
     uint32_t body = sdk_token(sdk_token_line_height_body);
-    uint32_t left = sdk_left(point) + text_start();
-    uint32_t note = sdk_text_length(node, pos_cart_line_note) > 0 ? sdk_token(sdk_token_line_height_caption) : 0;
-    uint32_t right = sdk_left(point) + sdk_width(size) - pos_less(sdk_width(size), price_width(node));
-    SdkPoint price = sdk_point(right, sdk_top(point) + (two ? body + note : 0));
-    sdk_text_draw_width(node, pos_cart_line_price, price, sdk_style_strong | sdk_text_one_line | sdk_text_uncut);
-    uint32_t label = two ? room : remaining(room, price_width(node) + sdk_token(sdk_token_gap));
-    draw_line(node, pos_cart_line_label, sdk_point(left, sdk_top(point)), sdk_style_body | label << sdk_text_width_shift);
-    draw_line(node, pos_cart_line_note, sdk_point(left, sdk_top(point) + body), sdk_style_caption | room << sdk_text_width_shift);
+    uint32_t note = note_height(node);
+    uint32_t price_w = price_width(node);
+    uint32_t right = sdk_left(point) + width - pos_less(width, price_w);
+    uint32_t top = sdk_top(point);
+    bool under = below(node, width);
+    uint32_t left = sdk_left(point) + (under ? 0 : text_start());
+    uint32_t room = under ? width : text_room(width);
+    uint32_t label = under || stacked(node, width) ? room : remaining(room, price_w + sdk_token(sdk_token_gap));
+    uint32_t cell = sdk_token(sdk_token_control_height);
+    uint32_t drop = under ? (price_under(node, width) ? cell : pos_centered(cell, body)) : 0;
+    uint32_t price_y = under || stacked(node, width) ? body + note + drop : 0;
+    sdk_text_draw_width(node, pos_cart_line_price, sdk_point(right, top + price_y), sdk_style_strong | sdk_text_one_line | sdk_text_uncut);
+    draw_line(node, pos_cart_line_label, sdk_point(left, top), sdk_style_body | label << sdk_text_width_shift);
+    draw_line(node, pos_cart_line_note, sdk_point(left, top + body), sdk_style_caption | room << sdk_text_width_shift);
 }
 
 void pos_line_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t gap = sdk_token(sdk_token_gap);
     SdkPoint inner = sdk_point(sdk_left(point), sdk_top(point) + gap);
-    stepper(node, inner, part_minus);
-    quantity(node, inner);
-    stepper(node, inner, part_plus);
+    SdkPoint stepper_at = sdk_point(sdk_left(inner), sdk_top(inner) + stepper_top(node, sdk_width(size)));
+    stepper(node, stepper_at, part_minus);
+    quantity(node, stepper_at);
+    stepper(node, stepper_at, part_plus);
     texts(node, inner, size);
     uint32_t thin = sdk_token(sdk_token_divider_thickness);
     uint32_t bottom = sdk_top(point) + sdk_height(size) - pos_less(sdk_height(size), thin);
@@ -151,7 +195,7 @@ void pos_line_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_rect(point, size, sdk_box_focus_ring);
     }
     sdk_focus(node, point, size);
-    say_line(node, inner);
+    say_line(node, stepper_at);
 }
 
 static uint32_t step(SdkNode node, int32_t delta) {
@@ -173,10 +217,10 @@ static uint32_t released(SdkNode node, uint32_t inside) {
 
 uint32_t pos_line_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_part) {
-        return part_at(argument);
+        return part_at(node, argument);
     }
     if (kind == sdk_event_press) {
-        sdk_set_state(node, part_at(argument));
+        sdk_set_state(node, part_at(node, argument));
         return sdk_state(node) != 0 ? 1 : 0;
     }
     if (kind == sdk_event_release) {
