@@ -111,7 +111,7 @@ static void give_back(ProtocolSlots *slots, uint32_t slot) {
     slots->free_head = slot;
 }
 
-uint32_t slot_intern(Protocol *protocol, uint32_t surface, const ProtocolText *text) {
+__attribute__((minsize)) uint32_t slot_intern(Protocol *protocol, uint32_t surface, const ProtocolText *text) {
     uint32_t found = slot_find(protocol, surface, text);
     if (found != RECORDS_NONE) {
         return found;
@@ -148,7 +148,7 @@ void slot_rollback(Protocol *protocol) {
     protocol->slots.fresh = 0;
 }
 
-void slot_resolve_pending(Protocol *protocol, uint32_t surface) {
+__attribute__((minsize)) void slot_resolve_pending(Protocol *protocol, uint32_t surface) {
     for (uint32_t slot = 0; slot < protocol->slots.high_water && protocol->slots.fresh > 0; slot++) {
         if (protocol->slots.surface[slot] == surface_pending) {
             ProtocolText text = slot_text(protocol, slot);

@@ -175,6 +175,7 @@ export function openTransport(options) {
 
   async function feed(source, bytes, session) {
     if (!(await acquire(source, session))) return false;
+    if (source === 'stream' && bytes.length) status.failures = 0;
     const capacity = exports.proto_json_inbox_capacity();
     for (let offset = 0; offset < bytes.length; offset += capacity) {
       const piece = bytes.subarray(offset, offset + capacity);
@@ -276,7 +277,6 @@ export function openTransport(options) {
   }
 
   function opened() {
-    status.failures = 0;
     status.sessions++;
     status.retryIn = 0;
     setState('open', null);

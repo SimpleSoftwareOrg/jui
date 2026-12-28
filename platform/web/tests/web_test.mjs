@@ -1,4 +1,5 @@
 import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
+import { readFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -322,6 +323,44 @@ async function groupLabelScenario(jui, label) {
   check(`${label}: a group is labelled with its name, its value or both, since no reader says a group's value`, JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
 }
 
+// The names are Chrome's own, from the tree that a screen reader gets.
+async function pressedNamesScenario(jui, label) {
+  const [text, button, group, list, item, focusable] = [1, 2, 3, 7, 8, 1 << 8];
+  const steps = [[[961, 0, button, 0, ''], [962, 961, group, 0, ''], [963, 962, group, 0, ''], [964, 963, text, 0, 'Sat 16'], [965, 962, text, 0, '21:30'],
+    [966, 0, list, 0, 'Nights'], [967, 966, item, focusable, 'Entry list']], [[963, 962, group, 0, 'Date']], [[963, 962, group, 0, '']]].map(namedUpdate);
+  await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    window.pressedNames = { canvas, a11y: createA11y(canvas, () => {}, { element: document.createElement('textarea') }) };
+  })`);
+  const found = [];
+  for (const update of steps) {
+    const roles = await page(jui, `(window.pressedNames.a11y.apply(new Uint8Array(${JSON.stringify(update)})), JSON.stringify([962, 963].map((id) => document.getElementById('jui-node-' + id).role)))`);
+    const names = (await axNodes(jui)).filter(({ role, name }) => ['button', 'listitem'].includes(role) && /Sat 16|21:30|Entry list/.test(name)).map(({ name }) => name);
+    found.push([names, JSON.parse(roles)]);
+  }
+  await page(jui, '(window.pressedNames.a11y.destroy(), window.pressedNames.canvas.remove(), delete window.pressedNames)');
+  const [plain, named] = [[['Sat 16 21:30', 'Entry list'], [null, null]], [['Date 21:30', 'Entry list'], [null, 'group']]];
+  check(`${label}: a button is named by the words inside it, through what only holds them together, and a list item that can be pressed by its own`,
+    JSON.stringify(found) === JSON.stringify([plain, named, plain]), JSON.stringify(found));
+}
+
+// The part Modal is the button that opens it and the parent of its dialog.
+async function openedDialogScenario(jui, label) {
+  const [text, button, dialog, focusable] = [1, 2, 12, 1 << 8];
+  const opened = namedUpdate([[971, 0, button, 0, ''], [972, 971, button, focusable, ''], [973, 972, text, 0, 'Open it'], [974, 971, dialog, 0, 'Ask first'], [975, 974, text, 0, 'Long words'], [976, 974, button, focusable, 'Fine'],
+    [977, 0, text, 0, 'Tail']]);
+  await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    window.openedDialog = { canvas, a11y: createA11y(canvas, () => {}, { element: document.createElement('textarea') }) };
+  })`);
+  const parents = await page(jui, `(window.openedDialog.a11y.apply(new Uint8Array(${JSON.stringify(opened)})), JSON.stringify([...[974, 975, 976].map((id) => document.getElementById('jui-node-' + id).parentElement.id), document.getElementById('jui-node-974').previousElementSibling.textContent]))`);
+  const names = (await axNodes(jui)).filter(({ role, name }) => ['button', 'dialog'].includes(role) && /Open it|Ask first|Fine/.test(name)).map(({ role, name }) => `${role} ${name}`).sort();
+  await page(jui, '(window.openedDialog.a11y.destroy(), window.openedDialog.canvas.remove(), delete window.openedDialog)');
+  const found = JSON.stringify([JSON.parse(parents), names]);
+  check(`${label}: a button that opened a dialog keeps its own name, and the dialog stands after the page with its words and buttons`,
+    found === JSON.stringify([['', 'jui-node-974', 'jui-node-974', 'Tail'], ['button Fine', 'button Open it', 'button Open it', 'dialog Ask first']]), found);
+}
+
 async function shortenedFieldScenario(jui, label) {
   const [focusable, shortened] = [1 << 8, 1 << 24];
   const updates = JSON.stringify([focusable | shortened, focusable].map((flags) => roleUpdate([[921, 0, 6, flags]])));
@@ -349,6 +388,125 @@ async function shortenedFieldScenario(jui, label) {
     JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
 }
 
+async function closeWatcherScenario(jui, label) {
+  const [dialog, menu, menuItem, button, removed, expanded, hasExpanded] = [12, 16, 17, 2, 1 << 14, 1 << 3, 1 << 4];
+  const encode = (nodes) => JSON.stringify(roleUpdate(nodes));
+  const result = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+    const saved = window.CloseWatcher;
+    const live = [];
+    const sent = [];
+    class FakeWatcher {
+      constructor() { this.destroyed = false; live.push(this); }
+      destroy() { this.destroyed = true; }
+      back() { this.destroyed = true; this.onclose(); }
+    }
+    const active = () => live.filter((watcher) => !watcher.destroyed);
+    window.CloseWatcher = FakeWatcher;
+    const canvas = document.body.appendChild(document.createElement('canvas'));
+    const a11y = createA11y(canvas, (...record) => sent.push(record), { element: document.createElement('textarea') });
+    const apply = (bytes) => a11y.apply(new Uint8Array(bytes));
+    const url = location.href;
+    const len = history.length;
+
+    // Single dialog opened and closed by Back; history and URL stay unchanged.
+    apply(${encode([[981, 0, dialog, 0]])});
+    const openCount = active().length;
+    const historyOpen = [history.length === len, location.href === url];
+    active()[0].back();
+    const backSent = sent.splice(0);
+    apply(${encode([[981, 0, dialog, removed]])});
+    const afterBack = [active().length, history.length === len, location.href === url];
+
+    // Closed by its own button (no Back): watcher is destroyed.
+    apply(${encode([[981, 0, dialog, 0]])});
+    apply(${encode([[981, 0, dialog, removed]])});
+    const afterButton = [active().length, history.length === len, location.href === url];
+
+    // Two dialogs, second opened after first with a smaller id: opening order, not tree order.
+    apply(${encode([[982, 0, dialog, 0]])});
+    apply(${encode([[980, 0, dialog, 0]])});
+    active()[0].back();
+    const firstOfTwo = sent.splice(0);
+    apply(${encode([[980, 0, dialog, removed]])});
+    active()[0].back();
+    const secondOfTwo = sent.splice(0);
+    apply(${encode([[982, 0, dialog, removed]])});
+    const afterTwo = active().length;
+
+    // Same dialog opened, closed with Back and opened again, three times.
+    const thrice = [];
+    for (let round = 0; round < 3; round++) {
+      apply(${encode([[981, 0, dialog, 0]])});
+      active()[0].back();
+      thrice.push(sent.splice(0));
+      apply(${encode([[981, 0, dialog, removed]])});
+    }
+
+    // Menu (with a menuitem child) opened inside dialog, then closed menu alone leaves no watcher.
+    apply(${encode([[983, 0, dialog, 0]])});
+    apply(${encode([[984, 983, menu, hasExpanded]])});
+    apply(${encode([[984, 983, menu, hasExpanded | expanded], [988, 984, menuItem, 0]])});
+    active()[0].back();
+    const menuBack = sent.splice(0);
+    apply(${encode([[984, 983, menu, hasExpanded], [988, 984, menuItem, removed]])});
+    active()[0].back();
+    const dialogAfterMenu = sent.splice(0);
+    apply(${encode([[983, 0, dialog, removed]])});
+    const closedMenuAlone = active().length;
+    apply(${encode([[984, 0, menu, removed]])});
+
+    // Opener-button menu with a menuitem child: Back sends Escape to the item; without items no watcher.
+    apply(${encode([[985, 0, dialog, 0], [986, 985, menu, 0], [987, 986, button, 0]])});
+    apply(${encode([[995, 986, menuItem, 0]])});
+    active()[0].back();
+    const openerMenuBack = sent.splice(0);
+    apply(${encode([[995, 986, menuItem, removed]])});
+    apply(${encode([[985, 0, dialog, removed]])});
+    apply(${encode([[986, 0, menu, 0], [987, 986, button, 0]])});
+    const closedOpenerAlone = active().length;
+    apply(${encode([[986, 0, menu, removed]])});
+
+    // A dialog that stays open after Back re-arms the watcher for the next Back.
+    apply(${encode([[993, 0, dialog, 0]])});
+    active()[0].back();
+    active()[0].back();
+    const stayedOpen = sent.splice(0);
+    apply(${encode([[993, 0, dialog, removed]])});
+    const afterOpener = active().length;
+
+    // Parent dialog removed while a menu inside it is open: both are pruned and no watcher is left.
+    apply(${encode([[991, 0, dialog, 0]])});
+    apply(${encode([[992, 991, menu, hasExpanded | expanded], [994, 992, menuItem, 0]])});
+    apply(${encode([[991, 0, dialog, removed]])});
+    const afterParentRemoved = active().length;
+
+    // Closed watcher cleanup when a11y is destroyed with a dialog open.
+    apply(${encode([[989, 0, dialog, 0]])});
+    a11y.destroy();
+    const afterDestroy = active().length;
+
+    // Without CloseWatcher: opening and closing a dialog works without throwing.
+    delete window.CloseWatcher;
+    let missingError = '';
+    try {
+      const a11y2 = createA11y(canvas, () => {}, { element: document.createElement('textarea') });
+      a11y2.apply(new Uint8Array(${encode([[990, 0, dialog, 0]])}));
+      a11y2.apply(new Uint8Array(${encode([[990, 0, dialog, removed]])}));
+      a11y2.destroy();
+    } catch (error) { missingError = String(error); }
+    window.CloseWatcher = saved;
+    canvas.remove();
+    return JSON.stringify({ openCount, historyOpen, backSent, afterBack, afterButton, firstOfTwo, secondOfTwo, afterTwo, thrice, menuBack, dialogAfterMenu, closedMenuAlone, openerMenuBack, closedOpenerAlone, stayedOpen, afterOpener, afterParentRemoved, afterDestroy, missingError });
+  })`));
+  const expected = {
+    openCount: 1, historyOpen: [true, true], backSent: [[981, 6, 0]], afterBack: [0, true, true], afterButton: [0, true, true],
+    firstOfTwo: [[980, 6, 0]], secondOfTwo: [[982, 6, 0]], afterTwo: 0, thrice: [[[981, 6, 0]], [[981, 6, 0]], [[981, 6, 0]]],
+    menuBack: [[988, 6, 0]], dialogAfterMenu: [[983, 6, 0]], closedMenuAlone: 0, openerMenuBack: [[995, 6, 0]], closedOpenerAlone: 0, stayedOpen: [[993, 6, 0], [993, 6, 0]], afterOpener: 0, afterParentRemoved: 0, afterDestroy: 0, missingError: '',
+  };
+  check(`${label}: CloseWatcher sends one Escape to the topmost open dialog or menuitem in opening order, leaves history unchanged and handles missing CloseWatcher`,
+    JSON.stringify(result) === JSON.stringify(expected), JSON.stringify(result));
+}
+
 async function run(jui, base, query, label, withText) {
   await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm${query}`, label);
   const adapter = JSON.parse(await page(jui, 'jui.debug({command:"adapter"}).then(r=>JSON.stringify(r.adapter))'));
@@ -362,9 +520,12 @@ async function run(jui, base, query, label, withText) {
   if (withText) await rowsScenario(jui, label);
   if (withText) await namesBesideChildrenScenario(jui, label);
   if (withText) await groupLabelScenario(jui, label);
+  if (withText) await pressedNamesScenario(jui, label);
+  if (withText) await openedDialogScenario(jui, label);
   if (withText) await listItemScenario(jui, label);
   if (withText) await shortenedFieldScenario(jui, label);
   if (withText) await roleChangeScenario(jui, label);
+  if (withText) await closeWatcherScenario(jui, label);
   await themeScenario(jui, label);
   await scenePixels(jui, `${label} dark`, false);
 }
@@ -418,6 +579,43 @@ async function demoPage(jui, base) {
     && memory.bytes === manifest.layout.memoryPages * 65536 && memory.tableSlots === manifest.layout.tableSlots, JSON.stringify(memory));
 }
 
+// Runs in the page and in a worker. A browser shows WebGPU, the clipboard and more only to a page of a secure address, so an empty page is not enough.
+function namesOfTheBrowser() {
+  const seen = new Set();
+  const add = (object) => {
+    for (let current = object; current; current = Object.getPrototypeOf(current)) for (const name of Object.getOwnPropertyNames(current)) seen.add(name);
+  };
+  add(globalThis);
+  for (const name of Object.getOwnPropertyNames(globalThis)) {
+    let value;
+    try { value = globalThis[name]; } catch { continue; }
+    if (typeof value === 'function' && value.prototype) add(value.prototype);
+    if (value && typeof value === 'object') add(value);
+  }
+  if (globalThis.document) add(document.body.style);
+  return [...seen];
+}
+
+async function ownNamesScenario(jui) {
+  const names = readFileSync(new URL('../js/own_names.txt', import.meta.url), 'utf8').split('\n').filter(Boolean).map((line) => line.split(' ')[0]);
+  const inWorker = JSON.stringify(`postMessage((${namesOfTheBrowser})())`);
+  const places = {
+    'a page': `JSON.stringify((${namesOfTheBrowser})())`,
+    'a worker': `new Promise((resolve, reject) => {
+      const worker = new Worker(URL.createObjectURL(new Blob([${inWorker}])));
+      worker.onmessage = ({ data }) => { worker.terminate(); resolve(JSON.stringify(data)); };
+      worker.onerror = ({ message }) => reject(new Error(message));
+    })`,
+  };
+  for (const [place, expression] of Object.entries(places)) {
+    const seen = new Set(JSON.parse(await page(jui, expression)));
+    const missed = ['requestAdapter', 'mapAsync', 'onSubmittedWorkDone', 'postMessage'].filter((name) => !seen.has(name));
+    check(`the names of the browser in ${place} are all seen`, missed.length === 0, missed.join(', '));
+    const clashes = names.filter((name) => seen.has(name));
+    check(`no name in own_names.txt belongs to an interface or style of ${place}`, names.length > 0 && clashes.length === 0, clashes.join(', '));
+  }
+}
+
 async function main() {
   const server = await serve(stage);
   const { chrome, session, version } = await launch(profile, icd);
@@ -426,6 +624,7 @@ async function main() {
     await session.send('Emulation.setDeviceMetricsOverride', { width: 640, height: 400, deviceScaleFactor: 1, mobile: false });
     const origin = `http://127.0.0.1:${server.address().port}`;
     await run(jui, `${origin}/plain`, '', 'transfer channel', true);
+    await ownNamesScenario(jui);
     await fixedSchemeScenario(jui, `${origin}/plain`, 'transfer channel');
     await run(jui, `${origin}/coi`, '', 'ring channel', false);
     await streamScenario(jui, `${origin}/coi`, server);

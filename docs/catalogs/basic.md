@@ -45,7 +45,10 @@ The Button is then red in all three variants, filled for `primary`. It is not fo
 
 A `Column`, `Row` or `Card` that is the root of a surface is the page. It fills the window and scrolls when its content is higher, so it
 gives its children an unbounded height: a Form, a Calendar or a nested Column higher than the window keeps its height and the page scrolls
-to its end (#970, #967).
+to its end (#970, #967). When the surface fills the window, a root `Row` gets `card_padding` free at the sides and none above and below
+(only a root `Column` keeps space above its first part and below its last one).
+  A `Row` with a `weight` in it, such as a side menu beside a long page, scrolls as one when the page in it is a plain `Column`, and the
+  menu goes along. Put the long part into a `List`: then the menu stands still (`page_weighted.jsonl`).
 
 - A long Text in the page grows with its lines, so all of it can be read. Only a Text that is the root itself is bounded by the window and
   ends in "…".
@@ -116,15 +119,20 @@ another field (`runId`, `key`) stay with the position as before, until their dat
 line (`sdk_token_border_width`) in the Divider colour (`sdk_box_divider`) between two neighbours and none above the first or below the last.
 A child without a size (hidden or an empty `Column`) is no row and gets no line. Each row is at least
 `max(control_height, line_height_body + 2 * gap)` high (38 px on the desk, 48 under a finger) and grows with larger text. A Text, Icon, Image,
-Row or Column stands in the middle with at least one gap above and below; every other child (Button, Card, a field, a part of a package, and a
-`List` or `Column` that has `juiRows` itself, so that all its rows look like those around them) takes the whole row, and a Button keeps its focus ring inside it. With `juiSelection`, the chosen and hovered grounds fill the whole row from line to line, and a chosen
+Row or Column stands in the middle with at least one gap above and below; every other child (Button, Card, a field, a part of a package, a
+`List` or `Column` that has `juiRows` itself, or a `Row` or `Column` in which one such child is all there is to see, up to three levels deep, so that all its rows look like those around them) takes the whole row, and a Button keeps its focus ring inside it. With `juiSelection`, the chosen and hovered grounds fill the whole row from line to line, and a chosen
 borderless `Button` uses body text ink for contrast. A `direction: "horizontal"` `List` ignores `juiRows`, a weighted child in a `juiRows`
 `Column` keeps its natural height, a page `Column` with `juiRows` still scrolls, and the lines are not announced to a screen reader.
 In such a container a borderless `Button` has no padding of its own at the sides: its content begins and ends where a Text of the same
 container and a heading above it do, on a page, beside a menu, in a `Card`. Its grounds, focus ring and target, and those of a chosen row,
 reach one `gap` further out on both sides as far as there is room (a list that scrolls lets them out to its sides, a window's edge does not).
 A button alone stands at the edge the same way when a `Column` with `juiRows` holds it, also at the end of a `Row`.
-`scenarios/basic/rows.jsonl`, `rows_edge.jsonl` and `rows_beside.jsonl`, `scenarios/packages/rows_phone.jsonl` and `rows_desk.jsonl`.
+In a borderless `Button` that is a row, the lines of a `Column` that holds only texts, also of one in the `Row` of that `Button`, stand `sdk_token_focus_width` (3 px) apart, and a `Button` whose content is higher than one line is that height and one `gap` above and below, never lower than `control_height`.
+While a `Button` that is a row has the focus, Up and Down go to the row above or below, Home and End to the first and the last, in the
+same column, overlay and scrolling area (a list whose content fits does not count as one). A templated `List` reaches only the rows it has built:
+Down goes on as more are built, Home and End go to the first and the last built row. With no row further that way, the key scrolls as it did.
+A list with `juiSelection` keeps its own keys.
+`scenarios/basic/rows.jsonl`, `rows_edge.jsonl`, `rows_beside.jsonl`, `rows_lines.jsonl` and `rows_lines_beside.jsonl`, `scenarios/packages/rows_phone.jsonl` and `rows_desk.jsonl`.
 
 ## TextField
 

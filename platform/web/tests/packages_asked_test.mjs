@@ -1,6 +1,6 @@
 // A page asks for the packages it uses and for no other: `a_page_without_them_loads_no_byte`, for work, code, track and mark (#1700). A page
 // for each of the four holds every part of the other three: those three are asked for once each and load, the fourth is not asked for, and
-// what the parts show as text is in the accessibility mirror. A page of Basic alone asks for no package at all, and one page holds all four.
+// the words of the parts are in the accessibility mirror, as text or as the name of an element (a progress bar has a name). A page of Basic alone asks for no package at all, and one page holds all four.
 // A frame that the browser never gives the worker does not stop the page: the words of the packages come all the same.
 // Each page has a server of its own: a package that the browser keeps from the page before would not be asked for.
 // Usage: node packages_asked_test.mjs STAGE PROFILE ICD
@@ -53,7 +53,7 @@ async function play(session, name, packs) {
   writeFileSync(join(stage, `asked/${name}.jsonl`), messages.map((message) => `${JSON.stringify(message)}\n`).join(''));
   const server = await serve(stage);
   await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/index.html?debug&protocol=protocol.wasm&stream=asked/${name}.jsonl&render=worker&adapter=swiftshader` });
-  const words = "(document.querySelector('[data-jui-a11y]')?.innerText ?? '')";
+  const words = "[...document.querySelectorAll('[data-jui-a11y]')].flatMap((mirror) => [mirror.innerText, ...[...mirror.querySelectorAll('[aria-label]')].map((each) => each.getAttribute('aria-label'))]).join('\\n')";
   await until(session, `${JSON.stringify(shown)}.every((each) => ${words}.includes(each)) || null`, wait, `the words of ${name}`)
     .catch(async (error) => check(`${name}: every part shows its words`, false, `${error.message}; shown ${JSON.stringify(await evaluate(session, words))}`));
   const loaded = JSON.parse(await evaluate(session, "JSON.stringify(window.juiMessages.filter(({ type }) => type === 'package').map(({ catalog, loaded }) => [catalog.split('.').at(-2), loaded]))"));

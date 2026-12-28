@@ -78,5 +78,5 @@ static const char protocol_catalog_work_strings[] =
     "MoveList" "\000"
     "";
 const ProtocolCatalog protocol_catalog_work = {"io.github.simplesoftwareorg.jui.work.v1", "1.0", protocol_catalog_work_strings,
-    protocol_catalog_work_names, protocol_catalog_work_types, protocol_catalog_work_properties, NULL, 7, 0, 6, NULL, 0xa06d6a5d3766ff67u, NULL, NULL,
+    protocol_catalog_work_names, protocol_catalog_work_types, protocol_catalog_work_properties, NULL, 7, 0, 6, NULL, 0x62029295aa184185u, NULL, NULL,
     NULL, NULL, NULL, 0};

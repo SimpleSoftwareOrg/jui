@@ -11,7 +11,7 @@ c_library(
         "src/tree.c",
         "src/write.c",
     ],
-    headers = ["data.h"],
+    headers = ["data.h", "src/path.h", "src/tree.h"],
     exported_deps = ["//core/arena:arena", "//core/bytes:bytes"],
     small_wasm = True,
     visibility = ["PUBLIC"],

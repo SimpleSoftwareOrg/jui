@@ -5,7 +5,7 @@
 #   - every relation of the added and changed scenarios (tools/scenario/changed_variants.sh);
 #   - the self test of the scenario tools, after a change in scenarios/, catalogs/, protocol/ or tools/scenario/;
 #   - the sizes of the core and of each package whose code changed, against budgets.json.
-# One line for each check with its exit status and last words, then the end of each red one without its `ok` lines. Exit 0: all green; 1: a check is red.
+# One line for each check with its exit status and last words, then of each red one its first FAIL lines and its end without the `ok` lines. Exit 0: all green; 1: a check is red.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 unset UPDATE TOLERANCE # it compares, it never writes a golden
@@ -13,11 +13,20 @@ jq -e .targets budgets.json > /dev/null || { echo "CHECKS RED: budgets.json cann
 base="${1:-HEAD}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-# an index of its own, so that new files count and the caller's index stays as it is
-cp "$(git rev-parse --git-path index)" "$work/index"
+# an index of its own, so that new files count and the caller's index stays as it is; its entries have no times and sizes, so git reads each
+# file: a copy is younger than a file of the same second and size, and git would take that file for unchanged
+# A file that the clone leaves out (skip-worktree) stays left out; one that is there is read, whatever its flags say.
+left_out() {
+  git ls-files -z -t | sed -z -n 's/^S //p' | while IFS= read -r -d '' path; do [ -e "$path" ] || [ -L "$path" ] || printf '%s\0' "$path"; done
+}
+if ! git ls-files -z --stage | GIT_INDEX_FILE="$work/index" git -c core.ignoreStat=false update-index -z --index-info \
+  || ! left_out | GIT_INDEX_FILE="$work/index" git -c core.ignoreStat=false update-index -z --skip-worktree --stdin; then
+  echo "CHECKS RED: git's index cannot be read"
+  exit 1
+fi
 export GIT_INDEX_FILE="$work/index"
-git add --intent-to-add . || exit 1
-git -c core.quotePath=false diff --no-renames --name-only "$base" > "$work/changed" || exit 1
+git -c core.ignoreStat=false add --intent-to-add . || exit 1
+git -c core.quotePath=false diff -z --no-renames --name-only "$base" | tr '\n\0' '?\n' > "$work/changed" || exit 1
 [ -s "$work/changed" ] || { echo "CHECKS RED: no file differs from $base; give the commit your change began from"; exit 1; }
 echo "$(wc -l < "$work/changed") files differ from $base ($(git rev-parse --short "$base"))"
 touches() { grep -qE "^($1)" "$work/changed"; }
@@ -29,7 +38,7 @@ check() { # check NAME COMMAND...
   "$@" < /dev/null > "$work/said" 2>&1 || code=$?
   count=$((count + 1))
   echo "$name: exit $code | $(tail -n 1 "$work/said" | cut -c 1-200)"
-  [ "$code" = 0 ] || { red+=("$name"); sed '/^ok   /d' "$work/said" | tail -n 25 | cut -c 1-300 | sed 's/^/    /'; }
+  [ "$code" = 0 ] || { red+=("$name"); { grep -a '^FAIL ' "$work/said" | head -n 10; sed '/^ok   /d' "$work/said" | tail -n 25; } | cut -c 1-300 | sed 's/^/    /'; }
 }
 size() { # size TARGET: measured, every number within its limit
   tools/budget/measure.sh "$1" "$work/size.json" > /dev/null || return 1

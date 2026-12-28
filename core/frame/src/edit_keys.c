@@ -68,7 +68,7 @@ static const Binding bindings[] = {
     {sdk_key_enter, act_break, to_line_down},
 };
 
-static const Binding *binding_of(uint32_t key) {
+__attribute__((minsize)) static const Binding *binding_of(uint32_t key) {
     for (uint32_t i = 0; i < sizeof bindings / sizeof bindings[0]; i++) {
         if (bindings[i].key == key) {
             return &bindings[i];

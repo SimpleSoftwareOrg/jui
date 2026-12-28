@@ -34,6 +34,7 @@ c_library(
         "src/property.c",
         "src/records.c",
         "src/route.c",
+        "src/row_keys.c",
         "src/rows.c",
         "src/scopes.c",
         "src/scroll.c",
@@ -405,6 +406,44 @@ c_test(
     ],
 )
 
+c_library(
+    name = "row_keys_kit",
+    headers = ["tests/row_keys_kit.h"],
+    exported_deps = [":engine"],
+)
+
+c_test(
+    name = "row_keys_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/row_keys_kit.c",
+        "tests/row_keys_test.c",
+    ],
+    deps = [
+        ":engine",
+        ":row_keys_kit",
+        "//core/components/basic:basic",
+        "//core/host:host",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "row_keys_apart_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/row_keys_kit.c",
+        "tests/row_keys_apart_test.c",
+    ],
+    deps = [
+        ":engine",
+        ":row_keys_kit",
+        "//core/components/basic:basic",
+        "//core/host:host",
+        "//core/host:text",
+    ],
+)
+
 c_test(
     name = "rows_test",
     srcs = [
@@ -413,7 +452,9 @@ c_test(
     ],
     deps = [
         ":walk",
+        "//core/host:host",
         "//core/host:text",
+        "//theme:theme",
     ],
 )
 
@@ -840,6 +881,18 @@ c_test(
 )
 
 c_test(
+    name = "reveal_held_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/reveal_held_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "held_item_test",
     srcs = [
         "tests/kit.c",
@@ -1225,5 +1278,19 @@ c_test(
         ":engine",
         "//core/host:host",
         "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "page_weighted_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/page_weighted_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//theme:theme",
     ],
 )

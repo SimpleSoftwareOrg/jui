@@ -171,7 +171,7 @@ static void expect_shown(JuiEngine *engine, uint32_t row, uint32_t item, uint64_
     meant->parts = index != jui_row_none ? parts_word(engine, engine->frame.targets[index].node, false) : 0;
 }
 
-void shown_expect(JuiEngine *engine, uint32_t row, uint32_t item, uint64_t time) {
+__attribute__((minsize)) void shown_expect(JuiEngine *engine, uint32_t row, uint32_t item, uint64_t time) {
     JuiMeant *meant = &engine->meant;
     uint64_t since = time - meant->told_at;
     bool told = meant->told.row == row && meant->told.item == item;
@@ -183,7 +183,7 @@ void shown_expect(JuiEngine *engine, uint32_t row, uint32_t item, uint64_t time)
     meant->time = time;
 }
 
-void shown_find(const JuiEngine *engine, SdkPoint point, uint64_t time, JuiShownTarget *found) {
+__attribute__((minsize)) void shown_find(const JuiEngine *engine, SdkPoint point, uint64_t time, JuiShownTarget *found) {
     const JuiShown *shown = &engine->shown;
     uint32_t picture = picture_at(shown, time);
     if (picture == shown->count) {

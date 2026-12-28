@@ -23,6 +23,18 @@ after `minify.sh` it does not exist, and a copy beside it would be a second modu
 `main.js` exports (`kind`, `keyCode`, `textPhase` and the other names). A host that ships the source files without `minify.sh` ships all of
 them, and its page finds that one one round of the network later.
 
+**Short property names (`platform/web/js/own_names.txt`).** When minifying (not `--readable`), `tools/web/minify.sh` shortens only the
+property names in `own_names.txt` of the folder it minifies. Only `platform/web/js` has one: a folder without it (`site/`, `demo/agent/`, a
+host's own files) keeps every name. Each line is a name and its short name, so a name is the same in every file and in every
+release: a page that is open while a new release goes online loads that release's `tile.js` or `signs.js` beside its own `main.js`. A pair
+therefore stays as it is while the name is in use. A new name takes a short name that is not in the list and not a field in
+`platform/web/js` (the test says so if it is). A name may go on the list only when nothing outside `platform/web/js` can observe it: not a browser interface or style
+property (`web_test.mjs` checks `Object.getOwnPropertyNames` over `window`, the prototypes and `document.body.style`), not a member of an
+object passed to a browser call, not a field of a message, option or answer named in this document, not a field of an object that others hand
+to an export of `main.js` (the editor's `element` for `createA11y`), not a member of a class that `main.js` exports (`RecordBatch`), not a manifest key, not a wasm export, and not a name read by a string literal or `in` check (`tools/web/tests/minify_test.sh` enforces strings, `in`, code spans in this
+document, unused names, short names given twice and short names that are already a field). When a frequent internal field clashes with an external name, rename the internal
+field in `platform/web/js` and add the new name to the list.
+
 **`js/text_input.js` comes after the first picture (#1997).** Nobody types before there is a picture, so the page does not wait for it
 (1.6 KB gz, held to its own line). Serve it beside `main.js`; no preload line names it. The focus does not wait for the file: a tap focuses
 the hidden field inside the tap itself, which is what an iPhone needs to open its keyboard. Until the file is there, letters of a keyboard
@@ -152,6 +164,7 @@ nothing to scroll. Without it such a frame keeps every gesture for JUI; a frame 
 only where the outer page does scroll, or a button there loses the finger that slides, for nothing.
 
 All of it ends with `stop()`: a stopped canvas leaves the wheel to the page. Until the file is there, and when it does not come, JUI keeps every gesture. Then the browser's own line in the console names the file.
+While a row of a `juiRows` container has the focus, the arrows up and down, Home and End move between the rows instead ([Rows](catalogs/basic.md#rows)).
 A scroll key (Page Up, Page Down, Space, Home, End, the arrows up and down) is JUI's as long as something takes it or moves with it: a list, a
 slider also at its end, a button. One that moved nothing moves the page (#1756): the core tells it as a bit of the clipboard request, and the nearest box
 around the canvas that scrolls moves at once by a line or a page. A page around an `<iframe>` gets no keys. `platform/web/tests/tile_test.mjs` plays all of it, and
@@ -706,8 +719,12 @@ its container. An entry wholly out of view stays in the tree with no size, at th
 a box 1 px, or a screen reader passes over it.
 Each mirror element sits inside its parent's element, so its `left` and `top` are its rect less the parent's (CSS pixels); when a node
 moves, its direct children are placed again. A node whose name comes from its content (button, link, heading, ...) gets that name as
-text only while it has no child elements, so an update of a button never wipes its label. The live scenarios check at every `expect`
-that every mirror element's box is its node's rect over the canvas (±1 CSS px).
+text only while it has no child elements, so an update of a button never wipes its label. A group without a name, a value or a description
+(a Row or Column that only holds others together) has no `role`: Chrome leaves the words inside a `role=group` out of the name of the button
+around it. A list item that can take the focus carries its name as `aria-label`, since Chrome takes none from a list item's text. The live
+scenarios check at every `expect` that every mirror element's box is its node's rect over the canvas (±1 CSS px).
+A dialog whose parent is a button (the part `Modal`) stands beside the page and not inside the button's element: a button is named by the
+words inside it, and it would be read with every word of its open dialog.
 All roles are the SDK's `sdk_role_*`: 0 to 9 as before, 10 to 25 in the order of `js/main.js` (status, alert, dialog, tablist, tab, tabpanel, menu,
 menuitem, navigation, heading, link, radio, switch, slider, progressbar, tooltip) 26 `date_time`, 27 `grid`, 28 `row`, 29 `cell`, 30 `columnheader`, 31 `combobox`, 32 `listbox`, 33 `option`, 34 `tree`, 35 `treeitem`. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
 read-only, required, invalid, busy, hidden, removed, polite and assertive live region, `current` (`sdk_a11y_current`, aria-current: the
@@ -733,7 +750,10 @@ or key. The mirror also sends: `increment`/`decrement` for the arrow keys on a s
 pressed on a mirror element goes to the core as from the canvas (#1630), but not the menu keys, which come as a context click, and in a text
 box only Tab: the rest is the browser's, and `set_value` follows. After a key or a click on the mirror the browser's focus goes to the element
 that the core's focus went to, without a `focus` action; when its element is gone, to the canvas. After a focus that assistive technology set
-it stays there until the next key or click.
+it stays there until the next key or click. While a `dialog` or `menuitem` (role 17, present while its menu is open) is in the mirror and
+the browser has `CloseWatcher`, one watcher sends `dismiss` to the most recently opened one on a close request (such as Back on a phone)
+without adding a history entry; with the focus in the app (canvas, textarea or mirror) Escape's `keydown` is prevented, elsewhere (such as
+`body`) the watcher gets it, so one press closes one overlay either way.
 
 **`set_value`** (3): `argument` is the length in UTF-8 bytes of the new value, and the very next record is a `text` record, phase `commit`,
 whose text is exactly those bytes (cursor start and end at its end). The core moves the focus to `node`, replaces the node's whole value

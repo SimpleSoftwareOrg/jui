@@ -43,7 +43,7 @@ void sdk_ink(SdkNode node, uint32_t style) {
     frame->ink_count++;
 }
 
-static uint32_t room(const JuiFrame *frame, uint32_t node, SdkPoint point) {
+__attribute__((noinline)) static uint32_t room(const JuiFrame *frame, uint32_t node, SdkPoint point) {
     uint32_t inset = sdk_left(point) > sdk_left(frame->point[node]) ? sdk_left(point) - sdk_left(frame->point[node]) : 0;
     uint32_t width = sdk_width(frame->size[node]);
     return width > inset * halves ? width - inset * halves : 0;
@@ -210,7 +210,7 @@ uint32_t edit_wrap_width(SdkNode node) {
     return sdk_width(frame->size[node]);
 }
 
-SdkPoint sdk_text_point(SdkNode node, uint32_t slot, uint32_t style, uint32_t index) {
+__attribute__((minsize)) SdkPoint sdk_text_point(SdkNode node, uint32_t slot, uint32_t style, uint32_t index) {
     if (!context_node(node)) {
         return sdk_point(0, 0);
     }
@@ -220,7 +220,7 @@ SdkPoint sdk_text_point(SdkNode node, uint32_t slot, uint32_t style, uint32_t in
     return jui_host_text_point(shown(node, slot, style), plain(style), edit_wrap_width(node), index);
 }
 
-uint32_t sdk_text_hit(SdkNode node, uint32_t slot, uint32_t style, SdkPoint point) {
+__attribute__((minsize)) uint32_t sdk_text_hit(SdkNode node, uint32_t slot, uint32_t style, SdkPoint point) {
     if (!context_node(node)) {
         return 0;
     }
@@ -272,7 +272,7 @@ static uint32_t move_caret(SdkNode node, uint32_t slot, uint32_t edit, uint32_t 
     return focus->caret;
 }
 
-uint32_t sdk_text_edit(SdkNode node, uint32_t slot, uint32_t edit, uint32_t argument) {
+__attribute__((minsize)) uint32_t sdk_text_edit(SdkNode node, uint32_t slot, uint32_t edit, uint32_t argument) {
     if (edit == sdk_edit_loss) {
         return context_node(node) ? edit_loss(node, slot) : sdk_loss_none;
     }

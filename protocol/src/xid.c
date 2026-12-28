@@ -52,7 +52,7 @@ static uint32_t next_golomb(uint32_t *bit, uint32_t order) {
     return (((1u << width) - 1u) << order) + value;
 }
 
-static uint32_t table_class(uint32_t point) {
+__attribute__((minsize)) static uint32_t table_class(uint32_t point) {
     uint32_t next = xid_ascii_limit;
     uint32_t bit = 0;
     for (uint32_t run = 0; run < xid_runs; run++) {
@@ -78,7 +78,7 @@ static uint32_t ascii_class(uint32_t point) {
     return point >= '0' && point <= '9' ? xid_continue : xid_none;
 }
 
-uint32_t xid_class(const uint8_t *bytes, uint32_t length, uint32_t *size) {
+__attribute__((minsize)) uint32_t xid_class(const uint8_t *bytes, uint32_t length, uint32_t *size) {
     uint32_t point = 0;
     if (length == 0) {
         *size = 0;

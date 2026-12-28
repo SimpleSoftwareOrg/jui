@@ -31,9 +31,9 @@ export function configure(canvas, device, options) {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false, stencil: false, preserveDrawingBuffer: options.readback === true });
   if (!gl || gl.isContextLost()) throw new Error('no WebGL2 context');
   // Only a page that says so gets the context back.
-  const lost = new Promise((resolve) => { canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); resolve(); }, { once: true }); });
+  const deviceLost = new Promise((resolve) => { canvas.addEventListener('webglcontextlost', (event) => { event.preventDefault(); resolve(); }, { once: true }); });
   const queue = { onSubmittedWorkDone: () => Promise.resolve() };
-  return { gl, lost, format: 'rgba8unorm', context: { canvas }, device: { queue }, viewport: gl.createBuffer(), instances: gl.createBuffer(),
+  return { gl, deviceLost, format: 'rgba8unorm', context: { canvas }, device: { queue }, viewport: gl.createBuffer(), instances: gl.createBuffer(),
     pictures: new Map(), parts: [], pipeline: null, height: null, count: 0, clear: 0 };
 }
 
@@ -86,13 +86,13 @@ export function createPipeline(gpu, source) {
   describeInstances(gl, gpu);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  gpu.pipeline = program;
-  if (!gpu.atlas) createAtlasPage(gpu, 1);
+  gpu.gpuPipeline = program;
+  if (!gpu.atlasPage) createAtlasPage(gpu, 1);
 }
 
 export function createAtlasPage(gpu, width, height = width) {
-  gpu.gl.deleteTexture(gpu.atlas ?? null);
-  gpu.atlas = Object.assign(createPage(gpu.gl, width, height), { width, height });
+  gpu.gl.deleteTexture(gpu.atlasPage ?? null);
+  gpu.atlasPage = Object.assign(createPage(gpu.gl, width, height), { width, height });
 }
 
 // A clear page, bound: between two frames the atlas is the one that is bound.
@@ -111,18 +111,18 @@ function upload(gpu, left, top, width, height, source) {
 }
 
 export function writeAtlas(gpu, texels, width, height) {
-  if (gpu.atlas?.width !== width || gpu.atlas.height !== height) createAtlasPage(gpu, width, height);
+  if (gpu.atlasPage?.width !== width || gpu.atlasPage.height !== height) createAtlasPage(gpu, width, height);
   if (texels) upload(gpu, 0, 0, width, height, texels.slice());
 }
 
 export function writeAtlasTile(gpu, texels, left, top, width, height) {
-  if (gpu.atlas && width > 0 && height > 0) upload(gpu, left, top, width, height, texels.slice());
+  if (gpu.atlasPage && width > 0 && height > 0) upload(gpu, left, top, width, height, texels.slice());
 }
 
 export function writePicture(gpu, number, { bitmap, left, top, width, height }) {
   gpu.pictures.set(number, createPage(gpu.gl, width, height));
   upload(gpu, left, top, bitmap.width, bitmap.height, bitmap);
-  gpu.gl.bindTexture(gpu.gl.TEXTURE_2D, gpu.atlas);
+  gpu.gl.bindTexture(gpu.gl.TEXTURE_2D, gpu.atlasPage);
 }
 
 export function forgetPicture(gpu, number) {
@@ -150,7 +150,7 @@ export function draw(gpu, instances, count, clear, place = 0) {
 }
 
 export function encode(gpu) {
-  if (!gpu.pipeline) return;
+  if (!gpu.gpuPipeline) return;
   const gl = gpu.gl;
   const { width, height } = gpu.context.canvas;
   const unit = (shift) => ((gpu.clear >>> shift) & 255) / 255;
@@ -159,11 +159,11 @@ export function encode(gpu) {
   gl.clearColor(unit(0), unit(8), unit(16), unit(24));
   gl.clear(gl.COLOR_BUFFER_BIT);
   drawParts(gpu, (picture, first, count) => {
-    gl.bindTexture(gl.TEXTURE_2D, picture ?? gpu.atlas);
+    gl.bindTexture(gl.TEXTURE_2D, picture ?? gpu.atlasPage);
     pointAt(gl, first);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
   });
-  gl.bindTexture(gl.TEXTURE_2D, gpu.atlas);
+  gl.bindTexture(gl.TEXTURE_2D, gpu.atlasPage);
 }
 
 export function readPixels(gpu) {

@@ -26,6 +26,6 @@ bool regex_table_has(uint32_t table, uint32_t point) {
     return false;
 }
 
-bool regex_word(uint32_t point) {
+__attribute__((minsize)) bool regex_word(uint32_t point) {
     return regex_table_has(regex_table_word, point);
 }

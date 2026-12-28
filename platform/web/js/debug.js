@@ -60,13 +60,13 @@ function traceFrames(state) {
   const trace = { frames: [], clock: null };
   const kinds = [];
   watchRecords(state, kinds);
-  const record = state.frames.frame;
-  state.frames.frame = (time, wall, count) => { trace.clock = { time, wall }; return record.call(state.frames, time, wall, count); };
+  const record = state.frameBatch.frame;
+  state.frameBatch.frame = (time, wall, count) => { trace.clock = { time, wall }; return record.call(state.frameBatch, time, wall, count); };
   const raf = state.raf;
   state.raf = (callback) => raf((stamp) => {
-    const drawn = state.drawn;
+    const drawn = state.drawnCount;
     callback(stamp);
-    if (state.drawn !== drawn) {
+    if (state.drawnCount !== drawn) {
       trace.frames.push({ wall: performance.timeOrigin + performance.now(), time: trace.clock?.time, digest: digestOf(state), records: kinds.splice(0) });
     }
   });
@@ -102,18 +102,18 @@ async function restoreDevice(state) {
 
 function setClock(state, { at, behind = 0, origin }) {
   const shift = performance.timeOrigin - origin;
-  state.shift = 0;
+  state.clockShift = 0;
   performance.now = () => at ?? realNow() + shift - behind;
 }
 
 // A frame tick of the scenario ({"frame": wall}): the core draws one frame now, at the clock the runner holds, as the native runner
 // does, even when nothing else would wake the loop (a press held still until the core's long press).
 async function nextFrame(state) {
-  const seen = state.frameCount;
+  const seen = state.framesRun;
   state.exports.jui_web_redraw?.();
   wake(state);
-  for (let tries = 0; tries < frameTries && state.frameCount === seen; tries++) await new Promise((resolve) => setTimeout(resolve, frameWait));
-  return state.frameCount > seen;
+  for (let tries = 0; tries < frameTries && state.framesRun === seen; tries++) await new Promise((resolve) => setTimeout(resolve, frameWait));
+  return state.framesRun > seen;
 }
 
 // A scenario's burst: no frame while `on`, then one with all that came in, whose records it answers with. A frame that was asked for before
@@ -143,8 +143,8 @@ async function still(state, { on, wall }) {
 // next such line, so a figure read from the wall (an Elapsed clock, today in a calendar) is the native one.
 function pinWall(state, wall) {
   if (state.pinnedWall === undefined) {
-    const record = state.frames.frame;
-    state.frames.frame = (time, own, count) => record.call(state.frames, time, state.pinnedWall, count);
+    const record = state.frameBatch.frame;
+    state.frameBatch.frame = (time, own, count) => record.call(state.frameBatch, time, state.pinnedWall, count);
   }
   state.pinnedWall = wall;
 }
@@ -177,7 +177,7 @@ function watchPackages(state) {
     packages.pending++;
     return load(catalog).finally(() => {
       packages.pending--;
-      packages.landed = state.frameCount;
+      packages.landed = state.framesRun;
     });
   };
 }
@@ -185,7 +185,7 @@ function watchPackages(state) {
 function busy(state) {
   const packages = state.packages;
   if (!packages || packages.landed === undefined) return packages?.pending > 0;
-  const settling = state.frameCount <= packages.landed || (state.frameCount === packages.landed + 1 && state.scheduled);
+  const settling = state.framesRun <= packages.landed || (state.framesRun === packages.landed + 1 && state.scheduled);
   return packages.pending > 0 || settling;
 }
 
@@ -261,10 +261,10 @@ export async function run(state, message) {
   }
   if (message.command === 'quiet') reply.quiet = await quiet(state);
   if (message.command === 'patterns') reply.patterns = answerPatterns(globalThis);
-  if (message.command === 'adapter') reply.adapter = state.adapter;
+  if (message.command === 'adapter') reply.adapter = state.gpuAdapter;
   if (message.command === 'packages') reply.loaded = await holdPackages(state, message.hold);
   if (message.command === 'memory') {
-    Object.assign(reply, { imported: Boolean(state.windows), bytes: state.memory.buffer.byteLength, tableSlots: state.windows ? state.windows.table.length : 0 });
+    Object.assign(reply, { imported: Boolean(state.wasmWindows), bytes: state.memory.buffer.byteLength, tableSlots: state.wasmWindows ? state.wasmWindows.table.length : 0 });
   }
   return reply;
 }

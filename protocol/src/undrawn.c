@@ -17,8 +17,6 @@ static const UndrawnType undrawn_types[] = {
 
     {WORK, "Badge"},
 
-    {WORK, "PaceBar"},
-
     {WORK, "Sparkline"},
 
     {WORK, "TreeList"},

@@ -11,7 +11,7 @@ out="$1"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/js"
-cp "$root/platform/web/js/gl.js" "$root/platform/web/js/record_stream.js" "$root/platform/web/js/signs.js" "$root/platform/web/js/start_line.js" "$root/platform/web/js/pictures.js" "$root/platform/web/js/tile.js" "$root/platform/web/js/replay.js" "$root/platform/web/js/text_input.js" "$work/js/"
+cp "$root/platform/web/js/gl.js" "$root/platform/web/js/record_stream.js" "$root/platform/web/js/signs.js" "$root/platform/web/js/start_line.js" "$root/platform/web/js/pictures.js" "$root/platform/web/js/tile.js" "$root/platform/web/js/replay.js" "$root/platform/web/js/text_input.js" "$root/platform/web/js/own_names.txt" "$work/js/"
 "$root/tools/web/minify.sh" "$work/js" "$work/minified"
 bytes="$(wc -c < "$work/minified/gl.js")"
 gz="$(gzip -9 -n -c "$work/minified/gl.js" | wc -c)"

@@ -126,7 +126,7 @@ bool json_error_text(Protocol *protocol, const ProtocolError *error) {
     return !writer.failed;
 }
 
-bool json_error_synced(Protocol *protocol, const ProtocolError *error) {
+__attribute__((minsize)) bool json_error_synced(Protocol *protocol, const ProtocolError *error) {
     ProtocolWriter writer = json_writer(protocol);
     line_open(&writer, protocol);
     write_error_line(&writer, error);
@@ -180,7 +180,7 @@ static ProtocolText said_with(const Protocol *protocol, const char *text, Protoc
     return (ProtocolText){writer->bytes, writer->used};
 }
 
-void json_tell_left_out(Protocol *protocol) {
+__attribute__((minsize)) void json_tell_left_out(Protocol *protocol) {
     if (protocol->json.left_out) {
         ProtocolWriter writer = json_writer(protocol);
         writer_text(&writer, "{\"version\":\"1.0\",\"error\":{\"code\":\"VALIDATION_FAILED\",\"path\":\"\","
@@ -190,7 +190,7 @@ void json_tell_left_out(Protocol *protocol) {
     }
 }
 
-static bool write_refusal(Protocol *protocol, uint32_t code, const char *text) {
+__attribute__((minsize)) static bool write_refusal(Protocol *protocol, uint32_t code, const char *text) {
     const ProtocolMessage *message = &protocol->message;
     ProtocolText surface = name_text(&message->surface_id);
     ProtocolText path = {message->result.path, message->result.path_length};
@@ -277,7 +277,7 @@ static void result_component(ProtocolResult *result, const ProtocolPlace *place)
     result->key_start = result->path_length + 1;
 }
 
-void place_path(Protocol *protocol, const ProtocolPlace *place) {
+__attribute__((minsize)) void place_path(Protocol *protocol, const ProtocolPlace *place) {
     ProtocolResult *result = &protocol->message.result;
     result_component(result, place);
     if (place->key.length > 0) {

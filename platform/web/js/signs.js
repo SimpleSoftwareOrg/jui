@@ -39,9 +39,9 @@ function sign(state, [pointer, length]) {
 
 // The page of the atlas grows to `height` and keeps its letters. A page without a sign keeps the smaller one.
 function grow({ driver, gpu }, height) {
-  const { atlas, device, gl } = gpu;
+  const { atlasPage: atlas, device, gl } = gpu;
   const { width, height: rows } = atlas;
-  gpu.atlas = null;
+  gpu.atlasPage = null;
   if (gl) {
     const from = gl.createFramebuffer();
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from);
@@ -54,13 +54,13 @@ function grow({ driver, gpu }, height) {
   }
   driver.writeAtlas(gpu, null, width, height);
   const encoder = device.createCommandEncoder();
-  encoder.copyTextureToTexture({ texture: atlas }, { texture: gpu.atlas }, [width, rows]);
+  encoder.copyTextureToTexture({ texture: atlas }, { texture: gpu.atlasPage }, [width, rows]);
   device.queue.submit([encoder.finish()]);
   atlas.destroy();
 }
 
 export function open(state) {
   grow(state, state.exports.jui_web_signs_ready());
-  state.sign = sign;
+  state.signHandler = sign;
   wake(state);
 }

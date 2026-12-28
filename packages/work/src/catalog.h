@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_WORK_SRC_CATALOG_H
 #define JUI_PACKAGES_WORK_SRC_CATALOG_H
 
-#define work_catalog_hash 0x3766ff67u
+#define work_catalog_hash 0xaa184185u
 
 enum {
     work_state_row = 0,

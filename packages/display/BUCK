@@ -15,7 +15,7 @@ c_library(
         "src/tree.c",
         "src/tree_keys.c",
     ],
-    headers = ["display.h"],
+    headers = ["display.h", "src/catalog.h", "src/parts.h", "src/qr.h"],
     deps = [
         "//core/frame:frame",
         "//packages/shared:shared",

@@ -18,7 +18,7 @@ c_library(
         "src/strip.c",
         "src/view.c",
     ],
-    headers = ["dock.h", "src/layout.h"],
+    headers = ["dock.h", "src/catalog.h", "src/layout.h", "src/parts.h"],
     deps = ["//core/frame:frame"],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],
@@ -27,11 +27,18 @@ c_library(
 
 c_embed(name = "layouts_txt", src = "tests/layouts.txt", symbol = "layouts_txt", nul = True)
 
+c_library(
+    name = "kit",
+    headers = ["tests/kit.h"],
+    exported_deps = [":dock"],
+)
+
 c_test(
     name = "dock_test",
     srcs = ["tests/dock_test.c", "tests/kit.c"],
     deps = [
         ":dock",
+        ":kit",
         ":layouts_txt",
         "//core/engine:engine",
         "//core/host:text",
@@ -42,24 +49,24 @@ c_test(
 c_test(
     name = "choice_test",
     srcs = ["tests/choice_test.c", "tests/kit.c"],
-    deps = [":dock"],
+    deps = [":dock", ":kit"],
 )
 
 c_test(
     name = "keep_test",
     srcs = ["tests/keep_test.c", "tests/kit.c"],
-    deps = [":dock"],
+    deps = [":dock", ":kit"],
 )
 
 c_test(
     name = "bars_test",
     srcs = ["tests/bars_test.c", "tests/kit.c"],
-    deps = [":dock"],
+    deps = [":dock", ":kit"],
 )
 
 c_fuzz(
     name = "dock_fuzz",
     srcs = ["tests/dock_fuzz.c", "tests/kit.c"],
-    deps = [":dock", "//core/engine:engine", "//core/host:text"],
+    deps = [":dock", ":kit", "//core/engine:engine", "//core/host:text"],
     corpus = ["tests/corpus/deep", "tests/corpus/nested", "tests/corpus/tabs"],
 )

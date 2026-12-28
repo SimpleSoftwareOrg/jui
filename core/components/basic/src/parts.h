@@ -60,6 +60,8 @@ void basic_row_paint(SdkNode node, SdkPoint point, SdkSize size);
 SdkSize basic_column_measure(SdkNode node, SdkSize max);
 void basic_column_paint(SdkNode node, SdkPoint point, SdkSize size);
 bool basic_has_rows(SdkNode node);
+bool basic_flush(SdkNode node);
+bool basic_in_row(SdkNode node);
 SdkSize basic_rows_walk(SdkNode node, SdkPoint point, SdkSize size, bool place);
 void basic_list_constrain(SdkNode node, SdkSize max);
 SdkSize basic_list_measure(SdkNode node, SdkSize max);

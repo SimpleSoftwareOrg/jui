@@ -456,7 +456,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-  # the pinned LLVM tree for the Actions cache, saved from main only; every other job just reads it (.github/actions/llvm-tree)
+  # the pinned LLVM tree and wasm-opt for the Actions cache, saved from main only; every other job just reads them (.github/actions/llvm-tree)
   llvm-tree:
     if: ${{ github.ref == 'refs/heads/main' && (inputs.only || 'all') == 'all' }}
     runs-on: ubuntu-24.04
@@ -490,6 +490,21 @@ jobs:
         with:
           path: gate/toolchains/prefetched/llvm.tar
           key: llvm-tree-${{ hashFiles('gate/toolchains/BUCK', 'gate/toolchains/llvm.manifest') }}
+      - name: Is the wasm-opt of this pin kept already
+        id: wasm_opt
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: gate/toolchains/prefetched/jui-tools
+          key: wasm-opt-${{ hashFiles('tools/packages/wasm_opt.sh') }}
+          lookup-only: true
+      - name: Download wasm-opt and put it where the build looks for it (.github/ci/wasm_opt_kept.sh)
+        if: steps.wasm_opt.outputs.cache-hit != 'true'
+        run: .github/ci/wasm_opt_kept.sh
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.wasm_opt.outputs.cache-hit != 'true'
+        with:
+          path: gate/toolchains/prefetched/jui-tools
+          key: wasm-opt-${{ hashFiles('tools/packages/wasm_opt.sh') }}
 
   # The pinned files the fonts are cut from, fetched without the cache, so that a source that is gone for good is seen here; then kept for the
   # job `fonts` of ci.yml, which an outage there no longer turns red (#1876).

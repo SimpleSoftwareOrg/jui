@@ -19,7 +19,7 @@ c_library(
         "src/slider.c",
         "src/tabs.c",
     ],
-    headers = ["basic.h"],
+    headers = ["basic.h", "src/parts.h"],
     deps = ["//core/frame:frame"],
     exported_deps = ["//core/sdk:sdk"],
     small_wasm = True,
@@ -32,6 +32,18 @@ c_test(
     deps = [
         ":basic",
         "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
+    name = "rows_test",
+    srcs = ["tests/rows_test.c"],
+    deps = [
+        ":basic",
+        "//core/engine:engine",
+        "//core/host:host",
         "//core/host:text",
         "//records:records",
     ],

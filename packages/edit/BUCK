@@ -6,7 +6,7 @@ c_library(
         "src/button.c",
         "src/package.c",
     ],
-    headers = ["edit.h"],
+    headers = ["edit.h", "src/catalog.h", "src/parts.h"],
     deps = [
         "//core/frame:frame",
     ],

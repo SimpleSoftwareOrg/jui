@@ -11,7 +11,7 @@ c_library(
         "src/told.c",
         "src/tiles.c",
     ],
-    headers = ["pos.h"],
+    headers = ["pos.h", "src/catalog.h", "src/parts.h"],
     deps = [
         "//core/frame:frame",
         "//packages/form:money",

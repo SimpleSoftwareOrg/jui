@@ -174,7 +174,7 @@ console.log('ok   only the named font gap is excused, and a stale one fails');
 // A message the core writes during a frame leaves in that frame, without further input.
 globalThis.self = { document: {} }; // the host is a worker's module too: it listens for messages only where there is no document
 const { sourcesOf, splitOpenUrls, uploadReplay, wake } = await import('../js/render_host.js');
-const silent = () => sourcesOf({ records: { drain: () => 0 }, input: { drain: () => 0 }, capacity: 64 });
+const silent = () => sourcesOf({ recordsReader: { drain: () => 0 }, inputReader: { drain: () => 0 }, capacity: 64 });
 let written = 0;
 const sent = [];
 const memory = new WebAssembly.Memory({ initial: 1 });
@@ -182,8 +182,8 @@ new Uint8Array(memory.buffer, 64, 2).set([7, 9]);
 const nothing = () => {};
 wake({
   memory,
-  scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), sources: silent(),
-  frames: { frame: nothing, take: () => new Uint8Array(0) },
+  scheduled: false, clockShift: 0, framesRun: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), recordSources: silent(),
+  frameBatch: { frame: nothing, take: () => new Uint8Array(0) },
   exports: {
     jui_web_inbox: () => 128,
     jui_web_frame: () => { written = 2; return 0; },
@@ -191,10 +191,10 @@ wake({
     jui_web_outbox: () => 64,
     jui_web_outbox_take: () => { const length = written; written = 0; return length; },
   },
-  actions: (bytes) => sent.push([...bytes]),
+  actionWriter: (bytes) => sent.push([...bytes]),
   raf: (callback) => callback(),
-  records: { arm: nothing },
-  input: { arm: nothing },
+  recordsReader: { arm: nothing },
+  inputReader: { arm: nothing },
 });
 assert.deepEqual(sent, [[7, 9]]);
 
@@ -207,8 +207,8 @@ agent.begin(kind.commit, 24);
 for (const letter of 'xy') person.text(1, textPhase.commit, 1, 1, letter);
 const posted = [];
 let read = [];
-const host = { memory, scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: 8192, inbox: new Uint8Array(8192), area: new Uint32Array([1, 2, 3, 4]), seen: 0,
-  frames: { frame: nothing, take: () => new Uint8Array(0) }, records: readerOf(agent.take()), input: readerOf(person.take()), post: (message) => posted.push(message),
+const host = { memory, scheduled: false, clockShift: 0, framesRun: 0, inboxUsed: 0, capacity: 8192, inbox: new Uint8Array(8192), area: new Uint32Array([1, 2, 3, 4]), seenSeq: 0,
+  frameBatch: { frame: nothing, take: () => new Uint8Array(0) }, recordsReader: readerOf(agent.take()), inputReader: readerOf(person.take()), post: (message) => posted.push(message),
   exports: { jui_web_inbox: () => 1024, jui_web_commands_take: () => 0, jui_web_outbox_take: () => 0, jui_web_frame: () => 0,
     jui_web_accept: (length) => {
       const bytes = new Uint8Array(memory.buffer, 1024, length).slice();
@@ -216,7 +216,7 @@ const host = { memory, scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, 
       return read.length;
     } },
   raf: (callback) => callback() };
-wake(Object.assign(host, { sources: sourcesOf(host) }));
+wake(Object.assign(host, { recordSources: sourcesOf(host) }));
 assert.deepEqual(read, [dataWrite, kind.commit, kind.text, kind.text]);
 assert.deepEqual(posted.map(({ type, seen }) => [type, seen]), [['ime', 2]]);
 console.log('ok   what the agent and the person send in one frame is read the agent\'s first, and answered once');
@@ -278,8 +278,8 @@ function stageHost() {
   });
   const [records, input] = [ring(), ring()];
   let handed = [];
-  const stage = { memory, scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: inboxBytes, seen: 0, area: new Int32Array(4), records, input,
-    frames: { frame: nothing, take: () => new Uint8Array(0) }, post: nothing, raf: (callback) => callback(),
+  const stage = { memory, scheduled: false, clockShift: 0, framesRun: 0, inboxUsed: 0, capacity: inboxBytes, seenSeq: 0, area: new Int32Array(4), recordsReader: records, inputReader: input,
+    frameBatch: { frame: nothing, take: () => new Uint8Array(0) }, post: nothing, raf: (callback) => callback(),
     exports: { jui_web_inbox: () => 2048, jui_web_commands_take: () => 0, jui_web_outbox_take: () => 0, jui_web_frame: () => 0,
       jui_web_accept: (length) => {
         assert.ok(length <= inboxBytes);
@@ -287,7 +287,7 @@ function stageHost() {
         for (let at = 0; at < length; at += recordLength(bytes, at)) handed.push(new DataView(bytes.buffer).getUint32(at + 4, true));
         return handed.length - before;
       } } };
-  stage.sources = sourcesOf(stage);
+  stage.recordSources = sourcesOf(stage);
   const inTime = (turn) => {
     const [realNow, realTimeout] = [performance.now, globalThis.setTimeout];
     performance.now = () => clock.now;
@@ -413,8 +413,8 @@ console.warn = () => {};
 let pending = frameOut.length;
 wake({
   memory,
-  scheduled: false, shift: 0, frameCount: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), sources: silent(),
-  frames: { frame: nothing, take: () => new Uint8Array(0) },
+  scheduled: false, clockShift: 0, framesRun: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), recordSources: silent(),
+  frameBatch: { frame: nothing, take: () => new Uint8Array(0) },
   exports: {
     jui_web_inbox: () => 128,
     jui_web_frame: () => 0,
@@ -423,10 +423,10 @@ wake({
     jui_web_outbox_take: () => { const length = pending; pending = 0; return length; },
   },
   post: (message) => { if (message.type === 'open_url') openLink({ open: () => { throw new SyntaxError('no URL'); } }, message.url); },
-  actions: (bytes) => left.push(bytes.length),
+  actionWriter: (bytes) => left.push(bytes.length),
   raf: (callback) => callback(),
-  records: { arm: () => armed++ },
-  input: { arm: () => armed++ },
+  recordsReader: { arm: () => armed++ },
+  inputReader: { arm: () => armed++ },
 });
 console.warn = warn;
 assert.deepEqual(left, [32]);

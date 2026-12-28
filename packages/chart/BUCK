@@ -27,11 +27,18 @@ c_library(
     small_wasm = True,
 )
 
+c_library(
+    name = "kit",
+    headers = ["tests/kit.h", "tests/screens.h"],
+    exported_deps = ["//core/engine:engine"],
+)
+
 c_test(
     name = "chart_test",
     srcs = ["tests/chart_test.c", "tests/kit.c", "tests/screens.c"],
     deps = [
         ":chart",
+        ":kit",
         "//core/draw:cpu",
         "//core/engine:engine",
         "//core/host:text",
@@ -46,6 +53,7 @@ c_test(
     srcs = ["tests/axis_test.c", "tests/kit.c", "tests/screens.c"],
     deps = [
         ":chart",
+        ":kit",
         "//core/engine:engine",
         "//core/host:text",
         "//core/host:host",
@@ -68,6 +76,7 @@ c_test(
     srcs = ["tests/kpi_test.c", "tests/kit.c", "tests/screens.c"],
     deps = [
         ":chart",
+        ":kit",
         "//core/engine:engine",
         "//core/host:text",
         "//core/host:host",
@@ -80,6 +89,7 @@ c_test(
     srcs = ["tests/wide_test.c", "tests/kit.c", "tests/screens.c"],
     deps = [
         ":chart",
+        ":kit",
         "//core/engine:engine",
         "//core/host:text",
         "//core/host:host",
@@ -92,6 +102,7 @@ c_test(
     srcs = ["tests/slices_test.c", "tests/kit.c", "tests/screens.c"],
     deps = [
         ":chart",
+        ":kit",
         "//core/engine:engine",
         "//core/host:text",
         "//core/host:host",
@@ -104,6 +115,7 @@ c_test(
     srcs = ["tests/legend_test.c", "tests/kit.c", "tests/screens.c"],
     deps = [
         ":chart",
+        ":kit",
         "//core/engine:engine",
         "//core/host:text",
         "//core/host:host",
