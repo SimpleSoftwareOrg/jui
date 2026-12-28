@@ -1,4 +1,5 @@
 #include "ctest/ctest.h"
+#include "core/host/host.h"
 #include "kit.h"
 
 #include <string.h>
@@ -62,6 +63,16 @@ static uint32_t divider_width(uint32_t left) {
     return 0;
 }
 
+static const JuiDraw *divider_draw(void) {
+    for (uint32_t i = 0; i < kit_engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &kit_engine.frame.draws[i];
+        if (draw->kind == jui_draw_rect && draw->style == sdk_box_divider) {
+            return draw;
+        }
+    }
+    return 0;
+}
+
 static bool has_a11y(uint32_t node) {
     for (uint32_t i = 0; i < kit_engine.frame.a11y_count; i++) {
         if (kit_engine.frame.a11y[i].node == node) {
@@ -87,14 +98,95 @@ static void list_and_detail_side_by_side_from_900(ctest_t *test) {
     jui_engine_frame(&kit_engine);
     uint32_t list = kit_node_for(list_slot);
     uint32_t detail = kit_node_for(detail_slot);
+    uint32_t air = jui_host_token(sdk_token_card_padding);
     uint32_t border = divider_width(384);
     CHECK(test, !jui_frame_hidden(&kit_engine.frame, list) && !jui_frame_hidden(&kit_engine.frame, detail));
     CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[list]), 0);
-    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[list]), 384);
+    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[list]), 384 - air);
     CHECK(test, border > 0);
-    CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[detail]), 384 + border);
-    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[detail]), 900 - 384 - border);
+    CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[detail]), 384 + border + air);
+    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[detail]), 900 - 384 - border - air);
     CHECK(test, unnamed_group(kit_node_for(part_slot)));
+}
+
+static void wide_panes_fill_the_part_across_the_line(ctest_t *test) {
+    build(2, 1200, 600, false);
+    kit_put_data("/chosen", "row1");
+    jui_engine_frame(&kit_engine);
+    uint32_t list = kit_node_for(list_slot);
+    uint32_t detail = kit_node_for(detail_slot);
+    uint32_t air = jui_host_token(sdk_token_card_padding);
+    uint32_t line = divider_width(384);
+    CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[list]), 0);
+    CHECK(test, line > 0);
+    CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[detail]), 384 + line + air);
+    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[list]) + air + line + air + sdk_width(kit_engine.frame.size[detail]), 1200);
+}
+
+static void no_air_under_900_and_air_from_900(ctest_t *test) {
+    uint32_t air = jui_host_token(sdk_token_card_padding);
+    build(2, 899, 600, false);
+    kit_put_data("/chosen", "row1");
+    jui_engine_frame(&kit_engine);
+    uint32_t detail = kit_node_for(detail_slot);
+    CHECK(test, jui_frame_hidden(&kit_engine.frame, kit_node_for(list_slot)));
+    CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[detail]), 0);
+    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[detail]), 899);
+    CHECK_EQ_U64(test, divider_width(384), 0);
+    build(2, 900, 600, false);
+    kit_put_data("/chosen", "row1");
+    jui_engine_frame(&kit_engine);
+    uint32_t list = kit_node_for(list_slot);
+    detail = kit_node_for(detail_slot);
+    uint32_t line = divider_width(384);
+    CHECK(test, air > 0 && line > 0);
+    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[list]), 384 - air);
+    CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[detail]), 384 + line + air);
+    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[detail]), 900 - 384 - line - air);
+}
+
+static void check_part_clip(ctest_t *test, uint32_t left, uint32_t width) {
+    uint32_t part = kit_node_for(part_slot);
+    uint32_t clip = kit_engine.frame.inner[part] & ~(uint32_t)jui_clip_layer;
+    CHECK(test, clip > 0 && clip <= kit_engine.frame.clip_count);
+    if (clip > 0) {
+        const JuiRect *rect = &kit_engine.frame.clips[clip - 1];
+        CHECK_EQ_U64(test, sdk_left(rect->point), left);
+        CHECK_EQ_U64(test, sdk_width(rect->size), width);
+    }
+}
+
+static void build_inset(void) {
+    uint32_t root_kids[1] = {part_slot};
+    uint32_t kids[2] = {list_slot, detail_slot};
+    kit_setup_tree(1200, 600);
+    kit_add_basic(root_slot, "Card");
+    kit_add_nav(part_slot, nav_list_detail);
+    kit_set_bound(part_slot, nav_list_detail_chosen, "/chosen");
+    kit_add_text(list_slot, "List");
+    kit_add_text(detail_slot, "Detail");
+    kit_set_children(root_slot, root_kids, 1);
+    kit_set_children(part_slot, kids, 2);
+}
+
+static void wide_panes_clip_reaches_a_gap_beside_the_part(ctest_t *test) {
+    uint32_t gap = jui_host_token(sdk_token_gap);
+    build(2, 1200, 600, false);
+    kit_put_data("/chosen", "row1");
+    jui_engine_frame(&kit_engine);
+    check_part_clip(test, 0, 1200 + gap);
+    build_inset();
+    kit_put_data("/chosen", "row1");
+    jui_engine_frame(&kit_engine);
+    uint32_t part = kit_node_for(part_slot);
+    uint32_t left = sdk_left(kit_engine.frame.point[part]);
+    uint32_t width = sdk_width(kit_engine.frame.size[part]);
+    CHECK(test, left > gap);
+    check_part_clip(test, left - gap, width + gap + gap);
+    build(2, 899, 600, false);
+    kit_put_data("/chosen", "row1");
+    jui_engine_frame(&kit_engine);
+    check_part_clip(test, 0, 899);
 }
 
 static void one_pane_under_900(ctest_t *test) {
@@ -156,39 +248,56 @@ static void the_chosen_word_decides_the_pane(ctest_t *test) {
 }
 
 static void nothing_chosen_shows_the_third_child(ctest_t *test) {
+    uint32_t air = jui_host_token(sdk_token_card_padding);
     build(3, 1000, 600, false);
     kit_put_data("/chosen", "");
     jui_engine_frame(&kit_engine);
-    CHECK(test, !jui_frame_hidden(&kit_engine.frame, kit_node_for(list_slot)));
+    uint32_t list = kit_node_for(list_slot);
+    uint32_t empty = kit_node_for(empty_slot);
+    CHECK(test, !jui_frame_hidden(&kit_engine.frame, list));
     CHECK(test, jui_frame_hidden(&kit_engine.frame, kit_node_for(detail_slot)));
-    CHECK(test, !jui_frame_hidden(&kit_engine.frame, kit_node_for(empty_slot)));
+    CHECK(test, !jui_frame_hidden(&kit_engine.frame, empty));
+    const JuiDraw *line = divider_draw();
+    CHECK(test, line != 0);
+    if (line != 0) {
+        uint32_t left = sdk_left(line->point);
+        uint32_t border = sdk_width(line->size);
+        CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[empty]), left + border + air);
+        CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[list]), left - air);
+        CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[list]) + air + border + air + sdk_width(kit_engine.frame.size[empty]), 1000);
+    }
     kit_put_data("/chosen", "row2");
     jui_engine_frame(&kit_engine);
     CHECK(test, !jui_frame_hidden(&kit_engine.frame, kit_node_for(detail_slot)));
-    CHECK(test, jui_frame_hidden(&kit_engine.frame, kit_node_for(empty_slot)));
+    CHECK(test, jui_frame_hidden(&kit_engine.frame, empty));
     build(2, 1000, 600, false);
     kit_put_data("/chosen", "");
     jui_engine_frame(&kit_engine);
-    CHECK(test, !jui_frame_hidden(&kit_engine.frame, kit_node_for(list_slot)));
+    CHECK(test, !jui_frame_hidden(&kit_engine.frame, list));
     CHECK(test, jui_frame_hidden(&kit_engine.frame, kit_node_for(detail_slot)));
+    line = divider_draw();
+    CHECK(test, line != 0);
+    if (line != 0) {
+        CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[list]), sdk_left(line->point) - air);
+    }
 }
 
-static uint32_t measured_list(double wanted) {
+static uint32_t measured_line(double wanted) {
     build(2, 1200, 600, false);
     if (wanted != 0) {
         kit_set_num(part_slot, nav_list_detail_list_width, wanted);
     }
     kit_put_data("/chosen", "row1");
     jui_engine_frame(&kit_engine);
-    return sdk_width(kit_engine.frame.size[kit_node_for(list_slot)]);
+    return sdk_width(kit_engine.frame.size[kit_node_for(list_slot)]) + jui_host_token(sdk_token_card_padding);
 }
 
 static void list_width_is_held_between_its_limits(ctest_t *test) {
-    CHECK_EQ_U64(test, measured_list(0), 384);
-    CHECK_EQ_U64(test, measured_list(100), 240);
-    CHECK_EQ_U64(test, measured_list(-50), 240);
-    CHECK_EQ_U64(test, measured_list(420), 420);
-    CHECK_EQ_U64(test, measured_list(900), 560);
+    CHECK_EQ_U64(test, measured_line(0), 384);
+    CHECK_EQ_U64(test, measured_line(100), 240);
+    CHECK_EQ_U64(test, measured_line(-50), 240);
+    CHECK_EQ_U64(test, measured_line(420), 420);
+    CHECK_EQ_U64(test, measured_line(900), 560);
 }
 
 static void a_hidden_pane_is_not_laid_out(ctest_t *test) {
@@ -283,13 +392,44 @@ static void check_half(ctest_t *test, uint32_t width) {
     jui_engine_frame(&kit_engine);
     uint32_t list = sdk_width(kit_engine.frame.size[kit_node_for(list_slot)]);
     uint32_t detail = sdk_width(kit_engine.frame.size[kit_node_for(detail_slot)]);
+    uint32_t air = jui_host_token(sdk_token_card_padding);
+    uint32_t border = jui_host_token(sdk_token_border_width);
     kit_set_text_scale(100);
-    CHECK(test, list > 384 && list <= width / 2 && detail >= width / 2 - 1);
+    CHECK(test, list > 384 && list + air <= width / 2 && detail + air >= width / 2 - 1);
+    CHECK_EQ_U64(test, list + air + border + air + detail, width);
 }
 
 static void two_hundred_percent_text_leaves_half_to_the_detail(ctest_t *test) {
     check_half(test, 900);
     check_half(test, 1200);
+}
+
+static void list_width_limits_do_not_underflow_at_two_hundred_percent(ctest_t *test) {
+    uint32_t air = jui_host_token(sdk_token_card_padding);
+    uint32_t widths[2] = {240, 560};
+    for (uint32_t i = 0; i < 2; i++) {
+        build(2, 1200, 600, false);
+        kit_set_num(part_slot, nav_list_detail_list_width, widths[i]);
+        kit_set_text_scale(200);
+        kit_put_data("/chosen", "row1");
+        jui_engine_frame(&kit_engine);
+        kit_set_text_scale(100);
+        uint32_t list = kit_node_for(list_slot);
+        uint32_t detail = kit_node_for(detail_slot);
+        const JuiDraw *line = divider_draw();
+        CHECK(test, line != 0);
+        if (line == 0) {
+            continue;
+        }
+        uint32_t left = sdk_left(line->point);
+        uint32_t border = sdk_width(line->size);
+        uint32_t list_width = sdk_width(kit_engine.frame.size[list]);
+        uint32_t detail_width = sdk_width(kit_engine.frame.size[detail]);
+        CHECK(test, left > air && list_width > 0 && list_width <= 1200);
+        CHECK(test, detail_width > 0 && detail_width <= 1200);
+        CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[detail]), left + border + air);
+        CHECK_EQ_U64(test, list_width + air + border + air + detail_width, 1200);
+    }
 }
 
 static void one_child_or_none_does_not_break(ctest_t *test) {
@@ -304,11 +444,16 @@ static void one_child_or_none_does_not_break(ctest_t *test) {
     kit_set_viewport(1000, 600);
     jui_engine_frame(&kit_engine);
     CHECK(test, !jui_frame_hidden(&kit_engine.frame, kit_node_for(list_slot)));
+    CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[kit_node_for(list_slot)]), 384);
     CHECK_EQ_U64(test, divider_width(384), 0);
+    CHECK(test, divider_draw() == 0);
 }
 
 CTEST_SUITE("panes",
             { "list_and_detail_side_by_side_from_900", list_and_detail_side_by_side_from_900 },
+            { "wide_panes_fill_the_part_across_the_line", wide_panes_fill_the_part_across_the_line },
+            { "wide_panes_clip_reaches_a_gap_beside_the_part", wide_panes_clip_reaches_a_gap_beside_the_part },
+            { "no_air_under_900_and_air_from_900", no_air_under_900_and_air_from_900 },
             { "one_pane_under_900", one_pane_under_900 },
             { "its_own_width_counts_and_not_the_windows", its_own_width_counts_and_not_the_windows },
             { "without_a_width_there_is_one_pane", without_a_width_there_is_one_pane },
@@ -320,4 +465,5 @@ CTEST_SUITE("panes",
             { "escape_closes_the_detail_before_the_page", escape_closes_the_detail_before_the_page },
             { "a_plain_chosen_word_leaves_escape_to_the_page", a_plain_chosen_word_leaves_escape_to_the_page },
             { "two_hundred_percent_text_leaves_half_to_the_detail", two_hundred_percent_text_leaves_half_to_the_detail },
+            { "list_width_limits_do_not_underflow_at_two_hundred_percent", list_width_limits_do_not_underflow_at_two_hundred_percent },
             { "one_child_or_none_does_not_break", one_child_or_none_does_not_break })
