@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tools/ci/tests/factory_check_test.sh: .github/factory/check.sh names the scenario that failed, also when it is followed by hundreds of `ok`
 # lines, and a red check makes the script red; an added scenario goes through the sweeps of the hosted jobs, and what they had no time for is
-# never called green. A small repository with stand-ins for the runner and the scenario tools; nothing is built.
+# never called green without saying so. A small repository with stand-ins for the runner and the scenario tools; nothing is built.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 work="$(mktemp -d)"
@@ -95,7 +95,7 @@ done
 mkdir -p tools/scenario/explore .github/workflows scenarios/packages scenarios/demo
 cp "$root/.github/workflows/ci.yml" .github/workflows/
 cat > tools/scenario/explore/sweep.mjs <<'S'
-import { appendFileSync, existsSync, readdirSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -105,7 +105,12 @@ export const defaultScenarios = (root) => everyOpening(root).filter((file) => fi
 if (process.argv[1] && fileURLToPath(import.meta.url).endsWith('/' + basename(process.argv[1]))) {
   const name = basename(process.argv[1], '.mjs');
   appendFileSync(join(said, 'calls'), `${[name, ...process.argv.slice(2)].join(' ')}\n`);
-  if (existsSync(join(said, 'slow'))) await new Promise((done) => { setTimeout(done, 30000); });
+  // hang-NAME: with a file named; hang-job-NAME: without one; says-NAME: these lines and exit 1
+  if (existsSync(join(said, `hang-${process.argv.length === 2 ? 'job-' : ''}${name}`))) await new Promise((done) => { setTimeout(done, 30000); });
+  if (existsSync(join(said, `says-${name}`))) {
+    process.stdout.write(readFileSync(join(said, `says-${name}`)));
+    process.exit(1);
+  }
   const [bad, idle] = [`bad-${name}`, `idle-${name}`].map((word) => existsSync(join(said, word)));
   if (bad && existsSync(join(said, 'named')) && process.argv.length === 2) process.exit(0);
   if (bad) console.log('scenarios/packages/new.jsonl: a rule: first: is wrong');
@@ -157,11 +162,63 @@ judge 0 "CHECKS GREEN: 4"
 calls "$(printf '%s scenarios/demo/same.jsonl\n' both many)"
 grep -q 'opens like an earlier page.*: scenarios/demo/same.jsonl$' "$work/said" || fail "a page that most sweeps leave out is not told"
 mv scenarios/demo/same.jsonl "$new"
-touch "$work/slow"
-SWEEPS_WITHIN=1 judge 0 "CHECKS GREEN: 4, but NOT ALL PLAYED: 1 scenarios missed a sweep"
+# only the closing line of a sweep says that nothing was there to judge, and no finding stands beside it
+idle() { # idle NAME LINE...: the sweep NAME says these lines and ends with 1, which is told as nothing to judge
+  printf '%s\n' "${@:2}" > "$work/says-$1"
+  judge 0 "CHECKS GREEN: 4"
+  grep -qx "    nothing to judge there for $1" "$work/said" || fail "$1.mjs without anything to judge is not told"
+  rm "$work/says-$1"
+}
+hidden() { # hidden LINE...: the same of cut.mjs, which is red, with the first line as its finding
+  printf '%s\n' "$@" > "$work/says-cut"
+  judge 1 "CHECKS RED: cut.mjs"
+  grep -qxF "    FAIL ${1#FAIL }" "$work/said" || fail "the finding is not told"
+  rm "$work/says-cut"
+}
+none='cut_reads: 0 cut texts tried in 1 openings, 0 stay cut; 0 fail, known none, 0.1 s'
+hidden "$new: cut_reads: t (Text): \"1 done; 0 fail, all\" stays cut at 9 px" "${none/; 0 fail/; 1 fail}"
+hidden "scenarios/packages/new; 0 fail,.jsonl: cut_reads: it broke off" "${none/; 0 fail/; 1 fail}"
+hidden "FAIL $new: it broke off" "$none"
+idle cut "$none"
+idle turn 'turned_back: 0 taps in 1 openings, 0 fail, known none, 0.1 s'
+idle finger 'finger_reaches: 0 places that a wheel moves, in 1 openings; 0 fail, known 0 (none), 0.1 s' 'finger_reaches: not judged: small 0'
+# a red rows whose run over the pages of the job does not end was not cleared
+touch "$work/bad-rows" "$work/hang-job-rows"
+SWEEPS_WITHIN=10 FILE_WITHIN=5 judge 1 "CHECKS RED: rows.mjs, and NOT ALL PLAYED: 1 scenarios missed a sweep"
+grep -qxF "    FAIL $new: a rule: first: is wrong" "$work/said" || fail "the finding of the undecided rows is not told"
+grep -qxF "    again: node tools/scenario/explore/rows.mjs $new" "$work/said" || fail "the file of the undecided rows is not named"
+rm "$work"/bad-* "$work"/hang-*
+# a file that does not end is red, and the last line says what had no time left because of it
+unplayed() { sed -E 's/:[a-z]+//g; s/^/ /' <<< "$1"; }
+touch "$work/hang-smooth"
+SWEEPS_WITHIN=5 FILE_WITHIN=5 judge 1 "CHECKS RED: smooth.mjs, and NOT ALL PLAYED: 1 scenarios missed a sweep"
+grep -qxF "    FAIL $new: does not end within 5 s" "$work/said" || fail "the file that does not end is not named"
+grep -qxF "    NOT PLAYED, no time left: $new:$(unplayed "${sweeps#* }")" "$work/said" || fail "what had no time left is not named"
+rm "$work/hang-smooth"
+SWEEPS_WITHIN=0 judge 0 "CHECKS GREEN: 4, but NOT ALL PLAYED: 1 scenarios missed a sweep"
 grep -q '^sweeps of changed scenarios: exit 0 .*NOT ALL PLAYED$' "$work/said" || fail "a sweep without time counts as played"
-grep -qxF "    NOT PLAYED, no time left: $new:$(printf ' %s' $(sed -E 's/:[a-z]+//g' <<< "$sweeps"))" "$work/said" || fail "what was not played is not named"
-rm "$work/slow"
+grep -qxF "    NOT PLAYED, no time left: $new:$(unplayed "$sweeps")" "$work/said" || fail "what was not played is not named"
+# whatever a file is called, it goes through every sweep, is told as it is, and its name is only a name
+rm "$new"
+names=('a b' 'größe' 'new; 0 fail,' "it's \$(touch ran)\`touch ran\`]" $'one\ntwo"\t*')
+for name in "${names[@]}"; do echo '{}' > "scenarios/packages/$name.jsonl"; done
+rm "$work/calls"
+judge 0 "CHECKS GREEN: 4"
+calls "$(for name in "${names[@]}"; do
+  for each in $sweeps; do [ "$each" = reach:default ] && echo "reach --densities touch,compact --scales 100 scenarios/packages/$name.jsonl" || echo "${each%:*} scenarios/packages/$name.jsonl"; done
+done | sort)"
+! grep -q 'opens like an earlier page' "$work/said" || fail "a name is taken for a page that opens like an earlier one"
+SWEEPS_WITHIN=0 judge 0 "CHECKS GREEN: 4, but NOT ALL PLAYED: ${#names[@]} scenarios missed a sweep"
+for name in "${names[@]}"; do
+  grep -qxF "    NOT PLAYED, no time left: scenarios/packages/${name//[$'\n\t']/?}.jsonl:$(unplayed "$sweeps")" "$work/said" || fail "\"$name\" is not told as it is"
+done
+touch "$work/bad-both"
+judge 1 "CHECKS RED: both.mjs"
+grep -qxF "    again: node tools/scenario/explore/both.mjs scenarios/packages/a\\ b.jsonl" "$work/said" || fail "the command does not quote the name"
+rm "$work/bad-both"
+[ -z "$(find . -name ran)" ] || fail "a name was run"
+for name in "${names[@]}"; do rm "scenarios/packages/$name.jsonl"; done
+echo '{}' > "$new"
 touch "$work/broken"
 judge 1 "CHECKS RED: self test of the scenario tools"
 for each in 'AssertionError [ERR_ASSERTION]: two is not three' 'self_test: x_test.mjs failed'; do
