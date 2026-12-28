@@ -82,11 +82,11 @@ TreeList	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#171
 TreeList	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
 TreeList	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1714)
 
-Palette	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
-Palette	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
-Palette	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
-Palette	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
-Palette	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1715)
+Palette	row to row	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	-	palette#part@50,30	data:/open=true slide:0,48*	nothing tap_acts	S1 S2	each row is its own part; sliding across rows cancels the press
+Palette	-	swipe_away	nothing	none	-	-	-	-	palette#part@50,30	data:/open=true slide:0,150*	seen:part	S9	modal panel as Dialog
+Palette	field	hold	selects the word	native	native	-	-	-	palette#part@50,15	data:/open=true data:/query="costs" hold:700*	selects	J1	the query field is a core text editor
+Palette	field	double_tap	selects the word	native	native	-	-	-	palette#part@50,15	data:/open=true data:/query="costs" double*	selects	J1	the query field is a core text editor
+Palette	list	enter	takes the chosen row	native	native	-	-	-	palette#part@50,15	data:/open=true key:Enter*	data:/open=false	J5	Enter takes the chosen row, never while composing
 
 MoveList	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
 MoveList	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
@@ -123,3 +123,9 @@ Compare	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and w
 Compare	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
 Compare	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
 Compare	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label and what is inside it (#1719)
+
+WhenInput	part to part	slide	nothing is pressed	parts are buttons	parts are buttons	press taken back	touchUpOutside	-	when#when@20,55	data:/open=true slide:0,70*	nothing tap_acts	S1 S2	what looks like separate buttons acts like separate buttons
+WhenInput	-	swipe_away	nothing; the page may scroll	none	none	none	none	-	-	by:swipe.mjs	-	-	only what lies over the page can be swiped away
+WhenInput	-	hold	the same as a tap, at the lift	native	native	yes, where no long press is set	?	-	-	by:press.mjs	-	S1 J3	-
+WhenInput	-	double_tap	two taps, never on two different things	native	native	?	?	-	button#pay@50,50	double*	action:2	S1	two taps on two things: #1557
+WhenInput	-	enter	the same as a press, when it has the focus	native	native	?	?	-	-	by:reach.mjs	-	J6	what cannot be pressed does nothing

@@ -58,6 +58,7 @@ export const pages = {
   select: page(['drink', 'other'], [form('drink', 'Select', { label: 'Drink', open: bound('/open'), value: bound('/drink'), placeholder: 'Choose', children: names }), drinks, button('other')], { drink: ['tea'], open: false }),
   suggest: page(['guest', 'other'], [form('guest', 'AutoComplete', { label: 'Guest', value: bound('/guest'), children: names }), drinks, button('other')], { guest: '' }),
   range: page(['stay', 'other'], [form('stay', 'DateRangePicker', { label: 'Stay', open: bound('/open'), start: bound('/start'), end: bound('/end') }), button('other')], { start: '2026-12-24', end: '2026-12-26', open: false }, [420, 640]),
+  when: page(['when', 'other'], [form('when', 'WhenInput', { label: 'Publish', value: bound('/when'), open: bound('/open'), today: '2027-01-08' }), button('other')], { when: '2027-01-09T20:00', open: false }, [520, 480]),
   calendar: page(['day'], [form('day', 'Calendar', { value: bound('/day'), month: bound('/month') })], { day: '2026-12-24', month: '2026-12' }, [420, 480]),
   calendar_entries: page(['day'], [form('day', 'Calendar', { value: '2026-12-24', children: ['doors'] }), form('doors', 'CalendarEntry', { day: '2026-12-24', text: 'Doors', time: '20:00', action: event('doors') })], {}, [420, 760]),
   form: page(['booking', 'other'], [form('booking', 'Form', { children: ['deposit_item'] }), form('deposit_item', 'FormItem', { label: 'Deposit', child: 'deposit', error: bound('/error') }), form('deposit', 'MoneyInput', { value: bound('/deposit'), currency: 'EUR' }), button('other')], { deposit: 100, error: '' }),
@@ -102,7 +103,7 @@ export const pages = {
 
   tree_list: page(['part'], [work('part', 'TreeList', { label: 'Projects', rows: bound('/rows'), selection: bound('/chosen') })], { rows: [{ key: 'jui', label: 'JUI', level: 0, open: 2, sign: 'folder' }, { key: 'r1', label: 'Release 1', level: 1, open: 0, tone: 'accent', count: 3 }], chosen: 'r1' }),
 
-  palette: page(['part'], [work('part', 'Palette', { label: 'Find anything', open: bound('/open'), query: bound('/query'), rows: bound('/rows'), action: event('take') })], { open: true, query: '', rows: [{ key: 'costs', label: 'Costs', group: 'Pages', keys: 'Ctrl+K' }] }),
+  palette: page(['under', 'part'], [button('under'), work('part', 'Palette', { label: 'Find anything', open: bound('/open'), query: bound('/query'), rows: bound('/rows'), placeholder: 'Search pages', emptyText: 'Nothing matches', action: event('take'), queryAction: event('search'), chosen: bound('/chosen') })], { open: false, query: '', chosen: '', rows: [{ key: 'costs', label: 'Costs', note: 'Monthly spend', group: 'Pages', keys: 'Ctrl+K', sign: 'item' }, { key: 'alerts', label: 'Alerts', note: 'Open items', group: 'Actions', keys: 'Ctrl+A', sign: 'info' }] }, [800, 600]),
 
   move_list: page(['part'], [work('part', 'MoveList', { label: 'Order of the work', lists: [{ value: 'now', title: 'Now' }, { value: 'next', title: 'Next' }], rows: bound('/rows'), change: bound('/change'), action: event('moved') })], { rows: [{ key: '1700', list: 'now', label: 'Four packages' }, { key: '1712', list: 'next', label: 'Rows and badges' }], change: '' }),
 

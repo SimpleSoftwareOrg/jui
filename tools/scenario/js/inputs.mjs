@@ -5,4 +5,5 @@ export const needsPath = {
   TextField: ['value'], CheckBox: ['value'], Slider: ['value'], DateTimeInput: ['value'], ChoicePicker: ['value'],
   Select: ['value'], AutoComplete: ['value'], MoneyInput: ['value'], Calendar: ['value'], DateRangePicker: ['end'],
   Keypad: ['value'], CartLine: ['quantity'], DataPager: ['page', 'pageSize'],
+  WhenInput: ['value'],
 };

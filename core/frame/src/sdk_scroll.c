@@ -1,5 +1,6 @@
 #include "context.h"
 
+#include "core/frame/panels.h"
 #include "core/frame/refuse.h"
 #include "core/host/host.h"
 
@@ -186,7 +187,8 @@ JuiShift jui_frame_outer_shift(const JuiFrame *frame, uint32_t node) {
     return shift_of(frame, node, false);
 }
 
-JuiShift jui_frame_origin(const JuiFrame *frame, uint32_t node) {
+__attribute__((minsize)) JuiShift jui_frame_origin(const JuiFrame *frame, uint32_t node) {
+    node = jui_frame_host(frame, node);
     JuiShift shift = jui_frame_content_shift(frame, node);
     JuiShift origin = {(int32_t)sdk_left(frame->point[node]) - shift.across, (int32_t)sdk_top(frame->point[node]) - shift.down};
     return origin;

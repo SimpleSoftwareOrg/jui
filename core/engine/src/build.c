@@ -346,14 +346,28 @@ static bool expand_template(JuiEngine *engine, uint32_t node, JuiBytes children)
     return true;
 }
 
-static void expand(JuiEngine *engine, uint32_t node) {
+__attribute__((minsize)) static void add_face(JuiEngine *engine, uint32_t node) {
+    JuiFrame *frame = &engine->frame;
+    if (jui_frame_host(frame, node) != node && !jui_frame_is_pane(frame, node)) {
+        return;
+    }
+    uint32_t child = frame->nodes;
+    add_listed_child(engine, node, frame->row[node]);
+    if (child < frame->nodes && !jui_frame_is_pane(frame, node)) {
+        jui_frame_mark_pane(frame, child);
+    }
+}
+
+__attribute__((minsize)) static void expand(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     frame->first[node] = frame->nodes;
     if (diagnose_node(engine, node) || frame->depth[node] + 1 >= jui_frame_level_cap) {
         return;
     }
     JuiBytes children = jui_component_field(&engine->tables, frame->row[node], jui_field_children);
-    if (children.length > 0 && !expand_template(engine, node, children)) {
+    if (parts_scrolls(engine, node) == (sdk_value_scrolls_all | sdk_value_scrolls_rest)) {
+        add_face(engine, node);
+    } else if (children.length > 0 && !expand_template(engine, node, children)) {
         add_listed(engine, node, children);
         mark_own(engine, node);
     }

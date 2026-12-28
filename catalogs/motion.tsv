@@ -72,6 +72,8 @@ form	SelectOption	hovered	jumps	jumps	MenuItem.js: none	select/style/dropdown: b
 form	AutoComplete	opened	opacity 200 (place,size)	opacity 150 (place,size)	Autocomplete.js: its list has no transition	as Select	-	suggest#guest@50,70	tab type:t*	As Select; the letter itself stands at once
 form	DateRangePicker	opened	opacity 200 (place,size)	opacity 150 (place,size)	as Select	date-picker/style: slide-up 200	#1487	range#stay@50,70	data:/open=true*	As Select
 form	DateRangePicker	closed	jumps	jumps	as Select	as opened	-	range#stay@50,70	data:/open=true data:/open=false*	As Select
+form	WhenInput	opened	opacity 200 (place,size)	opacity 150 (place,size)	as Select	date-picker/style: slide-up 200	-	when#when@50,70	data:/open=true*	As Select
+form	WhenInput	closed	jumps	jumps	-	-	-	when#when@50,70	data:/open=true data:/open=false*	As DateRangePicker
 form	Calendar	month_turned	jumps	jumps	MUI X slides 375	-	-	calendar#day	data:/month="2027-01"*	Who turns five months on wants the fifth
 form	Calendar	day_chosen	jumps	jumps	as ChoicePicker	date-picker/style/panel: background 200	-	calendar#day	data:/day="2026-12-28"*	As ChoicePicker.chip_chosen
 form	Calendar	hovered	jumps	jumps	-	date-picker/style/panel: background 200	-	calendar#day@50,60	hover* leave*	A list, as Tabs.hovered
@@ -134,7 +136,10 @@ work	Sparkline	none	none	none	-	-	-	-	-	A stub that draws its label only (#1713)
 
 work	TreeList	none	none	none	-	-	-	-	-	A stub that draws its label only (#1714)
 
-work	Palette	none	none	none	-	-	-	-	-	A stub that draws its label only (#1715)
+work	Palette	opened	opacity 300 (colour,size,place)	opacity 200 (colour,size,place)	-	-	-	palette#under	data:/open=true*	Modal layer covers the page as a Dialog
+work	Palette	closed	opacity 200 (colour,size,place)	opacity 200 (colour,size,place)	-	-	#1501	palette#under	data:/open=true data:/open=false*	As Dialog
+work	Palette	row_hovered	jumps	jumps	-	-	-	palette#part@50,38	data:/open=true hover* leave*	A list, as Tabs.hovered
+work	Palette	choice_moved	jumps	jumps	-	-	-	palette#part	data:/open=true key:ArrowDown*	The choice moves with the key without delay
 
 work	MoveList	none	none	none	-	-	-	-	-	A stub that draws its label only (#1725)
 
