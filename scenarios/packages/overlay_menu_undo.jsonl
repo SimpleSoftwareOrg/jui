@@ -1,0 +1,88 @@
+{"scenario": {"title": "Menu and Popover: Ctrl+Z takes back text instead of opening or closing them (#2202)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [600, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "o": false, "p": false, "q": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["field", "bar"]}, {"id": "field", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "bar", "component": "Row", "children": ["menu", "menu2", "menu_local", "popover", "context"]}, {"id": "menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/o"}, "children": ["menu_btn", "m_copy", "m_paste", "m_del"]}, {"id": "menu_btn", "component": "Button", "child": "menu_btn_t", "action": {"event": {"name": "menu"}}}, {"id": "menu_btn_t", "component": "Text", "text": "Menu"}, {"id": "m_copy", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Copy", "action": {"event": {"name": "copy"}}}, {"id": "m_paste", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Paste", "action": {"event": {"name": "paste"}}}, {"id": "m_del", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Delete", "action": {"event": {"name": "delete"}}}, {"id": "menu2", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/q"}, "children": ["menu2_btn", "m2_one", "m2_two"]}, {"id": "menu2_btn", "component": "Button", "child": "menu2_btn_t", "action": {"event": {"name": "menu2"}}}, {"id": "menu2_btn_t", "component": "Text", "text": "More"}, {"id": "m2_one", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "One", "action": {"event": {"name": "one"}}}, {"id": "m2_two", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Two", "action": {"event": {"name": "two"}}}, {"id": "menu_local", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "children": ["ml_btn", "ml_one"]}, {"id": "ml_btn", "component": "Button", "child": "ml_btn_t", "action": {"event": {"name": "ml"}}}, {"id": "ml_btn_t", "component": "Text", "text": "Local"}, {"id": "ml_one", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Keep", "action": {"event": {"name": "keep"}}}, {"id": "popover", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "open": {"@path": "/p"}, "children": ["pop_btn", "pop_body"]}, {"id": "pop_btn", "component": "Button", "child": "pop_btn_t", "action": {"event": {"name": "pop"}}}, {"id": "pop_btn_t", "component": "Text", "text": "Info"}, {"id": "pop_body", "component": "Text", "text": "Details"}, {"id": "context", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "ContextMenu", "children": ["ctx_btn", "ctx_one"]}, {"id": "ctx_btn", "component": "Button", "child": "ctx_btn_t", "action": {"event": {"name": "ctx"}}}, {"id": "ctx_btn_t", "component": "Text", "text": "Ctx"}, {"id": "ctx_one", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Move", "action": {"event": {"name": "move"}}}]}}
+{"expect": {"data": {"/t": "", "/o": false, "/p": false, "/q": false}}}
+{"tap": "field"}
+{"type": "ab"}
+{"expect": {"data": {"/t": "ab", "/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/o": true}}}
+{"key": "Escape"}
+{"expect": {"data": {"/o": false}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/t": "ab", "/o": false}}}
+{"key": "Enter"}
+{"expect": {"data": {"/o": true}}}
+{"key": "Escape"}
+{"expect": {"data": {"/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/o": false}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/t": "ab", "/o": false}}}
+{"tap": "menu_btn"}
+{"expect": {"data": {"/o": true}}}
+{"tap": "m_paste"}
+{"expect": {"actions": [{"name": "paste"}], "data": {"/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/o": false}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/t": "ab", "/o": false}}}
+{"tap": "menu_btn"}
+{"expect": {"data": {"/o": true}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/o": true}}}
+{"key": "Escape"}
+{"expect": {"data": {"/o": false}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/t": "ab", "/o": false}}}
+{"key": "Enter"}
+{"expect": {"focus": "m_copy", "data": {"/o": true}}}
+{"key": "Tab"}
+{"expect": {"focus": "menu2_btn", "data": {"/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/o": false}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/t": "ab", "/o": false}}}
+{"tap": "menu_btn"}
+{"expect": {"data": {"/o": true}}}
+{"tap": "field"}
+{"expect": {"data": {"/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/o": false}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/t": "ab", "/o": false}}}
+{"tap": "pop_btn"}
+{"expect": {"data": {"/p": true}}}
+{"key": "Escape"}
+{"expect": {"data": {"/p": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/p": false}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/t": "ab", "/p": false}}}
+{"tap": "menu_btn"}
+{"expect": {"data": {"/o": true}}}
+{"tap": "menu2_btn"}
+{"expect": {"data": {"/o": false, "/q": true}}}
+{"key": "Escape"}
+{"expect": {"data": {"/q": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/o": false, "/q": false}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/t": "ab"}}}
+{"tap": "ml_btn"}
+{"key": "Escape"}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": ""}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/t": "ab"}}}
+{"tap": "ctx_btn"}
+{"expect": {"actions": [{"name": "ctx"}]}}
+{"key": "ContextMenu"}
+{"key": "Escape"}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": ""}}}
