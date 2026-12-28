@@ -12,6 +12,8 @@ enum {
     pos_keypad_value = 0,
     pos_keypad_max = 2,
     pos_keypad_label = 4,
+    pos_keypad_currency = 5,
+    pos_keypad_locale = 6,
     pos_cart_line_label = 0,
     pos_cart_line_quantity = 1,
     pos_cart_line_price = 2,
@@ -26,13 +28,18 @@ enum {
     slot_second = 2,
     view_width = 420,
     view_tall = 420,
+    view_two = 700,
     view_short = 200,
     buffer_bytes = 512,
     key_seven = 0,
     key_nine = 2,
+    key_five = 4,
+    key_double_zero = pos_key_double_zero,
     key_delete = pos_key_delete,
     key_ok = pos_key_ok,
     keypad_buttons = pos_keypad_keys_total + 1,
+    code_tab = records_key_named_base + records_named_tab,
+    code_backspace = records_key_named_base + records_named_backspace,
     line_minus = 0,
     line_plus = 1,
     line_buttons = 2,
@@ -354,9 +361,138 @@ static void mouse_keeps_the_pressed_look_until_release(ctest_t *test) {
     check_mouse_hold_keeps_pressed_key(test, line_plus, line_minus, line_buttons);
 }
 
+static void send_key(uint32_t code) {
+    clock_us += tap_step_us;
+    RecordsKey *record = open_record(records_kind_key);
+    record->time = clock_us;
+    record->phase = records_key_down;
+    record->code = code;
+    end_record();
+}
+
+static void send_text(const char *text) {
+    clock_us += tap_step_us;
+    RecordsText *record = open_record(records_kind_text);
+    record->time = clock_us;
+    record->phase = records_text_commit;
+    record->text = span_of(text);
+    end_record();
+}
+
+static uint32_t find_data(const char *path) {
+    uint32_t root = jui_data_root(&engine.data, 0);
+    return jui_data_find_raw(&engine.data, root, (const uint8_t *)path, (uint32_t)strlen(path));
+}
+
+static double data_number(const char *path) {
+    uint32_t node = find_data(path);
+    return node != jui_data_none ? jui_number_to_double(jui_data_number(&engine.data, node)) : -1;
+}
+
+static void tap_key(ctest_t *test, uint32_t slot, uint32_t target) {
+    SdkPoint spot = button_center(node_for(slot), target, keypad_buttons);
+    send_pointer(records_pointer_down, spot, records_button_touch);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, pressed_mask(node_for(slot), keypad_buttons), 1U << target);
+    send_pointer(records_pointer_up, spot, records_button_touch);
+    jui_engine_frame(&engine);
+}
+
+static void setup_keypad_custom(uint32_t max, const char *currency, bool with_data, double initial) {
+    uint32_t kids[] = {slot_first};
+    setup_base(view_tall);
+    add_basic(slot_root, "root", "List");
+    add_pos(slot_first, "pad", pos_keypad);
+    set_children(slot_root, kids, 1);
+    set_bound(slot_first, pos_keypad_value, "/v");
+    set_number(slot_first, pos_keypad_max, (double)max);
+    set_text(slot_first, pos_keypad_label, "Amount");
+    if (currency != 0) {
+        set_text(slot_first, pos_keypad_currency, currency);
+        set_text(slot_first, pos_keypad_locale, "en-GB");
+    }
+    if (with_data) {
+        put_data_number("/v", initial);
+    }
+    jui_engine_frame(&engine);
+}
+
+static void keypad_currency_keeps_redo_and_undo(ctest_t *test) {
+    setup_keypad_custom(9999, "EUR", true, 12);
+    tap_key(test, slot_first, key_nine);
+    tap_key(test, slot_first, key_nine);
+    tap_key(test, slot_first, key_nine);
+    CHECK(test, data_number("/v") == 1299);
+    CHECK(test, jui_frame_undo(&engine, 0));
+    CHECK(test, data_number("/v") == 129);
+    put_data_number("/v", 0);
+    jui_engine_frame(&engine);
+    tap_key(test, slot_first, key_five);
+    CHECK(test, jui_frame_undo(&engine, 0));
+    tap_key(test, slot_first, key_delete);
+    tap_key(test, slot_first, key_double_zero);
+    CHECK(test, jui_frame_redo(&engine, 0));
+    CHECK(test, data_number("/v") == 5);
+}
+
+static void keypad_absent_and_fraction(ctest_t *test) {
+    setup_keypad_custom(99, 0, false, 0);
+    CHECK_EQ_U64(test, find_data("/v"), jui_data_none);
+    send_key(code_tab);
+    send_text("0");
+    jui_engine_frame(&engine);
+    CHECK(test, find_data("/v") != jui_data_none && data_number("/v") == 0);
+    CHECK(test, jui_frame_undo(&engine, 0));
+    CHECK_EQ_U64(test, find_data("/v"), jui_data_none);
+    put_data_number("/v", 12.5);
+    jui_engine_frame(&engine);
+    send_text("9");
+    jui_engine_frame(&engine);
+    CHECK(test, data_number("/v") == 12.5);
+    CHECK_EQ_U64(test, jui_frame_history_state(&engine, 0), 0);
+}
+
+static void add_keypad(uint32_t slot, const char *name, const char *path) {
+    add_pos(slot, name, pos_keypad);
+    set_bound(slot, pos_keypad_value, path);
+    set_number(slot, pos_keypad_max, 9999);
+    put_data_number(path, 0);
+}
+
+static void check_pair(ctest_t *test, double first, double second) {
+    CHECK(test, data_number("/a") == first);
+    CHECK(test, data_number("/b") == second);
+}
+
+static void two_keypads_keep_separate_steps(ctest_t *test) {
+    uint32_t kids[] = {slot_first, slot_second};
+    setup_base(view_two);
+    add_basic(slot_root, "root", "Column");
+    add_keypad(slot_first, "a", "/a");
+    add_keypad(slot_second, "b", "/b");
+    set_children(slot_root, kids, 2);
+    jui_engine_frame(&engine);
+    send_key(code_tab); send_text("5");
+    send_key(code_tab); send_text("7");
+    jui_engine_frame(&engine);
+    check_pair(test, 5, 7);
+    CHECK(test, jui_frame_undo(&engine, 0));
+    check_pair(test, 5, 0);
+    send_key(code_backspace);
+    jui_engine_frame(&engine);
+    CHECK(test, jui_frame_redo(&engine, 0));
+    check_pair(test, 5, 7);
+    CHECK(test, jui_frame_undo(&engine, 0));
+    CHECK(test, jui_frame_undo(&engine, 0));
+    check_pair(test, 0, 0);
+}
+
 CTEST_SUITE("pos_press",
             { "keypad_finger_presses_only_the_touched_key", keypad_finger_presses_only_the_touched_key },
             { "cart_line_finger_presses_only_the_touched_stepper", cart_line_finger_presses_only_the_touched_stepper },
             { "scrolling_away_clears_the_keypad_pressed_look", scrolling_away_clears_the_keypad_pressed_look },
             { "scrolling_away_clears_the_cart_line_pressed_look", scrolling_away_clears_the_cart_line_pressed_look },
-            { "mouse_keeps_the_pressed_look_until_release", mouse_keeps_the_pressed_look_until_release })
+            { "mouse_keeps_the_pressed_look_until_release", mouse_keeps_the_pressed_look_until_release },
+            { "keypad_currency_keeps_redo_and_undo", keypad_currency_keeps_redo_and_undo },
+            { "keypad_absent_and_fraction", keypad_absent_and_fraction },
+            { "two_keypads_keep_separate_steps", two_keypads_keep_separate_steps })
