@@ -210,6 +210,7 @@ void form_entry_sign(SdkNode entry, SdkPoint point, uint32_t height, const FormE
 uint32_t form_entry_day_count(SdkNode node, uint32_t serial);
 uint32_t form_entry_day_worst(SdkNode node, uint32_t serial, uint32_t *main_tone, bool *has_main);
 uint32_t form_entry_sign_width(SdkNode child, const FormEntriesMetrics *metrics);
+uint32_t form_entry_wide_shift(SdkNode entry, const FormEntriesMetrics *metrics);
 uint32_t form_entry_next(SdkNode node, uint32_t serial, uint32_t previous, bool by_time);
 uint32_t form_entry_row_height(SdkNode entry, uint32_t width, const FormEntriesMetrics *metrics);
 void form_entry_hide_unplaced(SdkNode node, uint32_t from, uint32_t end, bool wide);

@@ -130,6 +130,11 @@ uint32_t form_entry_sign_width(SdkNode child, const FormEntriesMetrics *metrics)
     return form_entry_icon(child) < form_icon_count ? metrics->sign : metrics->dot;
 }
 
+uint32_t form_entry_wide_shift(SdkNode entry, const FormEntriesMetrics *metrics) {
+    uint32_t sign = (sdk_state(entry) & form_entry_main_bit) != 0 ? form_entry_sign_width(entry, metrics) : metrics->sign;
+    return sign + metrics->sign_gap;
+}
+
 static uint32_t rank_of(SdkNode entry) {
     if ((sdk_state(entry) & form_entry_main_bit) != 0) {
         return 0;
@@ -395,12 +400,16 @@ static void paint_interaction(SdkNode node, SdkPoint point, SdkSize size) {
 
 static void paint_wide_text(SdkNode node, SdkPoint point, SdkSize size, const FormEntriesMetrics *metrics) {
     bool is_main = (sdk_state(node) & form_entry_main_bit) != 0;
-    form_entry_sign(node, point, sdk_height(size), metrics);
-    uint32_t shift = (is_main ? form_entry_sign_width(node, metrics) : metrics->sign) + metrics->sign_gap;
+    uint32_t line_step = form_entries_line(metrics);
+    form_entry_sign(node, point, line_step, metrics);
+    uint32_t shift = form_entry_wide_shift(node, metrics);
     uint32_t room = sdk_width(size) > shift ? sdk_width(size) - shift : 0;
     uint32_t tone = (sdk_state(node) & form_entry_chosen_bit) != 0 ? sdk_tone_plain : form_entry_tone(node);
-    uint32_t base = sdk_style_caption | tone << sdk_text_tone_shift | sdk_text_one_line;
-    SdkPoint where = sdk_point(sdk_left(point) + shift, sdk_top(point) + form_centered(sdk_height(size), metrics->line_caption));
+    uint32_t base = sdk_style_caption | tone << sdk_text_tone_shift;
+    if (sdk_height(size) <= line_step) {
+        base |= sdk_text_one_line;
+    }
+    SdkPoint where = sdk_point(sdk_left(point) + shift, sdk_top(point) + form_centered(line_step, metrics->line_caption));
     sdk_text_draw_width(node, form_calendar_entry_text, where, base | (is_main ? sdk_text_strong : 0) | room << sdk_text_width_shift);
 }
 
