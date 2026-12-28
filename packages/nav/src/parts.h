@@ -27,6 +27,9 @@ enum {
     nav_side_inset = 16,
     nav_side_foot = 32,
     nav_item_bar = 64,
+    nav_note_safe_bytes = 248,
+    nav_utf8_tail_mask = 0xC0,
+    nav_utf8_tail = 0x80,
     nav_call_total = 2,
     nav_text_needs_you = 6,
     nav_text_trouble = 7,
@@ -71,7 +74,8 @@ uint32_t nav_icon_side(void);
 uint32_t nav_marker_side(void);
 uint32_t nav_step_width(SdkSize title);
 void nav_mark_items(SdkNode node, uint32_t slot, uint32_t row);
-uint32_t nav_put_slot(SdkNode node, uint32_t slot);
+void nav_put_text(const char *word);
+uint32_t nav_put_slot(SdkNode node, uint32_t slot, uint32_t points);
 uint32_t nav_child_inset(SdkNode child);
 uint32_t nav_side_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t flags);
 void nav_host_history(SdkNode node);

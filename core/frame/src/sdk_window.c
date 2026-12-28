@@ -19,6 +19,20 @@ enum {
     windows_waiting = 1 << (jui_window_cap + jui_window_cap)
 };
 
+uint32_t jui_frame_list_path(const JuiEngine *engine, uint32_t node, JuiBytes *path) {
+    JuiBytes children = jui_component_field(&engine->tables, engine->frame.row[node], jui_field_children);
+    uint32_t template_slot = 0;
+    if (!jui_children_template(children, &template_slot, path)) {
+        return jui_data_none;
+    }
+    return jui_data_find(&engine->data, engine->frame.context[node], *path);
+}
+
+uint32_t jui_frame_list_of(const JuiEngine *engine, uint32_t node) {
+    JuiBytes path = {0, 0};
+    return jui_frame_list_path(engine, node, &path);
+}
+
 static uint32_t report_of(JuiEngine *engine, uint32_t node) {
     uint32_t row = engine->frame.row[node];
     uint32_t item = engine->frame.item[node];

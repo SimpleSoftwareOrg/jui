@@ -1,0 +1,7 @@
+{"scenario": {"title": "The allowed range under a date field goes on in a second line when it is wider than the field (#1834)", "matrix": ["ant-light-touch", "material-dark-touch"], "device": "phone", "pointer": "touch"}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/", "value": {"d": "2027-01-05T10:00"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["d", "t"]}, {"id": "d", "component": "DateTimeInput", "label": "Start", "value": {"@path": "/d"}, "enableDate": true, "enableTime": true, "min": "2026-12-24T18:00", "max": "2026-12-31T23:00"}, {"id": "t", "component": "Text", "text": "Below"}]}}
+{"preferences": {"textScale": 200}}
+{"expect": {"golden": "big"}}

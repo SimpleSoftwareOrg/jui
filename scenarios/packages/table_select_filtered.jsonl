@@ -1,0 +1,26 @@
+{"scenario": {"title": "DataGrid select-all with a filter keeps hidden rows selected: with Ana and Boris ticked and filter 'an' (Ana and Dana shown), the header box is mixed; pressing it by mouse or Ctrl+A adds Dana and keeps Boris (box checked); clearing unchecks only Ana and Dana (box off, Boris kept); an empty match leaves hidden selection alone (#2096)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "1", "name": "Ana"}, {"id": "2", "name": "Boris"}, {"id": "3", "name": "Dana"}], "grid": {"filter": "name:contains:an", "selection": ["1", "2"]}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "filter": {"@path": "/grid/filter"}, "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "selectAllLabel": "Select all rows", "children": ["name"], "@accessibility": {"label": "People"}}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Name", "width": 200}]}}
+{"expect": {"data": {"/grid/selection": {"$count": 2}, "/grid/selection/0": "1", "/grid/selection/1": "2"}, "a11yRows": {"root": {"entries": [{"row": "header", "role": "checkbox", "name": "Select all rows", "flags": {"checked": false, "mixed": true}}]}}}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 3}, "/grid/selection/0": "1", "/grid/selection/1": "2", "/grid/selection/2": "3"}, "a11yRows": {"root": {"entries": [{"row": "header", "role": "checkbox", "name": "Select all rows", "flags": {"checked": true, "mixed": false}}]}}}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 1}, "/grid/selection/0": "2", "/grid/selection/1": "$absent"}, "a11yRows": {"root": {"entries": [{"row": "header", "role": "checkbox", "name": "Select all rows", "flags": {"checked": false, "mixed": false}}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/selection", "value": ["1", "2"]}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": "header", "role": "checkbox", "name": "Select all rows", "flags": {"checked": false, "mixed": true}}]}}}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": ["a", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 3}, "/grid/selection/0": "1", "/grid/selection/1": "2", "/grid/selection/2": "3"}, "a11yRows": {"root": {"entries": [{"row": "header", "role": "checkbox", "name": "Select all rows", "flags": {"checked": true, "mixed": false}}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "name:contains:zzz"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/selection", "value": ["2"]}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": "header", "role": "checkbox", "name": "Select all rows", "flags": {"checked": false, "mixed": false}}]}}}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 1}, "/grid/selection/0": "2"}}}
+{"key": ["a", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 1}, "/grid/selection/0": "2"}}}

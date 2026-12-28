@@ -164,6 +164,7 @@ nothing to scroll. Without it such a frame keeps every gesture for JUI; a frame 
 only where the outer page does scroll, or a button there loses the finger that slides, for nothing.
 
 All of it ends with `stop()`: a stopped canvas leaves the wheel to the page. Until the file is there, and when it does not come, JUI keeps every gesture. Then the browser's own line in the console names the file.
+While a row of a `juiRows` container has the focus, the arrows up and down, Home and End move between the rows instead ([Rows](catalogs/basic.md#rows)).
 A scroll key (Page Up, Page Down, Space, Home, End, the arrows up and down) is JUI's as long as something takes it or moves with it: a list, a
 slider also at its end, a button. One that moved nothing moves the page (#1756): the core tells it as a bit of the clipboard request, and the nearest box
 around the canvas that scrolls moves at once by a line or a page. A page around an `<iframe>` gets no keys. `platform/web/tests/tile_test.mjs` plays all of it, and
@@ -726,6 +727,8 @@ that only for a slider and a progress bar: the value of a text field, a date fie
 other role stands in its name, after a space ("Stay 24 to 27 December"). The live scenarios check at every `expect` that every mirror
 element's box is its node's rect over the canvas (±1 CSS px), and `tests/live/names.mjs` asks Chrome itself, by `computedName`, whether
 everything that can be pressed or focused has a name that holds all of its words.
+A dialog whose parent is a button (the part `Modal`) stands beside the page and not inside the button's element: a button is named by the
+words inside it, and it would be read with every word of its open dialog.
 All roles are the SDK's `sdk_role_*`: 0 to 9 as before, 10 to 25 in the order of `js/main.js` (status, alert, dialog, tablist, tab, tabpanel, menu,
 menuitem, navigation, heading, link, radio, switch, slider, progressbar, tooltip) 26 `date_time`, 27 `grid`, 28 `row`, 29 `cell`, 30 `columnheader`, 31 `combobox`, 32 `listbox`, 33 `option`, 34 `tree`, 35 `treeitem`. Flags: disabled, checked, mixed, expanded, selected, focused, focusable,
 read-only, required, invalid, busy, hidden, removed, polite and assertive live region, `current` (`sdk_a11y_current`, aria-current: the
@@ -751,7 +754,10 @@ or key. The mirror also sends: `increment`/`decrement` for the arrow keys on a s
 pressed on a mirror element goes to the core as from the canvas (#1630), but not the menu keys, which come as a context click, and in a text
 box only Tab: the rest is the browser's, and `set_value` follows. After a key or a click on the mirror the browser's focus goes to the element
 that the core's focus went to, without a `focus` action; when its element is gone, to the canvas. After a focus that assistive technology set
-it stays there until the next key or click.
+it stays there until the next key or click. While a `dialog` or `menuitem` (role 17, present while its menu is open) is in the mirror and
+the browser has `CloseWatcher`, one watcher sends `dismiss` to the most recently opened one on a close request (such as Back on a phone)
+without adding a history entry; with the focus in the app (canvas, textarea or mirror) Escape's `keydown` is prevented, elsewhere (such as
+`body`) the watcher gets it, so one press closes one overlay either way.
 
 **`set_value`** (3): `argument` is the length in UTF-8 bytes of the new value, and the very next record is a `text` record, phase `commit`,
 whose text is exactly those bytes (cursor start and end at its end). The core moves the focus to `node`, replaces the node's whole value

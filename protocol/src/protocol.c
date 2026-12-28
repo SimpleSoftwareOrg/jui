@@ -40,7 +40,7 @@ static void json_reset(ProtocolJsonOut *json) {
     json->left_out = false;
 }
 
-void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
+__attribute__((minsize)) void protocol_open(Protocol *protocol, const ProtocolConfig *config) {
     protocol->strict = config->strict;
     protocol->allowed = config->strict ? 0 : protocol_allow_all;
     protocol->start_pending = false;
@@ -244,7 +244,7 @@ static void handle_event(Protocol *protocol, const JsonEvent *event) {
     }
 }
 
-static void run(Protocol *protocol, const uint8_t *bytes, uint32_t length, uint32_t *consumed) {
+__attribute__((minsize)) static void run(Protocol *protocol, const uint8_t *bytes, uint32_t length, uint32_t *consumed) {
     bool more = true;
     while (more) {
         if (protocol->start_pending && !start_message(protocol)) {

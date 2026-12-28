@@ -73,7 +73,7 @@ uint32_t basic_failed(SdkNode node, uint32_t checks, uint32_t value) {
     return sdk_option_count(node, checks) == 0 || sdk_quiet(node, value) != 0 ? 0 : sdk_check_failed(node, checks);
 }
 
-uint32_t basic_error(SdkNode node, uint32_t checks, uint32_t value) {
+__attribute__((minsize)) uint32_t basic_error(SdkNode node, uint32_t checks, uint32_t value) {
     return basic_failed(node, checks, value) != 0 ? sdk_variant_error : 0;
 }
 
@@ -104,12 +104,8 @@ static uint32_t sign_room(uint32_t sign) {
     return sign != 0 ? sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_gap) : 0;
 }
 
-static bool flush(SdkNode node) {
-    return sdk_number(node, jui_basic_button_variant) == jui_basic_variant_borderless && basic_has_rows(sdk_parent(node));
-}
-
 static uint32_t taken_room(SdkNode node) {
-    return (flush(node) ? 0 : sdk_token(sdk_token_control_padding) * basic_halves) + sign_room(button_sign(node));
+    return (basic_flush(node) ? 0 : sdk_token(sdk_token_control_padding) * basic_halves) + sign_room(button_sign(node));
 }
 
 void basic_button_constrain(SdkNode node, SdkSize max) {
@@ -127,7 +123,10 @@ SdkSize basic_button_measure(SdkNode node, SdkSize max) {
     uint32_t height = sdk_height(child);
     uint32_t line = sdk_token(sdk_token_line_height_body);
     uint32_t least = sdk_token(sdk_token_control_height);
-    height += height > line && least > line ? least - line : 0;
+    if (height > line) {
+        uint32_t spare = least > line ? least - line : 0;
+        height += basic_flush(node) ? sdk_token(sdk_token_gap) * basic_halves : spare;
+    }
     return sdk_size(width, larger(height, least));
 }
 
@@ -200,7 +199,7 @@ static void paint_button_box(SdkNode node, SdkPoint point, SdkSize size, uint32_
 }
 
 static ButtonPlace button_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t content) {
-    if (flush(node)) {
+    if (basic_flush(node)) {
         return (ButtonPlace){jui_frame_ground(node, point, size), sdk_left(point)};
     }
     return (ButtonPlace){{point, size}, sdk_left(point) + basic_centered(sdk_width(size), content)};

@@ -238,7 +238,7 @@ static bool put_pattern(JuiExpr *expr, JuiBytes format, const Moment *moment) {
     return fine;
 }
 
-JuiExprStatus eval_format_date_call(const EvalCall *call, JuiValue *result) {
+__attribute__((minsize)) JuiExprStatus eval_format_date_call(const EvalCall *call, JuiValue *result) {
     JuiValue value;
     JuiValue format;
     eval_argument(call, "value", &value);

@@ -19,15 +19,22 @@ static ServeContext context;
 static bool is_covered;
 static _Alignas(4) uint8_t raw[raw_words * 4 + raw_text];
 
-static void add_value(uint32_t identity, uint32_t parent, uint32_t role, uint32_t flags, const char *name, const char *value) {
+static void add_described(uint32_t identity, uint32_t parent, uint32_t role, uint32_t flags, const char *name, const char *value,
+                          const char *description) {
     uint32_t name_length = (uint32_t)strlen(name);
     uint32_t value_length = (uint32_t)strlen(value);
-    uint32_t words[raw_words] = {1, identity, parent, identity, role, flags, 10, 20, 100, 40, name_length, value_length, 0};
+    uint32_t description_length = (uint32_t)strlen(description);
+    uint32_t words[raw_words] = {1, identity, parent, identity, role, flags, 10, 20, 100, 40, name_length, value_length, description_length};
     memset(raw, 0, sizeof raw);
     memcpy(raw, words, sizeof words);
     memcpy(raw + sizeof words, name, name_length);
     memcpy(raw + sizeof words + name_length, value, value_length);
-    (void)access_apply(&tree, raw, (uint32_t)sizeof words + (name_length + value_length + 3u) / 4u * 4u);
+    memcpy(raw + sizeof words + name_length + value_length, description, description_length);
+    (void)access_apply(&tree, raw, (uint32_t)sizeof words + (name_length + value_length + description_length + 3u) / 4u * 4u);
+}
+
+static void add_value(uint32_t identity, uint32_t parent, uint32_t role, uint32_t flags, const char *name, const char *value) {
+    add_described(identity, parent, role, flags, name, value, "");
 }
 
 static void add(uint32_t identity, uint32_t parent, uint32_t role, uint32_t flags) {
@@ -431,6 +438,71 @@ static void grab_focus_answers_false_without_request(ctest_t *test) {
     CHECK(test, context.request.action == records_a11y_activate && context.request.identity == pay);
 }
 
+static bool get_all_description(const char *path, DbusText *found) {
+    begin_call(path, "org.freedesktop.DBus.Properties", "GetAll", "s");
+    dbus_text(&call, "org.a11y.atspi.Accessible");
+    DbusIn reader = serve();
+    uint32_t bytes = dbus_in_u32(&reader);
+    reader.offset = (reader.offset + 7u) / 8u * 8u;
+    uint32_t end = reader.offset + bytes;
+    while (!reader.bad && reader.offset < end) {
+        reader.offset = (reader.offset + 7u) / 8u * 8u;
+        DbusText key = dbus_in_text(&reader);
+        if (reader.bad || reader.offset >= reader.length) {
+            return false;
+        }
+        uint32_t sig_length = reader.bytes[reader.offset];
+        if (reader.offset + 2u + sig_length > reader.length) {
+            return false;
+        }
+        DbusText signature = {(const char *)reader.bytes + reader.offset + 1, sig_length};
+        reader.offset += 2u + sig_length;
+        if (dbus_equal(signature, "s")) {
+            DbusText value = dbus_in_text(&reader);
+            if (dbus_equal(key, "Description")) {
+                *found = value;
+                return !reader.bad;
+            }
+        } else if (dbus_equal(signature, "i")) {
+            (void)dbus_in_u32(&reader);
+        } else if (dbus_equal(signature, "(so)")) {
+            reader.offset = (reader.offset + 7u) / 8u * 8u;
+            (void)dbus_in_text(&reader);
+            (void)dbus_in_text(&reader);
+        } else {
+            return false;
+        }
+    }
+    return false;
+}
+
+static void description_is_served_by_get_and_get_all(ctest_t *test) {
+    screen();
+    add_described(choices, top, sdk_role_button, sdk_a11y_focusable, "Inbox", "", "3 unread");
+    begin_call("/org/a11y/atspi/accessible/18", "org.freedesktop.DBus.Properties", "Get", "ss");
+    dbus_text(&call, "org.a11y.atspi.Accessible");
+    dbus_text(&call, "Description");
+    DbusIn reader = serve();
+    DbusText signature = {(const char *)reader.bytes + reader.offset + 1, reader.bytes[reader.offset]};
+    reader.offset += 3;
+    CHECK(test, dbus_equal(signature, "s") && dbus_equal(dbus_in_text(&reader), "3 unread") && !reader.bad);
+    DbusText all_value = {"", 0};
+    CHECK(test, get_all_description("/org/a11y/atspi/accessible/18", &all_value) && dbus_equal(all_value, "3 unread"));
+    begin_call("/org/a11y/atspi/accessible/11", "org.freedesktop.DBus.Properties", "Get", "ss");
+    dbus_text(&call, "org.a11y.atspi.Accessible");
+    dbus_text(&call, "Description");
+    reader = serve();
+    reader.offset += 3;
+    CHECK(test, dbus_equal(dbus_in_text(&reader), "") && !reader.bad);
+    CHECK(test, get_all_description("/org/a11y/atspi/accessible/11", &all_value) && dbus_equal(all_value, ""));
+    begin_call("/org/a11y/atspi/accessible/window", "org.freedesktop.DBus.Properties", "Get", "ss");
+    dbus_text(&call, "org.a11y.atspi.Accessible");
+    dbus_text(&call, "Description");
+    reader = serve();
+    reader.offset += 3;
+    CHECK(test, dbus_equal(dbus_in_text(&reader), "") && !reader.bad);
+}
+
 CTEST_SUITE("linux_atspi", {"messages_round_trip", messages_round_trip}, {"roles_and_names_are_served", roles_and_names_are_served},
             {"radio_groups_are_groupings", radio_groups_are_groupings},
             {"children_follow_the_order", children_follow_the_order}, {"states_and_extents", states_and_extents},
@@ -446,4 +518,5 @@ CTEST_SUITE("linux_atspi", {"messages_round_trip", messages_round_trip}, {"roles
             {"a_clipped_value_is_not_edited", a_clipped_value_is_not_edited},
             {"a_shortened_value_is_not_edited", a_shortened_value_is_not_edited},
             {"password_fields_do_not_reveal_text", password_fields_do_not_reveal_text},
-            {"grab_focus_answers_false_without_request", grab_focus_answers_false_without_request})
+            {"grab_focus_answers_false_without_request", grab_focus_answers_false_without_request},
+            {"description_is_served_by_get_and_get_all", description_is_served_by_get_and_get_all})

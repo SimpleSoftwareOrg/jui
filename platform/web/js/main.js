@@ -549,6 +549,7 @@ const action = { focusAction: 1, activateAction: 2, longPress: 9 };
 const textboxRole = 6;
 const groupRole = 3;
 const itemRole = 8;
+const dialogRole = 12;
 const sliderRole = 23;
 const stepKeys = { ArrowUp: 4, ArrowRight: 4, ArrowDown: 5, ArrowLeft: 5 };
 const keyActions = { Escape: 6, PageDown: 7, PageUp: 8 };
@@ -563,7 +564,7 @@ const liveText = new Set([1, 10, 11]);
 const valueIsText = new Set([6, 26, 31]);
 const toldApart = new Set([6, 23, 24, 26, 31]);
 const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'clip', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
-const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => [`aria-${name.toLowerCase()}`, flag[name]]);
+const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => ['aria-' + name.toLowerCase(), flag[name]]);
 const tristate = [['aria-checked', flag.checked, flag.hasChecked], ['aria-expanded', flag.expanded, flag.hasExpanded], ['aria-selected', flag.selected, flag.hasSelected]];
 
 export function decodeUpdate(bytes) {
@@ -624,7 +625,7 @@ function applyState(element, node) {
 }
 
 function applyPosition(element, { flags, role, position: [row, rows, column, columns, level] }) {
-  const set = (target, values) => Object.entries(values).forEach(([name, word]) => toggle(target, `aria-${name}`, word));
+  const set = (target, values) => Object.entries(values).forEach(([name, word]) => toggle(target, 'aria-' + name, word));
   const owner = element.parentElement.closest('[tabindex]');
   const grid = role > 27 && role < 31 && element.parentElement.closest('[role=grid]');
   set(element, grid ? { rowindex: row, colindex: column, level } : { posinset: row, setsize: rows, level });
@@ -652,6 +653,16 @@ export function createA11y(canvas, send, editor, setValue, keys) {
   for (const type of ['keydown', 'click']) host.addEventListener(type, () => { state.leads = 1; }, true);
   const entries = new Map();
   const state = { mirrorScale: 1 };
+  let watcher;
+  const arm = () => {
+    watcher = watcher?.destroy();
+    entries.forEach(({ a11yNode: { role } }, id) => {
+      if (self.CloseWatcher && (role === dialogRole || role === 17)) {
+        watcher ||= new CloseWatcher();
+        watcher.onclose = () => arm(send(id, 6, 0));
+      }
+    });
+  };
   const covered = ({ a11yNode: node, ownElement: element }, [x, y, width, height] = node.rect) => [...entries.values()].some(({ a11yNode: { flags, rect: [left, top, across, down] }, ownElement: other }) =>
     !(flags & flag.hidden) && left < x + width && x < left + across && top < y + height && y < top + down && !other.contains(element) && !element.contains(other));
   editor.nodeFocused = () => entries.get(state.focusedId)?.a11yNode.flags & flag.focused;
@@ -666,8 +677,8 @@ export function createA11y(canvas, send, editor, setValue, keys) {
   };
   const away = () => !host.contains(document.activeElement);
   const alignHost = () => {
-    const { x, y, width, height } = canvas.getBoundingClientRect();
-    place(host, [x, y, width, height], 1);
+    const rect = canvas.getBoundingClientRect();
+    place(host, [rect.x, rect.y, rect.width, rect.height], 1);
   };
   const answer = (event, id, kindOfAction) => {
     event.preventDefault();
@@ -691,16 +702,23 @@ export function createA11y(canvas, send, editor, setValue, keys) {
     });
     element.addEventListener('input', (event) => { event.stopPropagation(); setValue?.(id, element.textContent); });
   };
-  const parentElement = (node) => (node.parent && entries.get(node.parent)?.ownElement) || host;
-  const placeEntry = ({ ownElement: element, a11yNode: node }) => place(element, node.rect, state.mirrorScale, entries.get(Number(element.parentElement.dataset.id))?.a11yNode.rect);
+  // A dialog stands beside the page: inside the button that opened it, its words would be the button's too.
+  const parentElement = ({ parent, role }) => {
+    const above = parent && entries.get(parent)?.ownElement;
+    return !above || (role === dialogRole && above.closest('[role=button]')) ? host : above;
+  };
+  const placeEntry = ({ ownElement: element, a11yNode: node }) => place(element, node.rect, state.mirrorScale, entries.get(+element.parentElement.dataset.id)?.a11yNode.rect);
   const reorder = (parent) => {
-    const children = [...parent.children].sort((first, second) => entries.get(Number(first.dataset.id)).a11yNode.order - entries.get(Number(second.dataset.id)).a11yNode.order);
+    const rank = (child) => entries.get(+child.dataset.id).a11yNode;
+    // what stands here for a parent elsewhere comes after what belongs here
+    const stray = (child) => parent === host && !!entries.get(rank(child).parent);
+    const children = [...parent.children].sort((first, second) => stray(first) - stray(second) || rank(first).order - rank(second).order);
     children.forEach((child, index) => { if (parent.children[index] !== child) parent.insertBefore(child, parent.children[index] || null); });
   };
   const remove = (id) => {
     const element = entries.get(id)?.ownElement;
-    element?.querySelectorAll('[data-id]').forEach((child) => entries.delete(Number(child.dataset.id)));
-    const owner = entries.get(Number(element?.parentElement.dataset.id));
+    element?.querySelectorAll('[data-id]').forEach((child) => entries.delete(+child.dataset.id));
+    const owner = entries.get(+element?.parentElement.dataset.id);
     element?.remove();
     entries.delete(id);
     if (owner) applyName(owner.ownElement, owner.a11yNode);
@@ -732,14 +750,14 @@ export function createA11y(canvas, send, editor, setValue, keys) {
     }
     applyState(entry.ownElement, node);
     applyPosition(entry.ownElement, node);
-    [entry.ownElement, ...entry.ownElement.querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entries.get(Number(element.dataset.id))));
+    [entry.ownElement, ...entry.ownElement.querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entries.get(+element.dataset.id)));
     return parent;
   };
   canvas.addEventListener('mousedown', ({ offsetX, offsetY }) => {
     const [column, row] = [offsetX * state.mirrorScale, offsetY * state.mirrorScale];
     for (const entry of entries.values()) {
       const { role, flags, rect: [x, y, width, height] } = entry.a11yNode;
-      if (roles[role] === 'textbox' && !editor.caught && !(flags & (flag.disabled | flag.readOnly)) && column - x < width && row - y < height && column >= x && row >= y
+      if (roles[role] === 'textbox' && !editor.caught && !(flags & (flag.disabled | flag.readOnly)) && column >= x && column < x + width && row >= y && row < y + height
         && !covered(entry, [column, row, 1, 1])) {
         editor.takeInput(flags & flag.protected);
         editor.element.readOnly = false;
@@ -761,7 +779,8 @@ export function createA11y(canvas, send, editor, setValue, keys) {
         } else touched.add(upsert(node));
       });
       touched.forEach(reorder);
-      const focused = nodes.find((node) => node.flags & flag.focused);
+      arm();
+      const focused = nodes.find(({ flags }) => flags & flag.focused);
       if (focused) {
         [editor.element, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
         state.focusedId = focused.id;
@@ -778,7 +797,7 @@ export function createA11y(canvas, send, editor, setValue, keys) {
         state.leads = 1;
       }
     },
-    destroy: () => host.remove(),
+    destroy: () => { watcher?.destroy(); host.remove(); },
   };
 }
 

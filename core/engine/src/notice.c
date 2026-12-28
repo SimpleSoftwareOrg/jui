@@ -34,7 +34,7 @@ typedef struct {
     uint32_t length;
 } Message;
 
-static void put(Message *message, const char *text) {
+__attribute__((noinline, minsize)) static void put(Message *message, const char *text) {
     for (uint32_t i = 0; text[i] != 0; i++) {
         memcpy(message->bytes + message->length, text + i, 1);
         message->length++;
@@ -273,7 +273,7 @@ void notice_window(JuiEngine *engine, SdkSize viewport) {
     }
 }
 
-void notice_forget(JuiEngine *engine, uint32_t surface) {
+__attribute__((minsize)) void notice_forget(JuiEngine *engine, uint32_t surface) {
     if (surface < jui_surface_cap) {
         memset(&engine->notices[surface], 0, sizeof engine->notices[surface]);
     }

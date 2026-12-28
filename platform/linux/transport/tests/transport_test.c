@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "ctest/ctest.h"
@@ -14,7 +15,11 @@
 
 enum {
     text_bytes = 1048576,
-    pump_limit = 400,
+    pump_deadline_milliseconds = 8000,
+    pump_after_timeout_milliseconds = 50,
+    pump_poll_milliseconds = 20,
+    milliseconds_per_second = 1000,
+    nanoseconds_per_millisecond = 1000000,
     retry_first = 100000,
     retry_cap = 400000,
     open_timeout = 2000000,
@@ -23,6 +28,28 @@ enum {
     big_bytes = 8388608,
     wrong_lines = 1000
 };
+
+typedef struct {
+    uint32_t accepted;
+    uint32_t used;
+    uint32_t pending_left;
+    uint32_t records_waiting;
+    uint32_t state;
+    uint32_t failures;
+    uint32_t sessions;
+    uint32_t actions_sent;
+    uint32_t actions_failed;
+    uint32_t stream_phase;
+    uint32_t stream_in_start;
+    uint32_t stream_in_used;
+    uint32_t stream_out_sent;
+    uint32_t stream_out_used;
+    uint32_t action_phase;
+    uint32_t action_in_start;
+    uint32_t action_in_used;
+    uint32_t action_out_sent;
+    uint32_t action_out_used;
+} PumpProgress;
 
 static Transport transport;
 static TestServer server;
@@ -87,28 +114,92 @@ static bool drain(void) {
     return place > 0;
 }
 
+static PumpProgress pump_progress(void) {
+    uint32_t waiting = 0;
+    (void)transport_records(&transport, &waiting);
+    const TransportStatus *current_status = transport_status(&transport);
+    return (PumpProgress){
+        server.accepted,
+        server.used,
+        server.pending_left,
+        waiting,
+        current_status->state,
+        current_status->failures,
+        current_status->sessions,
+        current_status->actions_sent,
+        current_status->actions_failed,
+        transport.stream.phase,
+        transport.stream.in_start,
+        transport.stream.in_used,
+        transport.stream.out_sent,
+        transport.stream.out_used,
+        transport.action.phase,
+        transport.action.in_start,
+        transport.action.in_used,
+        transport.action.out_sent,
+        transport.action.out_used,
+    };
+}
+
+static bool same_progress(const PumpProgress *before, const PumpProgress *after) {
+    return memcmp(before, after, sizeof *before) == 0;
+}
+
+static void pump_sleep(void) {
+    struct timespec pause = {0, pump_poll_milliseconds * nanoseconds_per_millisecond};
+    (void)nanosleep(&pause, NULL);
+}
+
 static void pump_once(void) {
     struct pollfd watched[4];
     uint32_t count = transport_descriptors(&transport, watched, 2);
     watched[count] = (struct pollfd){server.listener, POLLIN, 0};
     watched[count + 1] = (struct pollfd){server.peer, server.pending_left > 0 ? POLLIN | POLLOUT : POLLIN, 0};
-    poll(watched, count + 2, fresh ? 0 : 20);
+    int ready = poll(watched, count + 2, fresh ? 0 : pump_poll_milliseconds);
+    PumpProgress before = pump_progress();
     transport_step(&transport, now);
     server_poll(&server);
     fresh = draining && drain();
     if (fresh) {
         transport_step(&transport, now);
     }
+    PumpProgress after = pump_progress();
+    if (ready != 0 && !fresh && same_progress(&before, &after)) {
+        pump_sleep();
+    }
+}
+
+static bool monotonic_milliseconds(uint64_t *milliseconds) {
+    struct timespec moment;
+    if (clock_gettime(CLOCK_MONOTONIC, &moment) != 0 || moment.tv_sec < 0 || moment.tv_nsec < 0) {
+        return false;
+    }
+    uint64_t seconds = (uint64_t)moment.tv_sec;
+    uint64_t nanoseconds = (uint64_t)moment.tv_nsec;
+    *milliseconds = seconds * milliseconds_per_second + nanoseconds / nanoseconds_per_millisecond;
+    return true;
 }
 
 static bool pump_until(bool (*done)(void)) {
-    for (uint32_t i = 0; i < pump_limit; i++) {
+    static uint64_t limit_milliseconds = pump_deadline_milliseconds;
+    uint64_t begun = 0;
+    if (!monotonic_milliseconds(&begun)) {
+        return done();
+    }
+    for (;;) {
         if (done()) {
             return true;
         }
+        uint64_t current = 0;
+        if (!monotonic_milliseconds(&current) || current - begun >= limit_milliseconds) {
+            if (done()) {
+                return true;
+            }
+            limit_milliseconds = pump_after_timeout_milliseconds;
+            return false;
+        }
         pump_once();
     }
-    return done();
 }
 
 static const TransportStatus *status(void) {
@@ -599,7 +690,12 @@ static void goes_on_after(ctest_t *test, const char *reply, uint32_t expected) {
     CHECK(test, start("http", "/till.jsonl", true));
     CHECK(test, pump_until(got_head));
     say_length(create_line, (uint32_t)strlen(create_line));
-    CHECK(test, pump_until(ended));
+    bool page_ended = pump_until(ended);
+    CHECK(test, page_ended);
+    if (!page_ended) {
+        server_close(&server);
+        return;
+    }
     uint32_t length = action_records();
     left_out = 0;
     posted = 0;

@@ -134,7 +134,7 @@ void writer_key(ProtocolWriter *writer, const ProtocolText *name, bool *written)
     *written = true;
 }
 
-void answer_names(ProtocolWriter *writer, const AnswerRows *rows) {
+__attribute__((minsize)) void answer_names(ProtocolWriter *writer, const AnswerRows *rows) {
     bool fits = true;
     for (uint32_t i = 0; fits && i < rows->count; i++) {
         ProtocolText name = catalog_listed_name(rows, i);

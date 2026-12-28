@@ -219,7 +219,7 @@ static bool finish(RegexParser *parser) {
     return true;
 }
 
-bool regex_parse(RegexSpace *space, JuiBytes pattern) {
+__attribute__((minsize)) bool regex_parse(RegexSpace *space, JuiBytes pattern) {
     RegexParser parser = {space, {pattern.bytes, pattern.length, 0, false}};
     space->pattern = pattern;
     space->count = 0;

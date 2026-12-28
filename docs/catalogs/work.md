@@ -6,8 +6,8 @@
 Parts of a screen that shows work: a line that says how a thing stands, small figures, a tree from data, a field that finds everything, and lists to
 put in order.
 
-**Today every part is a stub**: names, properties and places are settled, and a part draws its `label` (a Badge its `text`) as text and
-nothing else. The properties in full stand in the schema. Each part has a source file, a test and a scenario of its own, and is filled by
+**A part is a stub until its ticket fills it** (`protocol/src/undrawn.c` names the stubs): names, properties and places are settled, and a stub
+draws its `label` (a Badge its `text`) as text and nothing else. The properties in full stand in the schema. Each part has a source file, a test and a scenario of its own, and is filled by
 its own ticket, which rewrites its section here. Its rows in `catalogs/hover.tsv`, `catalogs/motion.tsv`, `tools/scenario/gestures.tsv` and
 `tools/scenario/settings.tsv`, its name in `protocol/src/undrawn.c` (while it stands there the agent is told once that the part is not drawn yet),
 its base in `tools/scenario/explore/settings_base.mjs` and its page in `tools/scenario/explore/motion_pages.mjs`
@@ -51,10 +51,27 @@ A word or a number on a soft ground. Properties, in the order of the schema: `te
 
 ### PaceBar
 
-A stub, filled by #1713. Scenario: `scenarios/packages/work_pace_bar.jsonl`.
+Filled by #1713. Scenario: `scenarios/packages/work_pace_bar.jsonl`.
 
-A bar that says whether something is used too fast or too slowly. Properties, in the order of the schema: `label`, `value`, `due`, `goal`,
-`forecast`, `text`, `tone`.
+A bar from 0 to 1,000 that says whether something is used too fast or too slowly. Properties, in the order of the schema: `label`, `value`, `due`,
+`goal`, `forecast`, `text`, `tone`.
+
+- `value` draws the used part in its `tone` (`quiet`, `accent`, `success`, `warning`, `error`; default `accent`). Values under 0 count as 0; values
+  over 1,000 fill the bar and keep the words.
+- `due` draws a solid vertical mark where usage should be now.
+- `goal` draws a dashed vertical line where usage should be at the end.
+- `forecast` draws from `value` on as a translucent ground with a border in its `tone`.
+- `label` stands above the bar, with `text` (or the value as a percentage when `text` is absent) at the end of the line; when both do not fit on one
+  line, `text` moves below `label` so text never overlaps.
+- An empty `label` without a `text` draws only the bar, 6 px high at every density and with nothing above it, and is not spoken: it belongs to a line
+  whose own words already say the figure. Below that line it has one length in every row, so the bars of a list can be compared; beside the words a
+  bar gets the width they leave. `scenarios/packages/work_pace_bar_line.jsonl`.
+- A missing or null `value` draws an empty bar with a centered horizontal dash and no percentage text, and is spoken as `unknown`; it never looks like
+  0.
+- The bar height is fixed by density from theme tokens; it takes the width it gets, at least 48 px.
+- Exposed as `progressbar` with `label` as its name and `text` (or percentage, or `unknown`) as its value. When `value` is unknown and `text` is
+  present, `text` is exposed as its description so it still differs from 0 in what is spoken.
+- No action, no focus, no animation.
 
 ### Sparkline
 

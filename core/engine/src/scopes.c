@@ -26,7 +26,7 @@ void scope_drop(JuiEngine *engine, uint32_t index) {
     memmove(&engine->scopes[index], &engine->scopes[index + 1], (engine->scope_count - index) * sizeof engine->scopes[0]);
 }
 
-bool scope_add(JuiEngine *engine, uint32_t row, uint32_t item, uint32_t trap) {
+__attribute__((minsize)) bool scope_add(JuiEngine *engine, uint32_t row, uint32_t item, uint32_t trap) {
     const JuiFocus *focus = &engine->focus;
     for (uint32_t i = 0; engine->scope_count >= jui_scope_cap && i < jui_scope_cap; i++) {
         if (engine->scopes[i].trap == jui_scope_page) {
@@ -52,7 +52,7 @@ void scope_return(JuiEngine *engine, const JuiScope *scope) {
     focus->anchor = 0;
 }
 
-static void close_scope(JuiEngine *engine, uint32_t index) {
+__attribute__((minsize)) static void close_scope(JuiEngine *engine, uint32_t index) {
     const JuiScope *scope = &engine->scopes[index];
     if (scope->trap < jui_scope_page && parts_focused_node(engine) == jui_row_none) {
         scope_return(engine, scope);
@@ -60,7 +60,7 @@ static void close_scope(JuiEngine *engine, uint32_t index) {
     scope_drop(engine, index);
 }
 
-static void open_scope(JuiEngine *engine, const JuiScopeMark *mark) {
+__attribute__((minsize)) static void open_scope(JuiEngine *engine, const JuiScopeMark *mark) {
     uint32_t row = engine->frame.row[mark->node];
     uint32_t item = engine->frame.item[mark->node];
     if (!scope_add(engine, row, item, mark->trap)) {
@@ -83,7 +83,7 @@ static bool on_notice(const JuiFrame *frame, uint32_t index) {
     return owner < jui_overlay_cap && frame->overlays[owner].layer == sdk_overlay_toast;
 }
 
-void scopes_notice(JuiEngine *engine, const JuiTarget *target) {
+__attribute__((minsize)) void scopes_notice(JuiEngine *engine, const JuiTarget *target) {
     if (!on_notice(&engine->frame, parts_target_of(&engine->frame, target->row, target->item))) {
         return;
     }

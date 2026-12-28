@@ -160,8 +160,12 @@ static uint32_t step(SdkNode node, int32_t delta) {
     if (next < lowest(node) || next == now) {
         return 1;
     }
+    sdk_history_quiet(node);
     sdk_write_number(node, pos_cart_line_quantity, next);
-    (void)sdk_action(node, pos_cart_line_action);
+    if (sdk_action(node, pos_cart_line_action) == 0) {
+        sdk_history_quiet(node);
+        sdk_write_number(node, pos_cart_line_quantity, now);
+    }
     return 1;
 }
 

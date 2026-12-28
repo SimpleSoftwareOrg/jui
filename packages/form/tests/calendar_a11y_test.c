@@ -69,46 +69,51 @@ static void apply(RecordsWriter *writer) {
     (void)jui_engine_apply(&engine, bytes);
 }
 
-static void start_engine(void) {
+static void *start_record(RecordsWriter *writer, uint32_t kind) {
+    records_writer_open(writer, buffer, buffer_bytes, ++sequence);
+    return records_writer_start(writer, kind, 0);
+}
+
+static void start_catalog(uint32_t slot, uint32_t hash, const char *name) {
     RecordsWriter writer;
+    RecordsCatalog *catalog = start_record(&writer, records_kind_catalog);
+    catalog->catalog = slot;
+    catalog->catalog_hash = hash;
+    catalog->catalog_id = records_writer_tail(&writer, name, (uint32_t)strlen(name));
+    apply(&writer);
+}
+
+static void start_engine(void) {
     sequence = 0;
     pointer_time = 0;
     jui_engine_init(&engine);
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsCatalog *catalog = records_writer_start(&writer, records_kind_catalog, 0);
-    catalog->catalog = form_slot;
-    catalog->catalog_hash = form_package()->catalog_hash;
-    catalog->catalog_id = records_writer_tail(&writer, form_id, (uint32_t)strlen(form_id));
-    apply(&writer);
+    start_catalog(form_slot, form_package()->catalog_hash, form_id);
     (void)jui_engine_register(&engine, form_package());
 }
 
 static void start_surface(void) {
     RecordsWriter writer;
     start_engine();
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsSurfaceCreate *surface = records_writer_start(&writer, records_kind_surface_create, 0);
+    RecordsSurfaceCreate *surface = start_record(&writer, records_kind_surface_create);
     surface->surface = 0;
     surface->catalog = form_slot;
     surface->surface_id = records_writer_tail(&writer, "main", 4);
     apply(&writer);
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsViewport *viewport = records_writer_start(&writer, records_kind_viewport, 0);
+    RecordsViewport *viewport = start_record(&writer, records_kind_viewport);
     viewport->width = 360;
     viewport->height = 640;
     apply(&writer);
 }
 
+static RecordsSpan tail_of(RecordsWriter *writer, const char *text) {
+    return records_writer_tail(writer, text, (uint32_t)strlen(text));
+}
+
 static void add_component(uint32_t slot, uint32_t catalog, uint32_t type, const char *name) {
     RecordsWriter writer;
     current_component = slot;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsComponent *component = records_writer_start(&writer, records_kind_component, 0);
-    component->surface = 0;
-    component->component = slot;
-    component->catalog = catalog;
-    component->type = type;
-    component->component_id = records_writer_tail(&writer, name, (uint32_t)strlen(name));
+    RecordsComponent *rec = start_record(&writer, records_kind_component);
+    *rec = (RecordsComponent){.header = rec->header, .component = slot, .catalog = catalog, .type = type, .component_id = tail_of(&writer, name)};
     apply(&writer);
 }
 
@@ -119,23 +124,17 @@ static void open_component(uint32_t type) {
 
 static void text_property(uint32_t key, const char *text) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
-    record->component = current_component;
-    record->key = key;
-    record->value = records_value_string;
-    record->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
+    RecordsProperty *rec = start_record(&writer, records_kind_property);
+    RecordsHeader hdr = rec->header;
+    *rec = (RecordsProperty){.header = hdr, .component = current_component, .key = key, .value = records_value_string, .text = tail_of(&writer, text)};
     apply(&writer);
 }
 
 static void number_property(uint32_t key, double amount) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
-    record->component = current_component;
-    record->key = key;
-    record->value = records_value_number;
-    record->number = amount;
+    RecordsProperty *rec = start_record(&writer, records_kind_property);
+    RecordsHeader hdr = rec->header;
+    *rec = (RecordsProperty){.header = hdr, .component = current_component, .key = key, .value = records_value_number, .number = amount};
     apply(&writer);
 }
 
@@ -143,79 +142,68 @@ static void bind_property(uint32_t key, const char *path) {
     uint8_t program[program_bytes];
     records_program_reset(&program_writer);
     records_program_text(&program_writer, records_op_path, (const uint8_t *)path, (uint32_t)strlen(path));
-    uint32_t length = records_program_finish(&program_writer, program, sizeof program);
+    uint32_t len = records_program_finish(&program_writer, program, sizeof program);
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
-    record->component = current_component;
-    record->key = key;
-    record->value = records_value_program;
-    record->text = records_writer_tail(&writer, program, length);
+    RecordsProperty *rec = start_record(&writer, records_kind_property);
+    RecordsHeader hdr = rec->header;
+    RecordsSpan span = records_writer_tail(&writer, program, len);
+    *rec = (RecordsProperty){.header = hdr, .component = current_component, .key = key, .value = records_value_program, .text = span};
     apply(&writer);
 }
 
 static void data_text(const char *path, const char *text) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsDataWrite *record = records_writer_start(&writer, records_kind_data_write, 0);
-    record->surface = 0;
-    record->value = records_value_string;
-    record->path = records_writer_tail(&writer, path, (uint32_t)strlen(path));
-    record->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
+    RecordsDataWrite *rec = start_record(&writer, records_kind_data_write);
+    *rec = (RecordsDataWrite){.header = rec->header, .value = records_value_string, .path = tail_of(&writer, path), .text = tail_of(&writer, text)};
     apply(&writer);
 }
 
 static void data_bool(const char *path, bool value) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsDataWrite *record = records_writer_start(&writer, records_kind_data_write, 0);
-    record->surface = 0;
-    record->value = records_value_boolean;
-    record->number = value ? 1 : 0;
-    record->path = records_writer_tail(&writer, path, (uint32_t)strlen(path));
+    RecordsDataWrite *rec = start_record(&writer, records_kind_data_write);
+    *rec = (RecordsDataWrite){.header = rec->header, .value = records_value_boolean, .number = value ? 1 : 0, .path = tail_of(&writer, path)};
     apply(&writer);
 }
 
 static void a11y_action(uint32_t identity, uint32_t action) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsA11yAction *record = records_writer_start(&writer, records_kind_a11y_action, 0);
-    record->node = identity;
-    record->action = action;
+    RecordsA11yAction *record = start_record(&writer, records_kind_a11y_action);
+    RecordsHeader header = record->header;
+    *record = (RecordsA11yAction){.header = header, .node = identity, .action = action};
     apply(&writer);
     jui_engine_frame(&engine);
 }
 
 static void key_send(uint32_t named) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsKey *record = records_writer_start(&writer, records_kind_key, 0);
-    record->phase = records_key_down;
-    record->code = records_key_named_base + named;
+    RecordsKey *record = start_record(&writer, records_kind_key);
+    RecordsHeader header = record->header;
+    *record = (RecordsKey){.header = header, .phase = records_key_down, .code = records_key_named_base + named};
     apply(&writer);
     jui_engine_frame(&engine);
 }
 
+static uint32_t find_data(const char *path) {
+    return jui_data_find(&engine.data, jui_data_root(&engine.data, 0), (JuiBytes){(const uint8_t *)path, (uint32_t)strlen(path)});
+}
+
 static void check_data_text(ctest_t *test, const char *path, const char *expected) {
-    uint32_t found = jui_data_find(&engine.data, jui_data_root(&engine.data, 0), (JuiBytes){(const uint8_t *)path, (uint32_t)strlen(path)});
-    JuiBytes actual = jui_data_text(&engine.data, found);
+    JuiBytes actual = jui_data_text(&engine.data, find_data(path));
     CHECK_EQ_MEM(test, actual.bytes, actual.length, expected, (uint32_t)strlen(expected));
 }
 
 static void check_data_bool(ctest_t *test, const char *path, bool expected) {
-    uint32_t found = jui_data_find(&engine.data, jui_data_root(&engine.data, 0), (JuiBytes){(const uint8_t *)path, (uint32_t)strlen(path)});
+    uint32_t found = find_data(path);
     CHECK_EQ_U64(test, jui_data_kind(&engine.data, found), jui_kind_bool);
     CHECK_EQ_U64(test, jui_data_flag(&engine.data, found) ? 1 : 0, expected ? 1 : 0);
 }
 
 static void pointer_send(uint32_t phase, uint32_t left, uint32_t top) {
     RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsPointer *record = records_writer_start(&writer, records_kind_pointer, 0);
-    record->time = pointer_time;
-    record->phase = phase;
-    record->pos_x = (int32_t)left * jui_pointer_unit;
-    record->pos_y = (int32_t)top * jui_pointer_unit;
+    RecordsPointer *rec = start_record(&writer, records_kind_pointer);
+    RecordsHeader hdr = rec->header;
+    *rec = (RecordsPointer){.header = hdr, .time = pointer_time, .phase = phase,
+                            .pos_x = (int32_t)left * jui_pointer_unit, .pos_y = (int32_t)top * jui_pointer_unit};
     apply(&writer);
 }
 
@@ -333,27 +321,32 @@ static void hover_after_first_pick(ctest_t *test, uint32_t type) {
     check_arrow_preview(test, type);
 }
 
+static void set_range_data(uint32_t first, const char *start, const char *end) {
+    data_text("/start", start);
+    data_text("/end", end);
+    bind_property(first, "/start");
+    bind_property(first + 1, "/end");
+}
+
 static void calendar_hover_preview_keeps_a11y(ctest_t *test) {
     open_component(4);
-    data_text("/start", "2026-12-10");
-    data_text("/end", "2026-12-10");
-    bind_property(0, "/start");
-    bind_property(1, "/end");
+    set_range_data(0, "2026-12-10", "2026-12-10");
     text_property(2, "2026-12");
     number_property(4, 2);
     jui_engine_frame(&engine);
     hover_after_first_pick(test, 4);
 }
 
-static void picker_hover_preview_keeps_a11y(ctest_t *test) {
+static void open_fixed_picker(const char *start, const char *end) {
     open_component(3);
     text_property(0, "Stay");
-    data_text("/start", "2026-12-10");
-    data_text("/end", "2026-12-10");
-    bind_property(1, "/start");
-    bind_property(2, "/end");
+    set_range_data(1, start, end);
     number_property(5, 1);
     jui_engine_frame(&engine);
+}
+
+static void picker_hover_preview_keeps_a11y(ctest_t *test) {
+    open_fixed_picker("2026-12-10", "2026-12-10");
     hover_after_first_pick(test, 3);
 }
 
@@ -377,10 +370,14 @@ static void open_bound_picker(const char *start, const char *end, bool bind_end)
     bind_picker(start, end, bind_end);
 }
 
-static void check_collapsed(ctest_t *test, const char *start, const char *end) {
-    check_data_bool(test, "/open", false);
+static void check_range(ctest_t *test, const char *start, const char *end) {
     check_data_text(test, "/start", start);
     check_data_text(test, "/end", end);
+}
+
+static void check_collapsed(ctest_t *test, const char *start, const char *end) {
+    check_data_bool(test, "/open", false);
+    check_range(test, start, end);
     CHECK_EQ_U64(test, engine.frame.a11y[0].role, sdk_role_button);
     CHECK_EQ_U64(test, engine.frame.a11y[0].flags & (sdk_a11y_has_expanded | sdk_a11y_expanded), sdk_a11y_has_expanded);
 }
@@ -397,14 +394,16 @@ static void dismiss_cancels_picking(ctest_t *test) {
     tap_point(center_of(anchor));
     key_send(records_named_arrow_right);
     a11y_action(jui_frame_identity(&engine.frame, 0), records_a11y_dismiss);
-    check_collapsed(test, "2026-12-10", "2026-12-10");
+    check_collapsed(test, "2026-12-24", "2026-12-27");
     data_bool("/open", true);
     jui_engine_frame(&engine);
     key_send(records_named_arrow_right);
     key_send(records_named_enter);
     check_data_bool(test, "/open", true);
-    check_data_text(test, "/start", "2026-12-11");
-    check_data_text(test, "/end", "2026-12-11");
+    check_range(test, "2026-12-24", "2026-12-27");
+    key_send(records_named_enter);
+    check_data_bool(test, "/open", false);
+    check_range(test, "2026-12-25", "2026-12-25");
 }
 
 static void picker_dismiss_collapses_without_picking(ctest_t *test) {
@@ -444,13 +443,7 @@ static void picker_with_fixed_end_refuses_input(ctest_t *test) {
 }
 
 static void register_catcher(void) {
-    RecordsWriter writer;
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsCatalog *catalog = records_writer_start(&writer, records_kind_catalog, 0);
-    catalog->catalog = catcher_slot;
-    catalog->catalog_hash = catcher_package.catalog_hash;
-    catalog->catalog_id = records_writer_tail(&writer, catcher_id, (uint32_t)strlen(catcher_id));
-    apply(&writer);
+    start_catalog(catcher_slot, catcher_package.catalog_hash, catcher_id);
     (void)jui_engine_register(&engine, &catcher_package);
 }
 
@@ -461,8 +454,7 @@ static void open_wrapped_picker(bool bind_end) {
     start_surface();
     register_catcher();
     add_component(0, catcher_slot, 0, "root");
-    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
-    RecordsChildren *children = records_writer_start(&writer, records_kind_children, 0);
+    RecordsChildren *children = start_record(&writer, records_kind_children);
     children->component = 0;
     children->key = RECORDS_NONE;
     children->template = RECORDS_NONE;
@@ -488,9 +480,20 @@ static void picker_dismiss_bubbles_only_when_fixed(ctest_t *test) {
     check_data_bool(test, "/open", true);
 }
 
+static void picker_with_fixed_open_escape_clears_pending(ctest_t *test) {
+    open_fixed_picker("2026-12-24", "2026-12-27");
+    key_send(records_named_tab);
+    key_send(records_named_enter);
+    CHECK_EQ_U64(test, engine.frame.description_count, 1);
+    key_send(records_named_escape);
+    check_range(test, "2026-12-24", "2026-12-27");
+    CHECK_EQ_U64(test, engine.frame.description_count, 0);
+}
+
 CTEST_SUITE("calendar_a11y",
             { "calendar_hover_preview_keeps_a11y", calendar_hover_preview_keeps_a11y },
             { "picker_hover_preview_keeps_a11y", picker_hover_preview_keeps_a11y },
             { "picker_dismiss_collapses_without_picking", picker_dismiss_collapses_without_picking },
             { "picker_with_fixed_end_refuses_input", picker_with_fixed_end_refuses_input },
-            { "picker_dismiss_bubbles_only_when_fixed", picker_dismiss_bubbles_only_when_fixed })
+            { "picker_dismiss_bubbles_only_when_fixed", picker_dismiss_bubbles_only_when_fixed },
+            { "picker_with_fixed_open_escape_clears_pending", picker_with_fixed_open_escape_clears_pending })

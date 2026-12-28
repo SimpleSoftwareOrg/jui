@@ -29,7 +29,7 @@ uint32_t input_panel_at(const JuiFrame *frame, SdkPoint point, uint32_t index) {
     return jui_row_none;
 }
 
-uint32_t jui_engine_target_at(const JuiEngine *engine, SdkPoint point) {
+__attribute__((minsize)) uint32_t jui_engine_target_at(const JuiEngine *engine, SdkPoint point) {
     uint32_t index = input_target_of_at(&engine->frame, point, 0);
     return input_panel_at(&engine->frame, point, index) == jui_row_none ? index : jui_row_none;
 }
@@ -299,7 +299,7 @@ static void key_to(JuiEngine *engine, uint32_t key) {
         engine->focus.caret_reveal = jui_reveal_field;
     } else if (parts_bubble(engine, from, sdk_event_key, key) != 0) {
         reveal_moved(engine, from);
-    } else if (!history_key(engine, key, from)) {
+    } else if (!rows_key(engine, key, from) && !history_key(engine, key, from)) {
         scroll_key(engine, paging_key(engine, key, from));
     }
 }
@@ -347,13 +347,13 @@ void input_key(JuiEngine *engine, uint32_t key) {
     }
 }
 
-void input_focus_target(JuiEngine *engine, uint32_t index) {
+__attribute__((minsize)) void input_focus_target(JuiEngine *engine, uint32_t index) {
     if (index < engine->frame.target_count) {
         input_focus_on(engine, &engine->frame.targets[index]);
     }
 }
 
-void input_focus_shown(JuiEngine *engine, uint32_t index) {
+__attribute__((minsize)) void input_focus_shown(JuiEngine *engine, uint32_t index) {
     input_focus_target(engine, index);
     engine->focus.select_all = true;
     scroll_reveal(engine, index);

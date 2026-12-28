@@ -251,6 +251,10 @@ package; the shipped files stay as they are. The same modules give the same numb
 - **Share of a frame.** The budget table shows each number as a part of one 60 Hz frame on a slow phone. We assume 20 million there: such a
   phone does 35 to 55 million native instructions in 16.7 ms, and the count is 54 to 58 % of the native instructions (measured on eight frames).
 - **Not counted:** the JavaScript driver, the browser and the GPU.
+- **Built for size** (#2093): a function of `core/` or `protocol/` that runs seldom may carry `__attribute__((minsize))`, which makes room in Android's
+  library. Never one that runs in every frame, or for each line or letter of data that streams in (a log, an answer): count its instructions
+  before and after. Never in `render/`: gcc builds it too and refuses the attribute. This count hardly sees the cost, because most of the web core is
+  built for size already.
 - **When a number is over its limit,** find the cause first. A raise needs its reason in the file; a higher ceiling in the pull request.
 - **Layouts.** Each layout of the page costs as much as a frame. The rule `layouts_per_frame` ([scenarios.md](scenarios.md)) allows two
   for one frame, in every scenario, and four in a single frame after a jump to items nobody has seen.

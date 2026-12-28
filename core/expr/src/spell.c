@@ -37,7 +37,7 @@ static void spell_escape(SpellWalk *walk, uint8_t byte) {
     }
 }
 
-void spell_string(SpellWalk *walk, JuiBytes text) {
+__attribute__((minsize)) void spell_string(SpellWalk *walk, JuiBytes text) {
     spell_byte(walk, '"');
     for (uint32_t i = 0; i < text.length; i++) {
         spell_escape(walk, text.bytes[i]);

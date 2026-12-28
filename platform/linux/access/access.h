@@ -19,6 +19,7 @@ typedef struct {
     uint32_t text_at;
     uint32_t name_length;
     uint32_t value_length;
+    uint16_t description_length;
     bool clipped;
 } AccessNode;
 
@@ -41,5 +42,6 @@ bool access_protects(const AccessTree *tree);
 const char *access_name(const AccessTree *tree, const AccessNode *node);
 uint32_t access_position(const AccessTree *tree, const AccessNode *node, uint32_t word);
 const char *access_value(const AccessTree *tree, const AccessNode *node);
+const char *access_description(const AccessTree *tree, const AccessNode *node);
 
 #endif

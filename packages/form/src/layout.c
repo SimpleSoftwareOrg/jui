@@ -3,8 +3,19 @@
 enum {
     default_label = 120,
     label_share = 4,
-    mark_parts = 2
+    mark_parts = 2,
+    inline_least = 120,
+    inline_text_base = 14
 };
+
+static bool is_inline(SdkNode node) {
+    return sdk_number(node, form_form_layout) == form_form_layout_inline;
+}
+
+static uint32_t inline_scale(uint32_t base) {
+    uint32_t font = form_more(sdk_token(sdk_token_font_size_body), inline_text_base);
+    return base * font / inline_text_base;
+}
 
 static uint32_t label_width(SdkNode node, uint32_t form) {
     if (sdk_number(node, form_form_layout) != form_form_layout_horizontal && sdk_number(node, form_form_layout) != 0) {
@@ -136,28 +147,76 @@ static uint32_t child_height(SdkNode node, SdkNode child, uint32_t width) {
     return is_item(child) ? item_height(node, child, width) : sdk_height(sdk_child_size(child)) + sdk_token(sdk_token_padding);
 }
 
+static uint32_t inline_fit(SdkNode child, uint32_t form, uint32_t want) {
+    if (!is_item(child)) {
+        return form_less(want, form);
+    }
+    uint32_t least = inline_scale(inline_least);
+    if (least * form_halves + sdk_token(sdk_token_gap) > form) {
+        return form;
+    }
+    return form_less(form_more(want, least), form);
+}
+
+static uint32_t mark_width(SdkNode item) {
+    return sdk_number(item, form_form_item_required) != 0 ? sdk_token(sdk_token_font_size_caption) / mark_parts * form_halves : 0;
+}
+
+static uint32_t inline_width(SdkNode child, uint32_t form) {
+    uint32_t want = sdk_width(sdk_child_size(child));
+    if (is_item(child) && want < form_field_width) {
+        uint32_t label = sdk_width(sdk_text_size(child, form_form_item_label, sdk_style_caption, 0)) + mark_width(child);
+        want = form_more(want, form_less(label, inline_scale(form_field_width)));
+    }
+    return inline_fit(child, form, want);
+}
+
 void form_layout_constrain(SdkNode node, SdkSize max) {
-    for (uint32_t i = 0; sdk_width(max) < sdk_pack_mask && i < sdk_child_count(node); i++) {
-        sdk_constrain(sdk_child(node, i), sdk_size(column(node, sdk_width(max)), sdk_height(max)));
+    bool side = is_inline(node);
+    uint32_t form = form_fill(max, form_field_width);
+    uint32_t wide = column(node, sdk_width(max));
+    for (uint32_t i = 0; (side || sdk_width(max) < sdk_pack_mask) && i < sdk_child_count(node); i++) {
+        SdkNode child = sdk_child(node, i);
+        uint32_t fit = inline_fit(child, form, is_item(child) ? form_field_width : form);
+        sdk_constrain(child, sdk_size(side ? fit : wide, sdk_height(max)));
     }
 }
+
+static uint32_t walk_inline(SdkNode node, FormBox box, bool draws);
 
 SdkSize form_layout_measure(SdkNode node, SdkSize max) {
     uint32_t width = form_fill(max, form_field_width);
     uint32_t height = summary_height(node, width);
+    if (is_inline(node)) {
+        return sdk_size(width, walk_inline(node, (FormBox){sdk_point(0, height), sdk_size(width, 0)}, false));
+    }
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         height += child_height(node, sdk_child(node, i), width);
     }
     return sdk_size(width, height);
 }
 
+static uint32_t inline_end(SdkNode node, uint32_t start, uint32_t form, uint32_t gap) {
+    uint32_t count = sdk_child_count(node);
+    uint32_t used = inline_width(sdk_child(node, start), form);
+    uint32_t end = start + 1;
+    while (end < count) {
+        uint32_t next = inline_width(sdk_child(node, end), form);
+        if (used + gap + next > form) {
+            break;
+        }
+        used += gap + next;
+        end++;
+    }
+    return end;
+}
+
 static void paint_label(SdkNode item, SdkPoint point, uint32_t width) {
     uint32_t dot = sdk_token(sdk_token_font_size_caption) / mark_parts;
-    uint32_t shift = 0;
-    if (sdk_number(item, form_form_item_required) != 0) {
+    uint32_t shift = mark_width(item);
+    if (shift > 0) {
         uint32_t middle = form_centered(sdk_token(sdk_token_line_height_caption), dot);
         sdk_rect(sdk_point(sdk_left(point), sdk_top(point) + middle), sdk_size(dot, dot), sdk_box_button_primary);
-        shift = dot * form_halves;
     }
     uint32_t inner = width > shift ? width - shift : 0;
     SdkPoint start = sdk_point(sdk_left(point) + shift, sdk_top(point));
@@ -189,14 +248,97 @@ static void paint_child(SdkNode node, SdkNode child, SdkPoint point, SdkSize siz
     sdk_place(child, start, sdk_size(column(node, sdk_width(size)), sdk_height(sdk_child_size(child))));
 }
 
+typedef struct {
+    uint32_t start;
+    uint32_t end;
+    uint32_t above;
+    uint32_t form;
+} InlineRow;
+
+static uint32_t field_above(SdkNode field) {
+    switch (sdk_kind(field)) {
+    case form_select: return form_field_line(field, form_select_label);
+    case form_auto_complete: return form_field_line(field, form_auto_complete_label);
+    case form_date_range_picker: return form_field_line(field, form_date_range_picker_label);
+    case form_money_input: return form_field_line(field, form_money_input_label);
+    default: return 0;
+    }
+}
+
+static uint32_t child_above(SdkNode node, SdkNode child, uint32_t form) {
+    return is_item(child) ? above(node, child, form) + field_above(field_of(child)) : field_above(child);
+}
+
+static uint32_t inline_above(SdkNode node, uint32_t start, uint32_t end, uint32_t form) {
+    uint32_t line_above = 0;
+    for (uint32_t i = start; i < end; i++) {
+        line_above = form_more(line_above, child_above(node, sdk_child(node, i), form));
+    }
+    return line_above;
+}
+
+static uint32_t inline_height(SdkNode node, InlineRow row) {
+    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t height = 0;
+    for (uint32_t i = row.start; i < row.end; i++) {
+        SdkNode child = sdk_child(node, i);
+        uint32_t wide = inline_width(child, row.form);
+        uint32_t own = child_above(node, child, wide);
+        uint32_t tall = is_item(child) ? row.above - own + item_height(node, child, wide)
+                                       : row.above - own + sdk_height(sdk_child_size(child)) + gap;
+        height = form_more(height, tall);
+    }
+    return height;
+}
+
+static void inline_paint_row(SdkNode node, InlineRow row, SdkPoint point) {
+    uint32_t left = sdk_left(point);
+    uint32_t top = sdk_top(point);
+    uint32_t gap = sdk_token(sdk_token_gap);
+    for (uint32_t i = row.start; i < row.end; i++) {
+        SdkNode child = sdk_child(node, i);
+        uint32_t wide = inline_width(child, row.form);
+        uint32_t shift = row.above - child_above(node, child, wide);
+        if (is_item(child)) {
+            paint_item(node, child, sdk_point(left, top + shift), sdk_size(wide, item_height(node, child, wide)));
+        } else {
+            sdk_place(child, sdk_point(left, top + shift), sdk_size(wide, sdk_height(sdk_child_size(child))));
+        }
+        left += wide + gap;
+    }
+}
+
+static uint32_t walk_inline(SdkNode node, FormBox box, bool draws) {
+    uint32_t count = sdk_child_count(node);
+    uint32_t form = sdk_width(box.size);
+    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t top = sdk_top(box.point);
+    for (uint32_t start = 0; start < count;) {
+        uint32_t end = inline_end(node, start, form, gap);
+        uint32_t line_above = inline_above(node, start, end, form);
+        InlineRow row = {start, end, line_above, form};
+        uint32_t line_height = inline_height(node, row);
+        if (draws) {
+            inline_paint_row(node, row, sdk_point(sdk_left(box.point), top));
+        }
+        top += line_height;
+        start = end;
+    }
+    return top;
+}
+
 void form_layout_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t top = sdk_top(point) + summary_height(node, sdk_width(size));
     (void)walk_summary(node, (FormBox){point, size}, true);
-    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
-        SdkNode item = sdk_child(node, i);
-        uint32_t height = child_height(node, item, sdk_width(size));
-        paint_child(node, item, sdk_point(sdk_left(point), top), sdk_size(sdk_width(size), height));
-        top += height;
+    if (is_inline(node)) {
+        (void)walk_inline(node, lower((FormBox){point, size}, top), true);
+    } else {
+        for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+            SdkNode item = sdk_child(node, i);
+            uint32_t height = child_height(node, item, sdk_width(size));
+            paint_child(node, item, sdk_point(sdk_left(point), top), sdk_size(sdk_width(size), height));
+            top += height;
+        }
     }
     sdk_a11y(node, sdk_role_group, sdk_slot_count);
 }

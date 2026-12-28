@@ -97,7 +97,7 @@ static void hold_as_shown(JuiEngine *engine, const JuiShownTarget *seen) {
     press->part = one ? seen->part : part_at(engine, target, point);
 }
 
-static const JuiTarget *target_at(const JuiEngine *engine, SdkPoint point) {
+__attribute__((noinline, minsize)) static const JuiTarget *target_at(const JuiEngine *engine, SdkPoint point) {
     uint32_t index = jui_engine_target_at(engine, point);
     return index != jui_row_none ? &engine->frame.targets[index] : 0;
 }
@@ -318,7 +318,7 @@ static bool rests(const JuiEngine *engine, SdkPoint point) {
     return inside || select_near(point, engine->drag.mouse);
 }
 
-static void hold_on(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
+__attribute__((minsize)) static void hold_on(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
     SdkPoint within = input_relative(&engine->frame, target, point);
     if (!select_hold(engine, target, point) && (collection_hold(engine, target) || parts_context_held(engine, target, within))) {
         parts_cancel_press(engine);

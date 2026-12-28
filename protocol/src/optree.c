@@ -26,7 +26,7 @@ uint32_t op_subtree_start(const RecordsOp *ops, uint32_t end) {
     return start;
 }
 
-OpMember op_member_previous(const RecordsOp *ops, const OpMember *after) {
+__attribute__((minsize)) OpMember op_member_previous(const RecordsOp *ops, const OpMember *after) {
     OpMember member = {RECORDS_NONE, RECORDS_NONE, RECORDS_NONE};
     if (after->key == 0 || after->key == RECORDS_NONE) {
         return member;

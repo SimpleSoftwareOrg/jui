@@ -1,0 +1,43 @@
+{"scenario": {"title": "A DataPager page turn or size change that is held back leaves nothing to undo: after each a box is ticked, Ctrl+Z clears it, a second Ctrl+Z finds nothing, and one Ctrl+Y ticks it again", "matrix": ["ant-light-comfortable"], "pointer": "mouse"}}
+{"viewport": [480, 160]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"page": 2, "size": 20, "tag": "a", "flag": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["Flag", "Pager"]}, {"id": "Flag", "component": "CheckBox", "label": "Agree", "value": {"@path": "/flag"}}, {"id": "Pager", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataPager", "page": {"@path": "/page"}, "pageSize": {"@path": "/size"}, "total": 120, "action": {"event": {"name": "page", "context": {"page": {"@path": "/page"}, "size": {"@path": "/size"}, "tag": {"@path": "/tag"}}}}}]}}
+{"expect": {}}
+{"frame": 1786000001000, "time": 1000000}
+{"expect": {}}
+{"frame": 1786000002300, "time": 2300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/tag", "value": "b"}}
+{"expect": {}}
+{"pointer": ["move", 144, 56], "time": 2398000}
+{"pointer": ["down", 144, 56], "time": 2400000}
+{"pointer": ["up", 144, 56], "time": 2460000}
+{"expect": {"data": {"/flag": false, "/page": 2, "/size": 20, "/tag": "b"}, "actions": [], "pageChanged": true}}
+{"frame": 1786000005000, "time": 5000000}
+{"tap": "Flag"}
+{"expect": {"data": {"/flag": true, "/page": 2, "/size": 20, "/tag": "b"}, "actions": []}}
+{"key": ["z", "control"], "time": 6000000}
+{"expect": {"data": {"/flag": false, "/page": 2, "/size": 20, "/tag": "b"}, "actions": []}}
+{"key": ["z", "control"], "time": 6500000}
+{"expect": {"data": {"/flag": false, "/page": 2, "/size": 20, "/tag": "b"}, "actions": []}}
+{"key": ["y", "control"], "time": 7000000}
+{"expect": {"data": {"/flag": true, "/page": 2, "/size": 20, "/tag": "b"}, "actions": []}}
+{"frame": 1786000008000, "time": 8000000}
+{"tap": "Flag"}
+{"expect": {"data": {"/flag": false, "/page": 2, "/size": 20, "/tag": "b"}, "actions": []}}
+{"frame": 1786000009300, "time": 9300000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/tag", "value": "c"}}
+{"expect": {}}
+{"pointer": ["move", 288, 56], "time": 9398000}
+{"pointer": ["down", 288, 56], "time": 9400000}
+{"pointer": ["up", 288, 56], "time": 9460000}
+{"expect": {"data": {"/flag": false, "/page": 2, "/size": 20, "/tag": "c"}, "actions": [], "pageChanged": true}}
+{"frame": 1786000012000, "time": 12000000}
+{"tap": "Flag"}
+{"expect": {"data": {"/flag": true, "/page": 2, "/size": 20, "/tag": "c"}, "actions": []}}
+{"key": ["z", "control"], "time": 13000000}
+{"expect": {"data": {"/flag": false, "/page": 2, "/size": 20, "/tag": "c"}, "actions": []}}
+{"key": ["z", "control"], "time": 13500000}
+{"expect": {"data": {"/flag": false, "/page": 2, "/size": 20, "/tag": "c"}, "actions": []}}
+{"key": ["y", "control"], "time": 14000000}
+{"expect": {"data": {"/flag": true, "/page": 2, "/size": 20, "/tag": "c"}, "actions": []}}
