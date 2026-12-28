@@ -1,18 +1,40 @@
 #include "parts.h"
 
+static void form_constrain(SdkNode node, SdkSize max) {
+    uint32_t kind = form_is_pane(node) ? form_kind_count : sdk_kind(node);
+    if (kind == form_select) {
+        form_select_constrain(node, max);
+    } else if (kind == form_auto_complete) {
+        form_suggest_constrain(node, max);
+    } else if (kind == form_money_input) {
+        form_money_constrain(node, max);
+    } else if (kind == form_when_input) {
+        form_when_constrain(node, max);
+    } else if (kind == form_form) {
+        form_layout_constrain(node, max);
+    }
+}
+
+bool form_is_pane(SdkNode node) {
+    SdkNode parent = sdk_parent(node);
+    return parent != sdk_node_none && sdk_identity(parent) == sdk_identity(node);
+}
+
 static const SdkComponent form_components[form_kind_count] = {
-    [form_select] = {form_select_constrain, form_select_measure, form_select_paint, form_select_event,
+    [form_select] = {form_constrain, form_select_measure, form_select_paint, form_select_event,
                      sdk_value_scrolls_all | (sdk_value_slot + form_select_value)},
     [form_select_option] = {0, form_option_measure, form_option_paint, form_option_event, 0},
-    [form_auto_complete] = {form_suggest_constrain, form_suggest_measure, form_suggest_paint, form_suggest_event,
+    [form_auto_complete] = {form_constrain, form_suggest_measure, form_suggest_paint, form_suggest_event,
                             sdk_value_scrolls_all | (sdk_value_slot + form_auto_complete_value)},
     [form_date_range_picker] = {0, form_range_measure, form_range_paint, form_range_event, sdk_value_pair | (sdk_value_slot + form_date_range_picker_end)},
     [form_calendar] = {0, form_calendar_measure, form_calendar_paint, form_calendar_event, sdk_value_open + sdk_value_slot + form_calendar_value},
-    [form_money_input] = {form_money_constrain, form_money_measure, form_money_paint, form_money_event,
+    [form_money_input] = {form_constrain, form_money_measure, form_money_paint, form_money_event,
                           sdk_value_wide + sdk_value_slot + form_money_input_value},
-    [form_form] = {form_layout_constrain, form_layout_measure, form_layout_paint, 0, sdk_value_form},
+    [form_form] = {form_constrain, form_layout_measure, form_layout_paint, 0, sdk_value_form},
     [form_form_item] = {0, form_item_measure, form_item_paint, 0, 0},
     [form_calendar_entry] = {0, form_entry_measure, form_entry_paint, form_entry_event, 0},
+    [form_when_input] = {form_constrain, form_when_measure, form_when_paint, form_when_event,
+                         sdk_value_scrolls_all | sdk_value_scrolls_rest | (sdk_value_slot + form_when_input_value)},
 };
 
 const SdkPackage form_descriptor = {
@@ -36,6 +58,11 @@ uint32_t form_centered(uint32_t outer, uint32_t inner) {
 
 uint32_t form_fill(SdkSize max, uint32_t fallback) {
     return sdk_width(max) < sdk_pack_mask ? sdk_width(max) : fallback;
+}
+
+void form_panel_place(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_overlay_box(node, point, size, sdk_box_popup);
+    sdk_place(sdk_child(node, 0), point, size);
 }
 
 void form_hide_from(SdkNode node, uint32_t first) {
@@ -63,8 +90,12 @@ uint32_t form_text_lines(SdkNode node, uint32_t slot, uint32_t style, uint32_t w
     return form_more(line, sdk_height(sdk_text_size(node, slot, style, width)));
 }
 
+uint32_t form_field_height(SdkNode node, uint32_t label) {
+    return form_field_line(node, label) + sdk_token(sdk_token_control_height);
+}
+
 SdkSize form_field_measure(SdkNode node, uint32_t label, SdkSize max) {
-    return sdk_size(form_fill(max, form_field_width), form_field_line(node, label) + sdk_token(sdk_token_control_height));
+    return sdk_size(form_fill(max, form_field_width), form_field_height(node, label));
 }
 
 static SdkPoint framed(SdkNode node, uint32_t label, FormBox box, uint32_t extra) {

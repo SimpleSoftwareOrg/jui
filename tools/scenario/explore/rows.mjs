@@ -146,10 +146,22 @@ class Rows {
     return [left, top, Math.max(...boxes.map((each) => each[1] + each[3])) - left, Math.max(...boxes.map((each) => each[2] + each[4])) - top];
   }
 
+  // a field with its panel is two places of one component and item: it is scrolled and pressed by its own nodes, not by all that is in it
+  ownBox(id) {
+    const items = this.now.places.filter(([slot, , , , , , hidden]) => this.idOf(slot) === id && hidden === 0).map(([, item]) => item);
+    if (new Set(items).size === items.length) return this.box(id);
+    const boxes = this.now.a11y.map(([slot], index) => [slot, ...(this.now.nodes[index]?.numbers.slice(2) ?? [0, 0, 0, 0, 1])])
+      .filter(([slot, , , width, height, hidden]) => this.idOf(slot) === id && hidden === 0 && width > 0 && height > 0);
+    if (boxes.length === 0) return this.box(id);
+    const left = Math.min(...boxes.map((each) => each[1]));
+    const top = Math.min(...boxes.map((each) => each[2]));
+    return [left, top, Math.max(...boxes.map((each) => each[1] + each[3])) - left, Math.max(...boxes.map((each) => each[2] + each[4])) - top];
+  }
+
   async scrollTo(id, edge) {
     if (!this.box(id)) await this.play('scrolled into the List', id, [{ scroll: [viewport[0] / 2, 40, 20] }]);
     const list = this.box('row_list');
-    const part = this.box(id);
+    const part = this.ownBox(id);
     if (!list || !part) return false;
     const cut = Math.min(20, Math.floor(part[3] / 2));
     const delta = edge === 'upper' ? part[1] - list[1] + cut : part[1] + part[3] - (list[1] + list[3]) - cut;
@@ -161,7 +173,7 @@ class Rows {
   // the middle of what the List shows of the component
   seen(id) {
     const list = this.box('row_list');
-    const part = this.box(id);
+    const part = this.ownBox(id);
     if (!list || !part) return null;
     const [top, bottom] = [Math.max(part[1], list[1]), Math.min(part[1] + part[3], list[1] + list[3])];
     return bottom - top < 2 ? null : [part[0] + Math.floor(part[2] / 2), Math.floor((top + bottom) / 2)];

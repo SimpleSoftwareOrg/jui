@@ -1,6 +1,7 @@
 #include "parts.h"
 
 #include "core/components/basic/basic.h"
+#include "core/frame/panels.h"
 
 typedef struct {
     uint64_t key;
@@ -93,9 +94,12 @@ typedef struct {
     const uint32_t *layer_rank;
 } TabSearch;
 
-static bool searched(const JuiEngine *engine, uint32_t index, const TabSearch *search) {
+__attribute__((minsize)) static bool searched(const JuiEngine *engine, uint32_t index, const TabSearch *search) {
     const JuiFrame *frame = &engine->frame;
     uint32_t node = frame->targets[index].node;
+    if (jui_frame_host(frame, node) != node) {
+        return false;
+    }
     if (search->skip != jui_row_none && scopes_beside(frame, node, search->skip)) {
         return false;
     }

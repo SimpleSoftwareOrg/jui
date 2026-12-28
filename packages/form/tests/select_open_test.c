@@ -305,7 +305,54 @@ static void unbound_open_closes_when_focus_leaves(ctest_t *test) {
     check_list_shown(test, false);
 }
 
+static void set_template(uint32_t slot, uint32_t item, const char *path) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsChildren *children = records_writer_start(&writer, records_kind_children, 0);
+    children->surface = 0;
+    children->component = slot;
+    children->key = RECORDS_NONE;
+    children->template = item;
+    children->key_name = records_writer_tail(&writer, "children", (uint32_t)strlen("children"));
+    children->path = records_writer_tail(&writer, path, (uint32_t)strlen(path));
+    apply(&writer);
+}
+
+
+static void suggest_without_children_has_no_panel(ctest_t *test) {
+    uint32_t root_kids[] = {slot_drink};
+    start_page();
+    add_basic(slot_root, "root", "Column");
+    add_form(slot_drink, "city", 2);
+    set_text(slot_drink, 0, "label", "City");
+    set_text(slot_drink, 1, "value", "So");
+    set_children(slot_root, root_kids, 1);
+    jui_engine_frame(&engine);
+    send_key(records_named_tab);
+    uint32_t node = node_of(slot_drink);
+    CHECK(test, node != jui_row_none && engine.frame.count[node] == 0);
+}
+
+static void select_of_empty_list_has_no_panel(ctest_t *test) {
+    uint32_t root_kids[] = {slot_drink};
+    start_page();
+    add_basic(slot_root, "root", "Column");
+    add_form(slot_drink, "drink", 0);
+    configure_select(mode_bound);
+    add_form(slot_tea, "tea", 1);
+    set_text(slot_tea, 1, "value", "tea");
+    write_empty_array("/none");
+    set_template(slot_drink, slot_tea, "/none");
+    set_children(slot_root, root_kids, 1);
+    jui_engine_frame(&engine);
+    uint32_t node = node_of(slot_drink);
+    CHECK(test, node != jui_row_none && engine.frame.count[node] == 1 && engine.frame.count[engine.frame.first[node]] == 0);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 0);
+}
+
 CTEST_SUITE("select_open",
             {"fixed_open_stays_open_when_focus_leaves", fixed_open_stays_open_when_focus_leaves},
             {"bound_open_closes_when_focus_leaves", bound_open_closes_when_focus_leaves},
-            {"unbound_open_closes_when_focus_leaves", unbound_open_closes_when_focus_leaves})
+            {"unbound_open_closes_when_focus_leaves", unbound_open_closes_when_focus_leaves},
+            {"suggest_without_children_has_no_panel", suggest_without_children_has_no_panel},
+            {"select_of_empty_list_has_no_panel", select_of_empty_list_has_no_panel})

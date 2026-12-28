@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_FORM_SRC_CATALOG_H
 #define JUI_PACKAGES_FORM_SRC_CATALOG_H
 
-#define form_catalog_hash 0x287126a9u
+#define form_catalog_hash 0x0fd6c8aau
 
 enum {
     form_select = 0,
@@ -13,7 +13,8 @@ enum {
     form_form = 6,
     form_form_item = 7,
     form_calendar_entry = 8,
-    form_kind_count = 9
+    form_when_input = 9,
+    form_kind_count = 10
 };
 
 enum {
@@ -70,6 +71,17 @@ enum {
     form_calendar_entry_jui_tone = 5,
     form_calendar_entry_main = 6,
     form_calendar_entry_action = 8,
+    form_when_input_label = 0,
+    form_when_input_value = 1,
+    form_when_input_time = 2,
+    form_when_input_min = 3,
+    form_when_input_max = 4,
+    form_when_input_step = 5,
+    form_when_input_today = 6,
+    form_when_input_placeholder = 8,
+    form_when_input_open = 9,
+    form_when_input_disabled = 10,
+    form_when_input_action = 11,
 };
 
 enum {

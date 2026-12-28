@@ -2,13 +2,13 @@
 
 #include "core/frame/panels.h"
 
-uint32_t input_target_of_at(const JuiFrame *frame, SdkPoint point, const JuiTarget *only) {
+__attribute__((minsize)) uint32_t input_target_of_at(const JuiFrame *frame, SdkPoint point, const JuiTarget *only) {
     uint32_t floor = frame->modal_first <= frame->target_count ? frame->modal_first : 0;
     for (uint32_t i = frame->target_count; i > floor; i--) {
         const JuiTarget *target = &frame->targets[i - 1];
         SdkPoint inner = point;
         bool seen = jui_frame_content_point(frame, target->node, point, &inner);
-        bool asked = only == 0 ? seen : target->node == only->node;
+        bool asked = only == 0 ? seen : target->row == only->row && target->item == only->item;
         if (asked && parts_inside(target->rect, inner)) {
             return i - 1;
         }
@@ -63,7 +63,7 @@ static void hover_clear(JuiEngine *engine) {
     engine->focus.hover_at = sdk_hover_none;
 }
 
-static void hover(JuiEngine *engine, SdkPoint point) {
+__attribute__((minsize)) static void hover(JuiEngine *engine, SdkPoint point) {
 #ifdef JUI_FRAME_COST
     uint64_t target_started = frame_cost_now();
     uint32_t index = input_target_of_at(&engine->frame, point, 0);
@@ -81,6 +81,7 @@ static void hover(JuiEngine *engine, SdkPoint point) {
     engine->focus.hover_row = target->row;
     engine->focus.hover_item = target->item;
     engine->focus.hover_at = input_relative(&engine->frame, target, point);
+    engine->hover_pane = jui_frame_host(&engine->frame, target->node) != target->node;
 }
 
 static void mouse_at(JuiEngine *engine, SdkPoint point) {

@@ -208,6 +208,11 @@ children scroll in the component's own panel: `sdk_value_scrolls_all` (Select, A
 puts one node of its own around these children, always, with the component's row and item. `sdk_child`, `sdk_child_count` and `sdk_parent` look through it, so a package
 never sees it. It counts as one more node of the page. Its scroll place is kept as state of the component, also in a snapshot, and is forgotten when the panel closes.
 
+Both bits together (WhenInput) say that the component draws its panel itself and has no children. The node around holds one child, the face,
+with the component's own row and item: `paint` and `event` are called for it as well as for the field, `constrain` and `measure` are not. The face is the
+component's `sdk_child(node, 0)` and its `sdk_parent` is the field. The package places it with `sdk_place` at the panel's point and full size, or hides it while
+closed. The node around clips and scrolls it.
+
 A component without `measure` or `paint` makes the whole package refused (`jui_package_shape`), at the start and when it is loaded later.
 
 Write descriptors with designated initializers (`{.abi_hash = sdk_abi_hash, .components = ...}`): fields appended later then stay zero

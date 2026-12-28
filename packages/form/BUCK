@@ -30,6 +30,9 @@ c_library(
         "src/option.c",
         "src/select.c",
         "src/suggest.c",
+        "src/when.c",
+        "src/when_layout.c",
+        "src/when_paint.c",
     ],
     headers = ["form.h", "src/catalog.h", "src/parts.h"],
     deps = ["//core/frame:frame", "//packages/shared:shared"],
@@ -160,5 +163,63 @@ c_test(
         "//core/engine:engine",
         "//core/host:text",
         "//records:records",
+    ],
+)
+
+c_test(
+    name = "when_test",
+    srcs = ["tests/when_test.c"],
+    deps = [
+        ":form",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
+    name = "when_keys_test",
+    srcs = ["tests/when_keys_test.c"],
+    deps = [
+        ":form",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_library(
+    name = "overlay_kit",
+    srcs = ["tests/overlay_kit.c"],
+    headers = ["tests/overlay_kit.h"],
+    deps = [
+        ":form",
+        "//core/host:text",
+        "//packages/overlay:overlay",
+        "//records:records",
+    ],
+    exported_deps = [
+        "//core/a11y:a11y",
+        "//core/engine:engine",
+    ],
+)
+
+c_test(
+    name = "when_overlay_test",
+    srcs = ["tests/when_overlay_test.c"],
+    deps = [
+        ":form",
+        ":overlay_kit",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "when_pointer_test",
+    srcs = ["tests/when_pointer_test.c"],
+    deps = [
+        ":form",
+        ":overlay_kit",
+        "//core/host:text",
     ],
 )

@@ -543,6 +543,79 @@
         "day",
         "text"
       ]
+    },
+    "WhenInput": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "WhenInput"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The field label."
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The chosen day or moment in the page's wall clock without a zone: YYYY-MM-DD or YYYY-MM-DDTHH:MM."
+        },
+        "time": {
+          "type": "boolean",
+          "description": "Whether a time is chosen alongside the day.",
+          "default": true
+        },
+        "min": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The earliest day or moment that can be chosen (YYYY-MM-DD or YYYY-MM-DDTHH:MM)."
+        },
+        "max": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The latest day or moment that can be chosen (YYYY-MM-DD or YYYY-MM-DDTHH:MM)."
+        },
+        "step": {
+          "type": "integer",
+          "description": "Minutes between the offered times: 5, 10, 15, 30 or 60.",
+          "minimum": 5,
+          "maximum": 60,
+          "default": 15
+        },
+        "today": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Today's day, ISO 8601 (YYYY-MM-DD). Without it no day is marked and the device's clock is never asked."
+        },
+        "placeholder": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Shown while no value is set."
+        },
+        "open": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Whether the picker panel is shown; the picker writes it."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "Whether the field refuses input.",
+          "default": false
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Sent after a value was written."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "value"
+      ],
+      "metadata": {
+        "extensions": {
+          "juiSizeHint": {
+            "width": 0,
+            "height": 60
+          }
+        }
+      }
     }
   },
   "functions": {
@@ -620,6 +693,9 @@
         },
         {
           "$ref": "#/components/CalendarEntry"
+        },
+        {
+          "$ref": "#/components/WhenInput"
         }
       ],
       "discriminator": {
