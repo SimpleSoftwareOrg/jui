@@ -5,10 +5,13 @@
 
 #include "core/engine/engine.h"
 #include "records/records.h"
+#include "records/program.h"
 
 enum {
     overlay_slot = 1,
     overlay_components = 8,
+    overlay_menu_kind = 5,
+    overlay_menu_open_slot = 0,
     overlay_menu_item_kind = 6,
     overlay_menu_item_label_slot = 0,
     overlay_menu_item_icon_slot = 1,
@@ -18,7 +21,8 @@ enum {
     icon_warning_enum = 59,
     icon_local_bar_enum = 60,
     icon_unknown_enum = 61,
-    buffer_bytes = 256
+    buffer_bytes = 256,
+    program_bytes = 64
 };
 
 static const char overlay_id[] = "io.github.simplesoftwareorg.jui.overlay.v1";
@@ -135,8 +139,97 @@ static void menu_item_signs_map_to_the_icon_font(ctest_t *test) {
     check_drawn_icon(test, icon_unknown_enum, false, 0);
 }
 
+static void add_menu_part(uint32_t seq, uint32_t slot, uint32_t type, const char *name) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, seq);
+    RecordsComponent *component = records_writer_start(&writer, records_kind_component, 0);
+    component->surface = 0;
+    component->component = slot;
+    component->catalog = overlay_slot;
+    component->type = type;
+    component->component_id = records_writer_tail(&writer, name, (uint32_t)strlen(name));
+    apply_buffer(&writer);
+}
+
+static void bind_open_path(uint32_t seq) {
+    static const uint8_t path[] = "/o";
+    static RecordsProgramWriter writer_program;
+    uint8_t program[program_bytes];
+    RecordsWriter writer;
+    records_program_reset(&writer_program);
+    records_program_text(&writer_program, records_op_path, path, 2);
+    uint32_t length = records_program_finish(&writer_program, program, sizeof program);
+    records_writer_open(&writer, buffer, buffer_bytes, seq);
+    RecordsProperty *property = records_writer_start(&writer, records_kind_property, 0);
+    property->surface = 0;
+    property->component = 0;
+    property->key = overlay_menu_open_slot;
+    property->value = records_value_program;
+    property->text = records_writer_tail(&writer, program, length);
+    apply_buffer(&writer);
+}
+
+static void set_menu_children(uint32_t seq) {
+    const uint32_t kids[] = {1, 2};
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, seq);
+    RecordsChildren *children = records_writer_start(&writer, records_kind_children, 0);
+    children->surface = 0;
+    children->component = 0;
+    children->template = RECORDS_NONE;
+    children->list = records_writer_tail(&writer, kids, (uint32_t)sizeof kids);
+    apply_buffer(&writer);
+}
+
+static void write_open_flag(uint32_t seq, bool open) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, seq);
+    RecordsDataWrite *write = records_writer_start(&writer, records_kind_data_write, 0);
+    write->surface = 0;
+    write->value = records_value_boolean;
+    write->number = open ? 1 : 0;
+    write->path = records_writer_tail(&writer, "/o", 2);
+    apply_buffer(&writer);
+}
+
+static void start_surface(void) {
+    RecordsWriter writer;
+    announce(overlay_package()->catalog_hash);
+    (void)jui_engine_register(&engine, overlay_package());
+    records_writer_open(&writer, buffer, buffer_bytes, 2);
+    RecordsSurfaceCreate *surface = records_writer_start(&writer, records_kind_surface_create, 0);
+    surface->catalog = overlay_slot;
+    surface->surface_id = records_writer_tail(&writer, "main", 4);
+    apply_buffer(&writer);
+    send_viewport(3);
+}
+
+static void menu_losing_focus_leaves_history_alone(ctest_t *test) {
+    start_surface();
+    add_menu_part(4, 0, overlay_menu_kind, "root");
+    add_menu_part(5, 1, overlay_menu_item_kind, "anchor");
+    add_menu_part(6, 2, overlay_menu_item_kind, "item");
+    set_menu_children(7);
+    bind_open_path(8);
+    write_open_flag(9, true);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 1);
+    engine.focus.keyboard = jui_focus_shown;
+    engine.focus.row = engine.frame.row[2];
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 1);
+    engine.focus.row = jui_row_none;
+    jui_engine_frame(&engine);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 0);
+    CHECK_EQ_U64(test, engine.history.count, 0);
+    CHECK_EQ_U64(test, engine.history.done, 0);
+    CHECK(test, !jui_frame_undo(&engine, 0));
+}
+
 CTEST_SUITE("overlay",
             { "menu_item_signs_map_to_the_icon_font", menu_item_signs_map_to_the_icon_font },
+            { "menu_losing_focus_leaves_history_alone", menu_losing_focus_leaves_history_alone },
             { "the_descriptor_has_every_component", the_descriptor_has_every_component },
             { "the_core_binds_overlay_to_its_catalog", the_core_binds_overlay_to_its_catalog },
             { "another_catalog_hash_is_refused", another_catalog_hash_is_refused })

@@ -127,6 +127,7 @@ static bool triggers(SdkNode node, bool open, uint32_t kind, uint32_t argument) 
 static uint32_t toggle(SdkNode node, uint32_t slot, uint32_t kind, uint32_t argument) {
     bool open = overlay_shown(node, slot);
     if (open && overlay_closing(kind, argument)) {
+        sdk_history_quiet(node);
         sdk_write_flag(node, slot, 0);
         return 1;
     }
@@ -134,6 +135,7 @@ static uint32_t toggle(SdkNode node, uint32_t slot, uint32_t kind, uint32_t argu
         return kind == sdk_event_press ? 1 : 0;
     }
     bool down = kind == sdk_event_key && argument == sdk_key_down;
+    sdk_history_quiet(node);
     sdk_write_flag(node, slot, open && !down ? 0 : 1);
     return 1;
 }
@@ -180,6 +182,7 @@ static bool menu_stays(SdkNode node) {
     bool within = overlay_focus_within(node) || sdk_focused(opener(node)) != 0;
     if (!within && sdk_state(node) != 0) {
         overlay_settle(node, 0);
+        sdk_history_quiet(node);
         sdk_write_flag(node, overlay_menu_open, 0);
         return false;
     }

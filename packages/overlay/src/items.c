@@ -61,6 +61,7 @@ void overlay_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
 static void close_menu(SdkNode node) {
     SdkNode menu = sdk_parent(node);
     if (sdk_kind(menu) == overlay_menu) {
+        sdk_history_quiet(menu);
         sdk_write_flag(menu, overlay_menu_open, 0);
     } else if (sdk_kind(menu) == overlay_context_menu) {
         sdk_set_state(menu, 0);
