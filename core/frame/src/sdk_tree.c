@@ -1,5 +1,6 @@
 #include "context.h"
 #include "core/frame/panels.h"
+#include "core/frame/window.h"
 
 #include <string.h>
 
@@ -17,6 +18,19 @@ static void mark(uint32_t *words, uint32_t node) {
 
 bool jui_frame_is_pane(const JuiFrame *frame, uint32_t node) {
     return frame->marks.pane_count != 0 && node < frame->nodes && marked(frame->marks.panes, node);
+}
+
+__attribute__((minsize)) uint32_t jui_frame_host(const JuiFrame *frame, uint32_t node) {
+    if (jui_frame_is_pane(frame, node)) {
+        return frame->parent[node];
+    }
+    uint32_t pane = node < frame->nodes ? frame->parent[node] : jui_row_none;
+    bool face = jui_frame_is_pane(frame, pane) && frame->row[pane] == frame->row[node];
+    return face ? frame->parent[pane] : node;
+}
+
+__attribute__((minsize)) bool jui_frame_faced(const JuiFrame *frame, uint32_t pane) {
+    return frame->count[pane] != 0 && frame->row[frame->first[pane]] == frame->row[pane];
 }
 
 void jui_frame_mark_pane(JuiFrame *frame, uint32_t node) {
@@ -97,19 +111,8 @@ uint32_t sdk_content_revision(void) {
     return context_engine()->content_revision;
 }
 
-static uint32_t bound_list(SdkNode node) {
-    JuiEngine *engine = context_engine();
-    JuiBytes children = jui_component_field(&engine->tables, engine->frame.row[node], jui_field_children);
-    uint32_t template_slot = 0;
-    JuiBytes path = {0, 0};
-    if (!jui_children_template(children, &template_slot, &path)) {
-        return jui_data_none;
-    }
-    return jui_data_find(&engine->data, engine->frame.context[node], path);
-}
-
 uint32_t sdk_data_count(SdkNode node) {
-    return context_node(node) ? jui_data_count(&context_engine()->data, bound_list(node)) : 0;
+    return context_node(node) ? jui_data_count(&context_engine()->data, jui_frame_list_of(context_engine(), node)) : 0;
 }
 
 int32_t sdk_data_value(SdkNode node, uint32_t index) {
@@ -117,7 +120,7 @@ int32_t sdk_data_value(SdkNode node, uint32_t index) {
         return 0;
     }
     JuiEngine *engine = context_engine();
-    uint32_t item = jui_data_item(&engine->data, bound_list(node), index);
+    uint32_t item = jui_data_item(&engine->data, jui_frame_list_of(engine, node), index);
     JuiValue value;
     memset(&value, 0, sizeof value);
     value.type = jui_data_kind(&engine->data, item) == jui_kind_number ? jui_type_number : jui_type_absent;

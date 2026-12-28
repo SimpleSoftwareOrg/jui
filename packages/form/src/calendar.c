@@ -39,13 +39,11 @@ static FormDayMarks marks_of(SdkNode node) {
     uint32_t cursor_day = cursor(node);
     uint32_t first = form_serial_in(node, form_calendar_value);
     uint32_t end = ranged(node) ? form_serial_in(node, form_calendar_range_end) : 0;
-    bool picking = (sdk_state(node) & picking_end) != 0;
-    uint32_t chosen_end = end != 0 && first != 0 ? end : first;
-    uint32_t last = picking ? cursor_day : end;
-    last = last != 0 && first != 0 ? last : first;
-    FormDayMarks marks = {form_month_start(cursor_day), form_less(first, last), form_more(first, last), cursor_day, 0, 0, form_calendar_marked, false, picking,
-                          weekly(node), form_week_start(node, form_calendar_first_day_of_week), 0, cursor_day, 0,
-                          form_less(first, chosen_end), form_more(first, chosen_end)};
+    uint32_t flags = cursor_day | ((sdk_state(node) & picking_end) != 0 ? form_mark_picking : 0) | (weekly(node) ? form_mark_weekly : 0);
+    FormDayMarks marks;
+    form_marks_range(&marks, first, end, flags);
+    marks.marked = form_calendar_marked;
+    marks.start = form_week_start(node, form_calendar_first_day_of_week);
     marks.least = form_serial_in(node, form_calendar_min);
     marks.most = form_serial_in(node, form_calendar_max);
     marks.ring = sdk_focus_visible(node) != 0;
@@ -93,16 +91,10 @@ static void finish(SdkNode node, uint32_t state) {
 }
 
 static void choose_range(SdkNode node, uint32_t serial) {
-    uint32_t first = form_serial_in(node, form_calendar_value);
-    if ((sdk_state(node) & picking_end) == 0 || first == 0) {
-        form_write_serial(node, form_calendar_value, serial, form_date_bytes);
-        form_write_serial(node, form_calendar_range_end, serial, form_date_bytes);
-        sdk_set_state(node, serial | picking_end);
-        return;
+    uint32_t slots = form_calendar_value | (uint32_t)form_calendar_range_end << form_slot_shift;
+    if (form_range_pick(node, serial, slots, picking_end)) {
+        finish(node, serial);
     }
-    form_write_serial(node, form_calendar_value, form_less(first, serial), form_date_bytes);
-    form_write_serial(node, form_calendar_range_end, form_more(first, serial), form_date_bytes);
-    finish(node, serial);
 }
 
 static void choose(SdkNode node, uint32_t serial) {

@@ -5,12 +5,13 @@ enum {
     off_today = 0, off_day = 2, off_more = 5, off_empty = 10, off_trouble = 25, off_needs = 32, off_tails = 41,
     len_today = 5, len_day = 3, len_more = 5, len_empty = 15, len_trouble = 7, len_needs = 9,
     nibble_shift = 4, nibble_mask = 15, byte_shift = 8, tail_len_bits = 0x352223, tail_len_mask = 7,
-    wed_idx = 2, thu_idx = 3, sat_idx = 5, mid_tue = 0x73, mid_wed = 0x73656E, mid_thu = 0x7372, mid_sat = 0x7275,
+    wed_idx = 2, thu_idx = 3, sat_idx = 5,
     half_months = 6, half_leads = 3, leads_lo = 0x200010, leads_hi = 0x006543,
-    tails_lo = 0x003211, tails_hi = 0x556540, lead_chars_lo = 0x796572, lead_chars_hi = 0x6f7475
+    tails_lo = 0x003211, tails_hi = 0x556540, lead_chars_lo = 0x796572, lead_chars_hi = 0x6f7475,
+    words_len = 55
 };
 
-static const uint8_t entry_words[] = "today moreNothing plannedtroubleneeds youuarchilstember";
+static const uint8_t entry_words[words_len] = "today moreNothing plannedtroubleneeds youuarchilstember";
 
 void form_entry_put_decimal(uint32_t value) {
     uint8_t digits[digits_cap];
@@ -67,13 +68,19 @@ void form_entry_put_month(uint32_t month) {
     }
 }
 
-static uint32_t weekday_middle(uint32_t day) {
-    switch (day) {
-    case 1: return mid_tue;
-    case wed_idx: return mid_wed;
-    case thu_idx: return mid_thu;
-    case sat_idx: return mid_sat;
-    default: return 0;
+static void put_weekday_middle(uint32_t day) {
+    if (day == 1) {
+        (void)sdk_scratch_put('s');
+    } else if (day == wed_idx) {
+        (void)sdk_scratch_put('n');
+        (void)sdk_scratch_put('e');
+        (void)sdk_scratch_put('s');
+    } else if (day == thu_idx) {
+        (void)sdk_scratch_put('r');
+        (void)sdk_scratch_put('s');
+    } else if (day == sat_idx) {
+        (void)sdk_scratch_put('u');
+        (void)sdk_scratch_put('r');
     }
 }
 
@@ -82,9 +89,7 @@ void form_entry_heading(uint32_t serial) {
     uint32_t day = form_weekday(date);
     sdk_scratch_clear();
     form_put_weekday(day, short_len);
-    for (uint32_t middle = weekday_middle(day); middle != 0; middle >>= byte_shift) {
-        (void)sdk_scratch_put(middle & UINT8_MAX);
-    }
+    put_weekday_middle(day);
     form_put_bytes(entry_words + off_day, len_day);
     (void)sdk_scratch_put(' ');
     form_entry_put_decimal(date.day);

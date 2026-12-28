@@ -225,7 +225,7 @@ void overlays_open(JuiEngine *engine);
 void overlays_enter(JuiEngine *engine, const uint32_t *order, uint32_t count);
 void overlays_reset(JuiEngine *engine);
 uint32_t overlays_order(const JuiEngine *engine, uint32_t *order);
-void overlays_dismiss_outside(JuiEngine *engine, uint32_t node);
+bool overlays_dismiss_outside(JuiEngine *engine, uint32_t node);
 void overlays_dismiss_tab(JuiEngine *engine, uint32_t mark);
 uint32_t overlays_top_caller(const JuiEngine *engine);
 uint32_t overlays_top_modal(const JuiEngine *engine);

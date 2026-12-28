@@ -1,6 +1,7 @@
 #include "parts.h"
 
 #include "core/frame/motion.h"
+#include "core/frame/panels.h"
 #include "core/frame/refuse.h"
 enum {
     layer_shift = 24,
@@ -183,8 +184,9 @@ uint32_t overlays_top_modal(const JuiEngine *engine) {
     return jui_overlay_cap;
 }
 
-__attribute__((minsize)) void overlays_dismiss_outside(JuiEngine *engine, uint32_t node) {
+__attribute__((minsize)) bool overlays_dismiss_outside(JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
+    bool eaten = false;
     uint32_t modal = overlays_top_modal(engine);
     if (modal < jui_overlay_cap && node == jui_row_none) {
         uint32_t used = parts_event(engine, frame->overlays[modal].caller, sdk_event_dismiss, dismiss_outside);
@@ -194,10 +196,11 @@ __attribute__((minsize)) void overlays_dismiss_outside(JuiEngine *engine, uint32
         const JuiOverlay *lifted = &frame->overlays[i];
         bool outside = node == jui_row_none || !jui_frame_within(frame, node, lifted->caller);
         if (lifted->layer == sdk_overlay_anchored && outside) {
-            uint32_t used = parts_event(engine, lifted->caller, sdk_event_dismiss, dismiss_outside);
-            (void)used;
+            bool faced = jui_frame_faced(frame, lifted->node);
+            eaten |= parts_event(engine, lifted->caller, sdk_event_dismiss, dismiss_outside) != 0 && faced;
         }
     }
+    return eaten;
 }
 
 void overlays_dismiss_tab(JuiEngine *engine, uint32_t mark) {

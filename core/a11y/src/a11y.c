@@ -3,6 +3,7 @@
 #include "core/frame/editing.h"
 #include "core/frame/identity.h"
 #include "core/frame/names.h"
+#include "core/frame/panels.h"
 #include "core/frame/scroll.h"
 
 #include <string.h>
@@ -373,11 +374,12 @@ static bool has_row(const JuiFrame *frame, uint32_t node, uint32_t row) {
     return false;
 }
 
-static void place_row(JuiA11yMirror *mirror, const JuiFrame *frame, const JuiA11yRow *entry, Node *out) {
-    uint32_t owner = entry->node < frame->nodes ? mirror->entry_of[entry->node] : jui_a11y_none;
+__attribute__((minsize)) static void place_row(JuiA11yMirror *mirror, const JuiFrame *frame, const JuiA11yRow *entry, Node *out) {
+    uint32_t field = jui_frame_host(frame, entry->node);
+    uint32_t owner = field < frame->nodes ? mirror->entry_of[field] : jui_a11y_none;
     bool in_row = entry->column != 0 && has_row(frame, entry->node, entry->row);
     uint32_t sibling = owner != jui_a11y_none ? owner : jui_a11y_cap;
-    uint32_t parent = owner != jui_a11y_none ? jui_frame_identity(frame, entry->node) : 0;
+    uint32_t parent = owner != jui_a11y_none ? jui_frame_identity(frame, field) : 0;
     out->words[field_parent] = in_row ? jui_frame_row_parent(frame, entry) : parent;
     out->words[field_order] = in_row ? entry->column - 1 : mirror->order_next[sibling];
     mirror->order_next[sibling] += in_row ? 0 : 1;
