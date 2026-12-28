@@ -21,7 +21,10 @@ struct text_walk {
     bool unknown;
 };
 
-void walk_open(struct text_walk *walk, const struct text_style *style, struct text_span span);
+static inline void walk_open(struct text_walk *walk, const struct text_style *style, struct text_span span) {
+    *walk = (struct text_walk){.style = style, .span = span};
+}
+
 bool walk_next(struct text_walk *walk);
 int32_t walk_scale(int32_t units, int32_t size, int32_t per_em);
 int32_t walk_sign_side(int32_t size);
