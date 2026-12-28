@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+# .github/factory/closing.sh [COMMIT]: the closing checks of the brief side by side, each with the words it has alone:
+#   .github/ci/gate_job.sh, .github/ci/build.sh linux buck-out/factory-build, .github/factory/check.sh [COMMIT]
+# gate_job.sh writes probe files into the tree, so it runs in a copy with the uncommitted and the new files, buck-out/closing/tree. A list of all
+# files with their SHA-256 says that the copy is the tree, and at the end that nobody changed a file while the checks ran.
+# The C tests of build.sh and the sweeps of check.sh have time limits. When a part says that one was reached beside the others and nothing else is red,
+# it runs once more alone, and that run counts.
+# One line for each part with its result and seconds, of a red one its last lines, then all that check.sh said. The logs stay in
+# buck-out/closing/logs until the next run.
+# Exit 0 only when every part ended by itself with 0 and its own last line, no process was ended for want of memory and no file changed: then the last line
+# is that of check.sh, CHECKS GREEN. Else the last line is CHECKS RED with what is red, and exit 1.
+set -uo pipefail
+cd "$(dirname "$0")/../.." || exit 1
+root="$PWD" place=buck-out/closing
+tree="$place/tree" logs="$place/logs"
+stop() { echo "CHECKS RED: $*"; exit 1; }
+[ "$#" -le 1 ] || stop "closing.sh takes one commit at most"
+mkdir -p "$place" && exec 9> "$place/lock" || stop "$place cannot be written"
+flock -n 9 || stop "another closing.sh runs in this tree"
+rm -rf "$logs" && mkdir "$logs" || stop "$logs cannot be written"
+
+declare -A script=([gate]=.github/ci/gate_job.sh [build]=.github/ci/build.sh [check]=.github/factory/check.sh)
+declare -A last=([gate]='gate_job: every check passed' [build]='result files [0-9]+, tests [0-9]+, passed [0-9]+' [check]='CHECKS GREEN: [0-9]+(, but NOT ALL PLAYED: .*)?')
+# what they say when a time limit was reached: of a C test, of a scenario in a sweep, of all sweeps
+declare -A limit=([build]=': fail timeout after [0-9.]+ s' [check]=': exit 124 \||: does not end within [0-9]+ s$|NOT PLAYED, no time left')
+declare -A part=() began=() red=()
+unlisted=(-path ./.git -o -path ./gate/.git -o -path ./buck-out -o -path ./gate/toolchains/prefetched -o -name .buckd -o -name .buck2-client -o -path ./cache -o -name __pycache__)
+
+listing() ( # listing FOLDER: every file with its rights and its SHA-256, every link with its aim
+  cd "$1" || exit 1
+  find . \( "${unlisted[@]}" \) -prune -o \( -type f -printf 'rights %m %p\n' -o -type l -printf 'link %l %p\n' \) | LC_ALL=C sort &&
+    find . \( "${unlisted[@]}" \) -prune -o -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum
+)
+copy_tree() { # the build output of an earlier copy stays: Buck2 looks at the content of the files
+  mkdir -p "$tree" && find "$tree" -mindepth 1 -maxdepth 1 ! -name buck-out -exec rm -rf {} + || return 1
+  tar -c --anchored --exclude=./buck-out --exclude=./cache --exclude=./.buck2-client --exclude=./gate/toolchains/prefetched . | tar -x -p -C "$tree" || return 1
+  [ -d .git ] || { echo "gitdir: $(git rev-parse --absolute-git-dir)" > "$tree/.git" && echo "gitdir: $(git -C gate rev-parse --absolute-git-dir)" > "$tree/gate/.git"; } || return 1
+  [ ! -d gate/toolchains/prefetched ] || cp -rs "$root/gate/toolchains/prefetched" "$tree/gate/toolchains/" # links to its files: Buck2 finds none in a linked folder
+}
+start() { # start PART FOLDER WORD...: in a process group of its own, without the lock, which a daemon would keep
+  local name="$1" folder="$2"
+  shift 2
+  began[$name]="$(date +%s)"
+  set -m
+  (cd "$folder" && exec "${script[$name]}" "$@") < /dev/null > "$logs/$name.log" 2>&1 9>&- &
+  part[$name]=$!
+  set +m
+}
+processors() { # processors: how many the box may use; `nproc` says how many the machine has, and gate_job.sh would start a program for each
+  local quota=max period=1 all
+  all="$(nproc)"
+  read -r quota period 2> /dev/null < "/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)/cpu.max"
+  if [ "$quota" != max ] && [ "$((quota / period))" -ge 1 ] && [ "$((quota / period))" -lt "$all" ]; then echo "$((quota / period))"; else echo "$all"; fi
+}
+end_parts() {
+  local name
+  for name in "${!part[@]}"; do kill -TERM -- "-${part[$name]}" 2> /dev/null; done
+  stop "closing.sh was ended before its parts: ${!part[*]}"
+}
+judge() { # judge PART CODE: green is 0 and the last line that only a whole run writes
+  local name="$1" code="$2" said why="" took
+  unset "part[$name]" "red[$name]"
+  took="$(($(stat -c %Y "$logs/$name.log") - began[$name])) s" # its last word: it may have waited here for the part before it
+  said="$(tail -n 1 "$logs/$name.log" | tr -d '\0')"
+  if [ "$code" -gt 128 ]; then
+    why=" (ended by signal $((code - 128)): killed, or out of memory)"
+  elif [ "$code" = 0 ] && ! [[ "$said" =~ ^(${last[$name]})$ ]]; then
+    why=" (its last line is missing)"
+  fi
+  if [ "$code" = 0 ] && [ -z "$why" ]; then
+    echo "${script[$name]##*/}: green in $took | ${said:0:200}"
+    return
+  fi
+  red[$name]="${script[$name]##*/}"
+  echo "${script[$name]##*/}: RED in $took, exit $code$why, all of it in $logs/$name.log"
+  [ "$name" = check ] || last_words "$name" "$logs/$name.log"
+}
+last_words() { # last_words PART LOG: what the part itself says about its faults, else the end
+  {
+    if [ "$1" = gate ]; then
+      grep -aE '^(FAIL|gate_job: failed)' "$2" | tail -n 50
+    else
+      grep -aE -A 12 '^(\[[^]]*\] )?Action failed: ' "$2" | grep -avE 'Local command: ' | head -n 30
+      false
+    fi || tail -n 15 "$2"
+  } | cut -c 1-300 | sed 's/^/    /'
+}
+finish() { # finish: waits for every part that was started; one that has ended already keeps its exit status
+  local name code
+  for name in gate build check; do
+    [ -n "${part[$name]:-}" ] || continue
+    code=0
+    wait "${part[$name]}" || code=$?
+    judge "$name" "$code"
+  done
+}
+killed() { # killed: how many processes the kernel has ended here for want of memory, nothing where it does not say so
+  sed -n 's/^oom_kill //p' "/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)/memory.events" 2> /dev/null
+}
+differ() { # differ LISTING LISTING: the names of the files that are not the same in both
+  diff "$1" "$2" | sed -nE 's/^[<>] (rights [0-7]+ |link .* |\\?[0-9a-f]{64}  )//p' | sort -u
+}
+bring_back() { # bring_back: what gate_job.sh made or changed in its copy comes into the tree, as when it ran there
+  local name
+  while IFS= read -r name; do
+    if [ -e "$tree/$name" ] || [ -L "$tree/$name" ]; then
+      (cd "$tree" && cp -a --parents -- "$name" "$root/")
+    else
+      rm -f -- "$name"
+    fi
+  done
+}
+
+listing . > "$logs/before.files" && copy_tree && listing "$tree" > "$logs/copy.files" || stop "the copy for gate_job.sh cannot be made (is the disk full?)"
+[ -s "$logs/before.files" ] && cmp "$logs/before.files" "$logs/copy.files" || stop "the copy for gate_job.sh is not the tree"
+echo "copied and compared: $(grep -c '^rights ' "$logs/before.files") files in $SECONDS s"
+killed_before="$(killed)"
+trap end_parts TERM INT HUP
+half="$((($(processors) + 1) / 2))"
+OMP_NUM_THREADS="$half" start gate "$tree" # `nproc` answers with this number, so that its many small programs leave room for the others
+start build . linux buck-out/factory-build
+start check . "$@"
+finish
+again=() real=0
+for name in build check; do
+  if grep -qaE "${limit[$name]}" "$logs/$name.log"; then again+=("$name"); fi
+done
+for name in "${!red[@]}"; do [[ " ${again[*]} " == *" $name "* ]] || real=1; done
+if [ "$real" = 0 ]; then
+  for name in "${again[@]}"; do
+    echo "${script[$name]##*/} reached a time limit beside the others: once more alone, this run counts"
+    mv "$logs/$name.log" "$logs/$name.beside.log"
+    if [ "$name" = build ]; then # Buck2 keeps the result of a test, a red one too
+      "${BUCK2:-gate/tools/buck2}" clean > "$logs/clean.log" 2>&1 9>&- || red[clean]="Buck2 cannot forget its results"
+      start build . linux buck-out/factory-build
+    else
+      start check . "$@"
+    fi
+    finish
+  done
+fi
+trap - TERM INT HUP
+[ ! -d "$tree/buck-out/v2" ] || (cd "$tree" && "${BUCK2:-gate/tools/buck2}" kill) > /dev/null 2>&1 9>&-
+
+if [ "$(killed)" != "$killed_before" ]; then
+  red[memory]="a process was ended for want of memory"
+fi
+listing . > "$logs/after.files" && listing "$tree" > "$logs/copy_after.files" || red[files]="the files cannot be read again"
+moved="$(differ "$logs/before.files" "$logs/after.files")" made="$(differ "$logs/copy.files" "$logs/copy_after.files")"
+if ! cmp -s "$logs/before.files" "$logs/after.files"; then
+  red[files]="files changed while the checks ran"
+  echo "changed while the checks ran, so run closing.sh again:" ${moved:0:2000}
+elif ! cmp -s "$logs/copy.files" "$logs/copy_after.files"; then
+  red[files]="gate_job.sh changed files"
+  echo "changed by gate_job.sh, now in the tree too, so look at them and run closing.sh again:" ${made:0:2000}
+  bring_back <<< "$made"
+fi
+echo "all of it in $SECONDS s; check.sh says:"
+if [ "${#red[@]}" = 0 ]; then
+  cat "$logs/check.log" || stop "the log of check.sh cannot be read"
+  exit 0
+fi
+sed 's/^CHECKS GREEN/check.sh alone is green/' "$logs/check.log"
+stop "$(printf '%s\n' "${red[@]}" | sort | paste -sd , | sed 's/,/, /g')"

@@ -13,22 +13,25 @@ What a package has:
 
     b2 targets //icons:
 
+The gate's limits: a function has at most 20 lines from `{` to `}`, both counted, and 4 parameters (in a test 30 and 4), a file 500 lines; no explicit
+cast to a narrower integer, from `float` to an integer, to an enum or `bool`, nor from bytes or one object type to another. Look early, once the code is
+written:
+
+    .github/factory/early.sh
+
 ## Checks before you end
 
-Run these three, in this order, and repair your change when one fails:
+All of them side by side, in about twelve minutes:
 
-    .github/ci/gate_job.sh
-    .github/ci/build.sh linux buck-out/factory-build
-    .github/factory/check.sh
+    .github/factory/closing.sh
 
-The first has every check of the hosted gate job; the second builds and tests everything in release and san. The third looks at the files you changed and
-runs a part of what the hosted jobs judge beyond that: the scenarios, their relations, the self test of the scenario tools and the sizes of the core and
-the packages. The scenarios you added or changed also go through the hosted sweeps that take scenario files; for each red one it prints the command
-that plays it again, with `RUNNER` as below. The sweeps over all pages, the browser tests and the other sizes run only there. Together
-the three take several minutes: keep fifteen of yours for them. When it says that a sweep was NOT PLAYED, play it by hand, or say so in your result.
+It has every check of the hosted gate job, builds and tests everything in release and san, and judges what you changed: the scenarios, their relations,
+the self test of the scenario tools, the sizes of core and packages, and the hosted sweeps that take scenario files; for each red one it prints
+the command that plays it again, with `RUNNER` as below. Other sweeps, sizes and the browser tests are hosted only. When a sweep was NOT PLAYED, play
+it by hand, or say so in your result.
 
-Run the third again after your last edit. It must end with `CHECKS GREEN`; copy all its lines into your result. Do not commit before it, or give it the
-commit you began from: `.github/factory/check.sh COMMIT`. While you work you can play one scenario alone:
+Change no file while it runs; run it again after your last edit. It must end with `CHECKS GREEN`; copy all its lines into your result. Do not commit
+before it, or name the commit you began from: `closing.sh COMMIT`. While you work, one scenario alone:
 
     tools/scenario/run.sh scenarios/packages/NAME.jsonl
     tools/scenario/variants.sh scenarios/packages/NAME.jsonl
