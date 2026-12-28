@@ -55,8 +55,10 @@ SdkSize form_when_measure(SdkNode node, SdkSize max) {
 
 static void write_moment(SdkNode node, uint32_t serial, uint32_t minutes, bool with_time) {
     uint32_t next = form_when_pack(serial, minutes, with_time);
-    form_when_scratch_iso(next, with_time);
-    sdk_write_text(node, form_when_input_value, sdk_ref_scratch);
+    if (form_when_read(node, form_when_input_value, false) != next) {
+        form_when_scratch_iso(next, with_time);
+        sdk_write_text(node, form_when_input_value, sdk_ref_scratch);
+    }
     (void)sdk_set_word(node, form_when_word_last, next);
     (void)sdk_action(node, form_when_input_action);
 }
