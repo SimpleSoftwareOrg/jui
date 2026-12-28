@@ -23,7 +23,7 @@ bool basic_flush(SdkNode node) {
     return sdk_number(node, jui_basic_button_variant) == jui_basic_variant_borderless && basic_has_rows(sdk_parent(node));
 }
 
-static bool only_texts(SdkNode node) {
+static bool text_row(SdkNode node) {
     uint32_t count = sdk_child_count(node);
     for (uint32_t i = 0; i < count; i++) {
         if (sdk_kind(sdk_child(node, i)) != jui_basic_text) {
@@ -33,9 +33,22 @@ static bool only_texts(SdkNode node) {
     return count > 1;
 }
 
+static bool only_texts(SdkNode node) {
+    uint32_t count = sdk_child_count(node);
+    for (uint32_t i = 0; i < count; i++) {
+        SdkNode child = sdk_child(node, i);
+        uint32_t kind = sdk_kind(child);
+        if (kind != jui_basic_text && !(kind == jui_basic_row && text_row(child))) {
+            return false;
+        }
+    }
+    return count > 1;
+}
+
 bool basic_in_row(SdkNode node) {
     SdkNode holder = sdk_parent(node);
     holder = sdk_kind(holder) == jui_basic_row ? sdk_parent(holder) : holder;
+    holder = sdk_kind(holder) == jui_basic_column ? sdk_parent(holder) : holder;
     return sdk_kind(holder) == jui_basic_button && basic_flush(holder) && only_texts(node);
 }
 

@@ -17,6 +17,13 @@ enum {
     slot_stack,
     slot_name,
     slot_day,
+    slot_outer,
+    slot_inner,
+    slot_figure,
+    slot_bar,
+    slot_time,
+    slot_dot,
+    slot_mid,
     task_count = 3,
     narrow_width = 200
 };
@@ -270,6 +277,103 @@ static void lines_beside_a_time_touch(ctest_t *test) {
     use_density(JUI_THEME_DENSITY_COMFORTABLE, 100);
 }
 
+static uint32_t gap_between(uint32_t first, uint32_t second) {
+    uint32_t one = kit_node_of(&engine, first);
+    uint32_t two = kit_node_of(&engine, second);
+    return sdk_top(engine.frame.point[two]) - sdk_top(engine.frame.point[one]) - sdk_height(engine.frame.size[one]);
+}
+
+static void flush_button_screen(uint32_t child) {
+    static const uint32_t top[] = {slot_act};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 300, 300);
+    kit_component(&engine, slot_root, "root", "Column");
+    apply_rows(slot_root);
+    kit_children(&engine, slot_root, top, 1);
+    kit_component(&engine, slot_act, "act", "Button");
+    kit_text(&engine, slot_act, "variant", "borderless");
+    kit_child_at(&engine, slot_act, "child", child);
+}
+
+static void name_and_caption_touch_with_a_bar_below(ctest_t *test) {
+    static const uint32_t inner_kids[] = {slot_name, slot_day};
+    static const uint32_t row_kids[] = {slot_inner, slot_figure};
+    static const uint32_t outer_kids[] = {slot_row, slot_bar};
+    use_density(JUI_THEME_DENSITY_TOUCH, 100);
+    flush_button_screen(slot_outer);
+    kit_component(&engine, slot_outer, "outer", "Column");
+    kit_component(&engine, slot_inner, "inner", "Column");
+    add_words(slot_name, "name", "Entry");
+    add_words(slot_day, "day", "Friday");
+    kit_children(&engine, slot_inner, inner_kids, 2);
+    add_words(slot_figure, "figure", "12");
+    kit_component(&engine, slot_row, "row", "Row");
+    kit_children(&engine, slot_row, row_kids, 2);
+    kit_component(&engine, slot_bar, "bar", "Divider");
+    kit_children(&engine, slot_outer, outer_kids, 2);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, gap_of_lines(), jui_host_token(sdk_token_focus_width));
+    CHECK_EQ_U64(test, gap_between(slot_row, slot_bar), jui_host_token(sdk_token_gap));
+    use_density(JUI_THEME_DENSITY_COMFORTABLE, 100);
+}
+
+static void name_over_a_row_of_texts_touches(ctest_t *test) {
+    static const uint32_t row_kids[] = {slot_time, slot_dot, slot_figure};
+    static const uint32_t outer_kids[] = {slot_name, slot_row};
+    use_density(JUI_THEME_DENSITY_TOUCH, 100);
+    flush_button_screen(slot_outer);
+    kit_component(&engine, slot_outer, "outer", "Column");
+    add_words(slot_name, "name", "Entry");
+    kit_component(&engine, slot_row, "row", "Row");
+    add_words(slot_time, "time", "21:00");
+    add_words(slot_dot, "dot", "·");
+    add_words(slot_figure, "figure", "12");
+    kit_children(&engine, slot_row, row_kids, 3);
+    kit_children(&engine, slot_outer, outer_kids, 2);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, gap_between(slot_name, slot_row), jui_host_token(sdk_token_focus_width));
+    use_density(JUI_THEME_DENSITY_COMFORTABLE, 100);
+}
+
+static void a_row_with_an_icon_keeps_its_gap(ctest_t *test) {
+    static const uint32_t row_kids[] = {slot_dot, slot_time};
+    static const uint32_t outer_kids[] = {slot_name, slot_row};
+    use_density(JUI_THEME_DENSITY_TOUCH, 100);
+    flush_button_screen(slot_outer);
+    kit_component(&engine, slot_outer, "outer", "Column");
+    add_words(slot_name, "name", "Entry");
+    kit_component(&engine, slot_row, "row", "Row");
+    kit_component(&engine, slot_dot, "dot", "Icon");
+    kit_text(&engine, slot_dot, "name", "info");
+    add_words(slot_time, "time", "21:00");
+    kit_children(&engine, slot_row, row_kids, 2);
+    kit_children(&engine, slot_outer, outer_kids, 2);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, gap_between(slot_name, slot_row), jui_host_token(sdk_token_gap));
+    use_density(JUI_THEME_DENSITY_COMFORTABLE, 100);
+}
+
+static void a_column_of_texts_deeper_inside_keeps_its_gap(ctest_t *test) {
+    static const uint32_t inner_kids[] = {slot_name, slot_day};
+    static const uint32_t mid_kids[] = {slot_inner, slot_figure};
+    static const uint32_t row_kids[] = {slot_mid};
+    use_density(JUI_THEME_DENSITY_TOUCH, 100);
+    flush_button_screen(slot_row);
+    kit_component(&engine, slot_row, "row", "Row");
+    kit_component(&engine, slot_mid, "mid", "Column");
+    kit_component(&engine, slot_inner, "inner", "Column");
+    add_words(slot_name, "name", "Entry");
+    add_words(slot_day, "day", "Friday");
+    kit_children(&engine, slot_inner, inner_kids, 2);
+    add_words(slot_figure, "figure", "12");
+    kit_children(&engine, slot_mid, mid_kids, 2);
+    kit_children(&engine, slot_row, row_kids, 1);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, gap_of_lines(), jui_host_token(sdk_token_gap));
+    use_density(JUI_THEME_DENSITY_COMFORTABLE, 100);
+}
+
 CTEST_SUITE("rows",
            { "each_item_has_its_own_index_and_text", each_item_has_its_own_index_and_text },
            { "an_offset_counts_from_it", an_offset_counts_from_it },
@@ -280,4 +384,8 @@ CTEST_SUITE("rows",
            { "other_stacks_keep_their_gap", other_stacks_keep_their_gap },
            { "a_heading_above_a_row_keeps_its_gap", a_heading_above_a_row_keeps_its_gap },
            { "lines_beside_a_time_touch", lines_beside_a_time_touch },
-           { "a_column_of_less_than_two_texts_is_one_line", a_column_of_less_than_two_texts_is_one_line })
+           { "a_column_of_less_than_two_texts_is_one_line", a_column_of_less_than_two_texts_is_one_line },
+           { "name_and_caption_touch_with_a_bar_below", name_and_caption_touch_with_a_bar_below },
+           { "name_over_a_row_of_texts_touches", name_over_a_row_of_texts_touches },
+           { "a_row_with_an_icon_keeps_its_gap", a_row_with_an_icon_keeps_its_gap },
+           { "a_column_of_texts_deeper_inside_keeps_its_gap", a_column_of_texts_deeper_inside_keeps_its_gap })
