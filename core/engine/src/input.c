@@ -185,6 +185,18 @@ static void finger_takes_hover(JuiEngine *engine) {
     }
 }
 
+static void press_page(JuiEngine *engine, const PointerInput *pointer) {
+    bool caught = catches(engine, pointer) && engine->focus.finger;
+    engine->drag.dragging = caught && !engine->drag.bar_hold;
+    engine->drag.undecided = engine->drag.undecided && !caught;
+    pan_press(engine, pointer->point);
+    press_begin(engine, pointer);
+    engine->press.armed = engine->press.armed && !caught;
+    if (capture_press(engine, pointer->point)) {
+        engine->drag.pressed = false;
+    }
+}
+
 static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
     engine->drag.held = true;
     engine->focus.finger = (pointer->buttons & records_button_touch) != 0;
@@ -195,14 +207,13 @@ static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
         engine->focus.keyboard = jui_focus_pointed;
         return;
     }
-    bool caught = catches(engine, pointer) && engine->focus.finger;
-    engine->drag.dragging = caught && !engine->drag.bar_hold;
-    engine->drag.undecided = engine->drag.undecided && !caught;
-    pan_press(engine, pointer->point);
-    press_begin(engine, pointer);
-    engine->press.armed = engine->press.armed && !caught;
-    if (capture_press(engine, pointer->point)) {
-        engine->drag.pressed = false;
+    press_page(engine, pointer);
+}
+
+static void tap_through_bar(JuiEngine *engine, const PointerInput *pointer) {
+    bool still = pointer->phase == jui_pointer_up && select_near(pointer->point, engine->drag.mouse);
+    if (still && bar_tapped(engine, pointer->time)) {
+        press_page(engine, pointer);
     }
 }
 
@@ -247,6 +258,7 @@ static void time_press(JuiEngine *engine, const PointerInput *pointer) {
 
 void input_pointer(JuiEngine *engine, const PointerInput *pointer) {
     jui_frame_enter(engine);
+    tap_through_bar(engine, pointer);
     time_press(engine, pointer);
     if (pointer->phase == jui_pointer_down) {
         pointer_down(engine, pointer);

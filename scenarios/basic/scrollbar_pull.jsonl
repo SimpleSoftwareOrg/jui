@@ -1,0 +1,94 @@
+{"scenario": {"pointer": "touch", "title": "A finger that comes down beside the shown scroll bar and pulls at once has the bar (#2213): the list goes to its end and nothing is pressed, seen by the row a tap picks there; a tap on the bar picks the row below it; on both touch profiles, from 5 and 20 px beside the edge", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [240, 160]}
+{"frame": 1766000000000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"items": [{"id": "Item 0", "name": "Item 0"}, {"id": "Item 1", "name": "Item 1"}, {"id": "Item 2", "name": "Item 2"}, {"id": "Item 3", "name": "Item 3"}, {"id": "Item 4", "name": "Item 4"}, {"id": "Item 5", "name": "Item 5"}, {"id": "Item 6", "name": "Item 6"}, {"id": "Item 7", "name": "Item 7"}, {"id": "Item 8", "name": "Item 8"}, {"id": "Item 9", "name": "Item 9"}, {"id": "Item 10", "name": "Item 10"}, {"id": "Item 11", "name": "Item 11"}, {"id": "Item 12", "name": "Item 12"}, {"id": "Item 13", "name": "Item 13"}, {"id": "Item 14", "name": "Item 14"}, {"id": "Item 15", "name": "Item 15"}, {"id": "Item 16", "name": "Item 16"}, {"id": "Item 17", "name": "Item 17"}, {"id": "Item 18", "name": "Item 18"}, {"id": "Item 19", "name": "Item 19"}, {"id": "Item 20", "name": "Item 20"}, {"id": "Item 21", "name": "Item 21"}, {"id": "Item 22", "name": "Item 22"}, {"id": "Item 23", "name": "Item 23"}, {"id": "Item 24", "name": "Item 24"}, {"id": "Item 25", "name": "Item 25"}, {"id": "Item 26", "name": "Item 26"}, {"id": "Item 27", "name": "Item 27"}, {"id": "Item 28", "name": "Item 28"}, {"id": "Item 29", "name": "Item 29"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/items", "componentId": "row"}}, {"id": "row", "component": "Button", "variant": "borderless", "child": "label", "action": {"event": {"name": "pick", "context": {"index": {"@call": "@index"}}}}}, {"id": "label", "component": "Text", "text": {"@path": "name"}}]}}
+{"preferences": {"scroll": "ios"}}
+{"frame": 1766000003000, "time": 3000000}
+{"pointer": ["down", 100, 140], "time": 3016000}
+{"pointer": ["move", 100, 110], "time": 3032000}
+{"pointer": ["move", 100, 80], "time": 3048000}
+{"pointer": ["move", 100, 80], "time": 3248000}
+{"pointer": ["up", 100, 80], "time": 3264000}
+{"frame": 1766000003280, "time": 3280000}
+{"expect": {"actions": []}}
+{"pointer": ["down", 235, 24], "time": 3596000}
+{"pointer": ["up", 235, 24], "time": 3656000}
+{"frame": 1766000003672, "time": 3672000}
+{"expect": {"actions": [{"name": "pick", "context": {"index": 2}}]}}
+{"pointer": ["down", 235, 24], "time": 3688000}
+{"pointer": ["move", 235, 60], "time": 3704000}
+{"pointer": ["move", 235, 158], "time": 3720000}
+{"frame": 1766000003736, "time": 3736000}
+{"expect": {"actions": []}}
+{"pointer": ["up", 235, 158], "time": 3752000}
+{"frame": 1766000003768, "time": 3768000}
+{"expect": {"actions": []}}
+{"frame": 1766000005768, "time": 5768000}
+{"pointer": ["down", 100, 140], "time": 5784000}
+{"frame": 1766000005844, "time": 5844000}
+{"pointer": ["up", 100, 140], "time": 5860000}
+{"frame": 1766000005876, "time": 5876000}
+{"expect": {"actions": [{"name": "pick", "context": {"index": 29}}]}}
+{"pointer": ["down", 100, 40], "time": 5892000}
+{"pointer": ["move", 100, 70], "time": 5908000}
+{"pointer": ["move", 100, 70], "time": 6108000}
+{"pointer": ["up", 100, 70], "time": 6124000}
+{"frame": 1766000006140, "time": 6140000}
+{"pointer": ["down", 235, 140], "time": 6156000}
+{"pointer": ["move", 235, 100], "time": 6172000}
+{"pointer": ["move", 235, 1], "time": 6188000}
+{"pointer": ["up", 235, 1], "time": 6204000}
+{"frame": 1766000006220, "time": 6220000}
+{"expect": {"actions": []}}
+{"frame": 1766000008220, "time": 8220000}
+{"pointer": ["down", 100, 20], "time": 8236000}
+{"frame": 1766000008296, "time": 8296000}
+{"pointer": ["up", 100, 20], "time": 8312000}
+{"frame": 1766000008328, "time": 8328000}
+{"expect": {"actions": [{"name": "pick", "context": {"index": 0}}]}}
+{"preferences": {"scroll": "android"}}
+{"frame": 1766000010328, "time": 10328000}
+{"pointer": ["down", 100, 140], "time": 10344000}
+{"pointer": ["move", 100, 110], "time": 10360000}
+{"pointer": ["move", 100, 80], "time": 10376000}
+{"pointer": ["move", 100, 80], "time": 10576000}
+{"pointer": ["up", 100, 80], "time": 10592000}
+{"frame": 1766000010608, "time": 10608000}
+{"expect": {"actions": []}}
+{"pointer": ["down", 220, 24], "time": 10924000}
+{"pointer": ["up", 220, 24], "time": 10984000}
+{"frame": 1766000011000, "time": 11000000}
+{"expect": {"actions": [{"name": "pick", "context": {"index": 2}}]}}
+{"pointer": ["down", 220, 24], "time": 11016000}
+{"pointer": ["move", 220, 60], "time": 11032000}
+{"pointer": ["move", 220, 158], "time": 11048000}
+{"frame": 1766000011064, "time": 11064000}
+{"expect": {"actions": []}}
+{"pointer": ["up", 220, 158], "time": 11080000}
+{"frame": 1766000011096, "time": 11096000}
+{"expect": {"actions": []}}
+{"frame": 1766000013096, "time": 13096000}
+{"pointer": ["down", 100, 140], "time": 13112000}
+{"frame": 1766000013172, "time": 13172000}
+{"pointer": ["up", 100, 140], "time": 13188000}
+{"frame": 1766000013204, "time": 13204000}
+{"expect": {"actions": [{"name": "pick", "context": {"index": 29}}]}}
+{"pointer": ["down", 100, 40], "time": 13220000}
+{"pointer": ["move", 100, 70], "time": 13236000}
+{"pointer": ["move", 100, 70], "time": 13436000}
+{"pointer": ["up", 100, 70], "time": 13452000}
+{"frame": 1766000013468, "time": 13468000}
+{"pointer": ["down", 220, 140], "time": 13484000}
+{"pointer": ["move", 220, 100], "time": 13500000}
+{"pointer": ["move", 220, 1], "time": 13516000}
+{"pointer": ["up", 220, 1], "time": 13532000}
+{"frame": 1766000013548, "time": 13548000}
+{"expect": {"actions": []}}
+{"frame": 1766000015548, "time": 15548000}
+{"pointer": ["down", 100, 20], "time": 15564000}
+{"frame": 1766000015624, "time": 15624000}
+{"pointer": ["up", 100, 20], "time": 15640000}
+{"frame": 1766000015656, "time": 15656000}
+{"expect": {"actions": [{"name": "pick", "context": {"index": 0}}]}}

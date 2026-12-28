@@ -281,9 +281,9 @@ static void check_catch_at_idle(ctest_t *test, uint32_t profile, uint64_t idle) 
     CHECK(test, idle < 1200000 || before < jui_scroll_bar_opaque);
     uint32_t top = thumb_now().start + 5;
     touch(records_pointer_down, bar_x, top, 0);
-    CHECK(test, engine.drag.bar_hold);
+    CHECK(test, engine.drag.thumb && !engine.drag.bar_hold);
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
-    hold_with_tremble(test, bar_x, top, offset_now());
+    tick(160000);
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
     touch(records_pointer_up, bar_x, top, step_time);
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
@@ -322,11 +322,11 @@ static void drag_off_fading_bar_keeps_full_opacity(ctest_t *test) {
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), 42);
     uint32_t top = thumb_now().start + 5;
     touch(records_pointer_down, bar_x, top, 0);
-    CHECK(test, engine.drag.bar_hold);
+    CHECK(test, engine.drag.thumb);
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
     tick(100000);
     kit_touch_at(&engine, records_pointer_move, (KitPlace){bar_x, top + 9, clock_now});
-    CHECK(test, engine.drag.dragging && !engine.drag.bar_hold && !engine.drag.thumb);
+    CHECK(test, engine.drag.thumb && !engine.drag.bar_hold && !engine.drag.dragging);
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
 }
 
@@ -347,7 +347,7 @@ static void early_release_keeps_fading_bar_opaque(ctest_t *test, uint64_t hold, 
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), 42);
     uint32_t top = thumb_now().start + 5;
     touch(records_pointer_down, bar_x, top, 0);
-    CHECK(test, engine.drag.bar_hold);
+    CHECK(test, engine.drag.thumb);
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
     tick(hold);
     touch(phase, bar_x, top, 0);
@@ -379,7 +379,7 @@ static uint32_t widen_at(uint64_t start, uint32_t *reversed) {
     tick(start - engine.clock);
     uint32_t top = thumb_now().start + 5;
     kit_touch_at(&engine, records_pointer_down, (KitPlace){bar_x, top, clock_now});
-    tick(160000);
+    tick(0);
     uint32_t first = engine.drag.bar_wide_share;
     kit_touch_at(&engine, records_pointer_up, (KitPlace){bar_x, top, clock_now});
     tick(0);
@@ -444,7 +444,7 @@ static void a_mouse_catches_only_the_bar_itself(ctest_t *test) {
     CHECK(test, engine.drag.thumb);
 }
 
-static void catching_the_bar_ends_the_ripple_under_the_finger(ctest_t *test) {
+static void catching_the_bar_starts_no_ripple_under_the_finger(ctest_t *test) {
     show_bar_at_rest(records_scroll_android);
     tick(300000);
     uint32_t top = thumb_now().start;
@@ -453,15 +453,14 @@ static void catching_the_bar_ends_the_ripple_under_the_finger(ctest_t *test) {
     }
     touch(records_pointer_down, bar_x, top, 0);
     tick(120000);
-    CHECK(test, engine.drag.bar_hold && (engine.effect.flags & jui_effect_held) != 0);
-    tick(40000);
-    CHECK(test, engine.drag.thumb && (engine.effect.flags & jui_effect_held) == 0);
+    CHECK(test, engine.drag.thumb && (engine.effect.flags & jui_effect_live) == 0);
     tick(1000000);
+    touch(records_pointer_up, bar_x, top, 0);
     CHECK(test, (engine.effect.flags & jui_effect_live) == 0);
 }
 
 CTEST_SUITE("bar_glide",
-            { "catching_the_bar_ends_the_ripple_under_the_finger", catching_the_bar_ends_the_ripple_under_the_finger },
+            { "catching_the_bar_starts_no_ripple_under_the_finger", catching_the_bar_starts_no_ripple_under_the_finger },
             { "a_mouse_catches_only_the_bar_itself", a_mouse_catches_only_the_bar_itself },
             { "caught_during_glide_with_tremble", caught_during_glide_with_tremble },
             { "caught_during_spring_with_tremble", caught_during_spring_with_tremble },

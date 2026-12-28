@@ -20,6 +20,20 @@ Two quick taps of two thumbs count as two only when the first has lifted before 
 - **A lift that never came.** The drivers give the number 0 to a finger that comes down alone, and the core takes that one always. So a lost `up` or `cancel`, or a
   page restored in the middle of a drag, costs at most the drag that was open. The number the core follows is part of the snapshot.
 
+## The scroll bar
+
+On a phone the bar shows while a page scrolls and 1 s after it, then it fades in 0.3 s. While it shows, a finger that comes down within 28 px of the edge and 10 px
+of the thumb's ends means the thumb (#1887), up and down as well as sideways, in both touch profiles (#2213):
+
+- **The page stands:** the finger has the bar at once. It gets thicker from the first frame after the press, and the first move along it drags it; the page does
+  not pan before. Nothing below looks pressed.
+- **A tap:** a finger that lifts within 500 ms where it came down, without a move along the bar, presses what lies there; the press goes out with the lift.
+- **The page glides or springs back:** the touch stops it, and a flick at the edge goes on scrolling. A finger that rests for 150 ms catches the bar.
+- **Beside it:** a finger on the content leaves the bar as it looks (#1607), and one on something that lies over the page never catches the page's bar.
+
+A mouse catches only the bar itself. `swipe.mjs` holds every page that scrolls to the first and the third point, `bar_finger_test.mjs` a page in a browser with real
+touch events.
+
 ## The columns
 
 | Column | What it says |

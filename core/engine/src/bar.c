@@ -129,15 +129,17 @@ static bool press_on(JuiEngine *engine, const JuiScroll *scroll, const JuiThumb 
     engine->drag.bar_across = bar_way(scroll);
     engine->drag.last = place;
     engine->drag.grab = (int32_t)place - (int32_t)thumb->start;
-    if (by_finger(engine, pointer)) {
+    bool finger = by_finger(engine, pointer);
+    if (finger && jui_engine_gliding(engine)) {
         arm_hold(engine, scroll, pointer->time);
         return false;
     }
-    if (!on_thumb(thumb, place, 0)) {
+    if (!finger && !on_thumb(thumb, place, 0)) {
         page(engine, scroll, place < thumb->start);
         return true;
     }
     start_thumb(engine, scroll);
+    engine->drag.pressed = finger;
     return true;
 }
 
@@ -181,6 +183,7 @@ static void drag_thumb(JuiEngine *engine, SdkPoint point) {
         return;
     }
     drag->last = place;
+    drag->pressed = false;
     slide_to(engine, scroll, offset_for(scroll, &thumb, (int64_t)place - drag->grab));
 }
 
@@ -217,6 +220,11 @@ bool bar_release(JuiEngine *engine) {
     drag->bar_hold = false;
     drag->thumb = false;
     return held;
+}
+
+__attribute__((minsize)) bool bar_tapped(JuiEngine *engine, uint64_t time) {
+    const JuiDrag *drag = &engine->drag;
+    return drag->thumb && drag->pressed && time < drag->moved_at + jui_long_press_us && bar_release(engine);
 }
 
 static bool same_bar(const JuiDrag *drag, JuiPlace target) {
