@@ -56,7 +56,7 @@ The package builds for the web and natively, registers with the core, and runs i
 - A `weight` on a NavItem has no effect in a NavBar: the items get equal parts.
 - `NavBar`, `NavigationRail` and `Drawer` mark the NavItem of their `route` as current (`aria-current`; #1474, after antd's Menu and Material 3's navigation bar, rail and drawer: in a bar or rail
   the icon and word in the primary colour in Ant, a pill around the icon and the word in the text colour in Material and `work`, and in a bar the word semibold in every theme; in a Drawer a rounded ground) and report the
-  navigation role; a closed modal `Drawer` leaves its items out;
+  navigation role (while an open modal `Drawer` reports the dialog role, named "Navigation" when it has no `accessibility.label`, and a closed one leaves its items out);
 - `NavItem` draws hover, pressed and keyboard focus; activated, it navigates to its route the way `navigate` does and sends its `action`.
   It writes the path its NavBar, NavigationRail or Drawer reads: bound to another path than `/nav/route`, that path alone changes, without a
   back stack (#1197; `scenarios/packages/nav_own_path.jsonl`). The functions `navigate` and `back` always work on `/nav/route` and `/nav/stack`;

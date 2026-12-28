@@ -53,7 +53,8 @@ void nav_drawer_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_rect(point, panel, sdk_box_surface);
     nav_mark_items(node, nav_drawer_route, flags);
     SdkSize room = sdk_size(nav_minus(width, side * nav_halves), nav_minus(sdk_height(size), inset * nav_halves));
-    (void)nav_side_place(node, sdk_point(sdk_left(point) + side, sdk_top(point) + inset), room, flags | nav_side_inset);
+    (void)nav_side_place(node, sdk_point(sdk_left(point) + side, sdk_top(point) + inset), room,
+                         flags | nav_side_inset | (modal ? nav_side_dialog : 0));
     if (modal) {
         sdk_overlay_box(node, point, panel, sdk_box_surface);
         sdk_scroll(node, point, sdk_size(width, nav_minus(sdk_height(size), inset)), sdk_axis_vertical);
