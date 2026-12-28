@@ -110,6 +110,7 @@ _exports = [
     "sdk_number",
     "sdk_number_scaled",
     "sdk_number_wide",
+    "sdk_open_item",
     "sdk_opener",
     "sdk_option",
     "sdk_option_count",

@@ -459,6 +459,18 @@ c_test(
 )
 
 c_test(
+    name = "open_row_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/open_row_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "window_test",
     srcs = [
         "tests/kit.c",

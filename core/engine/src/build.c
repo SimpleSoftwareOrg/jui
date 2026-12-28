@@ -383,6 +383,8 @@ static void reset_inputs(JuiFrame *frame) {
     memset(frame->text_editors, 0, sizeof frame->text_editors);
     memset(&frame->caret_rect, 0, sizeof frame->caret_rect);
     frame->selection_count = 0;
+    frame->open_node = jui_row_none;
+    frame->open_slot = jui_row_none;
     frame->shortcut_count = 0;
     frame->escape_node = jui_row_none;
     frame->shows = jui_row_none;

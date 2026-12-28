@@ -73,25 +73,6 @@ static const JuiDraw *divider_draw(void) {
     return 0;
 }
 
-static bool has_a11y(uint32_t node) {
-    for (uint32_t i = 0; i < kit_engine.frame.a11y_count; i++) {
-        if (kit_engine.frame.a11y[i].node == node) {
-            return true;
-        }
-    }
-    return false;
-}
-
-static bool unnamed_group(uint32_t node) {
-    for (uint32_t i = 0; i < kit_engine.frame.a11y_count; i++) {
-        const JuiA11y *entry = &kit_engine.frame.a11y[i];
-        if (entry->node == node) {
-            return entry->role == sdk_role_group && entry->text_length == 0;
-        }
-    }
-    return false;
-}
-
 static void list_and_detail_side_by_side_from_900(ctest_t *test) {
     build(2, 900, 600, false);
     kit_put_data("/chosen", "row1");
@@ -106,7 +87,7 @@ static void list_and_detail_side_by_side_from_900(ctest_t *test) {
     CHECK(test, border > 0);
     CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[detail]), 384 + border + air);
     CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[detail]), 900 - 384 - border - air);
-    CHECK(test, unnamed_group(kit_node_for(part_slot)));
+    CHECK(test, kit_unnamed_group(kit_node_for(part_slot)));
 }
 
 static void wide_panes_fill_the_part_across_the_line(ctest_t *test) {
@@ -222,7 +203,7 @@ static void without_a_width_there_is_one_pane(ctest_t *test) {
     jui_engine_frame(&kit_engine);
     CHECK_EQ_U64(test, kit_refused, 0);
     CHECK(test, jui_frame_hidden(&kit_engine.frame, kit_node_for(list_slot)));
-    CHECK(test, !has_a11y(kit_node_for(list_slot)));
+    CHECK(test, !kit_has_a11y(kit_node_for(list_slot)));
     CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[kit_node_for(detail_slot)]), 0);
 }
 
@@ -247,6 +228,18 @@ static void the_chosen_word_decides_the_pane(ctest_t *test) {
     CHECK(test, jui_frame_hidden(&kit_engine.frame, kit_node_for(list_slot)));
 }
 
+static void check_empty_geometry(ctest_t *test, uint32_t list, uint32_t empty, uint32_t air) {
+    const JuiDraw *line = divider_draw();
+    CHECK(test, line != 0);
+    if (line != 0) {
+        uint32_t left = sdk_left(line->point);
+        uint32_t border = sdk_width(line->size);
+        CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[empty]), left + border + air);
+        CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[list]), left - air);
+        CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[list]) + air + border + air + sdk_width(kit_engine.frame.size[empty]), 1000);
+    }
+}
+
 static void nothing_chosen_shows_the_third_child(ctest_t *test) {
     uint32_t air = jui_host_token(sdk_token_card_padding);
     build(3, 1000, 600, false);
@@ -257,15 +250,7 @@ static void nothing_chosen_shows_the_third_child(ctest_t *test) {
     CHECK(test, !jui_frame_hidden(&kit_engine.frame, list));
     CHECK(test, jui_frame_hidden(&kit_engine.frame, kit_node_for(detail_slot)));
     CHECK(test, !jui_frame_hidden(&kit_engine.frame, empty));
-    const JuiDraw *line = divider_draw();
-    CHECK(test, line != 0);
-    if (line != 0) {
-        uint32_t left = sdk_left(line->point);
-        uint32_t border = sdk_width(line->size);
-        CHECK_EQ_U64(test, sdk_left(kit_engine.frame.point[empty]), left + border + air);
-        CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[list]), left - air);
-        CHECK_EQ_U64(test, sdk_width(kit_engine.frame.size[list]) + air + border + air + sdk_width(kit_engine.frame.size[empty]), 1000);
-    }
+    check_empty_geometry(test, list, empty, air);
     kit_put_data("/chosen", "row2");
     jui_engine_frame(&kit_engine);
     CHECK(test, !jui_frame_hidden(&kit_engine.frame, kit_node_for(detail_slot)));
@@ -313,7 +298,7 @@ static void a_hidden_pane_is_not_laid_out(ctest_t *test) {
     uint32_t empty = kit_node_for(empty_slot);
     CHECK(test, jui_frame_hidden(&kit_engine.frame, list) && kit_engine.frame.size[list] == 0);
     CHECK(test, (kit_engine.frame.unmounted[list / jui_frame_hidden_bits] >> (list % jui_frame_hidden_bits) & 1) != 0);
-    CHECK(test, !has_a11y(list) && !has_a11y(empty));
+    CHECK(test, !kit_has_a11y(list) && !kit_has_a11y(empty));
 }
 
 static void build_detail_button(void) {
@@ -454,6 +439,35 @@ static void one_child_or_none_does_not_break(ctest_t *test) {
     CHECK(test, divider_draw() == 0);
 }
 
+static void check_marked(ctest_t *test, uint32_t open, uint32_t shut) {
+    CHECK(test, kit_find_rect(open, sdk_box_mark) != 0 && kit_find_rect(shut, sdk_box_button_borderless) != 0);
+    CHECK(test, kit_has_a11y_flag(open, sdk_a11y_current) && !kit_has_a11y_flag(shut, sdk_a11y_current));
+}
+static void only_the_open_row_is_marked(ctest_t *test) {
+    kit_panes_rows_scene(1280); kit_put_data("/chosen", "b"); jui_engine_frame(&kit_engine);
+    CHECK_EQ_U64(test, kit_refused, 0);
+    check_marked(test, kit_panes_row(1), kit_panes_row(0));
+    CHECK(test, kit_find_rect(kit_panes_row(2), sdk_box_button_borderless) != 0);
+    kit_put_data("/chosen", "c"); jui_engine_frame(&kit_engine);
+    check_marked(test, kit_panes_row(2), kit_panes_row(1));
+}
+static void a_narrow_part_marks_nothing_and_does_not_open(ctest_t *test) {
+    kit_panes_rows_scene(600); kit_put_data("/chosen", "b"); jui_engine_frame(&kit_engine);
+    CHECK_EQ_U64(test, kit_engine.frame.open_node, jui_row_none);
+    CHECK_EQ_U64(test, kit_engine.frame.open_slot, jui_row_none);
+    CHECK(test, !kit_any_box(sdk_box_mark));
+    kit_set_viewport(1280, 600); jui_engine_frame(&kit_engine);
+    CHECK_EQ_U64(test, kit_engine.frame.open_node, kit_node_for(part_slot));
+    CHECK(test, kit_find_rect(kit_panes_row(1), sdk_box_mark) != 0);
+}
+static void a_detail_row_with_the_same_id_is_marked_too(ctest_t *test) {
+    kit_panes_rows_scene(1280);
+    kit_put_array("/notes"); kit_put_data("/notes/0/id", "b"); kit_put_data("/notes/0/name", "Same id");
+    kit_put_data("/chosen", "b"); jui_engine_frame(&kit_engine);
+    CHECK(test, kit_find_rect(kit_panes_row(1), sdk_box_mark) != 0 && kit_find_rect(kit_panes_detail_row(0), sdk_box_mark) != 0);
+    CHECK(test, kit_has_a11y_flag(kit_panes_row(1), sdk_a11y_current) && kit_has_a11y_flag(kit_panes_detail_row(0), sdk_a11y_current));
+}
+
 CTEST_SUITE("panes",
             { "list_and_detail_side_by_side_from_900", list_and_detail_side_by_side_from_900 },
             { "wide_panes_fill_the_part_across_the_line", wide_panes_fill_the_part_across_the_line },
@@ -472,4 +486,7 @@ CTEST_SUITE("panes",
             { "a_plain_chosen_word_leaves_escape_to_the_page", a_plain_chosen_word_leaves_escape_to_the_page },
             { "two_hundred_percent_text_leaves_half_to_the_detail", two_hundred_percent_text_leaves_half_to_the_detail },
             { "list_width_limits_do_not_underflow_at_two_hundred_percent", list_width_limits_do_not_underflow_at_two_hundred_percent },
-            { "one_child_or_none_does_not_break", one_child_or_none_does_not_break })
+            { "one_child_or_none_does_not_break", one_child_or_none_does_not_break },
+            { "only_the_open_row_is_marked", only_the_open_row_is_marked },
+            { "a_narrow_part_marks_nothing_and_does_not_open", a_narrow_part_marks_nothing_and_does_not_open },
+            { "a_detail_row_with_the_same_id_is_marked_too", a_detail_row_with_the_same_id_is_marked_too })
