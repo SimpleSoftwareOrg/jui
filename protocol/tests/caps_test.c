@@ -476,7 +476,7 @@ static void capabilities_list_basic_extensions(ctest_t *test) {
     CHECK(test, strstr((const char *)line, "\"org_simplesoftware_jui_basic\":{\"Text\":[\"juiVerbatim\",\"juiTone\",\"juiStrong\"],"
                                            "\"TextField\":[\"readOnly\",\"maxLength\",\"disabled\"],"
                                            "\"Button\":[\"juiShortcut\",\"juiBusy\",\"juiBusyOnPress\",\"juiTone\"],\"Icon\":[\"juiTone\"],"
-                                           "\"Column\":[\"juiRows\",\"juiRowLines\"],"
+                                           "\"Card\":[\"juiTone\"],\"Column\":[\"juiRows\",\"juiRowLines\"],"
                                            "\"List\":[\"juiSelection\",\"juiSelectionMode\",\"juiRows\",\"juiRowLines\"],"
                                            "\"CheckBox\":[\"disabled\"],\"ChoicePicker\":[\"disabled\"],\"Slider\":[\"disabled\"],"
                                            "\"DateTimeInput\":[\"disabled\"]}}\n") != NULL);

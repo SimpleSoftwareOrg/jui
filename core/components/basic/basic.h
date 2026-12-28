@@ -39,6 +39,7 @@ enum {
     jui_basic_list_align = 1,
     jui_basic_list_rows = 2,
     jui_basic_list_row_lines = 3,
+    jui_basic_card_tone = 0,
     jui_basic_divider_axis = 0,
     jui_basic_button_variant = 0,
     jui_basic_button_action = 1,

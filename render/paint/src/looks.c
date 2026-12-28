@@ -13,6 +13,7 @@ enum {
     container = sdk_token_color_container,
     fill = sdk_token_color_fill_hover,
     divider = sdk_token_color_divider,
+    warning = sdk_token_color_warning_text,
     focus = sdk_token_color_focus,
     selection = sdk_token_color_selection,
     popup = sdk_token_color_popup,
@@ -28,6 +29,7 @@ enum {
 const struct paint_look paint_looks[paint_look_count] = {
     [sdk_box_surface] = {background, none, keep, keep, keep, keep, keep, line, 0},
     [sdk_box_card] = {container, divider, keep, keep, keep, keep, keep, line, card_round},
+    [sdk_box_card_warning] = {none, warning, keep, keep, keep, keep, keep, line, card_round},
     [sdk_box_divider] = {divider, none, keep, keep, keep, keep, keep, line, 0},
     [sdk_box_button] = {container, border, keep, hover, keep, active, primary, line, round},
     [sdk_box_button_primary] = {primary, none, hover, keep, active, keep, keep, line, round},

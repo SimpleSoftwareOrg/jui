@@ -18,6 +18,9 @@
   "Icon": {
     "juiTone": {"oneOf": [{"type": "string", "enum": ["quiet", "accent", "success", "warning", "error"]}, {"$ref": "common_types.json#/$defs/DataBinding"}], "description": "JUI extension: the colour of the sign: quiet, accent, success, warning, error. The words beside it say the same."}
   },
+  "Card": {
+    "juiTone": {"oneOf": [{"type": "string", "enum": ["warning"]}, {"$ref": "common_types.json#/$defs/DataBinding"}], "description": "JUI extension: warning draws the Card's frame in the warning text colour, with no other ground. The Card's own words must say what is asked; tone says nothing to a screen reader."}
+  },
   "Column": {
     "juiRows": {"type": "boolean", "description": "JUI extension: children touch with one thin line between them; each row is at least max(control_height, line_height_body + 2 * gap) high."},
     "juiRowLines": {"type": "boolean", "description": "JUI extension: true or left out draws the line between rows of juiRows; false draws no line and leaves no room for one."}

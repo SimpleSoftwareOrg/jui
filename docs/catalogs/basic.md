@@ -41,6 +41,10 @@ The Button is then red in all three variants, filled for `primary`. It is not fo
 
 `scenarios/basic/tones.jsonl`.
 
+## Card asking for something
+
+`juiTone: "warning"` on a Card (or a path to it) draws its frame in the warning text colour, same width, same room inside and no other ground. Any other word, or a word from the data that is not `warning`, leaves the plain Card. The tone says nothing to a screen reader: the Card's own words must say what is asked.
+
 ## The page
 
 A `Column`, `Row` or `Card` that is the root of a surface is the page. It fills the window and scrolls when its content is higher, so it
@@ -183,6 +187,7 @@ advertise them as `org_simplesoftware_jui_basic`.
 |---|---|---|---|
 | Text | `juiVerbatim` | DynamicBoolean | the text stands as it is: `#` signs make no heading ([Text](#text)) |
 | Text, Icon | `juiTone` | `"quiet"` \| `"accent"` \| `"success"` \| `"warning"` \| `"error"`, or a path | the colour of the words or the sign ([Tones](#tones-1484)) |
+| Card | `juiTone` | `"warning"`, or a path | the frame takes the warning text colour, same width and room, no other ground; its words say what is asked ([Card asking for something](#card-asking-for-something)) |
 | Text | `juiStrong` | DynamicBoolean | the text is drawn heavier, in its own size |
 | Button | `juiTone` | `"error"`, or a path | the Button is red: its action throws something away |
 | TextField | `readOnly` | DynamicBoolean | the text can be selected and copied, never changed (`sdk_editor_read_only`) |
