@@ -1,3 +1,4 @@
+#include "packages/shared/shared.h"
 #include "parts.h"
 
 static bool open_now(SdkNode node) {
@@ -253,62 +254,16 @@ void form_select_paint(SdkNode node, SdkPoint point, SdkSize size) {
     expose(node, open);
 }
 
-enum {
-    utf8_two_bytes = 2,
-    utf8_three_bytes = 3,
-    utf8_bytes = 4,
-    utf8_bits = 8,
-    utf8_shift = 6,
-    utf8_tail_mask = 0x3F,
-    utf8_tail = 0x80,
-    utf8_byte_mask = 0xFF,
-    utf8_one_limit = 0x80,
-    utf8_two_limit = 0x800,
-    utf8_three_limit = 0x10000,
-    utf8_code_max = 0x10FFFF
-};
-
-static uint32_t encode_letter(uint32_t code, uint8_t *out) {
-    if (code == ' ' || code == 0 || code > utf8_code_max) {
-        return 0;
-    }
-    uint32_t bytes = code < utf8_one_limit ? 1 : code < utf8_two_limit ? utf8_two_bytes : code < utf8_three_limit ? utf8_three_bytes : utf8_bytes;
-    for (uint32_t i = bytes - 1; i > 0; i--) {
-        out[i] = (utf8_tail | (code & utf8_tail_mask)) & utf8_byte_mask;
-        code >>= utf8_shift;
-    }
-    uint32_t lead = bytes > 1 ? (utf8_byte_mask << (utf8_bits - bytes)) & utf8_byte_mask : 0;
-    out[0] = (lead | code) & utf8_byte_mask;
-    return bytes;
-}
-
-static bool starts_with(SdkNode option, const uint8_t *want, uint32_t length) {
-    uint8_t head[utf8_bytes];
-    SdkTextSpan span = {head, length, 0};
-    if (sdk_text_copy(option, form_select_option_label, &span) < length) {
-        return false;
-    }
-    sdk_text_fold(option, &span);
-    for (uint32_t i = 0; i < length; i++) {
-        if (head[i] != want[i]) {
-            return false;
-        }
-    }
-    return true;
-}
-
 uint32_t form_select_letter(SdkNode select, uint32_t start, uint32_t letter) {
     uint32_t count = sdk_child_count(select);
-    uint8_t want[utf8_bytes];
-    uint32_t length = encode_letter(letter, want);
-    if (!open_now(select) || count == 0 || length == 0) {
+    uint8_t want[shared_letter_bytes];
+    uint32_t length = open_now(select) && count > 0 ? shared_letter_fold(select, letter, want) : 0;
+    if (length == 0) {
         return 0;
     }
-    SdkTextSpan span = {want, length, 0};
-    sdk_text_fold(select, &span);
     for (uint32_t step = 0; step < count; step++) {
         SdkNode option = sdk_child(select, (start + step) % count);
-        if (starts_with(option, want, length)) {
+        if (shared_starts_with(option, form_select_option_label, want, length)) {
             sdk_focus_move(option);
             return 1;
         }
