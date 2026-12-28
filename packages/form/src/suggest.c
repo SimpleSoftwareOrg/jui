@@ -38,7 +38,7 @@ static void expose(SdkNode node) {
 }
 
 void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t field = form_field_line(node, form_auto_complete_label) + sdk_token(sdk_token_control_height);
+    uint32_t field = form_field_height(node, form_auto_complete_label);
     SdkPoint text = form_field_box(node, form_auto_complete_label, point, sdk_size(sdk_width(size), field));
     uint32_t length = sdk_text_length(node, form_auto_complete_value);
     uint32_t slot = length > 0 ? form_auto_complete_value : form_auto_complete_placeholder;

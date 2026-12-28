@@ -20,6 +20,19 @@ bool jui_frame_is_pane(const JuiFrame *frame, uint32_t node) {
     return frame->marks.pane_count != 0 && node < frame->nodes && marked(frame->marks.panes, node);
 }
 
+__attribute__((minsize)) uint32_t jui_frame_host(const JuiFrame *frame, uint32_t node) {
+    if (jui_frame_is_pane(frame, node)) {
+        return frame->parent[node];
+    }
+    uint32_t pane = node < frame->nodes ? frame->parent[node] : jui_row_none;
+    bool face = jui_frame_is_pane(frame, pane) && frame->row[pane] == frame->row[node];
+    return face ? frame->parent[pane] : node;
+}
+
+__attribute__((minsize)) bool jui_frame_faced(const JuiFrame *frame, uint32_t pane) {
+    return frame->count[pane] != 0 && frame->row[frame->first[pane]] == frame->row[pane];
+}
+
 void jui_frame_mark_pane(JuiFrame *frame, uint32_t node) {
     mark(frame->marks.panes, node);
     mark(frame->marks.holders, frame->parent[node]);

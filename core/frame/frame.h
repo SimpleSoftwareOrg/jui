@@ -399,6 +399,7 @@ typedef struct {
     bool call_fixed;
     bool call_unheld;
     bool history_quiet;
+    bool hover_pane;
     uint32_t input_modifiers;
     uint8_t edit[jui_edit_bytes];
     JuiEditNoted edit_noted;

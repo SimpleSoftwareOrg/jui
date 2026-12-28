@@ -61,18 +61,9 @@ static uint32_t text_height(SdkNode item, uint32_t slot, uint32_t style, uint32_
     return sdk_text_length(item, slot) > 0 ? sdk_height(sdk_text_size(item, slot, style, width)) : 0;
 }
 
-static void append_slot(SdkNode node, uint32_t slot) {
-    for (uint32_t i = 0;; i++) {
-        uint32_t byte = sdk_text_byte(node, slot, i);
-        if (byte == sdk_byte_end || sdk_scratch_put(byte) == 0) {
-            return;
-        }
-    }
-}
-
 static void summary_start(SdkNode item) {
     sdk_scratch_clear();
-    append_slot(item, form_form_item_label);
+    form_scratch_text(item, form_form_item_label);
     (void)sdk_scratch_put(':');
     (void)sdk_scratch_put(' ');
 }
@@ -97,7 +88,7 @@ static uint32_t walk_item_summary(SdkNode node, SdkNode item, FormBox box, bool 
     uint32_t slot = hint_slot(item);
     if (slot != form_form_item_help) {
         summary_start(item);
-        append_slot(item, slot);
+        form_scratch_text(item, slot);
         box = lower(box, summary_line(node, box, draws));
     }
     uint32_t notes = sdk_check_notes(field_of(item));

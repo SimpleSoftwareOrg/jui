@@ -106,11 +106,7 @@ static void paint_tag(SdkNode option, Tags *tags, uint32_t span) {
 static void paint_more(SdkNode node, Tags *tags, uint32_t hidden) {
     sdk_scratch_clear();
     (void)sdk_scratch_put('+');
-    uint32_t tens = hidden / form_decimal;
-    if (tens > 0) {
-        (void)sdk_scratch_put('0' + tens % form_decimal);
-    }
-    (void)sdk_scratch_put('0' + hidden % form_decimal);
+    form_entry_put_decimal(hidden);
     uint32_t style = sdk_style_caption | sdk_text_one_line | form_more_width << sdk_text_width_shift;
     sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(tags->left, tags->top), style);
 }
@@ -172,8 +168,7 @@ static bool speak_chosen(SdkNode node) {
         SdkNode option = sdk_child(node, i);
         if (form_chosen(option)) {
             if (any) {
-                (void)sdk_scratch_put(',');
-                (void)sdk_scratch_put(' ');
+                form_entry_put_comma();
             }
             form_scratch_text(option, form_select_option_label);
             any = true;
@@ -202,7 +197,7 @@ static void paint_arrow(SdkPoint point, SdkSize size, uint32_t field) {
 }
 
 void form_select_paint(SdkNode node, SdkPoint point, SdkSize size) {
-    uint32_t field = form_field_line(node, form_select_label) + sdk_token(sdk_token_control_height);
+    uint32_t field = form_field_height(node, form_select_label);
     SdkPoint text = form_field_box(node, form_select_label, point, sdk_size(sdk_width(size), field));
     uint32_t reserve = sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_control_padding) * form_halves;
     uint32_t limit = sdk_left(point) + sdk_width(size) - form_less(sdk_width(size), reserve);

@@ -1,5 +1,6 @@
 #include "context.h"
 
+#include "core/frame/panels.h"
 #include "core/frame/refuse.h"
 #include "core/host/host.h"
 
@@ -105,9 +106,10 @@ static uint32_t marked(SdkNode node, uint32_t row, uint32_t item) {
     return row == frame->row[node] && item == frame->item[node] ? 1 : 0;
 }
 
-uint32_t sdk_hovered(SdkNode node) {
+__attribute__((minsize)) uint32_t sdk_hovered(SdkNode node) {
     const JuiEngine *engine = context_engine();
-    return engine->call_fixed ? 0 : marked(node, engine->focus.hover_row, engine->focus.hover_item);
+    bool hit = !engine->call_fixed && marked(node, engine->focus.hover_row, engine->focus.hover_item) != 0;
+    return hit && (jui_frame_host(&engine->frame, node) != node) == engine->hover_pane ? 1 : 0;
 }
 
 __attribute__((minsize)) SdkPoint sdk_hover_point(SdkNode node) {
@@ -118,8 +120,9 @@ __attribute__((minsize)) void sdk_hover_takes(SdkNode node, uint32_t press) {
     if (sdk_hovered(node) == 0) {
         return;
     }
+    const JuiFrame *frame = &context_engine()->frame;
     JuiMarks *marks = &context_engine()->frame.marks;
-    marks->pointed_node = node;
+    marks->pointed_node = jui_frame_host(frame, node);
     uint32_t pressed = press != 0 ? jui_pointed_press : jui_pointed_nothing;
     marks->pointed_cursor = press == sdk_hover_text ? jui_pointed_text : pressed;
 }

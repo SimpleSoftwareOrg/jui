@@ -183,10 +183,17 @@ function isPlaceholder(sdk, draws) {
 
 function boxOf(frame, slot, item) {
   const mine = ([owner, each]) => owner === slot && (item === null || each === item);
-  const node = frame.a11y.findIndex((entry, index) => mine(entry) && frame.nodes[index].numbers[6] === 0);
-  if (node >= 0) return frame.nodes[node].numbers.slice(2, 6);
-  const place = frame.places.find((entry) => mine(entry) && entry[6] === 0);
-  return place ? place.slice(2, 6) : null;
+  const nodes = frame.a11y.flatMap((entry, index) => (mine(entry) && frame.nodes[index].numbers[6] === 0 ? [frame.nodes[index].numbers.slice(2, 6)] : []));
+  const places = frame.places.filter((entry) => mine(entry) && entry[6] === 0);
+  // two places of one component and item are a field and its panel
+  const panel = new Set(places.map(([, each]) => each)).size < places.length;
+  const boxes = [...nodes, ...places.map((entry) => entry.slice(2, 6))];
+  if (!panel) return boxes[0] ?? null;
+  const left = Math.min(...boxes.map(([each]) => each));
+  const top = Math.min(...boxes.map(([, each]) => each));
+  const right = Math.max(...boxes.map(([each, , width]) => each + width));
+  const bottom = Math.max(...boxes.map(([, each, , height]) => each + height));
+  return [left, top, right - left, bottom - top];
 }
 
 export const inside = ([left, top, width, height], [across, down]) => [Math.floor(left + ((width - 1) * across) / 100), Math.floor(top + ((height - 1) * down) / 100)];

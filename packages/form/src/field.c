@@ -10,7 +10,16 @@ enum {
     state_shift = 31,
     draft_points = form_money_bytes - 1,
     lead_mask = 0xC0,
-    lead_rest = 0x80
+    lead_rest = 0x80,
+    off_above = 0,
+    len_above = 8,
+    off_below = 8,
+    len_below = 9,
+    off_unread = 17,
+    len_unread = 13,
+    off_changed = 30,
+    len_changed = 17,
+    money_words_len = 47
 };
 
 typedef enum {
@@ -27,10 +36,7 @@ typedef struct {
 } MoneyShown;
 
 static const int64_t amount_most = 9007199254740991;
-static const uint8_t text_above[] = "At most ";
-static const uint8_t text_below[] = "At least ";
-static const uint8_t text_unread[] = "Not an amount";
-static const uint8_t text_changed[] = "Changed elsewhere";
+static const uint8_t money_words[money_words_len] = "At most At least Not an amountChanged elsewhere";
 static const uint8_t text_unheld[] = {0xE2, 0x80, 0x93};
 
 static FormMoneyStyle money_style(SdkNode node) {
@@ -120,16 +126,9 @@ static MoneyFault fault_of(SdkNode node) {
     return minor < floor_of(node) ? fault_below : fault_none;
 }
 
-static void put_bytes(const uint8_t *bytes, uint32_t length) {
-    for (uint32_t i = 0; i < length; i++) {
-        uint32_t used = sdk_scratch_put(bytes[i]);
-        (void)used;
-    }
-}
-
 static void put_amount(SdkNode node, int64_t value) {
     MoneyShown shown = with_currency(node, value);
-    put_bytes(shown.bytes, shown.length);
+    form_put_bytes(shown.bytes, shown.length);
 }
 
 static void scratch_amount(SdkNode node, int64_t value) {
@@ -143,18 +142,18 @@ static void scratch_value(SdkNode node) {
         return;
     }
     sdk_scratch_clear();
-    put_bytes(text_unheld, sizeof text_unheld);
+    form_put_bytes(text_unheld, sizeof text_unheld);
 }
 
 static void note(SdkNode node, MoneyFault fault) {
     sdk_scratch_clear();
     if (fault == fault_unread || fault == fault_changed) {
         bool unread = fault == fault_unread;
-        put_bytes(unread ? text_unread : text_changed, unread ? sizeof text_unread - 1 : sizeof text_changed - 1);
+        form_put_bytes(money_words + (unread ? off_unread : off_changed), unread ? len_unread : len_changed);
         return;
     }
     bool above = fault == fault_above;
-    put_bytes(above ? text_above : text_below, above ? sizeof text_above - 1 : sizeof text_below - 1);
+    form_put_bytes(money_words + (above ? off_above : off_below), above ? len_above : len_below);
     put_amount(node, above ? ceiling_of(node) : floor_of(node));
 }
 
@@ -212,7 +211,7 @@ static void paint_amount(SdkNode node, SdkPoint inside) {
 
 static void paint_fault(SdkNode node, SdkPoint point, uint32_t width, MoneyFault fault) {
     if (fault != fault_none) {
-        uint32_t below = form_field_line(node, form_money_input_label) + sdk_token(sdk_token_control_height);
+        uint32_t below = form_field_height(node, form_money_input_label);
         note(node, fault);
         sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(sdk_left(point), sdk_top(point) + below), sdk_style_note | width << sdk_text_width_shift);
         sdk_a11y_hint(node, 0, node, sdk_ref_scratch);
