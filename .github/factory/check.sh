@@ -9,7 +9,7 @@
 #     and render/tests/frames.sh;
 #   - the self test of the scenario tools, after a change in scenarios/, catalogs/, protocol/ or tools/scenario/;
 #   - the sizes of the core and of each package whose code changed, against budgets.json.
-# One line for each check with its exit status and last words, then of each red one its first FAIL lines and its end without the `ok` lines. Exit 0: all green; 1: a check is red.
+# One line for each check with its exit status and last words, then of each red one its first FAIL lines (else its first errors) and its end without the `ok` lines. Exit 0: all green; 1: a check is red.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 unset UPDATE TOLERANCE # it compares, it never writes a golden
@@ -37,13 +37,15 @@ touches() { grep -qE "^($1)" "$work/changed"; }
 red=()
 count=0
 unplayed=()
+# The self test writes no FAIL lines: the names of what broke off and what it said, which would else be lost where only FAIL lines are kept.
+first_errors() { grep -aE '^[A-Za-z]*Error\b|^self_test: ' "$work/said" | grep -avE '^self_test: (ran|ok)' | head -n 5 | sed 's/^/FAIL /'; }
 check() { # check NAME COMMAND...
   local name="$1" code=0
   shift
   "$@" < /dev/null > "$work/said" 2>&1 || code=$?
   count=$((count + 1))
   echo "$name: exit $code | $(tail -n 1 "$work/said" | cut -c 1-200)"
-  [ "$code" = 0 ] || { red+=("$name"); { grep -a '^FAIL ' "$work/said" | head -n 10; sed '/^ok   /d' "$work/said" | tail -n 25; } | cut -c 1-300 | sed 's/^/    /'; }
+  [ "$code" = 0 ] || { red+=("$name"); { grep -a '^FAIL ' "$work/said" | head -n 10 || first_errors; sed '/^ok   /d' "$work/said" | tail -n 25; } | cut -c 1-300 | sed 's/^/    /'; }
 }
 # The sweeps that a job of ci.yml plays and that take scenario files, each with the scenarios that the job looks at: `every` and `default` are the
 # lists of swipe.mjs and reach.mjs without the pages that open like an earlier one, `all` leaves none out.

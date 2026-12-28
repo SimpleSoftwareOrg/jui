@@ -116,7 +116,14 @@ S
 for each in $sweeps; do [ "${each%:*}" = sweep ] || cp tools/scenario/explore/sweep.mjs "tools/scenario/explore/${each%:*}.mjs"; done
 echo '{"type":"module"}' > package.json
 echo '{}' > scenarios/packages/old.jsonl
-printf '#!/bin/sh\necho "self_test: ok"\n' > tools/scenario/self.sh
+cat > tools/scenario/self.sh <<'S'
+#!/usr/bin/env bash
+[ -e "$SAID/broken" ] || { echo "self_test: ok"; exit 0; }
+echo 'AssertionError [ERR_ASSERTION]: two is not three'
+for number in {1..60}; do echo "    at line $number"; done
+printf 'self_test: x_test.mjs failed\nself_test: ran 1 tests\n'
+exit 1
+S
 mkdir -p tools/scenario/tests && cp tools/scenario/self.sh tools/scenario/tests/self_test.sh && chmod +x tools/scenario/tests/self_test.sh
 git add -A && git -c user.name=t -c user.email=t@t commit -qm sweeps
 calls() { [ "$(sort "$work/calls" 2> /dev/null)" = "$1" ] || fail "the sweeps were called otherwise: $(cat "$work/calls" 2>&1)"; }
@@ -155,6 +162,12 @@ SWEEPS_WITHIN=1 judge 0 "CHECKS GREEN: 4, but NOT ALL PLAYED: 1 scenarios missed
 grep -q '^sweeps of changed scenarios: exit 0 .*NOT ALL PLAYED$' "$work/said" || fail "a sweep without time counts as played"
 grep -qxF "    NOT PLAYED, no time left: $new:$(printf ' %s' $(sed -E 's/:[a-z]+//g' <<< "$sweeps"))" "$work/said" || fail "what was not played is not named"
 rm "$work/slow"
+touch "$work/broken"
+judge 1 "CHECKS RED: self test of the scenario tools"
+for each in 'AssertionError [ERR_ASSERTION]: two is not three' 'self_test: x_test.mjs failed'; do
+  grep -qxF "    FAIL $each" "$work/said" || fail "of a red self test the line \"$each\" is not kept"
+done
+rm "$work/broken"
 git rm -q --cached tools/scenario/explore/swipe.mjs && rm tools/scenario/explore/swipe.mjs
 judge 1 "CHECKS RED: sweeps of changed scenarios"
 echo "factory_check_test: ok"
