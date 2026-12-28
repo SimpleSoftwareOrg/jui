@@ -37,6 +37,12 @@ judge 0 "CHECKS GREEN: 4" HEAD
 [ "$(cat "$work/gate.saw")" = "$PWD/buck-out/closing/tree"$'\n\nafter\nnew' ] || fail "gate_job.sh does not run in a copy with the changes"
 [ "$(cat "$work/build.saw")" = "$PWD"$'\nlinux buck-out/factory-build\nafter\nnew' ] || fail "the build runs with other words"
 [ "$(cat "$work/check.saw")" = "$PWD"$'\nHEAD\nafter\nnew' ] || fail "check.sh runs with other words"
+# what the gate writes for itself goes to the disk, into a folder that is empty at every run
+echo 'echo "$TMPDIR $(ls -A "$TMPDIR" | wc -l)" >> "$SAID/temp"; touch "$TMPDIR/left"' > "$work/gate"
+judge 0 "CHECKS GREEN: 4"
+judge 0 "CHECKS GREEN: 4"
+[ "$(sort -u "$work/temp")" = "$PWD/buck-out/closing/tmp 0" ] || fail "the gate has no empty folder of its own on the disk"
+rm "$work/gate" "$work/temp"
 # the same in a linked worktree, where .git is a file: git answers in the copy, and sees the change there
 git worktree add -q "$work/linked" HEAD
 cp -a demo/. "$work/linked/demo/"
