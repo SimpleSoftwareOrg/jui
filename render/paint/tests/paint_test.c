@@ -49,6 +49,10 @@ static bool colours_differ(struct render_colour one, struct render_colour other)
     return one.red != other.red || one.green != other.green || one.blue != other.blue;
 }
 
+static bool same_ground(struct render_colour one, struct render_colour other) {
+    return one.alpha != 0 && one.alpha == other.alpha && !colours_differ(one, other);
+}
+
 static void a_warning_card_differs_from_a_plain_one_in_high_contrast(ctest_t *test) {
     for (uint32_t theme = 0; theme < JUI_THEME_ID_COUNT; theme++) {
         for (uint32_t mode = 0; mode < JUI_THEME_MODE_COUNT; mode++) {
@@ -56,7 +60,7 @@ static void a_warning_card_differs_from_a_plain_one_in_high_contrast(ctest_t *te
             CHECK(test, jui_host_preferences(mode, JUI_THEME_CONTRAST_HIGH, 0, 100));
             struct render_box_style plain = paint_box_style(sdk_box_card, unit);
             struct render_box_style warning = paint_box_style(sdk_box_card_warning, unit);
-            CHECK(test, plain.fill.alpha != 0 && !colours_differ(warning.fill, plain.fill) && warning.fill.alpha == plain.fill.alpha);
+            CHECK(test, same_ground(plain.fill, warning.fill));
             CHECK(test, colours_differ(warning.border, plain.border));
             CHECK_EQ_U64(test, warning.border_width, plain.border_width);
             CHECK_EQ_U64(test, warning.radii[0], plain.radii[0]);
