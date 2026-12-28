@@ -247,6 +247,10 @@ static void unjoined_writes_stay_two_steps(ctest_t *test) {
     CHECK(test, text_is("/a", "old-a") && text_is("/b", "old-b"));
 }
 
+static bool both_are(const char *first, const char *second) {
+    return text_is("/a", first) && text_is("/b", second);
+}
+
 static void plain_write_after_a_join_is_a_step_of_its_own(ctest_t *test) {
     setup_fields();
     engine.input_cause = 22;
@@ -255,13 +259,13 @@ static void plain_write_after_a_join_is_a_step_of_its_own(ctest_t *test) {
     write_path(slot_second, jui_basic_field_value, "new-b");
     write_path(slot_first, jui_basic_field_value, "last-a");
     CHECK(test, jui_frame_undo(&engine, surface_id));
-    CHECK(test, text_is("/a", "new-a") && text_is("/b", "new-b"));
+    CHECK(test, both_are("new-a", "new-b"));
     CHECK(test, jui_frame_undo(&engine, surface_id));
-    CHECK(test, text_is("/a", "old-a") && text_is("/b", "old-b"));
+    CHECK(test, both_are("old-a", "old-b"));
     CHECK(test, jui_frame_redo(&engine, surface_id));
-    CHECK(test, text_is("/a", "new-a") && text_is("/b", "new-b"));
+    CHECK(test, both_are("new-a", "new-b"));
     CHECK(test, jui_frame_redo(&engine, surface_id));
-    CHECK(test, text_is("/a", "last-a") && text_is("/b", "new-b"));
+    CHECK(test, both_are("last-a", "new-b"));
 }
 
 static void third_write_joins_a_joined_step(ctest_t *test) {
@@ -273,9 +277,9 @@ static void third_write_joins_a_joined_step(ctest_t *test) {
     sdk_history_join(node_for(slot_first));
     write_path(slot_first, jui_basic_field_value, "last-a");
     CHECK(test, jui_frame_undo(&engine, surface_id));
-    CHECK(test, text_is("/a", "old-a") && text_is("/b", "old-b"));
+    CHECK(test, both_are("old-a", "old-b"));
     CHECK(test, jui_frame_redo(&engine, surface_id));
-    CHECK(test, text_is("/a", "last-a") && text_is("/b", "new-b"));
+    CHECK(test, both_are("last-a", "new-b"));
 }
 
 static void overflow_keeps_neither_write(ctest_t *test) {
