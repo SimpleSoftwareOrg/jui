@@ -88,8 +88,7 @@ static bool path_matches(const JuiAwait *entry, const void *view, uint32_t kind)
     const RecordsDataWrite *write = view;
     const RecordsDataDelete *removal = view;
     RecordsSpan span = kind == records_kind_data_write ? write->path : removal->path;
-    JuiBytes written = {records_span_bytes(&removal->header, span), span.length};
-    return jui_data_paths_related(written, (JuiBytes){entry->path, entry->length});
+    return jui_data_paths_related(jui_span_bytes(&removal->header, span), (JuiBytes){entry->path, entry->length});
 }
 
 void jui_frame_awaits_written(JuiEngine *engine, const void *view, uint32_t kind) {

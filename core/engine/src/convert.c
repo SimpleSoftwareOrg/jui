@@ -215,8 +215,7 @@ static JuiApplyStatus key(JuiEngine *engine, const RecordsKey *record) {
 }
 
 static JuiApplyStatus text(JuiEngine *engine, const RecordsText *record) {
-    const uint8_t *bytes = records_span_bytes(&record->header, record->text);
-    JuiTextInput input = {record->phase, {bytes, record->text.length}, record->cursor_start, record->cursor_end};
+    JuiTextInput input = {record->phase, jui_span_bytes(&record->header, record->text), record->cursor_start, record->cursor_end};
     bool commit = record->phase == records_text_commit;
     uint32_t length = jui_frame_editor_text(engine, &input);
     struct text_span span = {input.text.bytes, length};

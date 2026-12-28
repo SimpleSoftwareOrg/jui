@@ -7,7 +7,7 @@
 #include "core/frame/editing.h"
 
 static JuiBytes path_of(const RecordsDataWrite *record) {
-    return (JuiBytes){records_span_bytes(&record->header, record->path), record->path.length};
+    return jui_span_bytes(&record->header, record->path);
 }
 
 static uint32_t node_at(const JuiData *data, uint32_t surface, JuiBytes path) {
@@ -34,7 +34,7 @@ static uint32_t key_of(const JuiTypedField *field, double number, JuiBytes text)
 }
 
 static uint32_t key_in(const JuiTypedField *field, const RecordsDataWrite *record) {
-    return key_of(field, record->number, (JuiBytes){records_span_bytes(&record->header, record->text), record->text.length});
+    return key_of(field, record->number, jui_span_bytes(&record->header, record->text));
 }
 
 static JuiTypedField *field_of(JuiEngine *engine, uint32_t name) {

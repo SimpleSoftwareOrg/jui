@@ -49,11 +49,6 @@ static JuiKind kind_of(uint32_t value) {
     }
 }
 
-static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
-    JuiBytes bytes = {records_span_bytes(header, span), span.length};
-    return bytes;
-}
-
 __attribute__((noinline, minsize)) static JuiApplyStatus finish_change(JuiEngine *engine, const JuiDataPlace *target, JuiDataStatus status) {
     if (status == jui_data_ok) {
         uint32_t length = target->length;
@@ -98,8 +93,8 @@ JuiApplyStatus jui_frame_data_write(JuiEngine *engine, const RecordsDataWrite *r
         return jui_apply_data;
     }
     scalar.number.scale = scalar.kind == jui_kind_array ? declared_length(record->number) : scalar.number.scale;
-    scalar.text = span_of(&record->header, record->text);
-    JuiDataPlace target = {record->surface, records_span_bytes(&record->header, record->path), record->path.length, (record->flags & 1u) != 0};
+    scalar.text = jui_span_bytes(&record->header, record->text);
+    JuiDataPlace target = {record->surface, jui_span_bytes(&record->header, record->path).bytes, record->path.length, (record->flags & 1u) != 0};
     return finish_change(engine, &target, jui_data_put_at(&engine->data, &target, &scalar));
 }
 
@@ -107,6 +102,6 @@ __attribute__((minsize)) JuiApplyStatus jui_frame_data_delete(JuiEngine *engine,
     if (!jui_surface_live(&engine->tables, record->surface)) {
         return jui_apply_integrity;
     }
-    JuiDataPlace target = {record->surface, records_span_bytes(&record->header, record->path), record->path.length, (record->flags & 1u) != 0};
+    JuiDataPlace target = {record->surface, jui_span_bytes(&record->header, record->path).bytes, record->path.length, (record->flags & 1u) != 0};
     return finish_change(engine, &target, jui_data_remove_at(&engine->data, &target));
 }
