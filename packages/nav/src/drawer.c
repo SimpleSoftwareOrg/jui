@@ -66,6 +66,7 @@ uint32_t nav_drawer_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (!drawer_modal(node) || !drawer_shown(node) || !closing) {
         return 0;
     }
+    sdk_history_quiet(node);
     sdk_write_flag(node, nav_drawer_open, 0);
     return 1;
 }

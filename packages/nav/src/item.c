@@ -246,6 +246,7 @@ static void close_modal_drawer(SdkNode node) {
     SdkNode drawer = sdk_parent(node);
     bool modal = drawer != sdk_node_none && sdk_kind(drawer) == nav_drawer && sdk_number(drawer, nav_drawer_variant) == nav_drawer_variant_modal;
     if (modal) {
+        sdk_history_quiet(drawer);
         sdk_write_flag(drawer, nav_drawer_open, 0);
     }
 }
