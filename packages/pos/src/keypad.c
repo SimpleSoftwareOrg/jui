@@ -125,13 +125,19 @@ void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y_state(node, 0, pos_readout(node));
 }
 
+static void store(SdkNode node, uint32_t value, uint32_t next) {
+    if (next != value || sdk_text_length(node, pos_keypad_value) == 0) {
+        sdk_write_number(node, pos_keypad_value, (int32_t)next);
+    }
+}
+
 static uint32_t press_key(SdkNode node, uint32_t key) {
     if (key == pos_key_ok) {
         (void)sdk_action(node, pos_keypad_action);
         return 1;
     }
     uint32_t value = (uint32_t)sdk_number(node, pos_keypad_value);
-    sdk_write_number(node, pos_keypad_value, (int32_t)pos_keypad_apply(value, key, limit(node)));
+    store(node, value, pos_keypad_apply(value, key, limit(node)));
     return 1;
 }
 
@@ -140,7 +146,7 @@ static uint32_t typed(SdkNode node, uint32_t code) {
         return 0;
     }
     uint32_t value = (uint32_t)sdk_number(node, pos_keypad_value);
-    sdk_write_number(node, pos_keypad_value, (int32_t)pos_keypad_digit(value, code - code_zero, limit(node)));
+    store(node, value, pos_keypad_digit(value, code - code_zero, limit(node)));
     return 1;
 }
 

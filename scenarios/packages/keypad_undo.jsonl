@@ -1,0 +1,71 @@
+{"scenario": {"title": "Keypad: a key that changes nothing costs no Ctrl+Z and keeps Ctrl+Y (#2175)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 560]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 12}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "Keypad", "label": "Amount", "value": {"@path": "/v"}, "keys": ["7", "8", "9", "4", "5", "6", "1", "2", "3", "00", "0", "Delete"], "max": 9999, "action": {"event": {"name": "ok"}}}]}}
+{"expect": {"data": {"/v": 12}}}
+{"frame": 1766000000000, "time": 0}
+{"key": "Tab"}
+{"type": "9"}
+{"type": "9"}
+{"type": "9"}
+{"expect": {"data": {"/v": 1299}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 129}}}
+{"pointer": ["down", 268, 64], "time": 1000000}
+{"pointer": ["up", 268, 64], "time": 1060000}
+{"expect": {"data": {"/v": 1299}}}
+{"pointer": ["down", 268, 64], "time": 2000000}
+{"pointer": ["up", 268, 64], "time": 2060000}
+{"expect": {"data": {"/v": 1299}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 129}}}
+{"key": "Backspace"}
+{"expect": {"data": {"/v": 12}}}
+{"pointer": ["down", 50, 232], "time": 3000000}
+{"pointer": ["up", 50, 232], "time": 3060000}
+{"expect": {"data": {"/v": 1200}}}
+{"pointer": ["down", 50, 232], "time": 4000000}
+{"pointer": ["up", 50, 232], "time": 4060000}
+{"expect": {"data": {"/v": 1200}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 12}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/v", "value": 0}}
+{"expect": {"data": {"/v": 0}}}
+{"type": "5"}
+{"expect": {"data": {"/v": 5}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 0}}}
+{"key": "Backspace"}
+{"expect": {"data": {"/v": 0}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/v": 5}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 0}}}
+{"pointer": ["down", 268, 232], "time": 5000000}
+{"pointer": ["up", 268, 232], "time": 5060000}
+{"expect": {"data": {"/v": 0}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/v": 5}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 0}}}
+{"pointer": ["down", 50, 232], "time": 6000000}
+{"pointer": ["up", 50, 232], "time": 6060000}
+{"expect": {"data": {"/v": 0}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/v": 5}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/v", "value": 12345}}
+{"expect": {"data": {"/v": 12345}}}
+{"key": "Backspace"}
+{"expect": {"data": {"/v": 1234}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 12345}}}
+{"type": "9"}
+{"expect": {"data": {"/v": 12345}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/v": 1234}}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "ok"}]}}
+{"pointer": ["down", 160, 288], "time": 7000000}
+{"pointer": ["up", 160, 288], "time": 7060000}
+{"expect": {"actions": [{"name": "ok"}]}}

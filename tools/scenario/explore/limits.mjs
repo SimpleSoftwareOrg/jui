@@ -98,12 +98,27 @@ export function lossesOf(page, { refused, results, errors }) {
   return { losses, note, told, silent: losses.length > 0 && !(note && told) };
 }
 
+// The agent is told that a Dock's children and tabs do not match (protocol/src/composition.c, #1770); the message is taken all the same.
+const isMismatch = (error) => /^\S+ \(Dock\): (?:"children" has \d+, "tabs" has \d+ \(expected \d+\)$|"tabs" has duplicate value ")/.test(error?.message ?? '');
+
+// The replies of the runner to its messages. It names the message once: a line without a number is one more answer to the message before.
+export function repliesOf(lines) {
+  let index = 0;
+  return lines.map((line) => {
+    const at = line.startsWith('{') ? 0 : line.indexOf(' ');
+    if (at > 0) index = Number(line.slice(0, at));
+    return { index, ...JSON.parse(line.slice(at)) };
+  });
+}
+
+// What refuses a message, and what the page hears: the notes to a message that is taken are left out.
+export const refusalsIn = (replies) => replies.filter(({ error }) => !isUndrawn(error) && !isMismatch(error));
+
 // What the protocol answers: { index: the message, error: what the agent hears } or { index, page: the code the page hears }.
 function answersOf(runner, messages) {
   const run = spawnSync(runner, ['messages'], { input: messages.map((each) => `${JSON.stringify(each)}\n`).join(''), encoding: 'utf8', maxBuffer: 2 ** 28 });
   if (run.status !== 0) throw new Error(`the runner did not check the messages (exit ${run.status}) ${run.stderr.trim()}`);
-  const answers = run.stdout.split('\n').filter(Boolean).map((line) => ({ index: Number(line.slice(0, line.indexOf(' '))), ...JSON.parse(line.slice(line.indexOf(' '))) }));
-  return answers.filter(({ error }) => !isUndrawn(error));
+  return refusalsIn(repliesOf(run.stdout.split('\n').filter(Boolean)));
 }
 
 class Play {
