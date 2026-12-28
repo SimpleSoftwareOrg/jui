@@ -1,0 +1,69 @@
+{"scenario": {"title": "Calendar mode range (#2167): each press joins its two date writes into one undo step and skips unchanged dates; single press, two presses, later day first, by key, same day twice, and stored dates with a time", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 720]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"first": "2026-12-24", "last": "2026-12-27"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["nights"]}, {"id": "nights", "component": "Calendar", "mode": "range", "value": {"@path": "/first"}, "rangeEnd": {"@path": "/last"}}]}}
+{"pointer": ["down", 144, 126]}
+{"pointer": ["up", 144, 126]}
+{"expect": {"data": {"/first": "2026-12-09", "/last": "2026-12-09"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/first": "2026-12-24", "/last": "2026-12-27"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/first": "2026-12-09", "/last": "2026-12-09"}}}
+{"pointer": ["down", 252, 126]}
+{"pointer": ["up", 252, 126]}
+{"expect": {"data": {"/first": "2026-12-09", "/last": "2026-12-12"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/first": "2026-12-09", "/last": "2026-12-09"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/first": "2026-12-24", "/last": "2026-12-27"}}}
+{"key": ["z", "control", "shift"]}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/first": "2026-12-09", "/last": "2026-12-12"}}}
+{"pointer": ["down", 288, 162]}
+{"pointer": ["up", 288, 162]}
+{"pointer": ["down", 252, 126]}
+{"pointer": ["up", 252, 126]}
+{"expect": {"data": {"/first": "2026-12-12", "/last": "2026-12-20"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/first": "2026-12-20", "/last": "2026-12-20"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/first": "2026-12-09", "/last": "2026-12-12"}}}
+{"key": ["z", "control", "shift"]}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/first": "2026-12-12", "/last": "2026-12-20"}}}
+{"key": "ArrowRight"}
+{"key": "Enter"}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"key": "Enter"}
+{"expect": {"data": {"/first": "2026-12-13", "/last": "2026-12-15"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/first": "2026-12-13", "/last": "2026-12-13"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/first": "2026-12-12", "/last": "2026-12-20"}}}
+{"key": ["z", "control", "shift"]}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/first": "2026-12-13", "/last": "2026-12-15"}}}
+{"pointer": ["down", 144, 126]}
+{"pointer": ["up", 144, 126]}
+{"pointer": ["down", 144, 126]}
+{"pointer": ["up", 144, 126]}
+{"expect": {"data": {"/first": "2026-12-09", "/last": "2026-12-09"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/first": "2026-12-13", "/last": "2026-12-15"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/first": "2026-12-09", "/last": "2026-12-09"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"first": "2026-12-09T10:00:00Z", "last": "2026-12-27T10:00:00Z"}}}
+{"pointer": ["down", 144, 126]}
+{"pointer": ["up", 144, 126]}
+{"pointer": ["down", 252, 126]}
+{"pointer": ["up", 252, 126]}
+{"expect": {"data": {"/first": "2026-12-09", "/last": "2026-12-12"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/first": "2026-12-09", "/last": "2026-12-09"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/first": "2026-12-09T10:00:00Z", "/last": "2026-12-27T10:00:00Z"}}}
+{"key": ["z", "control", "shift"]}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/first": "2026-12-09", "/last": "2026-12-12"}}}
