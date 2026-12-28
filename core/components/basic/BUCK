@@ -38,6 +38,30 @@ c_test(
 )
 
 c_test(
+    name = "card_test",
+    srcs = ["tests/card_test.c"],
+    deps = [
+        ":basic",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
+    name = "text_size_test",
+    srcs = ["tests/text_size_test.c"],
+    deps = [
+        ":basic",
+        "//core/engine:engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//records:records",
+        "//theme:theme",
+    ],
+)
+
+c_test(
     name = "rows_test",
     srcs = ["tests/rows_test.c"],
     deps = [

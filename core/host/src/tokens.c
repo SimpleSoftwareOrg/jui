@@ -81,6 +81,7 @@ static const TokenSource token_sources[sdk_token_count] = {
     [sdk_token_color_mark_sign] = {source_colour, JUI_THEME_COLOUR_MARK_SIGN},
     [sdk_token_color_mark_text] = {source_colour, JUI_THEME_COLOUR_MARK_TEXT},
     [sdk_token_mark_radius] = {source_metric, JUI_THEME_METRIC_MARK_RADIUS},
+    [sdk_token_card_radius] = {source_metric, JUI_THEME_METRIC_CARD_RADIUS},
     [sdk_token_color_page_active] = {source_colour, JUI_THEME_COLOUR_PAGE_ACTIVE},
     [sdk_token_color_page_active_border] = {source_colour, JUI_THEME_COLOUR_PAGE_ACTIVE_BORDER},
     [sdk_token_color_warning_text] = {source_colour, JUI_THEME_COLOUR_WARNING_TEXT},
@@ -91,6 +92,8 @@ static const TokenSource token_sources[sdk_token_count] = {
     [sdk_token_line_height_heading] = {source_metric, JUI_THEME_METRIC_TYPE_TITLE_LARGE_HEIGHT},
     [sdk_token_font_size_title] = {source_metric, JUI_THEME_METRIC_TYPE_HEADLINE_SMALL_SIZE},
     [sdk_token_line_height_title] = {source_metric, JUI_THEME_METRIC_TYPE_HEADLINE_SMALL_HEIGHT},
+    [sdk_token_font_size_figure] = {source_metric, JUI_THEME_METRIC_TYPE_HEADLINE_LARGE_SIZE},
+    [sdk_token_line_height_figure] = {source_metric, JUI_THEME_METRIC_TYPE_HEADLINE_LARGE_HEIGHT},
 };
 
 enum {

@@ -269,11 +269,12 @@
     org_simplesoftware_jui_log: {}
     org_simplesoftware_jui_basic:
       TextField: ["readOnly", "maxLength", "disabled"]
-      Text: ["juiVerbatim", "juiTone", "juiStrong"]
+      Text: ["juiVerbatim", "juiTone", "juiStrong", "juiSize"]
       Button: ["juiShortcut", "juiBusy", "juiBusyOnPress", "juiTone"]
       Icon: ["juiTone"]
-      Column: ["juiRows"]
-      List: ["juiSelection", "juiSelectionMode", "juiRows"]
+      Column: ["juiRows", "juiRowLines"]
+      Card: ["juiTone"]
+      List: ["juiSelection", "juiSelectionMode", "juiRows", "juiRowLines"]
       CheckBox: ["disabled"]
       ChoicePicker: ["disabled"]
       Slider: ["disabled"]

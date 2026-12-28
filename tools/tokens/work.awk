@@ -38,6 +38,7 @@ function overlay_given_metrics(    key, name) {
   scale_pair("fontSizeSM", "fontHeightSM")
   scale_pair("typeTitleLargeSize", "typeTitleLargeHeight")
   scale_pair("typeHeadlineSmallSize", "typeHeadlineSmallHeight")
+  scale_pair("typeHeadlineLargeSize", "typeHeadlineLargeHeight")
   T["fontSizeIcon"] = T["fontSizeSM"]
   T["typeTitleSmallSize"] = T["fontSize"]; T["typeTitleSmallHeight"] = T["fontHeight"]
   T["typeBodyMediumSize"] = T["fontSize"]; T["typeBodyMediumHeight"] = T["fontHeight"]

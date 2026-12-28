@@ -2,7 +2,7 @@
 
 #include "protocol/catalogs/catalogs.h"
 
-static const uint16_t protocol_catalog_nav_names[] = {32786, 59, 49, 76, 81, 89, 135, 145, 182, 188, 235, 89, 243};
+static const uint16_t protocol_catalog_nav_names[] = {32788, 59, 49, 76, 81, 89, 135, 145, 182, 188, 235, 89, 243};
 static const CatalogType protocol_catalog_nav_types[] = {{35, 1, 0, 5, 0, 0, 0, 0, 0, 1}, {105, 1, 5, 8, 0, 0, 0, 0, 1, 0},
     {113, 1, 13, 3, 0, 0, 0, 0, 1, 1}, {120, 1, 16, 3, 0, 0, 0, 0, 2, 1}, {175, 1, 19, 7, 0, 0, 0, 0, 3, 1}, {206, 1, 26, 3, 0, 0, 0, 0, 4, 1},
     {257, 1, 29, 5, 0, 0, 0, 0, 5, 1}, {280, 1, 34, 4, 0, 0, 0, 0, 6, 1}};
@@ -16,7 +16,7 @@ static const CatalogProperty protocol_catalog_nav_properties[] = {{0, catalog_ki
     {151, catalog_kind_enum, 0, 6, 2, 1}, {159, catalog_kind_dynamic_boolean, 0, 0, 0, 2}, {164, catalog_kind_boolean, 0, 0, 0, 3},
     {170, catalog_kind_dynamic_string, 0, 0, 0, 4}, {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7},
     {196, catalog_kind_enum, 0, 8, 2, 0}, {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7},
-    {217, catalog_kind_dynamic_number, 1, 0, 0, 0}, {225, catalog_kind_enum, 8, 103, 2, 1}, {250, catalog_kind_enum, 0, 10, 3, 2},
+    {217, catalog_kind_dynamic_number, 1, 0, 0, 0}, {225, catalog_kind_enum, 8, 106, 2, 1}, {250, catalog_kind_enum, 0, 10, 3, 2},
     {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7}, {263, catalog_kind_dynamic_string, 1, 0, 0, 0},
     {270, catalog_kind_dynamic_number, 0, 0, 0, 1}, {19, catalog_kind_child_list, 1, 0, 0, 255}, {28, catalog_kind_number, 0, 0, 0, 7},
     {0, catalog_kind_dynamic_string, 1, 0, 0, 0}, {297, catalog_kind_boolean, 0, 0, 0, 1}};

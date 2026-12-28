@@ -20,6 +20,12 @@ its role is `heading`, and it leaves space above itself (`sdk_heading_space`). A
 heading too. These stay as they are: `#1 table` (no space), seven signs, a text of more than one line, and what a person types into a
 TextField. The rest of Markdown is not read yet (#1374). `scenarios/basic/text_heading.jsonl`.
 
+**`juiSize` (title, figure).** A Text may take a size from the page or a path: `title` is the style of a first heading (`sdk_style_title`, strong);
+`figure` is the new `sdk_style_figure`, text colour, strong, its own size and line height (`font_size_figure`, `line_height_figure`). It changes
+the size and nothing else: the role stays `text`, never `heading`, a `juiVerbatim` Text still shows its signs and plain words, a heading ignores
+it, and an unknown word leaves the body size. `juiTone` works with it and `juiStrong` changes nothing. A figure that does not fit on one line
+in its figure size is drawn in the title size, wrapped; it never breaks inside a number. `scenarios/basic/look_cards.jsonl`.
+
 **`juiVerbatim` (#1434).** `"juiVerbatim": true` on a Text draws, measures, names and copies the text as it stands: no heading, and
 nothing else of Markdown; its role stays `text`. Use it where the page must show exactly what the data says: a message a person approves
 before it is sent, a name or note another person wrote, a command or a file name. `scenarios/basic/text_verbatim.jsonl`.
@@ -40,6 +46,10 @@ The Button is then red in all three variants, filled for `primary`. It is not fo
 - Each colour reaches 4.5:1 on page, card and panel, in light, dark and high contrast ([theme.md](../theme.md)); `looks_test` holds that.
 
 `scenarios/basic/tones.jsonl`.
+
+## Card asking for something
+
+`juiTone: "warning"` on a Card (or a path to it) draws its frame in the warning text colour, same width, same room inside, on the ground every Card has. Any other word, or a word from the data that is not `warning`, leaves the plain Card. The tone says nothing to a screen reader: the Card's own words must say what is asked.
 
 ## The page
 
@@ -117,6 +127,7 @@ another field (`runId`, `key`) stay with the position as before, until their dat
 
 `"juiRows": true` on a `List` or a `Column` (a plain boolean written in the page, not a path) makes its shown children touch, with one thin
 line (`sdk_token_border_width`) in the Divider colour (`sdk_box_divider`) between two neighbours and none above the first or below the last.
+`"juiRowLines": false` (static boolean, true or left out by default) removes the line and the room it takes; rows still touch, keep their heights, their lead and the ground under the pointer.
 A child without a size (hidden or an empty `Column`) is no row and gets no line. Each row is at least
 `max(control_height, line_height_body + 2 * gap)` high (38 px on the desk, 48 under a finger) and grows with larger text. A Text, Icon, Image,
 Row or Column stands in the middle with at least one gap above and below; every other child (Button, Card, a field, a part of a package, a
@@ -127,7 +138,7 @@ In such a container a borderless `Button` has no padding of its own at the sides
 container and a heading above it do, on a page, beside a menu, in a `Card`. Its grounds, focus ring and target, and those of a chosen row,
 reach one `gap` further out on both sides as far as there is room (a list that scrolls lets them out to its sides, a window's edge does not).
 A button alone stands at the edge the same way when a `Column` with `juiRows` holds it, also at the end of a `Row`.
-In a borderless `Button` that is a row, the lines of a `Column` that holds only texts, also of one in the `Row` of that `Button`, stand `sdk_token_focus_width` (3 px) apart, and a `Button` whose content is higher than one line is that height and one `gap` above and below, never lower than `control_height`.
+In a borderless `Button` that is a row, the lines of a `Column` that holds only texts (a `Row` of several texts counts as one line), also of one in the `Row` of that `Button` or one more `Column` inside it, stand `sdk_token_focus_width` (3 px) apart, and a `Button` whose content is higher than one line is that height and one `gap` above and below, never lower than `control_height`.
 While a `Button` that is a row has the focus, Up and Down go to the row above or below, Home and End to the first and the last, in the
 same column, overlay and scrolling area (a list whose content fits does not count as one). A templated `List` reaches only the rows it has built:
 Down goes on as more are built, Home and End go to the first and the last built row. With no row further that way, the key scrolls as it did.
@@ -182,7 +193,9 @@ advertise them as `org_simplesoftware_jui_basic`.
 |---|---|---|---|
 | Text | `juiVerbatim` | DynamicBoolean | the text stands as it is: `#` signs make no heading ([Text](#text)) |
 | Text, Icon | `juiTone` | `"quiet"` \| `"accent"` \| `"success"` \| `"warning"` \| `"error"`, or a path | the colour of the words or the sign ([Tones](#tones-1484)) |
+| Card | `juiTone` | `"warning"`, or a path | the frame takes the warning text colour, same width and room, no other ground; its words say what is asked ([Card asking for something](#card-asking-for-something)) |
 | Text | `juiStrong` | DynamicBoolean | the text is drawn heavier, in its own size |
+| Text | `juiSize` | `"title"` \| `"figure"`, or a path | the size of the text: first-heading size or figure size; a figure too wide for one line uses title size wrapped; the role stays `text` ([Text](#text)) |
 | Button | `juiTone` | `"error"`, or a path | the Button is red: its action throws something away |
 | TextField | `readOnly` | DynamicBoolean | the text can be selected and copied, never changed (`sdk_editor_read_only`) |
 | TextField | `maxLength` | DynamicNumber | the most code points the field takes, 1 to 65,535; typing and pasting stop there |
@@ -191,6 +204,7 @@ advertise them as `org_simplesoftware_jui_basic`.
 | List | `juiSelection` | DataBinding only | the path the List writes its selection to (the core selection model); a literal or a call is refused |
 | List | `juiSelectionMode` | `"single"` \| `"multiple"` | how many items can be selected (default `single`) |
 | Column, List | `juiRows` | boolean | children touch with one thin Divider-coloured line between them, no gap, at least `max(control_height, line_height_body + 2 * gap)` high ([Rows](#rows)) |
+| Column, List | `juiRowLines` | boolean | `false` draws no line and leaves no room for one between rows of `juiRows`; true or left out keeps the line |
 | TextField, CheckBox, ChoicePicker, Slider, DateTimeInput | `disabled` | DynamicBoolean | while true the input takes no focus, no tap and no change, draws the disabled look and is announced as disabled (ChoicePicker keeps it in slot 8, after `weight` at 7) |
 
 ## Video and AudioPlayer

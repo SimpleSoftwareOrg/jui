@@ -57,7 +57,8 @@ A bar from 0 to 1,000 that says whether something is used too fast or too slowly
 `goal`, `forecast`, `text`, `tone`.
 
 - `value` draws the used part in its `tone` (`quiet`, `accent`, `success`, `warning`, `error`; default `accent`). Values under 0 count as 0; values
-  over 1,000 fill the bar and keep the words.
+  over 1,000 fill the bar and keep the words. The bar and the used part have round ends; a used part narrower than the bar is round and stays inside
+  the bar.
 - `due` draws a solid vertical mark where usage should be now.
 - `goal` draws a dashed vertical line where usage should be at the end.
 - `forecast` draws from `value` on as a translucent ground with a border in its `tone`.

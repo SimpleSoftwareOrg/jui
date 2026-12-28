@@ -2,7 +2,7 @@
 
 #include "protocol/catalogs/catalogs.h"
 
-static const uint16_t protocol_catalog_pos_names[] = {32786, 59, 93};
+static const uint16_t protocol_catalog_pos_names[] = {32788, 59, 93};
 static const CatalogType protocol_catalog_pos_types[] = {{51, 1, 0, 8, 0, 0, 0, 0, 0, 0}, {75, 1, 8, 3, 0, 0, 0, 0, 0, 1},
     {122, 1, 11, 7, 0, 0, 0, 0, 1, 0}, {152, 1, 18, 7, 0, 0, 0, 0, 1, 0}};
 static const CatalogProperty protocol_catalog_pos_properties[] = {{0, catalog_kind_dynamic_number, 1, 0, 0, 0},

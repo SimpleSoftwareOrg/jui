@@ -90,7 +90,7 @@ static void add_text(ctest_t *test, uint32_t slot, const char *name, const char 
     set_text(test, slot, "text", words);
 }
 
-static void start_rows(ctest_t *test) {
+static void start_rows_kind(ctest_t *test, const char *kind) {
     jui_engine_init(&engine);
     sequence = 0;
     RecordsCatalog *catalog = open_record(records_kind_catalog);
@@ -106,8 +106,12 @@ static void start_rows(ctest_t *test) {
     viewport->height = view_height;
     viewport->scale = jui_scale_unit;
     finish_record(test);
-    add_part(test, slot_root, "root", "Column");
+    add_part(test, slot_root, "root", kind);
     set_flag(test, slot_root, "juiRows", true);
+}
+
+static void start_rows(ctest_t *test) {
+    start_rows_kind(test, "Column");
 }
 
 static uint32_t node_of(uint32_t slot) {
@@ -293,10 +297,93 @@ static void two_inner_lists_keep_their_space(ctest_t *test) {
     check_padded_after(test, slot_extra, slot_last);
 }
 
+static void rows_without_lines_touch(ctest_t *test) {
+    static const uint32_t kids[] = {slot_first, slot_last};
+    static const char *const kinds[] = {"Column", "List"};
+    for (uint32_t kind = 0; kind < 2; kind++) {
+        start_rows_kind(test, kinds[kind]);
+        set_flag(test, slot_root, "juiRowLines", false);
+        add_text(test, slot_first, "first", "First");
+        add_text(test, slot_last, "last", "Last");
+        set_children(test, slot_root, kids, 2);
+        jui_engine_frame(&engine);
+        const JuiDraw *one = text_draw_of(slot_first);
+        const JuiDraw *two = text_draw_of(slot_last);
+        CHECK(test, one != 0 && two != 0);
+        if (one != 0 && two != 0) {
+            CHECK_EQ_U64(test, sdk_top(two->point) - sdk_top(one->point), sdk_height(engine.frame.size[node_of(slot_first)]));
+        }
+        CHECK_EQ_U64(test, divider_count(), 0);
+    }
+}
+
+static void one_row_has_the_same_height_as_with_lines(ctest_t *test) {
+    static const uint32_t kids[] = {slot_first};
+    uint32_t with_lines = 0;
+    for (uint32_t plain = 0; plain < 2; plain++) {
+        start_rows_kind(test, "List");
+        if (plain != 0) {
+            set_flag(test, slot_root, "juiRowLines", false);
+        }
+        add_text(test, slot_first, "first", "First");
+        set_children(test, slot_root, kids, 1);
+        jui_engine_frame(&engine);
+        if (plain == 0) {
+            with_lines = sdk_height(engine.frame.size[node_of(slot_first)]);
+        } else {
+            CHECK_EQ_U64(test, sdk_height(engine.frame.size[node_of(slot_first)]), with_lines);
+            CHECK_EQ_U64(test, divider_count(), 0);
+        }
+    }
+}
+
+static void a_vanished_row_leaves_no_gap_without_lines(ctest_t *test) {
+    static const uint32_t kids[] = {slot_first, slot_wrap_one, slot_last};
+    start_rows(test);
+    set_flag(test, slot_root, "juiRowLines", false);
+    add_text(test, slot_first, "first", "First");
+    add_part(test, slot_wrap_one, "empty", "Column");
+    add_text(test, slot_last, "last", "Last");
+    set_children(test, slot_root, kids, 3);
+    jui_engine_frame(&engine);
+    const JuiDraw *one = text_draw_of(slot_first);
+    const JuiDraw *two = text_draw_of(slot_last);
+    CHECK(test, one != 0 && two != 0);
+    if (one != 0 && two != 0) {
+        CHECK_EQ_U64(test, sdk_top(two->point) - sdk_top(one->point), sdk_height(engine.frame.size[node_of(slot_first)]));
+    }
+    CHECK_EQ_U64(test, divider_count(), 0);
+}
+
+static void lines_true_and_missing_are_the_same(ctest_t *test) {
+    static const uint32_t kids[] = {slot_first, slot_last};
+    uint64_t missing = 0;
+    for (uint32_t written = 0; written < 2; written++) {
+        start_rows(test);
+        if (written != 0) {
+            set_flag(test, slot_root, "juiRowLines", true);
+        }
+        add_text(test, slot_first, "first", "First");
+        add_text(test, slot_last, "last", "Last");
+        set_children(test, slot_root, kids, 2);
+        jui_engine_frame(&engine);
+        if (written == 0) {
+            missing = engine.frame.digest;
+            CHECK_EQ_U64(test, divider_count(), 1);
+        } else {
+            CHECK_EQ_U64(test, engine.frame.digest, missing);
+        }
+    }
+}
+
 CTEST_SUITE("rows",
             { "direct_and_plain_columns_match", direct_and_plain_columns_match },
             { "a_column_with_a_heading_keeps_its_space", a_column_with_a_heading_keeps_its_space },
             { "an_empty_inner_list_takes_no_room", an_empty_inner_list_takes_no_room },
             { "only_deeper_columns_keep_their_space", only_deeper_columns_keep_their_space },
             { "a_hidden_sibling_still_counts_as_rows", a_hidden_sibling_still_counts_as_rows },
-            { "two_inner_lists_keep_their_space", two_inner_lists_keep_their_space })
+            { "two_inner_lists_keep_their_space", two_inner_lists_keep_their_space },
+            { "rows_without_lines_touch", rows_without_lines_touch },
+            { "one_row_has_the_same_height_as_with_lines", one_row_has_the_same_height_as_with_lines },
+            { "a_vanished_row_leaves_no_gap_without_lines", a_vanished_row_leaves_no_gap_without_lines },
+            { "lines_true_and_missing_are_the_same", lines_true_and_missing_are_the_same })

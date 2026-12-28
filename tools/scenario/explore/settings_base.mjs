@@ -20,14 +20,14 @@ const grid = { component: 'DataGrid', rows: bound('/rows'), rowKey: 'id', childr
 
 export const bases = {
   // juiVerbatim shows only where the text would be a heading.
-  Text: { x: { text: bound('/words') }, data: { words: 'A line of words long enough to wrap on a narrow phone screen, and then some more of them' }, judgedWith: { juiVerbatim: { words: '# Words' } } },
+  Text: { x: { text: bound('/words') }, data: { words: 'A line of words long enough to wrap on a narrow phone screen, and then some more of them' }, judgedWith: { juiVerbatim: { words: '# Words' }, juiSize: { words: '1,234 €' } } },
   Image: { x: { url: 'pattern:200x400:a', description: 'Poster' } },
   Icon: { x: { name: 'home' } },
   Video: { x: { url: 'https://example.org/v.mp4', posterUrl: 'pattern:200x400:p' } },
   AudioPlayer: { x: { url: 'https://example.org/a.mp3', description: 'Song' } },
   Row: { x: { children: ['k', 'e'] }, also: [card, words[0], { id: 'e', component: 'Column', children: ['d', 'f', 'g', 'h'] }, words[1], text('f', 'Gamma'), text('g', 'Delta'), text('h', 'Epsilon')] },
-  Column: { x: { children: ['k', 'd'], weight: 1 }, also: [card, ...words] },
-  List: { x: { children: { path: '/rows', componentId: 'c' }, juiSelection: bound('/chosen'), juiSelectionMode: 'single' }, also: [text('c', { '@path': 'name' })], data: { rows, chosen: [] } },
+  Column: { x: { children: ['k', 'd'], weight: 1 }, also: [card, ...words], judgedBeside: { juiRowLines: { juiRows: true } } },
+  List: { x: { children: { path: '/rows', componentId: 'c' }, juiSelection: bound('/chosen'), juiSelectionMode: 'single' }, also: [text('c', { '@path': 'name' })], data: { rows, chosen: [] }, judgedBeside: { juiRowLines: { juiRows: true } } },
   Card: { x: { child: 'c' }, also: words.slice(0, 1) },
   Tabs: { x: { tabs: [{ title: 'First', child: 'c' }, { title: 'Second', child: 'd' }] }, also: words },
   Modal: { x: { trigger: 'c', content: 'd' }, also: words },

@@ -13,12 +13,14 @@ enum {
     container = sdk_token_color_container,
     fill = sdk_token_color_fill_hover,
     divider = sdk_token_color_divider,
+    warning = sdk_token_color_warning_text,
     focus = sdk_token_color_focus,
     selection = sdk_token_color_selection,
     popup = sdk_token_color_popup,
     line = sdk_token_border_width,
     ring = sdk_token_focus_width,
     round = sdk_token_radius,
+    card_round = sdk_token_card_radius,
     pill = sdk_token_mark_radius,
     square = sdk_token_check_radius,
     circle = sdk_token_radio_size
@@ -26,7 +28,8 @@ enum {
 
 const struct paint_look paint_looks[paint_look_count] = {
     [sdk_box_surface] = {background, none, keep, keep, keep, keep, keep, line, 0},
-    [sdk_box_card] = {container, divider, keep, keep, keep, keep, keep, line, round},
+    [sdk_box_card] = {container, divider, keep, keep, keep, keep, keep, line, card_round},
+    [sdk_box_card_warning] = {container, warning, keep, keep, keep, keep, keep, line, card_round},
     [sdk_box_divider] = {divider, none, keep, keep, keep, keep, keep, line, 0},
     [sdk_box_button] = {container, border, keep, hover, keep, active, primary, line, round},
     [sdk_box_button_primary] = {primary, none, hover, keep, active, keep, keep, line, round},
@@ -72,6 +75,7 @@ const struct paint_words paint_styles[sdk_style_count] = {
     [sdk_style_page] = {sdk_token_color_mark_text, sdk_token_font_size_body, sdk_token_line_height_body, true, false},
     [sdk_style_quiet] = {sdk_token_color_text_secondary, sdk_token_font_size_body, sdk_token_line_height_body, false, false},
     [sdk_style_heading_error] = {sdk_token_color_error, sdk_token_font_size_heading, sdk_token_line_height_heading, true, false},
+    [sdk_style_figure] = {text, sdk_token_font_size_figure, sdk_token_line_height_figure, true, false},
 };
 
 static const uint8_t tones[sdk_tone_count] = {

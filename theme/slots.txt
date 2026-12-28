@@ -240,8 +240,8 @@ metric typeDisplayMediumSize 1 spare
 metric typeDisplayMediumHeight 1 spare
 metric typeDisplaySmallSize 1 spare
 metric typeDisplaySmallHeight 1 spare
-metric typeHeadlineLargeSize 1 spare
-metric typeHeadlineLargeHeight 1 spare
+metric typeHeadlineLargeSize 1
+metric typeHeadlineLargeHeight 1
 metric typeHeadlineMediumSize 1 spare
 metric typeHeadlineMediumHeight 1 spare
 metric typeHeadlineSmallSize 1
@@ -287,7 +287,7 @@ metric switchHandleSizeChecked 1 spare
 metric tabBarHeight 1 spare
 metric tabIndicatorHeight 1 spare
 metric listItemHeight 1 spare
-metric cardRadius 1 spare
+metric cardRadius 1
 metric cardPadding 1 spare
 metric dialogRadius 1 spare
 metric dialogPaddingInline 1 spare

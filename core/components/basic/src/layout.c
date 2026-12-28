@@ -93,10 +93,15 @@ SdkSize basic_card_measure(SdkNode node, SdkSize max) {
     return sdk_size(sdk_width(child) + padding + padding, sdk_height(child) + padding + padding);
 }
 
+static bool card_warning(SdkNode node) {
+    return basic_listed(node, jui_basic_card_tone, jui_basic_tone_values, jui_basic_tone_count) == sdk_tone_warning;
+}
+
 void basic_card_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_card_padding);
+    uint32_t box = card_warning(node) ? sdk_box_card_warning : sdk_box_card;
     if (!basic_in_dialog(node)) {
-        sdk_rect(point, sdk_child_size(node), sdk_box_card);
+        sdk_rect(point, sdk_child_size(node), box);
     }
     if (sdk_child_count(node) > 0) {
         SdkNode child = sdk_child(node, 0);
