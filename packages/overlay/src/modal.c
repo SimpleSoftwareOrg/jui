@@ -139,14 +139,14 @@ static void place_actions(SdkNode node, Area inner, uint32_t body, uint32_t firs
 
 static void place_body(SdkNode node, SdkPoint point, SdkSize size, uint32_t first) {
     uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t width = sdk_width(size);
+    uint32_t width = sdk_width(size), room = sdk_height(size);
     uint32_t top = sdk_top(point);
     for (uint32_t i = 0; i < first; i++) {
         SdkNode child = sdk_child(node, i);
         if (hidden_child(child)) {
             continue;
         }
-        uint32_t height = overlay_less(sdk_height(sdk_child_size(child)), sdk_height(size));
+        uint32_t height = overlay_less(sdk_height(sdk_child_size(child)), room);
         sdk_place(child, sdk_point(sdk_left(point), top), sdk_size(width, height));
         top += height + gap;
     }
@@ -269,7 +269,8 @@ static SdkSize sheet_inner(SdkNode node, SdkSize max) {
 
 void overlay_sheet_constrain(SdkNode node, SdkSize max) {
     if (lifted(node, overlay_sheet_open, max)) {
-        constrain_children(node, sheet_inner(node, max));
+        SdkSize inner = sheet_inner(node, max);
+        constrain_children(node, sdk_size(sdk_width(inner), sdk_height(max)));
     }
 }
 
@@ -302,9 +303,12 @@ void overlay_sheet_paint(SdkNode node, SdkPoint point, SdkSize size) {
         return;
     }
     SdkSize room = sheet_room(node, size);
-    panel = sdk_size(overlay_less(sdk_width(panel), sdk_width(room)), overlay_less(sdk_height(panel), sdk_height(room)));
-    uint32_t left = sdk_left(point) + (sheet_beside(node) ? sdk_width(size) - sdk_width(panel) : 0);
-    uint32_t top = sdk_top(point) + (sheet_beside(node) ? 0 : sdk_height(size) - sdk_height(panel));
+    bool beside = sheet_beside(node);
+    uint32_t width = overlay_less(sdk_width(panel), sdk_width(room));
+    uint32_t height = overlay_less(sdk_height(panel), sdk_height(room));
+    panel = sdk_size(width, height);
+    uint32_t left = sdk_left(point) + (beside ? sdk_width(size) - width : 0);
+    uint32_t top = sdk_top(point) + (beside ? 0 : sdk_height(size) - height);
     sheet_panel(node, sdk_point(left, top), panel);
     sdk_a11y(node, sdk_role_dialog, overlay_sheet_title);
 }
