@@ -94,6 +94,18 @@ MoveList	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#172
 MoveList	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
 MoveList	-	enter	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1725)
 
+SplitBar	-	slide	nothing	-	-	-	-	-	-	-	-	-	shows a sum in parts, takes no press
+SplitBar	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	shows a sum in parts, takes no press
+SplitBar	-	hold	nothing	-	-	-	-	-	-	-	-	-	shows a sum in parts, takes no press
+SplitBar	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	shows a sum in parts, takes no press
+SplitBar	-	enter	nothing	-	-	-	-	-	-	-	-	-	shows a sum in parts, takes no press
+
+SplitPart	-	slide	nothing	-	-	-	-	-	-	-	-	-	a piece of a SplitBar, takes no press
+SplitPart	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a piece of a SplitBar, takes no press
+SplitPart	-	hold	nothing	-	-	-	-	-	-	-	-	-	a piece of a SplitBar, takes no press
+SplitPart	-	double_tap	nothing	-	-	-	-	-	-	-	-	-	a piece of a SplitBar, takes no press
+SplitPart	-	enter	nothing	-	-	-	-	-	-	-	-	-	a piece of a SplitBar, takes no press
+
 DiffView	-	slide	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1716)
 DiffView	-	swipe_away	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1716)
 DiffView	-	hold	nothing	-	-	-	-	-	-	-	-	-	a stub that draws its label only (#1716)

@@ -168,3 +168,102 @@ A stub, filled by #1725. Scenario: `scenarios/packages/work_move_list.jsonl`.
 
 One to six short lists whose rows can be put in order and into another list. Properties, in the order of the schema: `lists`, `rows`,
 `change`, `words`, `label`, `action`.
+
+### SplitBar
+
+Filled by #2194. Scenarios: `scenarios/packages/work_split_bar.jsonl`, `scenarios/packages/work_split_part.jsonl`.
+
+A bar that shows a sum in parts, one piece beside the next, with up to eight `SplitPart` children, written out or from a
+`ChildList` template. Properties, in the order of the schema: `label`, `children`, `weight`.
+
+- Pieces stand left to right in child order and share the bar's whole width (1,000 to the whole). A piece whose length is
+  missing, null or no number is unknown and is not drawn; it is not zero. A known length of 0 draws nothing and is not
+  unknown. When no piece has a known length the bar draws a centred dash and says `unknown`; a length over 1,000 fills the
+  bar to its end.
+- `start` is where a piece begins, from 0 to 1,000; without it, or with 0, a piece begins where the one before ended. A
+  `start` past that leaves a gap before the piece; a `start` before it is ignored. There are 3 px of ground between two
+  pieces of one run, and each drawn piece is at least 4 px wide (a smaller share takes width from the longest; a run too
+  narrow for that grows to 4 px per piece and the 3 px gaps, starting at the left edge unless the bar is too narrow).
+- A ninth child and those after it are left out from the end, and the agent is told once (`sdk_unshown`).
+- `tone` colours a piece as PaceBar's five tones do (default `accent`, and an unknown word is plain); `framed` draws only
+  a line in that tone instead of a filled piece.
+- The bar draws no words itself: its `label` is the accessible name of a `group`, and each piece is an `image` named by its
+  `text`. The page writes the figures as words below the bar because the bar speaks them only to a screen reader. It takes
+  no press, no focus, no action and does not move.
+
+Example:
+
+```json
+{
+  "version": "1.0",
+  "updateDataModel": {
+    "surfaceId": "main",
+    "value": {
+      "venue": 500,
+      "food": 300,
+      "left": 200
+    }
+  },
+  "updateComponents": {
+    "surfaceId": "main",
+    "components": [
+      { "id": "root", "component": "Column", "children": ["bar", "venue_row", "food_row", "left_row"] },
+      {
+        "id": "bar",
+        "@catalogId": "io.github.simplesoftwareorg.jui.work.v1",
+        "component": "SplitBar",
+        "label": "Where the money went",
+        "children": ["venue_part", "food_part", "left_part"]
+      },
+      {
+        "id": "venue_part",
+        "@catalogId": "io.github.simplesoftwareorg.jui.work.v1",
+        "component": "SplitPart",
+        "text": "Venue 500.00",
+        "length": { "@path": "/venue" },
+        "tone": "success"
+      },
+      {
+        "id": "food_part",
+        "@catalogId": "io.github.simplesoftwareorg.jui.work.v1",
+        "component": "SplitPart",
+        "text": "Food 300.00",
+        "length": { "@path": "/food" },
+        "tone": "accent"
+      },
+      {
+        "id": "left_part",
+        "@catalogId": "io.github.simplesoftwareorg.jui.work.v1",
+        "component": "SplitPart",
+        "text": "Left 200.00",
+        "length": { "@path": "/left" },
+        "tone": "quiet"
+      },
+      { "id": "venue_row", "component": "Row", "justify": "spaceBetween", "children": ["venue_name", "venue_figure"] },
+      { "id": "venue_name", "component": "Text", "text": "Venue", "juiTone": "success" },
+      { "id": "venue_figure", "component": "Text", "text": "500.00", "juiTone": "success" },
+      { "id": "food_row", "component": "Row", "justify": "spaceBetween", "children": ["food_name", "food_figure"] },
+      { "id": "food_name", "component": "Text", "text": "Food", "juiTone": "accent" },
+      { "id": "food_figure", "component": "Text", "text": "300.00", "juiTone": "accent" },
+      { "id": "left_row", "component": "Row", "justify": "spaceBetween", "children": ["left_name", "left_figure"] },
+      { "id": "left_name", "component": "Text", "text": "Left", "juiTone": "quiet" },
+      { "id": "left_figure", "component": "Text", "text": "200.00", "juiTone": "quiet" }
+    ]
+  }
+}
+```
+
+### SplitPart
+
+Filled by #2194. Scenario: `scenarios/packages/work_split_part.jsonl`.
+
+One piece of a `SplitBar`, placed and spoken by it; a `SplitPart` outside a `SplitBar`, or alone, draws nothing and is not
+spoken. Properties, in the order of the schema: `length`, `start`, `tone`, `framed`, `text`, `weight`.
+
+- `length` is 0 to 1,000 of the whole width; left out, null or unknown it is not zero (see SplitBar).
+- `start` is where it begins, 0 to 1,000; left out or 0 it follows the piece before.
+- `tone` is `quiet`, `accent`, `success`, `warning` or `error` (literal or a binding; default `accent`; an unknown word is
+  plain). `framed` is a boolean or a binding and draws only a line in the tone.
+- `text` is what the piece is, with its figure; it is never drawn, only spoken as the piece's accessible name. `label` on the
+  bar and `text` on its pieces belong to the page's words below the bar.
+- It takes no hover, press, hold, slide, swipe, double tap or Enter, and it does not move.

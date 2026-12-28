@@ -1,0 +1,5 @@
+{"scenario":{"title":"Work catalog: SplitPart draws nothing alone and is spoken and placed by its SplitBar (#2194)","matrix":["ant-light-comfortable"]}}
+{"viewport":[390,200]}
+{"version":"1.0","createSurface":{"surfaceId":"main","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version":"1.0","updateComponents":{"surfaceId":"main","components":[{"id":"root","component":"Column","children":["bar"]},{"id":"bar","@catalogId":"io.github.simplesoftwareorg.jui.work.v1","component":"SplitBar","label":"Venue","children":["part"]},{"id":"part","@catalogId":"io.github.simplesoftwareorg.jui.work.v1","component":"SplitPart","text":"Venue","length":1000}]}}
+{"expect":{"a11y":{"bar":{"role":"group","name":"Venue"},"part":{"role":"image","name":"Venue"}}}}

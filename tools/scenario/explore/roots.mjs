@@ -41,6 +41,7 @@ const fits = {
   LineChart: 'its children are series of values, not parts of a page; it draws into the height it has',
   BarChart: 'as LineChart',
   ScatterChart: 'as LineChart',
+  SplitBar: 'its children are the shares of one bar, at most 8; what is more is left out',
   DataGrid: 'its children are columns, and it scrolls its rows itself',
   Dock: 'gives each content the space of its group and scrolls nothing itself: the content does (docs/catalogs/dock.md)',
   Select: 'opens a list of its own over the page, which scrolls by itself; many.mjs plays it with 40 entries (#1556)',

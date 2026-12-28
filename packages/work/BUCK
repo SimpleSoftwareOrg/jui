@@ -6,7 +6,11 @@ c_library(
         "src/package.c",
         "src/state_row.c",
         "src/badge.c",
+        "src/bar_draw.c",
         "src/pace_bar.c",
+        "src/split_bar.c",
+        "src/split_part.c",
+        "src/split_lay.c",
         "src/sparkline.c",
         "src/tree_list.c",
         "src/palette.c",
@@ -15,7 +19,7 @@ c_library(
         "src/palette_text.c",
         "src/move_list.c",
     ],
-    headers = ["work.h", "src/catalog.h"],
+    headers = ["work.h", "src/catalog.h", "src/bar_draw.h", "src/split_bar.h", "src/split_lay.h"],
     deps = ["//core/frame:frame", "//packages/shared:shared"],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],
@@ -44,6 +48,24 @@ c_test(
     name = "pace_bar_test",
     srcs = ["tests/pace_bar_test.c"],
     deps = [":work", "//packages/shared:scene", "//records:records"],
+)
+
+c_test(
+    name = "split_lay_test",
+    srcs = ["tests/split_lay_test.c"],
+    deps = [":work"],
+)
+
+c_test(
+    name = "split_bar_test",
+    srcs = ["tests/split_bar_test.c"],
+    deps = [":work", "//packages/shared:scene", "//records:records", "//core/host:host", "//theme:theme"],
+)
+
+c_test(
+    name = "split_part_test",
+    srcs = ["tests/split_part_test.c"],
+    deps = [":work", "//packages/shared:scene"],
 )
 
 c_test(

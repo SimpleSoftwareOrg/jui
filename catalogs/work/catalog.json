@@ -494,6 +494,68 @@
         "change",
         "label"
       ]
+    },
+    "SplitBar": {
+      "type": "object",
+      "description": "Where a sum went: one bar with up to eight pieces beside each other.",
+      "properties": {
+        "component": {
+          "const": "SplitBar"
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the bar is, the accessible name, not drawn."
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "SplitPart components, written out or from a template over a list, at most 8; more are left out from the end."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "children"
+      ]
+    },
+    "SplitPart": {
+      "type": "object",
+      "description": "One piece of a SplitBar.",
+      "properties": {
+        "component": {
+          "const": "SplitPart"
+        },
+        "length": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "0 to 1,000 of the whole width; left out: unknown, which is not zero."
+        },
+        "start": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Where the piece begins, 0 to 1,000; left out: where the one before ended."
+        },
+        "tone": {
+          "$ref": "#/$defs/Tone",
+          "description": "As PaceBar's, but it may also come from the data model; default `accent`.",
+          "default": "accent"
+        },
+        "framed": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Only a line in the tone."
+        },
+        "text": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What the piece is, with its figure; only spoken."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "text"
+      ]
     }
   },
   "$defs": {
@@ -606,6 +668,12 @@
         },
         {
           "$ref": "#/components/MoveList"
+        },
+        {
+          "$ref": "#/components/SplitBar"
+        },
+        {
+          "$ref": "#/components/SplitPart"
         }
       ],
       "discriminator": {

@@ -113,6 +113,10 @@ work	Palette	heading	none		default	-	-	text	-	packages/work_palette.jsonl:open_l
 
 work	MoveList	label	none		default	-	-	none	-	packages/work_move_list.jsonl#part@50,50	A stub that draws its label only (#1725)
 
+work	SplitBar	bar	none		default	-	-	none	-	packages/work_split_bar.jsonl#d_bar@50,50	shows a sum in parts, takes no press
+
+work	SplitPart	piece	none		default	-	-	none	-	packages/work_split_bar.jsonl#d_p2@50,50	a piece of a SplitBar, takes no press
+
 code	DiffView	label	none		default	-	-	none	-	packages/code_diff_view.jsonl#part@50,50	A stub that draws its label only (#1716)
 
 track	Spans	label	none		default	-	-	none	-	packages/track_spans.jsonl#part@50,50	A stub that draws its label only (#1717)

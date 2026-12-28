@@ -107,6 +107,10 @@ export const pages = {
 
   move_list: page(['part'], [work('part', 'MoveList', { label: 'Order of the work', lists: [{ value: 'now', title: 'Now' }, { value: 'next', title: 'Next' }], rows: bound('/rows'), change: bound('/change'), action: event('moved') })], { rows: [{ key: '1700', list: 'now', label: 'Four packages' }, { key: '1712', list: 'next', label: 'Rows and badges' }], change: '' }),
 
+  split_bar: page(['part'], [work('part', 'SplitBar', { label: 'Venue', children: ['one', 'two', 'three'] }), work('one', 'SplitPart', { text: 'Venue', length: bound('/one') }), work('two', 'SplitPart', { text: 'Food', length: bound('/two') }), work('three', 'SplitPart', { text: 'Left', length: bound('/three') })], { one: 500, two: 300, three: 200 }),
+
+  split_part: page(['part'], [work('part', 'SplitBar', { label: 'Venue', children: ['piece'] }), work('piece', 'SplitPart', { text: 'Food', length: bound('/length') })], { length: 500 }),
+
   diff_view: page(['part'], [code('part', 'DiffView', { label: 'Changes of 1700', rows: bound('/rows'), selection: bound('/line') })], { line: 1, rows: [{ k: 3, t: 'packages/work/work.h' }, { k: 2, a: 7, t: 'int old;' }, { k: 1, b: 7, t: 'int new;' }] }),
 
   spans: page(['part'], [track('part', 'Spans', { label: 'Run 41', rows: bound('/rows'), bars: bound('/bars'), from: 0, to: 900, selection: bound('/bar') })], { rows: [{ label: 'Build' }, { label: 'Test', level: 1 }], bars: [{ row: 0, start: 0, length: 600, key: 'build', tone: 'accent' }, { row: 1, start: 600, length: 300, key: 'test', tone: 'error' }], bar: '' }),
