@@ -153,6 +153,7 @@ enum {
 typedef struct {
     uint32_t today;
     uint32_t chosen;
+    uint32_t day;
     uint16_t column;
     uint16_t time_column;
     uint16_t title_height;
@@ -183,7 +184,7 @@ typedef struct {
 
 uint32_t form_day_a11y(SdkNode node, SdkPoint point, uint32_t serial_height, const FormDayMarks *marks);
 void form_day_mark(SdkNode node, const FormDayCell *cell, const FormDayMarks *marks, uint32_t height);
-void form_entry_sync(SdkNode node, uint32_t shown, uint32_t days, bool wide);
+uint32_t form_entry_sync(SdkNode node, uint32_t shown, uint32_t days, bool wide);
 void form_entry_metrics(FormEntriesMetrics *metrics);
 uint32_t form_entry_tone(SdkNode entry);
 uint32_t form_entry_icon(SdkNode entry);

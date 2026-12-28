@@ -129,7 +129,7 @@ static uint32_t day_heading_step(SdkNode node, const FormDayCell *cell, const Fo
 
 static uint32_t day_list_step(SdkNode node, const FormDayCell *cell, const FormEntriesMetrics *metrics, bool draw) {
     uint32_t entries = form_entry_day_count(node, cell->serial);
-    if (entries == 0 && cell->serial != metrics->chosen) {
+    if (metrics->boxes == 0 && entries == 0 && cell->serial != metrics->chosen) {
         return sdk_top(cell->point);
     }
     FormDayCell next = *cell;
@@ -148,22 +148,32 @@ static uint32_t shown_month(SdkNode node, uint32_t chosen) {
     return month != 0 && (chosen == 0 || form_month_start(chosen) != month) ? month : form_month_start(fallback != 0 ? fallback : form_serial(form_today()));
 }
 
-static void prepare_metrics(SdkNode node, uint32_t width, uint32_t shown, FormEntriesMetrics *metrics) {
+__attribute__((minsize)) static void prepare_metrics(SdkNode node, uint32_t width, uint32_t shown, FormEntriesMetrics *metrics) {
     uint32_t days = month_days(shown);
     *metrics = (FormEntriesMetrics){0};
     fill_metrics(node, width, shown, metrics);
-    form_entry_sync(node, shown, days, metrics->wide != 0);
     metrics->today = form_serial_in(node, form_calendar_today);
     metrics->chosen = form_serial_in(node, form_calendar_value);
+    uint32_t first = form_entry_sync(node, shown, days, metrics->wide != 0);
+    metrics->day = metrics->chosen - shown < days ? metrics->chosen : metrics->today - shown < days ? metrics->today : first;
     bool want_time = metrics->entries_mode != 0 && metrics->wide == 0;
     metrics->time_column = short_of(want_time ? time_column_of(node, shown, shown + days - 1, width) : 0);
 }
 
-static uint32_t walk_day_list(SdkNode node, const FormDayCell *start, const FormEntriesMetrics *metrics) {
+__attribute__((minsize)) static uint32_t walk_day_list(SdkNode node, const FormDayCell *start, const FormEntriesMetrics *metrics) {
     uint32_t days = month_days(start->serial), top = sdk_top(start->point);
     uint32_t from = metrics->chosen >= start->serial && metrics->chosen < start->serial + days ? metrics->chosen : start->serial;
+    uint32_t end = start->serial + days;
     bool draw = start->box != 0;
-    for (uint32_t serial = from; metrics->entries_mode != 0 && metrics->wide == 0 && serial < start->serial + days; serial++) {
+    if (metrics->boxes != 0) {
+        from = metrics->day;
+        end = from + 1;
+        if (from == 0) {
+            top = day_empty_step(node, start, metrics, draw);
+            from = UINT32_MAX;
+        }
+    }
+    for (uint32_t serial = from; metrics->entries_mode != 0 && metrics->wide == 0 && serial < end; serial++) {
         FormDayCell cell = {sdk_point(sdk_left(start->point), top), serial, 0, start->width};
         top = day_list_step(node, &cell, metrics, draw);
     }
@@ -469,7 +479,7 @@ static void finish_entries_paint(SdkNode node, SdkPoint point, const FormDayMark
     sdk_focus(node, point, sdk_size(width, grid_h));
     form_month_a11y(node, marks, sdk_slot_count, sdk_writes(node, form_calendar_value) != 0 ? 0 : sdk_a11y_read_only);
     if (metrics->entries_mode != 0) {
-        uint32_t end = marks->shown + month_days(marks->shown);
+        uint32_t end = metrics->boxes != 0 ? from + 1 : marks->shown + month_days(marks->shown);
         form_entry_hide_unplaced(node, from, end, metrics->wide != 0);
         form_entry_emit_a11y(node, from, end, metrics->wide != 0);
     }

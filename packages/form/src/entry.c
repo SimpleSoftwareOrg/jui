@@ -76,17 +76,24 @@ static uint32_t serial_of(SdkNode node, SdkNode child) {
     return serial;
 }
 
-void form_entry_sync(SdkNode node, uint32_t shown, uint32_t days, bool wide) {
+static uint32_t earlier_serial(uint32_t first, uint32_t serial) {
+    return serial != 0 && (first == 0 || serial < first) ? serial : first;
+}
+
+__attribute__((minsize)) uint32_t form_entry_sync(SdkNode node, uint32_t shown, uint32_t days, bool wide) {
+    uint32_t first = 0;
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode child = sdk_child(node, i);
         uint32_t serial = serial_of(node, child);
         serial = serial >= shown && serial - shown < days ? serial : 0;
+        first = earlier_serial(first, serial);
         bool is_main = serial != 0 && sdk_number(child, form_calendar_entry_main) != 0 && !has_earlier_main(node, i, serial);
         uint32_t next = serial | (is_main ? form_entry_main_bit : 0) | (wide && serial != 0 ? form_entry_wide_bit : 0);
         if (sdk_state(child) != next) {
             sdk_set_state(child, next);
         }
     }
+    return first;
 }
 
 uint32_t form_entry_day_count(SdkNode node, uint32_t serial) {
