@@ -187,6 +187,7 @@ uint32_t overlay_dialog_event(SdkNode node, uint32_t kind, uint32_t argument) {
         return 0;
     }
     if (!overlay_shown(node, overlay_dialog_persistent)) {
+        sdk_history_quiet(node);
         sdk_write_flag(node, overlay_dialog_open, 0);
     }
     return 1;
@@ -258,6 +259,7 @@ uint32_t overlay_sheet_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (!overlay_closing(kind, argument)) {
         return 0;
     }
+    sdk_history_quiet(node);
     sdk_write_flag(node, overlay_sheet_open, 0);
     return 1;
 }

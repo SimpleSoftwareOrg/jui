@@ -1,0 +1,90 @@
+{"scenario": {"title": "Dialog and Sheet: closing by Escape or by a press beside it (finger and mouse, Shift keeps a press the mouse's in a touch run) leaves undo and redo alone (#2203)", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"viewport": [600, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "o": false, "s": false, "p": false, "low": false, "top": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["field", "dialog", "sheet", "persist", "outer"]}, {"id": "field", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "dialog", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Confirm", "open": {"@path": "/o"}, "children": ["dialog_text", "dialog_ok"]}, {"id": "dialog_text", "component": "Text", "text": "Close this dialog."}, {"id": "dialog_ok", "component": "Button", "child": "dialog_ok_t", "action": {"event": {"name": "ok"}}}, {"id": "dialog_ok_t", "component": "Text", "text": "OK"}, {"id": "sheet", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Sheet", "title": "Details", "open": {"@path": "/s"}, "children": ["sheet_text", "sheet_ok"]}, {"id": "sheet_text", "component": "Text", "text": "Sheet body."}, {"id": "sheet_ok", "component": "Button", "child": "sheet_ok_t", "action": {"event": {"name": "sheet_ok"}}}, {"id": "sheet_ok_t", "component": "Text", "text": "Done"}, {"id": "persist", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Locked", "persistent": true, "open": {"@path": "/p"}, "children": ["persist_text", "persist_ok"]}, {"id": "persist_text", "component": "Text", "text": "Must choose."}, {"id": "persist_ok", "component": "Button", "child": "persist_ok_t", "action": {"event": {"name": "persist_ok"}}}, {"id": "persist_ok_t", "component": "Text", "text": "Accept"}, {"id": "outer", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Outer", "open": {"@path": "/low"}, "children": ["outer_text", "inner"]}, {"id": "outer_text", "component": "Text", "text": "Outer body."}, {"id": "inner", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Inner", "open": {"@path": "/top"}, "children": ["inner_text", "inner_ok"]}, {"id": "inner_text", "component": "Text", "text": "Inner body."}, {"id": "inner_ok", "component": "Button", "child": "inner_ok_t", "action": {"event": {"name": "inner_ok"}}}, {"id": "inner_ok_t", "component": "Text", "text": "Close"}]}}
+{"tap": "field"}
+{"expect": {"focus": "field", "data": {"/t": "", "/o": false, "/s": false, "/p": false, "/low": false, "/top": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"data": {"/o": true}}}
+{"key": "Escape"}
+{"expect": {"focus": "field", "data": {"/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"focus": "field", "data": {"/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"focus": "field", "data": {"/o": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/s", "value": true}}
+{"expect": {"data": {"/s": true}}}
+{"key": "Escape"}
+{"expect": {"focus": "field", "data": {"/s": false}}}
+{"key": ["z", "control"]}
+{"expect": {"focus": "field", "data": {"/s": false}}}
+{"key": ["z", "control"]}
+{"expect": {"focus": "field", "data": {"/s": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"data": {"/o": true}}}
+{"pointer": ["down", 10, 10, "shift"]}
+{"pointer": ["up", 10, 10, "shift"]}
+{"expect": {"focus": "field", "data": {"/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"focus": "field", "data": {"/o": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"data": {"/o": true}}}
+{"pointer": ["down", 10, 10]}
+{"pointer": ["up", 10, 10]}
+{"expect": {"focus": "field", "data": {"/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"focus": "field", "data": {"/o": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/s", "value": true}}
+{"expect": {"data": {"/s": true}}}
+{"pointer": ["down", 10, 10, "shift"]}
+{"pointer": ["up", 10, 10, "shift"]}
+{"expect": {"focus": "field", "data": {"/s": false}}}
+{"key": ["z", "control"]}
+{"expect": {"focus": "field", "data": {"/s": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/s", "value": true}}
+{"expect": {"data": {"/s": true}}}
+{"pointer": ["down", 10, 10]}
+{"pointer": ["up", 10, 10]}
+{"expect": {"focus": "field", "data": {"/s": false}}}
+{"key": ["z", "control"]}
+{"expect": {"focus": "field", "data": {"/s": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"data": {"/o": true}}}
+{"key": "Escape"}
+{"expect": {"focus": "field", "data": {"/o": false}}}
+{"type": "ab"}
+{"expect": {"data": {"/t": "ab", "/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/o": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/o": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/s", "value": true}}
+{"expect": {"data": {"/s": true}}}
+{"key": "Escape"}
+{"expect": {"focus": "field", "data": {"/s": false}}}
+{"type": "ab"}
+{"expect": {"data": {"/t": "ab", "/s": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/s": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/s": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/p", "value": true}}
+{"expect": {"data": {"/p": true}}}
+{"key": "Escape"}
+{"expect": {"data": {"/p": true}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/p": true}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/p", "value": false}}
+{"expect": {"focus": "field", "data": {"/p": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/low", "value": true}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/top", "value": true}}
+{"expect": {"data": {"/low": true, "/top": true}}}
+{"key": "Escape"}
+{"expect": {"data": {"/low": true, "/top": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/low": true, "/top": false}}}
+{"key": "Escape"}
+{"expect": {"focus": "field", "data": {"/low": false, "/top": false}}}
+{"key": ["z", "control"]}
+{"expect": {"focus": "field", "data": {"/low": false, "/top": false}}}
