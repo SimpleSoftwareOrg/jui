@@ -55,13 +55,17 @@ static uint32_t moved(SdkNode node, uint32_t key) {
 }
 
 uint32_t form_option_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    SdkNode parent = sdk_parent(node);
     if (kind == sdk_event_key && moved(node, argument) != 0) {
         return 1;
+    }
+    if (kind == sdk_event_text && sdk_kind(parent) == form_select) {
+        return form_select_letter(parent, index_of(parent, node) + 1, argument);
     }
     if (!form_activates(kind, argument)) {
         return form_held(kind);
     }
-    if (sdk_kind(sdk_parent(node)) == form_auto_complete) {
+    if (sdk_kind(parent) == form_auto_complete) {
         form_suggest_take(node);
     } else {
         form_choose(node);

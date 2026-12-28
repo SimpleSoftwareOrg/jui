@@ -16,6 +16,7 @@ enum {
     slot_tea = 2,
     slot_button = 3,
     slot_button_text = 4,
+    slot_empty = 5,
     mode_fixed = 0,
     mode_bound = 1,
     mode_unbound = 2
@@ -172,6 +173,27 @@ static void write_empty_array(const char *path) {
     apply(&writer);
 }
 
+static void write_text(const char *path, const char *value) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsDataWrite *write = records_writer_start(&writer, records_kind_data_write, 0);
+    write->surface = 0;
+    write->value = records_value_string;
+    write->path = records_writer_tail(&writer, path, (uint32_t)strlen(path));
+    write->text = records_writer_tail(&writer, value, (uint32_t)strlen(value));
+    apply(&writer);
+}
+
+static void send_text(const char *value) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
+    RecordsText *text = records_writer_start(&writer, records_kind_text, 0);
+    text->phase = records_text_commit;
+    text->text = records_writer_tail(&writer, value, (uint32_t)strlen(value));
+    apply(&writer);
+    jui_engine_frame(&engine);
+}
+
 static void send_key(uint32_t named) {
     RecordsWriter writer;
     records_writer_open(&writer, buffer, buffer_bytes, ++sequence);
@@ -305,7 +327,50 @@ static void unbound_open_closes_when_focus_leaves(ctest_t *test) {
     check_list_shown(test, false);
 }
 
+static void build_letter_select_page(void) {
+    uint32_t root_kids[] = {slot_drink};
+    uint32_t drink_kids[] = {slot_empty, slot_button, slot_tea};
+    start_page();
+    add_basic(slot_root, "root", "Column");
+    add_form(slot_drink, "drink", 0);
+    configure_select(mode_bound);
+    add_form(slot_empty, "empty", 1);
+    set_text(slot_empty, 0, "label", "");
+    set_text(slot_empty, 1, "value", "empty");
+    add_form(slot_button, "short", 1);
+    set_text(slot_button, 0, "label", "A");
+    set_text(slot_button, 1, "value", "short");
+    add_form(slot_tea, "tea", 1);
+    set_bound(slot_tea, 0, "label", "/label");
+    set_text(slot_tea, 1, "value", "tea");
+    write_text("/label", "Tea");
+    set_children(slot_root, root_kids, 1);
+    set_children(slot_drink, drink_kids, 3);
+    jui_engine_frame(&engine);
+}
+
+static void letter_skips_empty_and_reads_updated_label(ctest_t *test) {
+    build_letter_select_page();
+    send_key(records_named_tab);
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_drink));
+    send_text("\xD0\xBA");
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_drink));
+    send_text(" ");
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_drink));
+    write_text("/label", "Mocha");
+    jui_engine_frame(&engine);
+    send_text("t");
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_drink));
+    send_text("m");
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_tea));
+    send_text("\xD0\xBA");
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_tea));
+    send_text(" ");
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_tea));
+}
+
 CTEST_SUITE("select_open",
             {"fixed_open_stays_open_when_focus_leaves", fixed_open_stays_open_when_focus_leaves},
             {"bound_open_closes_when_focus_leaves", bound_open_closes_when_focus_leaves},
-            {"unbound_open_closes_when_focus_leaves", unbound_open_closes_when_focus_leaves})
+            {"unbound_open_closes_when_focus_leaves", unbound_open_closes_when_focus_leaves},
+            {"letter_skips_empty_and_reads_updated_label", letter_skips_empty_and_reads_updated_label})

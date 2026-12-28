@@ -74,6 +74,7 @@ uint32_t form_editor_hit(SdkNode node, uint32_t slot, SdkPoint where);
 void form_editor_caret(SdkNode node, uint32_t slot, SdkPoint text, uint32_t value);
 void form_choose(SdkNode option);
 bool form_chosen(SdkNode option);
+uint32_t form_select_letter(SdkNode select, uint32_t start, uint32_t letter);
 
 void form_select_constrain(SdkNode node, SdkSize max);
 SdkSize form_select_measure(SdkNode node, SdkSize max);
