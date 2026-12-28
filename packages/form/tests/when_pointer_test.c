@@ -5,7 +5,10 @@
 enum {
     when_mix = 31,
     when_style_at = 8,
-    when_point_at = 16
+    when_point_at = 16,
+    when_tall = 2200,
+    when_placeholder_slot = 8,
+    when_disabled_slot = 10
 };
 
 static uint64_t panel_picture(JuiRect box) {
@@ -88,9 +91,158 @@ static void a_value_past_the_last_known_day_stays_as_written(ctest_t *test) {
     CHECK(test, field != 0 && strcmp(field->value, "9999-12-31T20:00") == 0);
 }
 
+static uint32_t baseline_height(void) {
+    return sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_gap) + sdk_token(sdk_token_control_height);
+}
+
+static uint32_t field_height_now(void) {
+    return sdk_height(ok_state.engine.frame.size[ok_node_of(ok_slot_field)]);
+}
+
+static void add_root_when(void) {
+    uint32_t kid = ok_slot_field;
+    ok_add_basic(ok_slot_root, "Column");
+    ok_add_when(ok_slot_field, "Slot", "/when", "/open");
+    ok_set_kids(ok_slot_root, &kid, 1);
+}
+
+static uint32_t closed_height(uint32_t width) {
+    ok_start(width, ok_tall_page, ok_scale_double);
+    add_root_when();
+    jui_engine_frame(&ok_state.engine);
+    return field_height_now();
+}
+
+static const JuiDraw *find_draw(const char *wanted) {
+    const JuiFrame *frame = &ok_state.engine.frame;
+    for (uint32_t i = 0; i < frame->draw_count; i++) {
+        const JuiDraw *draw = &frame->draws[i];
+        if (draw->kind == jui_draw_text && ok_text_is(draw->text_offset, draw->text_length, wanted)) {
+            return draw;
+        }
+    }
+    return 0;
+}
+
+static void start_large_when(const char *value, bool time) {
+    ok_start(ok_width_narrow, when_tall, ok_scale_double);
+    add_root_when();
+    if (!time) {
+        ok_prop_bool(ok_when_time, false);
+    }
+    ok_set_text("/when", value);
+    jui_engine_frame(&ok_state.engine);
+}
+
+static void open_large_when(void) {
+    ok_start(ok_width_narrow, when_tall, ok_scale_double);
+    add_root_when();
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+}
+
+static uint32_t panel_top_below_field(void) {
+    uint32_t field = ok_node_of(ok_slot_field);
+    return sdk_top(ok_state.engine.frame.point[field]) + sdk_height(ok_state.engine.frame.size[field]) + sdk_token(sdk_token_gap);
+}
+
+static void large_field_is_one_line_higher(ctest_t *test) {
+    uint32_t narrow = closed_height(ok_width_narrow);
+    uint32_t wide = closed_height(ok_width_wide);
+    uint32_t line = sdk_token(sdk_token_line_height_body);
+    CHECK_EQ_U64(test, wide, baseline_height());
+    CHECK_EQ_U64(test, narrow, wide + line);
+    (void)closed_height(ok_width_narrow);
+    const JuiDraw *date = find_draw("Sat 9 Jan 2027,");
+    const JuiDraw *time = find_draw("20:00");
+    CHECK(test, date != 0 && time != 0);
+    if (date != 0 && time != 0) {
+        CHECK_EQ_U64(test, sdk_top(time->point), sdk_top(date->point) + line);
+    }
+}
+
+static void large_panel_stands_below_higher_field_and_picks_day(ctest_t *test) {
+    open_large_when();
+    uint32_t line = sdk_token(sdk_token_line_height_body);
+    CHECK_EQ_U64(test, field_height_now(), baseline_height() + line);
+    CHECK_EQ_U64(test, ok_state.engine.frame.overlay_count, 1);
+    JuiRect box = ok_state.engine.frame.overlays[0].box;
+    CHECK_EQ_U64(test, sdk_top(box.point), panel_top_below_field());
+    const JuiA11yRow *day = ok_find_row("2027-01-15");
+    CHECK(test, day != 0);
+    if (day != 0) {
+        ok_click(sdk_left(day->point) + ok_hit_inset, sdk_top(day->point) + ok_hit_inset);
+    }
+    CHECK(test, ok_data_is("/when", "2027-01-15T20:00"));
+    CHECK(test, ok_data_flag("/open"));
+}
+
+static void short_values_keep_one_line(ctest_t *test) {
+    start_large_when("2027-01-09T20:00", false);
+    uint32_t baseline = baseline_height();
+    CHECK_EQ_U64(test, field_height_now(), baseline);
+    start_large_when("", true);
+    CHECK_EQ_U64(test, field_height_now(), baseline);
+    start_large_when("not-a-moment", true);
+    CHECK_EQ_U64(test, field_height_now(), baseline);
+    start_large_when("2027-01-09", true);
+    CHECK_EQ_U64(test, field_height_now(), baseline);
+    start_large_when("", true);
+    ok_prop_text(when_placeholder_slot, "Choose moment");
+    jui_engine_frame(&ok_state.engine);
+    CHECK_EQ_U64(test, field_height_now(), baseline);
+    CHECK(test, find_draw("Choose moment") != 0);
+}
+
+static void disabled_large_field_keeps_two_lines(ctest_t *test) {
+    start_large_when("2027-01-09T20:00", true);
+    ok_prop_bool(when_disabled_slot, true);
+    jui_engine_frame(&ok_state.engine);
+    uint32_t line = sdk_token(sdk_token_line_height_body);
+    CHECK_EQ_U64(test, field_height_now(), baseline_height() + line);
+    CHECK(test, find_draw("Sat 9 Jan 2027,") != 0);
+    CHECK(test, find_draw("20:00") != 0);
+}
+
+static void open_panel_follows_longer_value(ctest_t *test) {
+    ok_start(ok_width_narrow, when_tall, ok_scale_double);
+    add_root_when();
+    ok_set_text("/when", "2027-01-09");
+    ok_set_bool("/open", true);
+    jui_engine_frame(&ok_state.engine);
+    uint32_t before = sdk_top(ok_state.engine.frame.overlays[0].box.point);
+    ok_set_text("/when", "2027-01-09T20:00");
+    jui_engine_frame(&ok_state.engine);
+    uint32_t line = sdk_token(sdk_token_line_height_body);
+    CHECK_EQ_U64(test, field_height_now(), baseline_height() + line);
+    CHECK_EQ_U64(test, sdk_top(ok_state.engine.frame.overlays[0].box.point), panel_top_below_field());
+    CHECK_EQ_U64(test, sdk_top(ok_state.engine.frame.overlays[0].box.point), before + line);
+}
+
+static void large_reader_arrow_turns_month(ctest_t *test) {
+    open_large_when();
+    uint32_t line = sdk_token(sdk_token_line_height_body);
+    CHECK_EQ_U64(test, field_height_now(), baseline_height() + line);
+    const JuiA11yRow *next = ok_find_row("Next month");
+    CHECK(test, next != 0);
+    if (next == 0) {
+        return;
+    }
+    ok_activate_row(next);
+    CHECK(test, ok_find_row("2027-02-09") != 0);
+    CHECK(test, ok_find_row("2027-01-09") == 0);
+    CHECK(test, ok_data_is("/when", "2027-01-09T20:00"));
+}
+
 CTEST_SUITE("when_pointer",
             { "pointer_on_field_lights_nothing_in_panel", pointer_on_field_lights_nothing_in_panel },
             { "pointer_tells_which_day_can_be_pressed", pointer_tells_which_day_can_be_pressed },
             { "shift_tab_leaves_the_open_field", shift_tab_leaves_the_open_field },
             { "a_limit_past_the_last_known_day_locks_nothing", a_limit_past_the_last_known_day_locks_nothing },
-            { "a_value_past_the_last_known_day_stays_as_written", a_value_past_the_last_known_day_stays_as_written })
+            { "a_value_past_the_last_known_day_stays_as_written", a_value_past_the_last_known_day_stays_as_written },
+            { "large_field_is_one_line_higher", large_field_is_one_line_higher },
+            { "large_panel_stands_below_higher_field_and_picks_day", large_panel_stands_below_higher_field_and_picks_day },
+            { "short_values_keep_one_line", short_values_keep_one_line },
+            { "disabled_large_field_keeps_two_lines", disabled_large_field_keeps_two_lines },
+            { "open_panel_follows_longer_value", open_panel_follows_longer_value },
+            { "large_reader_arrow_turns_month", large_reader_arrow_turns_month })

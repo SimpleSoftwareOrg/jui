@@ -1,4 +1,6 @@
 #include "overlay_kit.h"
+
+#include "core/frame/identity.h"
 #include "packages/overlay/overlay.h"
 
 #include <string.h>
@@ -418,6 +420,16 @@ void ok_collect_mirror(void) {
             return;
         }
     }
+}
+
+void ok_activate_row(const JuiA11yRow *row) {
+    RecordsWriter writer;
+    ok_open(&writer);
+    RecordsA11yAction *action = records_writer_start(&writer, records_kind_a11y_action, 0);
+    action->node = jui_frame_row_identity(&ok_state.engine.frame, row);
+    action->action = records_a11y_activate;
+    ok_apply(&writer);
+    jui_engine_frame(&ok_state.engine);
 }
 
 const OkMirrorItem *ok_mirror_named(const char *wanted) {
