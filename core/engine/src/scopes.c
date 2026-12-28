@@ -36,7 +36,7 @@ __attribute__((minsize)) bool scope_add(JuiEngine *engine, uint32_t row, uint32_
     if (engine->scope_count >= jui_scope_cap) {
         return false;
     }
-    engine->scopes[engine->scope_count] = (JuiScope){row, item, focus->row, focus->item, trap, focus->list, focus->index};
+    engine->scopes[engine->scope_count] = (JuiScope){row, item, focus->row, focus->item, trap, focus->list, focus->index, focus->caret, focus->anchor};
     engine->scope_count++;
     return true;
 }
@@ -48,8 +48,9 @@ void scope_return(JuiEngine *engine, const JuiScope *scope) {
     focus->list = scope->list;
     focus->index = scope->index;
     focus->keyboard = focus->keyboard == jui_focus_shown ? jui_focus_shown : jui_focus_pointed;
-    focus->caret = 0;
-    focus->anchor = 0;
+    focus->caret = scope->caret;
+    focus->anchor = scope->anchor;
+    focus->select_all = false;
 }
 
 __attribute__((minsize)) static void close_scope(JuiEngine *engine, uint32_t index) {
