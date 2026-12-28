@@ -109,11 +109,46 @@ static void a_field_taken_after_tone_and_sign_reads_itself(ctest_t *test) {
     CHECK(test, reads(node, shared_row_field(node, scene_probe_rows, 0, "label"), "Build the page"));
 }
 
+static void a_letter_encodes_and_folds_utf8(ctest_t *test) {
+    uint8_t out[shared_letter_bytes] = {0};
+    scene_open(scene_probe(), 0);
+    SdkNode node = scene_node();
+    CHECK_EQ_U64(test, shared_letter_fold(node, ' ', out), 0);
+    CHECK_EQ_U64(test, shared_letter_fold(node, 0, out), 0);
+    CHECK_EQ_U64(test, shared_letter_fold(node, shared_utf8_code_max + 1, out), 0);
+    CHECK_EQ_U64(test, shared_letter_fold(node, 'T', out), 1);
+    CHECK_EQ_U64(test, out[0], 't');
+    CHECK_EQ_U64(test, shared_letter_fold(node, 0x041E, out), 2);
+    CHECK(test, memcmp(out, "\xD0\xBE", 2) == 0);
+    CHECK_EQ_U64(test, shared_letter_fold(node, 0x20AC, out), 3);
+    CHECK(test, memcmp(out, "\xE2\x82\xAC", 3) == 0);
+    CHECK_EQ_U64(test, shared_letter_fold(node, 0x1F600, out), 4);
+    CHECK(test, memcmp(out, "\xF0\x9F\x98\x80", 4) == 0);
+}
+
+static void starts_with_matches_folded_prefix_and_rejects_bad_lengths(ctest_t *test) {
+    uint8_t want[shared_letter_bytes] = {0};
+    scene_open(scene_probe(), 0);
+    scene_text(scene_probe_label, "Отпечатай");
+    SdkNode node = scene_node();
+    uint32_t length = shared_letter_fold(node, 0x043E, want);
+    CHECK(test, shared_starts_with(node, scene_probe_label, want, length));
+    CHECK(test, !shared_starts_with(node, scene_probe_label, want, 0));
+    CHECK(test, !shared_starts_with(node, scene_probe_label, want, shared_letter_bytes + 1));
+    length = shared_letter_fold(node, 0x0418, want);
+    CHECK(test, !shared_starts_with(node, scene_probe_label, want, length));
+    scene_text(scene_probe_label, "a");
+    length = shared_letter_fold(node, 0x043E, want);
+    CHECK(test, !shared_starts_with(node, scene_probe_label, want, length));
+}
+
 CTEST_SUITE("words",
             { "a_bound_tone_is_a_word", a_bound_tone_is_a_word },
             { "a_field_taken_after_tone_and_sign_reads_itself", a_field_taken_after_tone_and_sign_reads_itself },
+            { "a_letter_encodes_and_folds_utf8", a_letter_encodes_and_folds_utf8 },
             { "a_reference_reads_the_field_that_was_named_last", a_reference_reads_the_field_that_was_named_last },
             { "a_tone_written_in_the_page_is_its_place", a_tone_written_in_the_page_is_its_place },
             { "each_sign_of_a_row_is_read", each_sign_of_a_row_is_read },
             { "each_word_of_a_row_is_read", each_word_of_a_row_is_read },
-            { "rows_with_an_unknown_tone_are_plain", rows_with_an_unknown_tone_are_plain })
+            { "rows_with_an_unknown_tone_are_plain", rows_with_an_unknown_tone_are_plain },
+            { "starts_with_matches_folded_prefix_and_rejects_bad_lengths", starts_with_matches_folded_prefix_and_rejects_bad_lengths })
