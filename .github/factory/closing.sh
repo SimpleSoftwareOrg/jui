@@ -144,8 +144,9 @@ echo "copied and compared: $(grep -c '^rights ' "$logs/before.files") files in $
 killed_before="$(killed)"
 [ -n "$killed_before" ] || echo "this system does not say when it ends a process for want of memory"
 trap end_parts TERM INT HUP
+rm -rf "$place/tmp" && mkdir "$place/tmp" || stop "$place/tmp cannot be written" # the structure gate writes more than a small /tmp in memory holds
 half="$((($(processors) + 1) / 2))"
-OMP_NUM_THREADS="$half" start gate "$tree" # `nproc` answers with this number, so that its many small programs leave room for the others
+TMPDIR="$root/$place/tmp" OMP_NUM_THREADS="$half" start gate "$tree" # `nproc` answers with this number, so that its many small programs leave room for the others
 start build . linux buck-out/factory-build
 start check . "$@"
 finish
