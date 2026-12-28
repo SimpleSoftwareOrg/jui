@@ -146,6 +146,18 @@ static void an_open_menu_keeps_the_keys_to_itself(ctest_t *test) {
     CHECK(test, is_on(slot_second));
 }
 
+static void an_open_menu_keeps_home_and_end_within_its_rows(ctest_t *test) {
+    open_menu_above_rows();
+    focus_slot(slot_second);
+    CHECK(test, is_on(slot_second));
+    press(key_home, 0);
+    CHECK(test, is_on(slot_first));
+    press(key_end, 0);
+    CHECK(test, is_on(slot_second));
+    press(key_end, 0);
+    CHECK(test, is_on(slot_second));
+}
+
 static uint32_t picked(void) {
     static const char path[] = "/picked/0";
     JuiBytes where = {(const uint8_t *)path, sizeof path - 1};
@@ -170,4 +182,5 @@ CTEST_SUITE("row_keys_apart",
            { "a_list_above_rows_keeps_its_own_way", a_list_above_rows_keeps_its_own_way },
            { "rows_side_by_side_keep_to_their_column", rows_side_by_side_keep_to_their_column },
            { "an_open_menu_keeps_the_keys_to_itself", an_open_menu_keeps_the_keys_to_itself },
+           { "an_open_menu_keeps_home_and_end_within_its_rows", an_open_menu_keeps_home_and_end_within_its_rows },
            { "a_list_with_a_selection_keeps_its_own_way", a_list_with_a_selection_keeps_its_own_way })

@@ -50,6 +50,7 @@ void press(uint32_t usage, uint32_t modifiers);
 bool on_node(uint32_t node);
 bool is_on(uint32_t slot);
 void templated(uint32_t list, uint32_t row, const char *items);
+void templated_rows(uint32_t list, uint32_t row, const char *items, uint32_t count);
 uint32_t holder_of_focus(void);
 void long_list(void);
 uint32_t focused_index(void);
