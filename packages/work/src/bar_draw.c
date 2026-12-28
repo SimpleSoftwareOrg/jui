@@ -22,9 +22,9 @@ typedef struct {
 static const uint16_t cap_unit[4] = {0, 128, 222, 256};
 
 static const uint8_t tone_tokens[shared_tone_count] = {
-    sdk_token_color_primary,
+    sdk_token_color_link,
     sdk_token_color_text_secondary,
-    sdk_token_color_primary,
+    sdk_token_color_link,
     sdk_token_color_success_text,
     sdk_token_color_warning_text,
     sdk_token_color_error,
