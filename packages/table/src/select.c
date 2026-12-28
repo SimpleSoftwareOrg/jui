@@ -52,11 +52,34 @@ bool table_selected(SdkNode grid, uint32_t row) {
     return sdk_list_has(grid, grid, table_data_grid_selection, key_ref(grid, row)) != 0;
 }
 
+static void flip(SdkNode grid, uint32_t source, bool *joined) {
+    if (*joined) {
+        sdk_history_join(grid);
+    }
+    sdk_list_flip(grid, grid, table_data_grid_selection, source);
+    *joined = true;
+}
+
+static void empty_list(SdkNode grid, bool *joined) {
+    for (uint32_t left = sdk_list_count(grid, table_data_grid_selection); left > 0; left--) {
+        flip(grid, sdk_option(table_data_grid_selection, left - 1, sdk_option_value), joined);
+    }
+}
+
+static void pick_one(SdkNode grid, uint32_t row) {
+    if (sdk_list_count(grid, table_data_grid_selection) == 1 && table_selected(grid, row)) {
+        return;
+    }
+    bool joined = false;
+    empty_list(grid, &joined);
+    flip(grid, key_ref(grid, row), &joined);
+}
+
 void table_select(SdkNode grid, uint32_t row, bool toggles) {
     if (toggles) {
         sdk_list_flip(grid, grid, table_data_grid_selection, key_ref(grid, row));
     } else {
-        sdk_list_pick(grid, grid, table_data_grid_selection, key_ref(grid, row));
+        pick_one(grid, row);
     }
 }
 
@@ -70,7 +93,7 @@ static void set_row(SdkNode grid, uint32_t index, bool chosen) {
 void table_select_range(SdkNode grid, uint32_t anchor, uint32_t cursor) {
     uint32_t low = table_less(anchor, cursor);
     uint32_t high = table_more(anchor, cursor);
-    table_select(grid, table_data_row(grid, anchor), false);
+    sdk_list_pick(grid, grid, table_data_grid_selection, key_ref(grid, table_data_row(grid, anchor)));
     for (uint32_t index = low; index <= high && index < table_row_count(grid); index++) {
         set_row(grid, index, true);
     }
@@ -129,23 +152,9 @@ enum {
 _Static_assert(table_sort_cap % kept_word_bits == 0, "kept_words covers table_sort_cap");
 
 static void empty_by_row(SdkNode grid, uint32_t row) {
-    table_select(grid, row, false);
+    sdk_list_pick(grid, grid, table_data_grid_selection, key_ref(grid, row));
     sdk_history_quiet(grid);
     table_select(grid, row, true);
-}
-
-static void flip(SdkNode grid, uint32_t source, bool *joined) {
-    if (*joined) {
-        sdk_history_join(grid);
-    }
-    sdk_list_flip(grid, grid, table_data_grid_selection, source);
-    *joined = true;
-}
-
-static void empty_list(SdkNode grid, bool *joined) {
-    for (uint32_t left = sdk_list_count(grid, table_data_grid_selection); left > 0; left--) {
-        flip(grid, sdk_option(table_data_grid_selection, left - 1, sdk_option_value), joined);
-    }
 }
 
 static void set_shown(SdkNode grid, uint32_t total, bool chosen, bool *joined) {
