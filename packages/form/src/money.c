@@ -142,24 +142,57 @@ static bool scale(int64_t *minor, uint32_t fraction, uint32_t digits) {
     return fraction <= digits;
 }
 
-static bool holds_digit(const MoneyRead *read) {
+static bool has_inner(const MoneyRead *read, uint32_t first, uint32_t last) {
     bool found = false;
-    for (uint32_t i = 0; i < read->length; i++) {
-        found = found || digit(read->bytes[i]);
+    for (uint32_t i = first + 1; i < last; i++) {
+        found = found || separates(read->bytes[i]);
     }
     return found;
+}
+
+static void strip_ends(MoneyRead *read, uint32_t first, uint32_t last) {
+    uint32_t start = 0;
+    uint32_t end = read->length;
+    while (start < first && separates(read->bytes[start])) {
+        start++;
+    }
+    while (end > last + 1 && separates(read->bytes[end - 1])) {
+        end--;
+    }
+    read->bytes += start;
+    read->length = end - start;
+}
+
+static bool trim_outer(MoneyRead *read) {
+    uint32_t first = read->length;
+    uint32_t last = 0;
+    for (uint32_t i = 0; i < read->length; i++) {
+        first = digit(read->bytes[i]) && first == read->length ? i : first;
+        last = digit(read->bytes[i]) ? i : last;
+    }
+    if (first == read->length) {
+        return false;
+    }
+    if (has_inner(read, first, last)) {
+        strip_ends(read, first, last);
+    }
+    return true;
 }
 
 bool form_money_parse(const uint8_t *text, uint32_t length, FormMoneyStyle style, int64_t *minor) {
     bool negative = length > 0 && text[0] == '-';
     MoneyRead read = {text, length, length};
-    read.decimal = decimal_of(&read, style);
+    if (negative) {
+        read.bytes++;
+        read.length--;
+    }
+    bool valid = trim_outer(&read);
+    read.decimal = valid ? decimal_of(&read, style) : read.length;
     int64_t total = 0;
-    bool valid = holds_digit(&read);
-    for (uint32_t i = negative ? 1 : 0; i < length && valid; i++) {
+    for (uint32_t i = 0; i < read.length && valid; i++) {
         valid = read_byte(&read, i, &total);
     }
-    valid = valid && scale(&total, read.decimal < length ? length - read.decimal - 1 : 0, style.digits);
+    valid = valid && scale(&total, read.decimal < read.length ? read.length - read.decimal - 1 : 0, style.digits);
     *minor = negative ? -total : total;
     return valid;
 }
