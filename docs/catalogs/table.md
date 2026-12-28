@@ -45,14 +45,14 @@ Every component also takes `weight` (slot 7). Function: `exportCsv(grid, fileNam
 ```
 
 **CSV export.** `exportCsv` finds the DataGrid whose id is `grid` in the caller's surface (`sdk_node_named`) and saves
-`fileName.csv` (`grid.csv` when `fileName` is missing) through the core's save stage (`sdk_save_begin`, `write`, `end`): a header
+`fileName.csv` (`grid.csv` when `fileName` is missing, empty, or only `.csv` in any letter case) through the core's save stage (`sdk_save_begin`, `write`, `end`): a name that already ends in `.csv` (in small or capital letters) and fits in 128 bytes is kept as written with no second ending, and a longer name is cut at a whole UTF-8 character so the name with `.csv` fits in 128 bytes (without adding a second ending when the cut name already ends in `.csv`). A header
 line of the column titles (the field when a column has no title), then the rows in the grid's view order (sorted and filtered as
 shown), every column, raw field text (numbers unformatted, so an amount stays in minor units whatever its `currency`). A field holding a comma, quote or line break is quoted with its quotes
 doubled; lines end in CRLF. Bytes go out in chunks of up to 240 (the scratch); when the 8 KiB stage is full the export keeps its
 place (row, column, chunk) in the grid's local text (`sdk_ref_local`, core state, so snapshots and replay cover it) and goes on in
 the grid's paint on the next frames (`sdk_wake_after`). A second export of a grid that is still exporting, a grid with no
 columns or an id that is not a DataGrid does nothing. The host turns the save into a download on the web; the Android and Linux
-hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/table_export.jsonl` checks the bytes (`saved`).
+hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/table_export.jsonl` checks the bytes (`saved`), and `scenarios/packages/table_export_name.jsonl` checks long names, `.csv` endings and fallbacks.
 
 ### Cell types
 
