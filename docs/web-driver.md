@@ -750,7 +750,10 @@ or key. The mirror also sends: `increment`/`decrement` for the arrow keys on a s
 pressed on a mirror element goes to the core as from the canvas (#1630), but not the menu keys, which come as a context click, and in a text
 box only Tab: the rest is the browser's, and `set_value` follows. After a key or a click on the mirror the browser's focus goes to the element
 that the core's focus went to, without a `focus` action; when its element is gone, to the canvas. After a focus that assistive technology set
-it stays there until the next key or click.
+it stays there until the next key or click. While a `dialog` or `menuitem` (role 17, present while its menu is open) is in the mirror and
+the browser has `CloseWatcher`, one watcher sends `dismiss` to the most recently opened one on a close request (such as Back on a phone)
+without adding a history entry; with the focus in the app (canvas, textarea or mirror) Escape's `keydown` is prevented, elsewhere (such as
+`body`) the watcher gets it, so one press closes one overlay either way.
 
 **`set_value`** (3): `argument` is the length in UTF-8 bytes of the new value, and the very next record is a `text` record, phase `commit`,
 whose text is exactly those bytes (cursor start and end at its end). The core moves the focus to `node`, replaces the node's whole value

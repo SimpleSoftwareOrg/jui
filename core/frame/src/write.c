@@ -124,9 +124,7 @@ __attribute__((minsize)) void context_batch_apply(const LocalBatch *batch) {
         engine->frame.refused++;
         return;
     }
-    if (batch->masked) {
-        history_pass_masked(batch);
-    } else if (!batch->quiet) {
+    if (batch->masked || !batch->quiet) {
         history_record(batch);
     }
     note_change(batch);

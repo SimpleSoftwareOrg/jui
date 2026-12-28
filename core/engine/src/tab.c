@@ -77,7 +77,7 @@ static uint64_t place_key(const JuiFrame *frame, const uint32_t *layer_rank, uin
     return ((rank << sdk_pack_shift << sdk_pack_shift | place) << index_bits) + 1;
 }
 
-static uint64_t order_key(const JuiFrame *frame, const uint32_t *layer_rank, uint32_t index) {
+__attribute__((noinline)) static uint64_t order_key(const JuiFrame *frame, const uint32_t *layer_rank, uint32_t index) {
     return place_key(frame, layer_rank, frame->targets[index].node, frame->targets[index].rect.point) + index;
 }
 
@@ -158,24 +158,17 @@ static bool spot_less(const Spot *one, const Spot *two) {
     return one->key < two->key || (one->key == two->key && one->side < two->side);
 }
 
-static bool crossed(const Leap *leap, const Spot *spot) {
-    bool past_from = leap->backward ? spot_less(spot, &leap->from) : spot_less(&leap->from, spot);
-    bool short_of_toward = leap->backward ? spot_less(&leap->toward, spot) : spot_less(spot, &leap->toward);
-    return leap->wrapped ? past_from || short_of_toward : past_from && short_of_toward;
-}
-
-static bool lapped(const Leap *leap, const Spot *spot) {
-    return leap->backward ? !spot_less(spot, &leap->from) : !spot_less(&leap->from, spot);
+__attribute__((noinline)) static bool ahead(const Leap *leap, const Spot *spot, const Spot *start) {
+    return leap->backward ? spot_less(spot, start) : spot_less(start, spot);
 }
 
 static bool nearer(const Leap *leap, const Spot *spot, const Gap *best) {
     if (best->node == jui_row_none) {
         return true;
     }
-    if (lapped(leap, spot) != lapped(leap, &best->spot)) {
-        return !lapped(leap, spot);
-    }
-    return leap->backward ? spot_less(&best->spot, spot) : spot_less(spot, &best->spot);
+    bool lapped = !ahead(leap, spot, &leap->from);
+    bool best_lapped = !ahead(leap, &best->spot, &leap->from);
+    return lapped == best_lapped ? ahead(leap, &best->spot, spot) : best_lapped;
 }
 
 static bool tab_stop(const JuiEngine *engine, uint32_t index) {
@@ -210,7 +203,10 @@ static bool virtual_list(const JuiEngine *engine, uint32_t node) {
 }
 
 static void consider(const Leap *leap, const Gap *gap, Gap *best) {
-    if (crossed(leap, &gap->spot) && nearer(leap, &gap->spot, best)) {
+    bool past_from = ahead(leap, &gap->spot, &leap->from);
+    bool short_of_toward = ahead(leap, &leap->toward, &gap->spot);
+    bool crossed = leap->wrapped ? past_from || short_of_toward : past_from && short_of_toward;
+    if (crossed && nearer(leap, &gap->spot, best)) {
         *best = *gap;
     }
 }
