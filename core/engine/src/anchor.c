@@ -48,7 +48,7 @@ static uint32_t mean_of(const JuiEngine *engine, const PartsBuilt *built) {
     return span > steps ? span / (steps > 0 ? steps : 1) : 1;
 }
 
-static uint32_t scaled(uint32_t value, uint32_t part, uint32_t whole) {
+__attribute__((noinline)) static uint32_t scaled(uint32_t value, uint32_t part, uint32_t whole) {
     return whole > 0 ? jui_unsigned_of((uint64_t)value * part / whole) : 0;
 }
 

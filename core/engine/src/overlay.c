@@ -22,7 +22,7 @@ static uint32_t overlay_index(const JuiEngine *engine, uint32_t line) {
     return index;
 }
 
-static void remove_open(JuiEngine *engine, uint32_t index) {
+__attribute__((noinline)) static void remove_open(JuiEngine *engine, uint32_t index) {
     for (uint32_t i = index; i + 1 < engine->open_count; i++) {
         engine->open[i] = engine->open[i + 1];
     }

@@ -13,7 +13,7 @@ _Static_assert(jui_data_arena_capacity == records_cap_data_bytes, "the bytes tol
 
 static const uint8_t root_identifier[] = "root";
 
-static JuiApplyStatus from_tables(JuiTablesStatus status) {
+__attribute__((noinline)) static JuiApplyStatus from_tables(JuiTablesStatus status) {
     switch (status) {
     case jui_tables_ok: return jui_apply_ok;
     case jui_tables_full: return jui_apply_full;

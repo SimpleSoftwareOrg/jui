@@ -89,7 +89,7 @@ static uint32_t built_item(const JuiFrame *frame, uint32_t container, uint32_t i
     return jui_row_none;
 }
 
-static uint32_t target_of_node(const JuiFrame *frame, uint32_t node) {
+__attribute__((noinline)) static uint32_t target_of_node(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->target_count; i++) {
         if (frame->targets[i].node == node) {
             return i;

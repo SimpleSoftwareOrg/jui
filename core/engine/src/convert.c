@@ -171,7 +171,7 @@ static uint32_t chorded(const Chord *chord, bool shift, bool word) {
     return shift ? chord->shifted : chord->plain;
 }
 
-static uint32_t key_of(uint32_t code, uint32_t modifiers) {
+__attribute__((noinline)) static uint32_t key_of(uint32_t code, uint32_t modifiers) {
     bool shift = (modifiers & records_modifier_shift) != 0;
     bool control = (modifiers & records_modifier_control) != 0;
     bool meta = (modifiers & records_modifier_meta) != 0;
