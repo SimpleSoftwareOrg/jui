@@ -1,5 +1,9 @@
 #include "parts.h"
 
+enum {
+    lying_shift = 2
+};
+
 static uint32_t offset_of(const JuiEngine *engine, const JuiScroll *scroll) {
     return scroll->row > 0 ? scroll->offset : jui_frame_scrolled(engine, scroll->node);
 }
@@ -56,7 +60,7 @@ static bool taken(const JuiEngine *engine) {
 
 static uint32_t bar_ways(const JuiDrag *drag) {
     uint32_t ways = drag->thumb ? jui_way_up | jui_way_down : 0;
-    return ways << (uint32_t)drag->bar_across * 2;
+    return ways << (uint32_t)drag->bar_across * lying_shift;
 }
 
 uint32_t jui_engine_ways(const JuiEngine *engine) {

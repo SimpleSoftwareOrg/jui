@@ -125,7 +125,7 @@ static void slow_pull(ctest_t *test, uint32_t profile, uint32_t left) {
         touch(records_pointer_move, left, top + step, step_time);
         CHECK_EQ_U64(test, only_scroll()->offset, offset);
     }
-    CHECK(test, engine.drag.thumb && engine.drag.undecided && !engine.press.armed && engine.drag.bar_wide_share > 0);
+    CHECK(test, engine.drag.thumb && engine.drag.undecided && engine.drag.bar_wide_share > 0);
     uint32_t most = 2 * jui_scroll_limit(only_scroll()) / (before.track - before.length);
     for (uint32_t place = top + still_slop; place < window_height; place++) {
         uint32_t last = only_scroll()->offset;
@@ -149,7 +149,7 @@ static void check_pull(ctest_t *test, uint32_t left, uint64_t wait) {
     uint32_t before = only_scroll()->offset;
     touch(records_pointer_down, left, top, step_time);
     tick(0);
-    CHECK(test, engine.drag.bar_wide_share > 0);
+    CHECK(test, engine.drag.bar_wide_share > 0 && !engine.press.armed);
     CHECK_EQ_U64(test, only_scroll()->offset, before);
     tick(wait);
     touch(records_pointer_move, left, top - 1, 0);
