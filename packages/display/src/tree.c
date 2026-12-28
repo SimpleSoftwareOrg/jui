@@ -151,7 +151,9 @@ void display_select(SdkNode item) {
         tree = sdk_parent(tree);
     }
     if (tree != sdk_node_none && sdk_kind(tree) == display_tree && sdk_text_length(item, display_tree_item_key) > 0) {
-        sdk_write_to(item, tree, display_tree_selection, display_tree_item_key);
+        if (sdk_text_hash(tree, display_tree_selection) != sdk_text_hash(item, display_tree_item_key)) {
+            sdk_write_to(item, tree, display_tree_selection, display_tree_item_key);
+        }
         (void)sdk_action(tree, display_tree_action);
     }
 }

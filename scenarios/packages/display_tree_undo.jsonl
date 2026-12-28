@@ -1,0 +1,73 @@
+{"scenario": {"title": "Tree selection undo and redo (#2208): pressing the already chosen entry sends its action without adding an undo step or clearing redo; Enter, Space, and taps agree; absent, null, and empty selection write in one step; keyless items write and send nothing; ArrowRight/ArrowLeft on expanded each add one step", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [600, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "s": "a", "open": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "tree"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "tree", "component": "Tree", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "selection": {"@path": "/s"}, "action": {"event": {"name": "picked", "context": {"key": {"@path": "/s"}}}}, "children": ["item_a", "item_b", "item_none", "folder"]}, {"id": "item_a", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Alpha", "key": "a"}, {"id": "item_b", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Beta", "key": "b"}, {"id": "item_none", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Plain", "key": ""}, {"id": "folder", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Folder", "key": "f", "expanded": {"@path": "/open"}, "children": ["child"]}, {"id": "child", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Child", "key": "c"}]}}
+{"expect": {"data": {"/t": "", "/s": "a"}}}
+{"tap": "note"}
+{"type": "ab"}
+{"expect": {"data": {"/t": "ab", "/s": "a"}}}
+{"tap": "item_b"}
+{"expect": {"data": {"/s": "b"}, "actions": [{"name": "picked", "context": {"key": "b"}}]}}
+{"tap": "item_b"}
+{"expect": {"data": {"/s": "b"}, "actions": [{"name": "picked", "context": {"key": "b"}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": "a", "/t": "ab"}}}
+{"tap": "item_a"}
+{"expect": {"data": {"/s": "a"}, "actions": [{"name": "picked", "context": {"key": "a"}}]}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/s": "b", "/t": "ab"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": "a", "/t": "ab"}}}
+{"tap": "item_a"}
+{"expect": {"data": {"/s": "a"}, "actions": [{"name": "picked", "context": {"key": "a"}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": "a", "/t": ""}, "focus": "item_a"}}
+{"key": "Enter"}
+{"expect": {"data": {"/s": "a"}, "actions": [{"name": "picked", "context": {"key": "a"}}]}}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"data": {"/s": "b"}, "actions": [{"name": "picked", "context": {"key": "b"}}]}}
+{"key": "Enter"}
+{"expect": {"data": {"/s": "b"}, "actions": [{"name": "picked", "context": {"key": "b"}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": "a"}}}
+{"key": "Space"}
+{"expect": {"data": {"/s": "b"}, "actions": [{"name": "picked", "context": {"key": "b"}}]}}
+{"key": "Space"}
+{"expect": {"data": {"/s": "b"}, "actions": [{"name": "picked", "context": {"key": "b"}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": "a"}}}
+{"tap": "item_none"}
+{"expect": {"data": {"/s": "a"}, "actions": []}}
+{"key": "Enter"}
+{"expect": {"data": {"/s": "a"}, "actions": []}}
+{"key": "Space"}
+{"expect": {"data": {"/s": "a"}, "actions": []}}
+{"key": "ArrowDown"}
+{"key": "ArrowRight"}
+{"expect": {"data": {"/open": true}}}
+{"key": "ArrowLeft"}
+{"expect": {"data": {"/open": false}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/open": true}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/open": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/s", "value": ""}}
+{"expect": {"data": {"/s": ""}}}
+{"tap": "item_b"}
+{"expect": {"data": {"/s": "b"}, "actions": [{"name": "picked", "context": {"key": "b"}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": ""}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/s", "value": null}}
+{"expect": {"data": {"/s": "$absent"}}}
+{"tap": "item_b"}
+{"expect": {"data": {"/s": "b"}, "actions": [{"name": "picked", "context": {"key": "b"}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/s": "$absent"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "tree"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "tree", "component": "Tree", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "selection": {"@path": "/missing"}, "action": {"event": {"name": "picked", "context": {"key": {"@path": "/missing"}}}}, "children": ["item_a", "item_b"]}, {"id": "item_a", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Alpha", "key": "a"}, {"id": "item_b", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Beta", "key": "b"}]}}
+{"expect": {"data": {"/missing": "$absent"}}}
+{"tap": "item_b"}
+{"expect": {"data": {"/missing": "b"}, "actions": [{"name": "picked", "context": {"key": "b"}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/missing": "$absent"}}}
