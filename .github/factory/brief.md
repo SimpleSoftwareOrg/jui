@@ -21,7 +21,7 @@ written:
 
 ## Checks before you end
 
-All of them side by side, in about twelve minutes:
+All of them side by side, in ten to twelve minutes:
 
     .github/factory/closing.sh
 

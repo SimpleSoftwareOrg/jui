@@ -145,13 +145,15 @@ trap - TERM INT HUP
 if [ "$(killed)" != "$killed_before" ]; then
   red[memory]="a process was ended for want of memory"
 fi
-listing . > "$logs/after.files" && listing "$tree" > "$logs/copy_after.files" || red[files]="the files cannot be read again"
-moved="$(differ "$logs/before.files" "$logs/after.files")" made="$(differ "$logs/copy.files" "$logs/copy_after.files")"
-if ! cmp -s "$logs/before.files" "$logs/after.files"; then
+if ! listing . > "$logs/after.files" || ! listing "$tree" > "$logs/copy_after.files"; then # a list cut short says nothing about the files
+  red[files]="the files cannot be read again (is the disk full?)"
+elif ! cmp -s "$logs/before.files" "$logs/after.files"; then
   red[files]="files changed while the checks ran"
+  moved="$(differ "$logs/before.files" "$logs/after.files")"
   echo "changed while the checks ran, so run closing.sh again:" ${moved:0:2000}
 elif ! cmp -s "$logs/copy.files" "$logs/copy_after.files"; then
   red[files]="gate_job.sh changed files"
+  made="$(differ "$logs/copy.files" "$logs/copy_after.files")"
   echo "changed by gate_job.sh, now in the tree too, so look at them and run closing.sh again:" ${made:0:2000}
   bring_back <<< "$made"
 fi
@@ -161,4 +163,5 @@ if [ "${#red[@]}" = 0 ]; then
   exit 0
 fi
 sed 's/^CHECKS GREEN/check.sh alone is green/' "$logs/check.log"
+echo # a log cut short ends within a line
 stop "$(printf '%s\n' "${red[@]}" | sort | paste -sd , | sed 's/,/, /g')"
