@@ -155,6 +155,15 @@ static void check_none(ctest_t *test, uint32_t count) {
     }
 }
 
+static void check_only(ctest_t *test, uint32_t count, uint32_t open) {
+    for (uint32_t item = 0; item < count; item++) {
+        uint32_t node = row_at(item);
+        CHECK(test, node != jui_row_none);
+        CHECK_EQ_U64(test, marked(node), item == open);
+        CHECK_EQ_U64(test, current(node), item == open);
+    }
+}
+
 static void only_the_open_row_is_marked(ctest_t *test) {
     rows_screen(400);
     add_item("/items", 0, "a", "Alpha");
@@ -163,14 +172,11 @@ static void only_the_open_row_is_marked(ctest_t *test) {
     kit_data_text(&engine, "/chosen", "b");
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, engine.frame.refused, 0);
-    CHECK(test, row_at(0) != jui_row_none && row_at(1) != jui_row_none && row_at(2) != jui_row_none);
     CHECK_EQ_U64(test, engine.frame.open_node, kit_node_of(&engine, slot_host));
-    CHECK(test, !marked(row_at(0)) && marked(row_at(1)) && !marked(row_at(2)));
-    CHECK(test, current(row_at(1)) && !current(row_at(0)));
+    check_only(test, 3, 1);
     kit_data_text(&engine, "/chosen", "c");
     jui_engine_frame(&engine);
-    CHECK(test, !marked(row_at(1)) && marked(row_at(2)) && !marked(row_at(0)));
-    CHECK(test, current(row_at(2)) && !current(row_at(1)));
+    check_only(test, 3, 2);
 }
 
 static void unknown_or_empty_chosen_marks_none(ctest_t *test) {

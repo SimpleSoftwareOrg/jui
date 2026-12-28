@@ -122,6 +122,8 @@ uint32_t sdk_selected(SdkNode node, uint32_t item) {
     return items_find(&selected, key_bytes()) != jui_row_none ? 1 : 0;
 }
 
+enum { open_row_reach = 3 };
+
 static bool open_key_matches(JuiEngine *engine) {
     const JuiFrame *frame = &engine->frame;
     JuiValue open;
@@ -141,7 +143,7 @@ bool jui_frame_row_open(uint32_t node) {
         return false;
     }
     uint32_t parent = frame->parent[node];
-    for (uint32_t depth = 0; depth < 3 && parent != jui_row_none; depth++) {
+    for (uint32_t depth = 0; depth < open_row_reach && parent != jui_row_none; depth++) {
         uint32_t list = jui_frame_list_of(engine, parent);
         if (list != jui_data_none) {
             return find_key(engine, list, frame->index[node]) && open_key_matches(engine);
