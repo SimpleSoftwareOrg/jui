@@ -134,7 +134,38 @@ static void empty_by_row(SdkNode grid, uint32_t row) {
     table_select(grid, row, true);
 }
 
-static void clear_shown(SdkNode grid, uint32_t total, uint32_t full) {
+static void flip(SdkNode grid, uint32_t source, bool *joined) {
+    if (*joined) {
+        sdk_history_join(grid);
+    }
+    sdk_list_flip(grid, grid, table_data_grid_selection, source);
+    *joined = true;
+}
+
+static void empty_list(SdkNode grid, bool *joined) {
+    for (uint32_t left = sdk_list_count(grid, table_data_grid_selection); left > 0; left--) {
+        flip(grid, sdk_option(table_data_grid_selection, left - 1, sdk_option_value), joined);
+    }
+}
+
+static void set_shown(SdkNode grid, uint32_t total, bool chosen, bool *joined) {
+    for (uint32_t index = 0; index < total; index++) {
+        uint32_t row = table_data_row(grid, index);
+        if (table_selected(grid, row) != chosen) {
+            flip(grid, key_ref(grid, row), joined);
+        }
+    }
+}
+
+static bool holds_others(SdkNode grid, uint32_t full) {
+    uint32_t entries = sdk_list_count(grid, table_data_grid_selection);
+    for (uint32_t row = 0; row < full && entries > 0; row++) {
+        entries -= table_selected(grid, row) ? 1 : 0;
+    }
+    return entries > 0;
+}
+
+static void keep_hidden(SdkNode grid, uint32_t total, uint32_t full, bool *joined) {
     uint32_t kept[kept_words] = {0};
     for (uint32_t row = 0; row < full; row++) {
         if (table_selected(grid, row)) {
@@ -145,38 +176,45 @@ static void clear_shown(SdkNode grid, uint32_t total, uint32_t full) {
         uint32_t row = table_data_row(grid, index);
         kept[row / kept_word_bits] &= ~(1u << (row % kept_word_bits));
     }
-    empty_by_row(grid, table_data_row(grid, 0));
+    empty_list(grid, joined);
     for (uint32_t row = 0; row < full; row++) {
         if ((kept[row / kept_word_bits] & (1u << (row % kept_word_bits))) != 0) {
-            sdk_history_quiet(grid);
-            table_select(grid, row, true);
+            flip(grid, key_ref(grid, row), joined);
         }
     }
 }
 
-static void select_shown(SdkNode grid, uint32_t total, uint32_t full, bool chosen) {
-    if (!chosen) {
-        clear_shown(grid, total, full);
-        return;
+static void choose_every(SdkNode grid, uint32_t total, uint32_t full, bool hides) {
+    bool joined = false;
+    if (!hides && holds_others(grid, full)) {
+        empty_list(grid, &joined);
     }
-    for (uint32_t index = 0; index < total; index++) {
-        set_row(grid, index, true);
+    set_shown(grid, total, true, &joined);
+}
+
+static void clear_every(SdkNode grid, uint32_t total, uint32_t full, bool hides) {
+    bool joined = false;
+    if (!hides) {
+        empty_list(grid, &joined);
+    } else if (holds_others(grid, full)) {
+        keep_hidden(grid, total, full, &joined);
+    } else {
+        set_shown(grid, total, false, &joined);
     }
 }
 
 void table_select_every(SdkNode grid, bool chosen) {
     uint32_t total = table_row_count(grid);
     uint32_t full = sdk_list_count(grid, table_data_grid_rows);
+    bool hides = full <= table_sort_cap && total < full;
     if (total == 0) {
         return;
     }
-    if (full <= table_sort_cap && total < full) {
-        select_shown(grid, total, full, chosen);
-        return;
-    }
     if (chosen) {
-        table_select_range(grid, 0, total - 1);
-        return;
+        choose_every(grid, total, full, hides);
+    } else if (total > table_sort_cap) {
+        empty_by_row(grid, table_data_row(grid, 0));
+    } else {
+        clear_every(grid, total, full, hides);
     }
-    empty_by_row(grid, table_data_row(grid, 0));
 }

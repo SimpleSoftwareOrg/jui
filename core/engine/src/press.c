@@ -162,11 +162,34 @@ static void effect_finger(JuiEngine *engine) {
     }
 }
 
+__attribute__((minsize)) static uint32_t held_panel(const JuiFrame *frame, const JuiPress *press, bool *gone) {
+    uint32_t row = (uint32_t)press->origin.across;
+    if (row == 0) {
+        return jui_row_none;
+    }
+    for (uint32_t i = 0; i < frame->overlay_count; i++) {
+        uint32_t caller = frame->overlays[i].caller;
+        if (jui_frame_stands_raw(frame, caller, row - 1, (uint32_t)press->origin.down)) {
+            return caller;
+        }
+    }
+    *gone = true;
+    return jui_row_none;
+}
+
 static void press_finger(JuiEngine *engine, const JuiShownTarget *seen, const PointerInput *pointer) {
     hold_as_shown(engine, seen);
-    shown_expect(engine, engine->press.place.row, engine->press.place.item, pointer->time);
-    SdkPoint point = engine->press.point;
-    const JuiTarget *target = held_target(&engine->frame, &engine->press, &point);
+    JuiPress *press = &engine->press;
+    shown_expect(engine, press->place.row, press->place.item, pointer->time);
+    if (press->place.row == jui_row_none) {
+        uint32_t panel = input_panel_at(&engine->frame, pointer->point, jui_row_none);
+        press->origin = panel != jui_row_none
+            ? (JuiShift){(int32_t)(engine->frame.row[panel] + 1), (int32_t)engine->frame.item[panel]}
+            : (JuiShift){0, (int32_t)engine->open_sequence};
+        return;
+    }
+    SdkPoint point = press->point;
+    const JuiTarget *target = held_target(&engine->frame, press, &point);
     engine->meant.unseen |= target != 0 && parts_moved(engine, target->node, false);
     effect_finger(engine);
 }
@@ -192,18 +215,26 @@ void press_begin(JuiEngine *engine, const PointerInput *pointer) {
     }
 }
 
+static void act_held(JuiEngine *engine, const JuiTarget *target, uint32_t panel, const PointerInput *pointer) {
+    if (target == 0 && engine->press.origin.across == 0 && (uint32_t)engine->press.origin.down != engine->open_sequence) {
+        return;
+    }
+    press_on(engine, target, panel, pointer);
+}
+
 static void press_held(JuiEngine *engine, uint64_t time) {
     const JuiPress *press = &engine->press;
     SdkPoint point = press->point;
     const JuiTarget *target = held_target(&engine->frame, press, &point);
     bool gone = target == 0 && press->place.row != jui_row_none;
+    uint32_t panel = target == 0 && !gone ? held_panel(&engine->frame, press, &gone) : jui_row_none;
     if (press->armed && press->finger && !(gone && press->turned)) {
         PointerInput pointer = {jui_pointer_down, point, 0, time, 0, 0};
         if (gone || engine->meant.unseen) {
             refuse_unseen(engine);
             return;
         }
-        press_on(engine, target, target != 0 ? jui_row_none : input_panel_at(&engine->frame, pointer.point, jui_row_none), &pointer);
+        act_held(engine, target, panel, &pointer);
     }
 }
 

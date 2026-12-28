@@ -43,7 +43,7 @@ static void place_in_row(const JuiFrame *frame, const JuiA11yRow *entry, Place *
     place->rect = (JuiRect){entry->point, entry->size};
 }
 
-static bool place_of(const JuiFrame *frame, uint32_t identity, Place *place) {
+__attribute__((minsize)) static bool place_of(const JuiFrame *frame, uint32_t identity, Place *place) {
     uint32_t found = 0;
     for (uint32_t i = 0; i < frame->a11y_count; i++) {
         const JuiA11y *entry = &frame->a11y[i];

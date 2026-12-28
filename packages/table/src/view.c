@@ -96,14 +96,31 @@ static int64_t number_bound(TableBytes bound, SdkNode column) {
     return table_parse_fixed(bound, table_decimals(column), &value) ? value : INT64_MIN;
 }
 
+_Static_assert((table_data_column_type_enum + 1) * table_filter_kinds <= 32, "filter fit mask fits in uint32_t");
+
+static bool fits(uint32_t type, uint32_t operation) {
+    const uint32_t text_ops = (1u << table_filter_contains) | (1u << table_filter_equal);
+    const uint32_t ordered_ops = (1u << table_filter_equal) | (1u << table_filter_at_least) | (1u << table_filter_at_most);
+    const uint32_t equal_ops = 1u << table_filter_equal;
+    const uint32_t table = (text_ops << (table_data_column_type_text * table_filter_kinds))
+        | (ordered_ops << (table_data_column_type_number * table_filter_kinds))
+        | (ordered_ops << (table_data_column_type_money * table_filter_kinds))
+        | (ordered_ops << (table_data_column_type_date * table_filter_kinds))
+        | (equal_ops << (table_data_column_type_boolean * table_filter_kinds))
+        | (equal_ops << (table_data_column_type_enum * table_filter_kinds));
+    return type <= table_data_column_type_enum && operation < table_filter_kinds
+        && (table >> (type * table_filter_kinds + operation) & 1u) != 0;
+}
+
 static bool row_passes(SdkNode grid, uint32_t row, uint32_t index, TableBytes text) {
     uint32_t type = table_type(columns[index]);
     TableClause clause = clauses[index];
     TableBytes value = {text.bytes + clause.value_start, clause.value_length};
     uint32_t field = table_row_ref(grid, row, columns[index]);
-    if (numeric(type) && clause.mark != table_filter_contains) {
+    if (numeric(type)) {
         int64_t limit = number_bound(value, columns[index]);
-        return limit != INT64_MIN && table_number_passes(sdk_number_wide(grid, field), clause.mark, limit);
+        int64_t cell = type == table_data_column_type_boolean ? sdk_number(grid, field) : sdk_number_wide(grid, field);
+        return limit != INT64_MIN && table_number_passes(cell, clause.mark, limit);
     }
     if (clause.mark != table_filter_contains) {
         return table_text_passes(table_read(grid, field, cell_text, table_cell_cap), clause.mark, value);
@@ -117,9 +134,12 @@ static uint32_t bind(SdkNode grid, TableBytes text, bool filters) {
     uint32_t kept = 0;
     for (uint32_t i = 0; i < count; i++) {
         TableBytes field = {text.bytes + clauses[i].start, clauses[i].length};
-        columns[kept] = column_of(grid, field);
-        clauses[kept] = clauses[i];
-        kept += columns[kept] != sdk_node_none ? 1 : 0;
+        SdkNode column = column_of(grid, field);
+        if (column != sdk_node_none && (!filters || fits(table_type(column), clauses[i].mark))) {
+            columns[kept] = column;
+            clauses[kept] = clauses[i];
+            kept++;
+        }
     }
     return kept;
 }

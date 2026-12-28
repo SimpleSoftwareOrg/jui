@@ -1,0 +1,39 @@
+{"scenario": {"title": "DataGrid header box and Ctrl+A undo (#2123): tick four and Ctrl+Z takes back four; clear four and Ctrl+Z gives back four; Ctrl+A undoes in one step; filtered clear/tick of 10 of 60 leaves 50 hidden untouched", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 280]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r1", "name": "Alpha"}, {"id": "r2", "name": "Beta"}, {"id": "r3", "name": "Gamma"}, {"id": "r4", "name": "Delta"}], "grid": {"filter": "", "selection": []}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "filter": {"@path": "/grid/filter"}, "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "selectAllLabel": "Select all rows", "children": ["name"], "@accessibility": {"label": "Items"}}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Name", "width": 200}]}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 4}, "/grid/selection/0": "r1", "/grid/selection/1": "r2", "/grid/selection/2": "r3", "/grid/selection/3": "r4"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 0}}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/grid/selection": {"$count": 4}, "/grid/selection/0": "r1", "/grid/selection/3": "r4"}}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 0}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 4}, "/grid/selection/0": "r1", "/grid/selection/1": "r2", "/grid/selection/2": "r3", "/grid/selection/3": "r4"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/grid/selection": {"$count": 0}}}}
+{"key": ["a", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 4}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 0}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "00", "name": "Hit 0"}, {"id": "01", "name": "Hit 1"}, {"id": "02", "name": "Hit 2"}, {"id": "03", "name": "Hit 3"}, {"id": "04", "name": "Hit 4"}, {"id": "05", "name": "Hit 5"}, {"id": "06", "name": "Hit 6"}, {"id": "07", "name": "Hit 7"}, {"id": "08", "name": "Hit 8"}, {"id": "09", "name": "Hit 9"}, {"id": "10", "name": "Other 10"}, {"id": "11", "name": "Other 11"}, {"id": "12", "name": "Other 12"}, {"id": "13", "name": "Other 13"}, {"id": "14", "name": "Other 14"}, {"id": "15", "name": "Other 15"}, {"id": "16", "name": "Other 16"}, {"id": "17", "name": "Other 17"}, {"id": "18", "name": "Other 18"}, {"id": "19", "name": "Other 19"}, {"id": "20", "name": "Other 20"}, {"id": "21", "name": "Other 21"}, {"id": "22", "name": "Other 22"}, {"id": "23", "name": "Other 23"}, {"id": "24", "name": "Other 24"}, {"id": "25", "name": "Other 25"}, {"id": "26", "name": "Other 26"}, {"id": "27", "name": "Other 27"}, {"id": "28", "name": "Other 28"}, {"id": "29", "name": "Other 29"}, {"id": "30", "name": "Other 30"}, {"id": "31", "name": "Other 31"}, {"id": "32", "name": "Other 32"}, {"id": "33", "name": "Other 33"}, {"id": "34", "name": "Other 34"}, {"id": "35", "name": "Other 35"}, {"id": "36", "name": "Other 36"}, {"id": "37", "name": "Other 37"}, {"id": "38", "name": "Other 38"}, {"id": "39", "name": "Other 39"}, {"id": "40", "name": "Other 40"}, {"id": "41", "name": "Other 41"}, {"id": "42", "name": "Other 42"}, {"id": "43", "name": "Other 43"}, {"id": "44", "name": "Other 44"}, {"id": "45", "name": "Other 45"}, {"id": "46", "name": "Other 46"}, {"id": "47", "name": "Other 47"}, {"id": "48", "name": "Other 48"}, {"id": "49", "name": "Other 49"}, {"id": "50", "name": "Other 50"}, {"id": "51", "name": "Other 51"}, {"id": "52", "name": "Other 52"}, {"id": "53", "name": "Other 53"}, {"id": "54", "name": "Other 54"}, {"id": "55", "name": "Other 55"}, {"id": "56", "name": "Other 56"}, {"id": "57", "name": "Other 57"}, {"id": "58", "name": "Other 58"}, {"id": "59", "name": "Other 59"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/selection", "value": ["00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30", "31", "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46", "47", "48", "49", "50", "51", "52", "53", "54", "55", "56", "57", "58", "59"]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "name:contains:Hit"}}
+{"expect": {"data": {"/grid/selection": {"$count": 60}}}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 50}, "/grid/selection/0": "10", "/grid/selection/49": "59"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 60}, "/grid/selection/0": "00", "/grid/selection/9": "09", "/grid/selection/10": "10", "/grid/selection/59": "59"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/grid/selection": {"$count": 50}, "/grid/selection/0": "10", "/grid/selection/49": "59"}}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 60}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 50}, "/grid/selection/0": "10", "/grid/selection/49": "59"}}}

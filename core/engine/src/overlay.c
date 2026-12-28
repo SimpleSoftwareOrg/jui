@@ -163,25 +163,24 @@ void overlays_enter(JuiEngine *engine, const uint32_t *order, uint32_t count) {
     jui_motion_way(engine, lifted->node, share);
 }
 
-uint32_t overlays_top_caller(const JuiEngine *engine) {
-    const JuiFrame *frame = &engine->frame;
+static uint32_t top_of(const JuiEngine *engine, uint32_t least, uint32_t most) {
     uint32_t order[jui_overlay_cap];
-    uint32_t count = overlays_order(engine, order);
-    while (count > 0 && frame->overlays[order[count - 1]].layer == sdk_overlay_toast) {
-        count--;
-    }
-    return count > 0 ? frame->overlays[order[count - 1]].caller : jui_row_none;
-}
-
-uint32_t overlays_top_modal(const JuiEngine *engine) {
-    uint32_t order[jui_overlay_cap];
-    uint32_t count = overlays_order(engine, order);
-    for (uint32_t i = count; i > 0; i--) {
-        if (engine->frame.overlays[order[i - 1]].layer == sdk_overlay_modal) {
+    for (uint32_t i = overlays_order(engine, order); i > 0; i--) {
+        uint32_t layer = engine->frame.overlays[order[i - 1]].layer;
+        if (layer >= least && layer <= most) {
             return order[i - 1];
         }
     }
     return jui_overlay_cap;
+}
+
+uint32_t overlays_top_caller(const JuiEngine *engine) {
+    uint32_t top = top_of(engine, sdk_overlay_modal, sdk_overlay_anchored);
+    return top < jui_overlay_cap ? engine->frame.overlays[top].caller : jui_row_none;
+}
+
+uint32_t overlays_top_modal(const JuiEngine *engine) {
+    return top_of(engine, sdk_overlay_modal, sdk_overlay_modal);
 }
 
 __attribute__((minsize)) bool overlays_dismiss_outside(JuiEngine *engine, uint32_t node) {

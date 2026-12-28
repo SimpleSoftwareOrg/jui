@@ -219,6 +219,23 @@ void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
     announce_closed(node);
 }
 
+static bool stands(SdkNode node, uint32_t slot, uint32_t serial) {
+    return sdk_text_length(node, slot) == form_date_bytes && form_serial_in(node, slot) == serial;
+}
+
+static void write_range(SdkNode node, uint32_t next_start, uint32_t next_end) {
+    bool wrote = sdk_writes(node, form_date_range_picker_start) != 0 && !stands(node, form_date_range_picker_start, next_start);
+    if (wrote) {
+        form_write_serial(node, form_date_range_picker_start, next_start, form_date_bytes);
+    }
+    if (!stands(node, form_date_range_picker_end, next_end)) {
+        if (wrote) {
+            sdk_history_join(node);
+        }
+        form_write_serial(node, form_date_range_picker_end, next_end, form_date_bytes);
+    }
+}
+
 static void pick(SdkNode node, uint32_t serial) {
     FormDayMarks marks = marks_of(node);
     uint32_t first = pending(node);
@@ -231,8 +248,7 @@ static void pick(SdkNode node, uint32_t serial) {
         return;
     }
     uint32_t fixed = sdk_writes(node, form_date_range_picker_start) == 0 ? form_serial_in(node, form_date_range_picker_start) : 0;
-    form_write_serial(node, form_date_range_picker_start, form_less(first, serial), form_date_bytes);
-    form_write_serial(node, form_date_range_picker_end, form_more(fixed, form_more(first, serial)), form_date_bytes);
+    write_range(node, form_less(first, serial), form_more(fixed, form_more(first, serial)));
     set_open(node, false);
 }
 

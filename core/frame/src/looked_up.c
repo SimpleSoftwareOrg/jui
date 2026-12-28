@@ -1,4 +1,5 @@
 #include "context.h"
+#include "core/frame/window.h"
 
 void context_states_drop(JuiEngine *engine, uint32_t surface, uint32_t row) {
     JuiItemStates *states = &engine->item_states;
@@ -23,14 +24,14 @@ JuiBytes context_member_text(JuiEngine *engine, const JuiValue *object, const ch
     return text;
 }
 
-static const SdkPackage *node_package(const JuiEngine *engine, uint32_t node) {
-    uint32_t catalog = jui_component_catalog(&engine->tables, engine->frame.row[node]);
+const SdkPackage *jui_frame_package_of(const JuiEngine *engine, uint32_t row) {
+    uint32_t catalog = jui_component_catalog(&engine->tables, row);
     bool loaded = catalog > jui_catalog_basic && catalog < jui_catalog_count;
     return loaded ? engine->packages[catalog - jui_catalog_basic - 1] : 0;
 }
 
 bool context_reference_text(uint32_t node, uint32_t reference, JuiBytes *text) {
     JuiEngine *engine = context_engine();
-    const SdkPackage *package = engine->call_package != 0 ? engine->call_package : node_package(engine, node);
+    const SdkPackage *package = engine->call_package != 0 ? engine->call_package : jui_frame_package_of(engine, engine->frame.row[node]);
     return context_text_of_package(package, reference >> sdk_option_index_shift, text);
 }

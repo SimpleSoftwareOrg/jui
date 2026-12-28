@@ -2,6 +2,7 @@
 
 #include "core/components/basic/basic.h"
 #include "core/frame/panels.h"
+#include "core/frame/window.h"
 
 typedef struct {
     uint32_t code;
@@ -34,17 +35,13 @@ enum {
 static const Diagnosis unknown_type = {records_code_unknown_component_type, jui_note_unknown_type, unknown_text, unknown_bytes};
 static const Diagnosis cyclic_reference = {records_code_cyclic_reference, jui_note_cyclic, cyclic_text, cyclic_bytes};
 
-static const SdkPackage *registered(const JuiEngine *engine, uint32_t catalog) {
-    return catalog > jui_catalog_basic && catalog < jui_catalog_count ? engine->packages[catalog - jui_catalog_basic - 1] : 0;
-}
-
 static bool type_unknown(const JuiEngine *engine, uint32_t row) {
     uint32_t kind = jui_component_kind(&engine->tables, row);
     uint32_t catalog = jui_component_catalog(&engine->tables, row);
     if (catalog == jui_catalog_basic) {
         return kind == jui_basic_kind_count;
     }
-    const SdkPackage *package = registered(engine, catalog);
+    const SdkPackage *package = jui_frame_package_of(engine, row);
     return package != 0 && kind != jui_kind_pending && kind >= package->component_count;
 }
 

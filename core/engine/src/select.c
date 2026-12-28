@@ -4,7 +4,7 @@ enum {
     finger_width = 24
 };
 
-static bool within(SdkPoint first, SdkPoint second, uint32_t room) {
+__attribute__((noinline)) static bool within(SdkPoint first, SdkPoint second, uint32_t room) {
     uint32_t across = sdk_left(first) > sdk_left(second) ? sdk_left(first) - sdk_left(second) : sdk_left(second) - sdk_left(first);
     uint32_t down = sdk_top(first) > sdk_top(second) ? sdk_top(first) - sdk_top(second) : sdk_top(second) - sdk_top(first);
     return across <= room && down <= room;

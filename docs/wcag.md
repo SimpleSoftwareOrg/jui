@@ -83,7 +83,7 @@ the looks lint and `ring_check` on browser rings.
 | SC | Level | Status | Check |
 |---|---|---|---|
 | 4.1.1 Parsing | A | n/a | the web mirror is generated, not parsed markup (the criterion is removed in WCAG 2.2) |
-| 4.1.2 Name, Role, Value | A | auto | `accessible_name` (every focus stop of any role); `a11y` expectations (role, flags: checked, selected, expanded, disabled, multiline, ...); the self test keeps the mirror's role list equal to `sdk.tsv`; `ring_check` runs the invariants on browser rings. Manual: real screen readers (below) |
+| 4.1.2 Name, Role, Value | A | auto | `accessible_name` (every focus stop of any role, every dialog); `a11y` expectations (role, flags: checked, selected, expanded, disabled, multiline, ...); the self test keeps the mirror's role list equal to `sdk.tsv`; `ring_check` runs the invariants on browser rings. Manual: real screen readers (below) |
 | 4.1.3 Status Messages | AA | partial, new | roles `status` and `alert` and the flags `live_polite` and `live_assertive` reach the mirror as `aria-live`. New (checks): `status_live`, a toast, snackbar or form result that appears without taking focus has a live role or flag |
 
 ## New checks, in the order to write them
@@ -105,8 +105,9 @@ them first (demo agent screens, core lane), so that every check above runs on th
 
 These parts need a person, for each flow in Ant and Material, light and dark:
 
-- Screen readers on the real hosts: NVDA and JAWS with Chrome and Firefox, VoiceOver on macOS and iOS Safari, TalkBack on Android.
-  Check that names, roles, states, live announcements and the reading order come out as the a11y tree says.
+- Screen readers on the real hosts: NVDA and JAWS with Chrome and Firefox, VoiceOver on macOS and iOS Safari, TalkBack on Android (Android
+  tells descriptions after the name, or in a text box's hint). Check that names, descriptions, roles, states, live announcements and the
+  reading order come out as the a11y tree says; a real device is still to be heard.
 - Wording: link purpose (2.4.4), headings and labels (2.4.6), instructions (3.3.2), error suggestions (3.3.3), sensory references
   (1.3.3), consistent naming across screens (3.2.4).
 - Error prevention for the payment and booking steps (3.3.4): review, correct and confirm before the purchase is final.

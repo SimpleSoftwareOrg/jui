@@ -27,7 +27,7 @@ static void drop_oldest(JuiShown *shown) {
     memmove(shown->pictures, &shown->pictures[1], shown->count * sizeof shown->pictures[0]);
 }
 
-static void add(JuiShown *shown, const JuiShownTarget *entry) {
+__attribute__((noinline)) static void add(JuiShown *shown, const JuiShownTarget *entry) {
     JuiShownPicture *picture = &shown->pictures[shown->count];
     picture->cropped = shown->used == jui_shown_cap;
     if (!picture->cropped) {

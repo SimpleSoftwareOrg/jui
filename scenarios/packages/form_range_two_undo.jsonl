@@ -1,0 +1,23 @@
+{"scenario": {"title": "Two DateRangePickers on one page (#2123): first Ctrl+Z gives back only the second range, next Ctrl+Z gives back the first", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 720]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"a": {"from": "2026-12-24", "to": "2026-12-27", "open": false}, "b": {"from": "2026-12-21", "to": "2026-12-23", "open": false}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["first", "second"]}, {"id": "first", "component": "DateRangePicker", "label": "First", "start": {"@path": "/a/from"}, "end": {"@path": "/a/to"}, "open": {"@path": "/a/open"}}, {"id": "second", "component": "DateRangePicker", "label": "Second", "start": {"@path": "/b/from"}, "end": {"@path": "/b/to"}, "open": {"@path": "/b/open"}}]}}
+{"pointer": ["down", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"pointer": ["down", 90, 194]}
+{"pointer": ["up", 90, 194]}
+{"pointer": ["down", 198, 194]}
+{"pointer": ["up", 198, 194]}
+{"expect": {"data": {"/a/from": "2026-12-09", "/a/to": "2026-12-12", "/b/from": "2026-12-21", "/b/to": "2026-12-23"}}}
+{"pointer": ["down", 100, 120]}
+{"pointer": ["up", 100, 120]}
+{"pointer": ["down", 126, 266]}
+{"pointer": ["up", 126, 266]}
+{"pointer": ["down", 198, 266]}
+{"pointer": ["up", 198, 266]}
+{"expect": {"data": {"/a/from": "2026-12-09", "/a/to": "2026-12-12", "/b/from": "2026-12-10", "/b/to": "2026-12-12"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a/from": "2026-12-09", "/a/to": "2026-12-12", "/b/from": "2026-12-21", "/b/to": "2026-12-23"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/a/from": "2026-12-24", "/a/to": "2026-12-27", "/b/from": "2026-12-21", "/b/to": "2026-12-23"}}}

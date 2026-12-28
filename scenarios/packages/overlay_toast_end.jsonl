@@ -1,0 +1,48 @@
+{"scenario": {"title": "A Toast that opens at the end of a scrolling page stands above its last button (#1842), keeps its place when the page scrolls, and stays low even 1 px before the end", "matrix": ["ant-light-touch"]}}
+{"viewport": [375, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"said": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["list", "said"]}, {"id": "list", "component": "List", "weight": 1, "children": ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", "t17", "t18", "t19", "t20", "t21", "t22", "t23", "t24", "t25", "t26", "t27", "t28", "t29", "t30", "t31", "t32", "t33", "t34", "t35", "t36", "t37", "t38", "t39", "pay"]}, {"id": "t0", "component": "Text", "text": "Line 0"}, {"id": "t1", "component": "Text", "text": "Line 1"}, {"id": "t2", "component": "Text", "text": "Line 2"}, {"id": "t3", "component": "Text", "text": "Line 3"}, {"id": "t4", "component": "Text", "text": "Line 4"}, {"id": "t5", "component": "Text", "text": "Line 5"}, {"id": "t6", "component": "Text", "text": "Line 6"}, {"id": "t7", "component": "Text", "text": "Line 7"}, {"id": "t8", "component": "Text", "text": "Line 8"}, {"id": "t9", "component": "Text", "text": "Line 9"}, {"id": "t10", "component": "Text", "text": "Line 10"}, {"id": "t11", "component": "Text", "text": "Line 11"}, {"id": "t12", "component": "Text", "text": "Line 12"}, {"id": "t13", "component": "Text", "text": "Line 13"}, {"id": "t14", "component": "Text", "text": "Line 14"}, {"id": "t15", "component": "Text", "text": "Line 15"}, {"id": "t16", "component": "Text", "text": "Line 16"}, {"id": "t17", "component": "Text", "text": "Line 17"}, {"id": "t18", "component": "Text", "text": "Line 18"}, {"id": "t19", "component": "Text", "text": "Line 19"}, {"id": "t20", "component": "Text", "text": "Line 20"}, {"id": "t21", "component": "Text", "text": "Line 21"}, {"id": "t22", "component": "Text", "text": "Line 22"}, {"id": "t23", "component": "Text", "text": "Line 23"}, {"id": "t24", "component": "Text", "text": "Line 24"}, {"id": "t25", "component": "Text", "text": "Line 25"}, {"id": "t26", "component": "Text", "text": "Line 26"}, {"id": "t27", "component": "Text", "text": "Line 27"}, {"id": "t28", "component": "Text", "text": "Line 28"}, {"id": "t29", "component": "Text", "text": "Line 29"}, {"id": "t30", "component": "Text", "text": "Line 30"}, {"id": "t31", "component": "Text", "text": "Line 31"}, {"id": "t32", "component": "Text", "text": "Line 32"}, {"id": "t33", "component": "Text", "text": "Line 33"}, {"id": "t34", "component": "Text", "text": "Line 34"}, {"id": "t35", "component": "Text", "text": "Line 35"}, {"id": "t36", "component": "Text", "text": "Line 36"}, {"id": "t37", "component": "Text", "text": "Line 37"}, {"id": "t38", "component": "Text", "text": "Line 38"}, {"id": "t39", "component": "Text", "text": "Line 39"}, {"id": "pay", "component": "Button", "child": "pay_l", "action": {"event": {"name": "pay"}}}, {"id": "pay_l", "component": "Text", "text": "Pay"}, {"id": "said", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Published", "variant": "success", "open": {"@path": "/said"}, "duration": 0}]}}
+{"expect": {"data": {"/said": false}}}
+{"scroll": [180, 200, 4000]}
+{"expect": {"data": {"/said": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 268, 344, 72]}}}}
+{"tap": "pay"}
+{"expect": {"actions": [{"name": "pay"}], "data": {"/said": true}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": false}}
+{"expect": {"data": {"/said": false}}}
+{"scroll": [180, 200, -4000]}
+{"expect": {"data": {"/said": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 316, 344, 72]}}}}
+{"scroll": [180, 200, 4000]}
+{"expect": {"a11y": {"said": {"box": [15, 316, 344, 72]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": false}}
+{"expect": {"data": {"/said": false}}}
+{"scroll": [180, 200, -1]}
+{"expect": {"data": {"/said": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 316, 344, 72]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": false}}
+{"expect": {"data": {"/said": false}}}
+{"scroll": [180, 200, -29]}
+{"expect": {"data": {"/said": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 316, 344, 72]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": false}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "list", "component": "List", "weight": 1, "children": ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", "t17", "t18", "t19", "t20", "t21", "t22", "t23", "t24", "t25", "t26", "t27", "t28", "t29", "t30", "t31", "t32", "t33", "t34", "t35", "t36", "t37", "t38", "t39", "pay", "foot"]}, {"id": "foot", "component": "Text", "text": "Total"}]}}
+{"expect": {"data": {"/said": false}}}
+{"scroll": [180, 200, 4000]}
+{"scroll": [180, 200, -1]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 316, 344, 72]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": false}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", "t17", "t18", "t19", "t20", "t21", "t22", "t23", "t24", "t25", "t26", "t27", "t28", "t29", "t30", "t31", "t32", "t33", "t34", "t35", "t36", "t37", "t38", "t39", "pay", "said"]}]}}
+{"expect": {"data": {"/said": false}}}
+{"scroll": [180, 200, 4000]}
+{"expect": {"data": {"/said": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/said", "value": true}}
+{"expect": {"a11y": {"said": {"box": [15, 268, 344, 72]}}}}
+{"tap": "pay"}
+{"expect": {"actions": [{"name": "pay"}], "data": {"/said": true}}}

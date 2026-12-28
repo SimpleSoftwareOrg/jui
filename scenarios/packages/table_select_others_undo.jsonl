@@ -1,0 +1,69 @@
+{"scenario": {"title": "DataGrid header box and keys that no row has (#2123): clearing and ticking the whole list drop them, clearing with a filter too, a key that is there twice goes as well; Ctrl+Z gives back the selection as it was", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 280]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "1", "name": "Row 1"}, {"id": "2", "name": "Row 2"}, {"id": "3", "name": "Row 3"}, {"id": "4", "name": "Row 4"}], "grid": {"filter": "", "selection": ["1", "9"]}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "filter": {"@path": "/grid/filter"}, "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "selectAllLabel": "Select all rows", "children": ["name"], "@accessibility": {"label": "People"}}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Name", "width": 200}]}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 4}, "/grid/selection/0": "1", "/grid/selection/1": "2", "/grid/selection/2": "3", "/grid/selection/3": "4"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 2}, "/grid/selection/0": "1", "/grid/selection/1": "9"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/grid/selection": {"$count": 4}, "/grid/selection/0": "1", "/grid/selection/1": "2", "/grid/selection/2": "3", "/grid/selection/3": "4"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/selection", "value": ["1", "2", "3", "4", "9"]}}
+{"expect": {}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 0}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 5}, "/grid/selection/0": "1", "/grid/selection/1": "2", "/grid/selection/2": "3", "/grid/selection/3": "4", "/grid/selection/4": "9"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/grid/selection": {"$count": 0}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/selection", "value": ["1", "1", "2", "3", "4"]}}
+{"expect": {}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 0}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 5}, "/grid/selection/0": "1", "/grid/selection/1": "1", "/grid/selection/2": "2", "/grid/selection/3": "3", "/grid/selection/4": "4"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/grid/selection": {"$count": 0}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "name:contains:1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/selection", "value": ["1", "2", "3", "4", "9"]}}
+{"expect": {}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 3}, "/grid/selection/0": "2", "/grid/selection/1": "3", "/grid/selection/2": "4"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 5}, "/grid/selection/0": "1", "/grid/selection/1": "2", "/grid/selection/2": "3", "/grid/selection/3": "4", "/grid/selection/4": "9"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/grid/selection": {"$count": 3}, "/grid/selection/0": "2", "/grid/selection/1": "3", "/grid/selection/2": "4"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/selection", "value": ["1", "2", "1", "3", "4", "9"]}}
+{"expect": {}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 3}, "/grid/selection/0": "2", "/grid/selection/1": "3", "/grid/selection/2": "4"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 6}, "/grid/selection/0": "1", "/grid/selection/1": "2", "/grid/selection/2": "1", "/grid/selection/3": "3", "/grid/selection/4": "4", "/grid/selection/5": "9"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/grid/selection": {"$count": 3}, "/grid/selection/0": "2", "/grid/selection/1": "3", "/grid/selection/2": "4"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": ""}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "5", "name": "Row 5"}, {"id": "6", "name": "Row 6"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/selection", "value": ["1", "2", "5", "6"]}}
+{"expect": {}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 0}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 4}, "/grid/selection/0": "1", "/grid/selection/1": "2", "/grid/selection/2": "5", "/grid/selection/3": "6"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/grid/selection": {"$count": 0}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/selection", "value": ["1", "2"]}}
+{"expect": {}}
+{"pointer": ["down", 20, 16]}
+{"pointer": ["up", 20, 16]}
+{"expect": {"data": {"/grid/selection": {"$count": 2}, "/grid/selection/0": "5", "/grid/selection/1": "6"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/grid/selection": {"$count": 2}, "/grid/selection/0": "1", "/grid/selection/1": "2"}}}
+{"key": ["z", "control", "shift"]}
+{"expect": {"data": {"/grid/selection": {"$count": 2}, "/grid/selection/0": "5", "/grid/selection/1": "6"}}}

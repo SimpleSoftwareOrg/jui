@@ -112,7 +112,7 @@ static bool takes(const JuiFrame *frame, const JuiScroll *scroll, SdkPoint point
     return fits && jui_scroll_point(frame, scroll, point, &inner) && jui_scroll_limit(scroll) > 0 && parts_reached(frame, scroll->node, point);
 }
 
-static uint32_t innermost(const JuiFrame *frame, SdkPoint point, uint32_t below, uint32_t amount) {
+__attribute__((noinline)) static uint32_t innermost(const JuiFrame *frame, SdkPoint point, uint32_t below, uint32_t amount) {
     for (uint32_t i = below; i > 0; i--) {
         if (takes(frame, &frame->scrolls[i - 1], point, amount)) {
             return i - 1;

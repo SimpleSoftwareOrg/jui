@@ -2,13 +2,18 @@
 
 static bool needs_name(uint32_t role) {
     static const uint32_t roles[] = {sdk_role_button, sdk_role_checkbox, sdk_role_textbox, sdk_role_link,  sdk_role_tab,
-                                     sdk_role_menuitem, sdk_role_radio, sdk_role_switch, sdk_role_slider, sdk_role_image};
+                                     sdk_role_menuitem, sdk_role_radio, sdk_role_switch, sdk_role_slider, sdk_role_image,
+                                     sdk_role_dialog};
     for (uint32_t i = 0; i < sizeof roles / sizeof roles[0]; i++) {
         if (roles[i] == role) {
             return true;
         }
     }
     return false;
+}
+
+static bool row_needs_name(uint32_t role) {
+    return needs_name(role) || role == sdk_role_option || role == sdk_role_treeitem;
 }
 
 static bool takes_focus(const JuiFrame *frame, const JuiA11y *entry) {
@@ -60,7 +65,7 @@ static void row_names(const Pass *pass) {
     for (uint32_t i = 0; i < frame->a11y_rows.count; i++) {
         const JuiA11yRow *entry = &frame->a11y_rows.rows[i];
         bool shown = pass_node(frame, entry->node) && !jui_frame_hidden(frame, entry->node);
-        if (needs_name(entry->role) && shown && entry->text_length == 0) {
+        if (row_needs_name(entry->role) && shown && entry->text_length == 0) {
             pass_found(pass, "accessible_name", entry->node, entry->role);
         }
     }

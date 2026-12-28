@@ -46,7 +46,7 @@ static Seen seen_in(const JuiEngine *engine, uint32_t node) {
     return seen;
 }
 
-static void report(JuiEngine *engine, uint32_t node) {
+__attribute__((noinline)) static void report(JuiEngine *engine, uint32_t node) {
     Seen seen = seen_in(engine, node);
     if (seen.hole && !jui_frame_window_send(engine, &seen.range)) {
         engine->frame.refused++;

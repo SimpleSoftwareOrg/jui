@@ -112,6 +112,7 @@ sdk_redo	vm
 sdk_history	aj
 sdk_history_step	gq
 sdk_history_quiet	mb
+sdk_history_join	ds
 sdk_selection	cl
 sdk_selected	fd
 sdk_select	vp

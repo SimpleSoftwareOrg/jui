@@ -256,7 +256,7 @@ static bool told(JuiPicture *picture, uint32_t loaded) {
     return true;
 }
 
-bool jui_draw_image_ready(JuiDrawing *drawing, uint32_t number, uint32_t loaded) {
+__attribute__((minsize)) bool jui_draw_image_ready(JuiDrawing *drawing, uint32_t number, uint32_t loaded) {
     for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
         if (drawing->images.pictures[i].number == number) {
             return told(&drawing->images.pictures[i], loaded);
