@@ -394,8 +394,8 @@ every way, and opens nothing there. The mouse has a drag area from the press on.
   region (or the selection) and keeps it as the region, underlined under the text with the caret box style; an empty preedit removes it;
   `commit` replaces the region; `delete_surrounding`, `selection` and `compose_region` act on the field's UTF-8 bytes.
 - Pointer: a press places the caret (the package's own `press`), a drag from it selects, Shift with a press extends the selection, a
-  second press within `jui_click_us` and `jui_scroll_slop` selects a word, a third all, and a long press selects a word instead of a
-  `context` event.
+  second press within `jui_click_us` and `jui_scroll_slop` selects a word (and a drag from it extends by whole words), a third all (and a
+  drag from it keeps all selected), and a long press selects a word instead of a `context` event.
 - By finger (`records_button_touch`, #677) the press itself does nothing to a text field: a drag that starts on it scrolls the page and
   leaves focus, caret and selection alone, also when it starts on the selection. The lift without a drag is the press: it focuses the
   field and sets the caret, the second selects the word, the third all. A long press focuses the field and selects the word, and
