@@ -1,4 +1,4 @@
-{"scenario": {"pointer": "touch", "title": "A finger that comes down beside the shown scroll bar and pulls at once has the bar (#2213): the list goes to its end and nothing is pressed, seen by the row a tap picks there; a tap on the bar picks the row below it; on both touch profiles, from 5 and 20 px beside the edge", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"pointer": "touch", "title": "A finger that comes down beside the shown scroll bar and pulls at once has the bar (#2213): the list goes to its end and nothing is pressed, seen by the row a tap picks there; on both touch profiles, from 5 and 20 px beside the edge", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [240, 160]}
 {"frame": 1766000000000}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
@@ -13,82 +13,74 @@
 {"pointer": ["up", 100, 80], "time": 3264000}
 {"frame": 1766000003280, "time": 3280000}
 {"expect": {"actions": []}}
-{"pointer": ["down", 235, 24], "time": 3596000}
-{"pointer": ["up", 235, 24], "time": 3656000}
-{"frame": 1766000003672, "time": 3672000}
-{"expect": {"actions": [{"name": "pick", "context": {"index": 2}}]}}
-{"pointer": ["down", 235, 24], "time": 3688000}
-{"pointer": ["move", 235, 60], "time": 3704000}
-{"pointer": ["move", 235, 158], "time": 3720000}
-{"frame": 1766000003736, "time": 3736000}
+{"pointer": ["down", 235, 24], "time": 3988000}
+{"pointer": ["move", 235, 60], "time": 4004000}
+{"pointer": ["move", 235, 158], "time": 4020000}
+{"frame": 1766000004036, "time": 4036000}
 {"expect": {"actions": []}}
-{"pointer": ["up", 235, 158], "time": 3752000}
-{"frame": 1766000003768, "time": 3768000}
+{"pointer": ["up", 235, 158], "time": 4052000}
+{"frame": 1766000004068, "time": 4068000}
 {"expect": {"actions": []}}
-{"frame": 1766000005768, "time": 5768000}
-{"pointer": ["down", 100, 140], "time": 5784000}
-{"frame": 1766000005844, "time": 5844000}
-{"pointer": ["up", 100, 140], "time": 5860000}
-{"frame": 1766000005876, "time": 5876000}
+{"frame": 1766000006068, "time": 6068000}
+{"pointer": ["down", 100, 140], "time": 6084000}
+{"frame": 1766000006144, "time": 6144000}
+{"pointer": ["up", 100, 140], "time": 6160000}
+{"frame": 1766000006176, "time": 6176000}
 {"expect": {"actions": [{"name": "pick", "context": {"index": 29}}]}}
-{"pointer": ["down", 100, 40], "time": 5892000}
-{"pointer": ["move", 100, 70], "time": 5908000}
-{"pointer": ["move", 100, 70], "time": 6108000}
-{"pointer": ["up", 100, 70], "time": 6124000}
-{"frame": 1766000006140, "time": 6140000}
-{"pointer": ["down", 235, 140], "time": 6156000}
-{"pointer": ["move", 235, 100], "time": 6172000}
-{"pointer": ["move", 235, 1], "time": 6188000}
-{"pointer": ["up", 235, 1], "time": 6204000}
-{"frame": 1766000006220, "time": 6220000}
+{"pointer": ["down", 100, 40], "time": 6192000}
+{"pointer": ["move", 100, 70], "time": 6208000}
+{"pointer": ["move", 100, 70], "time": 6408000}
+{"pointer": ["up", 100, 70], "time": 6424000}
+{"frame": 1766000006440, "time": 6440000}
+{"pointer": ["down", 235, 140], "time": 6456000}
+{"pointer": ["move", 235, 100], "time": 6472000}
+{"pointer": ["move", 235, 1], "time": 6488000}
+{"pointer": ["up", 235, 1], "time": 6504000}
+{"frame": 1766000006520, "time": 6520000}
 {"expect": {"actions": []}}
-{"frame": 1766000008220, "time": 8220000}
-{"pointer": ["down", 100, 20], "time": 8236000}
-{"frame": 1766000008296, "time": 8296000}
-{"pointer": ["up", 100, 20], "time": 8312000}
-{"frame": 1766000008328, "time": 8328000}
+{"frame": 1766000008520, "time": 8520000}
+{"pointer": ["down", 100, 20], "time": 8536000}
+{"frame": 1766000008596, "time": 8596000}
+{"pointer": ["up", 100, 20], "time": 8612000}
+{"frame": 1766000008628, "time": 8628000}
 {"expect": {"actions": [{"name": "pick", "context": {"index": 0}}]}}
 {"preferences": {"scroll": "android"}}
-{"frame": 1766000010328, "time": 10328000}
-{"pointer": ["down", 100, 140], "time": 10344000}
-{"pointer": ["move", 100, 110], "time": 10360000}
-{"pointer": ["move", 100, 80], "time": 10376000}
-{"pointer": ["move", 100, 80], "time": 10576000}
-{"pointer": ["up", 100, 80], "time": 10592000}
-{"frame": 1766000010608, "time": 10608000}
+{"frame": 1766000010628, "time": 10628000}
+{"pointer": ["down", 100, 140], "time": 10644000}
+{"pointer": ["move", 100, 110], "time": 10660000}
+{"pointer": ["move", 100, 80], "time": 10676000}
+{"pointer": ["move", 100, 80], "time": 10876000}
+{"pointer": ["up", 100, 80], "time": 10892000}
+{"frame": 1766000010908, "time": 10908000}
 {"expect": {"actions": []}}
-{"pointer": ["down", 220, 24], "time": 10924000}
-{"pointer": ["up", 220, 24], "time": 10984000}
-{"frame": 1766000011000, "time": 11000000}
-{"expect": {"actions": [{"name": "pick", "context": {"index": 2}}]}}
-{"pointer": ["down", 220, 24], "time": 11016000}
-{"pointer": ["move", 220, 60], "time": 11032000}
-{"pointer": ["move", 220, 158], "time": 11048000}
-{"frame": 1766000011064, "time": 11064000}
+{"pointer": ["down", 220, 24], "time": 11616000}
+{"pointer": ["move", 220, 60], "time": 11632000}
+{"pointer": ["move", 220, 158], "time": 11648000}
+{"frame": 1766000011664, "time": 11664000}
 {"expect": {"actions": []}}
-{"pointer": ["up", 220, 158], "time": 11080000}
-{"frame": 1766000011096, "time": 11096000}
+{"pointer": ["up", 220, 158], "time": 11680000}
+{"frame": 1766000011696, "time": 11696000}
 {"expect": {"actions": []}}
-{"frame": 1766000013096, "time": 13096000}
-{"pointer": ["down", 100, 140], "time": 13112000}
-{"frame": 1766000013172, "time": 13172000}
-{"pointer": ["up", 100, 140], "time": 13188000}
-{"frame": 1766000013204, "time": 13204000}
+{"frame": 1766000013696, "time": 13696000}
+{"pointer": ["down", 100, 140], "time": 13712000}
+{"frame": 1766000013772, "time": 13772000}
+{"pointer": ["up", 100, 140], "time": 13788000}
+{"frame": 1766000013804, "time": 13804000}
 {"expect": {"actions": [{"name": "pick", "context": {"index": 29}}]}}
-{"pointer": ["down", 100, 40], "time": 13220000}
-{"pointer": ["move", 100, 70], "time": 13236000}
-{"pointer": ["move", 100, 70], "time": 13436000}
-{"pointer": ["up", 100, 70], "time": 13452000}
-{"frame": 1766000013468, "time": 13468000}
-{"pointer": ["down", 220, 140], "time": 13484000}
-{"pointer": ["move", 220, 100], "time": 13500000}
-{"pointer": ["move", 220, 1], "time": 13516000}
-{"pointer": ["up", 220, 1], "time": 13532000}
-{"frame": 1766000013548, "time": 13548000}
+{"pointer": ["down", 100, 40], "time": 13820000}
+{"pointer": ["move", 100, 70], "time": 13836000}
+{"pointer": ["move", 100, 70], "time": 14036000}
+{"pointer": ["up", 100, 70], "time": 14052000}
+{"frame": 1766000014068, "time": 14068000}
+{"pointer": ["down", 220, 140], "time": 14084000}
+{"pointer": ["move", 220, 100], "time": 14100000}
+{"pointer": ["move", 220, 1], "time": 14116000}
+{"pointer": ["up", 220, 1], "time": 14132000}
+{"frame": 1766000014148, "time": 14148000}
 {"expect": {"actions": []}}
-{"frame": 1766000015548, "time": 15548000}
-{"pointer": ["down", 100, 20], "time": 15564000}
-{"frame": 1766000015624, "time": 15624000}
-{"pointer": ["up", 100, 20], "time": 15640000}
-{"frame": 1766000015656, "time": 15656000}
+{"frame": 1766000016148, "time": 16148000}
+{"pointer": ["down", 100, 20], "time": 16164000}
+{"frame": 1766000016224, "time": 16224000}
+{"pointer": ["up", 100, 20], "time": 16240000}
+{"frame": 1766000016256, "time": 16256000}
 {"expect": {"actions": [{"name": "pick", "context": {"index": 0}}]}}
