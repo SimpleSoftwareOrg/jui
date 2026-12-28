@@ -27,14 +27,21 @@ static bool joins(const JuiFrame *frame, const JuiTarget *target, const JuiTarge
            moving_around(frame, target->node) == moving_around(frame, from->node);
 }
 
+static bool same_container(const JuiFrame *frame, const JuiTarget *target, uint32_t holder, bool far) {
+    return !far || frame->parent[target->node] == holder;
+}
+
 static uint32_t row_from(const JuiFrame *frame, uint32_t start, uint32_t key) {
     bool back = key == sdk_key_up || key == sdk_key_home;
     bool far = key == sdk_key_home || key == sdk_key_end;
     const JuiTarget *from = &frame->targets[start];
+    uint32_t holder = frame->parent[from->node];
     uint32_t found = jui_row_none;
     for (uint32_t i = back ? start - 1 : start + 1; i < frame->target_count && (far || found == jui_row_none); i = back ? i - 1 : i + 1) {
-        bool stays = !far || frame->parent[frame->targets[i].node] == frame->parent[from->node];
-        found = joins(frame, &frame->targets[i], from) && stays ? i : found;
+        bool stays = same_container(frame, &frame->targets[i], holder, far);
+        if (joins(frame, &frame->targets[i], from) && stays) {
+            found = i;
+        }
     }
     return found;
 }
