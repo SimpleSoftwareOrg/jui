@@ -15,13 +15,13 @@ What a package has:
 
 The gate's limits: a function has at most 20 lines from `{` to `}`, both counted, and 4 parameters (in a test 30 and 4), a file 500 lines; no explicit
 cast to a narrower integer, from `float` to an integer, to an enum or `bool`, nor from bytes or one object type to another. Look early, once the code is
-written:
+written (it leaves out some rules, so it decides nothing):
 
     .github/factory/early.sh
 
 ## Checks before you end
 
-All of them side by side, in ten to twelve minutes:
+All of them side by side. Keep twenty minutes of yours for it: it takes about ten, says little meanwhile, and repeats what ran out of time:
 
     .github/factory/closing.sh
 
@@ -30,8 +30,8 @@ the self test of the scenario tools, the sizes of core and packages, and the hos
 the command that plays it again, with `RUNNER` as below. Other sweeps, sizes and the browser tests are hosted only. When a sweep was NOT PLAYED, play
 it by hand, or say so in your result.
 
-Change no file while it runs; run it again after your last edit. It must end with `CHECKS GREEN`; copy all its lines into your result. Do not commit
-before it, or name the commit you began from: `closing.sh COMMIT`. While you work, one scenario alone:
+Repair your change when it is red. Change no file while it runs; run it again after your last edit. It must end with `CHECKS GREEN`; copy all its
+lines into your result. Do not commit before it, or name the commit you began from: `.github/factory/closing.sh COMMIT`. While you work, one scenario alone:
 
     tools/scenario/run.sh scenarios/packages/NAME.jsonl
     tools/scenario/variants.sh scenarios/packages/NAME.jsonl

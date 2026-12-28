@@ -8,7 +8,8 @@ cd "$(dirname "$0")/../.."
 base="${1:-HEAD}" work="$PWD/buck-out/early"
 mkdir -p "$work"
 git rev-parse -q --verify "$base^{commit}" > /dev/null || { echo "early: $base is no commit" >&2; exit 2; }
-mapfile -t graded < <(.github/ci/graded.sh)
+names="$(.github/ci/graded.sh)" || { echo "early: the graded folders cannot be told" >&2; exit 2; }
+mapfile -t graded <<< "$names"
 packages=()
 while IFS= read -r -d '' file; do
   [[ " ${graded[*]} " == *" ${file%%/*} "* ]] || continue
