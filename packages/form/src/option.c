@@ -42,6 +42,7 @@ static uint32_t target_of(SdkNode select, uint32_t index, uint32_t key) {
 static uint32_t moved(SdkNode node, uint32_t key) {
     SdkNode select = sdk_parent(node);
     if (key == sdk_key_escape) {
+        sdk_history_quiet(select);
         sdk_write_flag(select, form_select_open, 0);
         sdk_focus_move(select);
         return 1;

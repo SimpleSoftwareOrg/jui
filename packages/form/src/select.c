@@ -14,6 +14,7 @@ bool form_chosen(SdkNode option) {
 }
 
 static void close_list(SdkNode node) {
+    sdk_history_quiet(node);
     sdk_write_flag(node, form_select_open, 0);
     sdk_set_state(node, 0);
 }
@@ -282,6 +283,7 @@ static bool walks(SdkNode node, uint32_t key) {
 static uint32_t enter_list(SdkNode node, uint32_t key) {
     uint32_t count = sdk_child_count(node);
     if (!open_now(node)) {
+        sdk_history_quiet(node);
         sdk_write_flag(node, form_select_open, 1);
         return 1;
     }
@@ -312,6 +314,7 @@ uint32_t form_select_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (!form_activates(kind, argument)) {
         return form_held(kind);
     }
+    sdk_history_quiet(node);
     sdk_write_flag(node, form_select_open, open_now(node) ? 0 : 1);
     return 1;
 }
