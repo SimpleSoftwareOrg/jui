@@ -1,6 +1,7 @@
 #include "items.h"
 
 #include "core/frame/refuse.h"
+#include "core/frame/window.h"
 #include <string.h>
 
 enum {
@@ -47,18 +48,8 @@ void sdk_selection(SdkNode node, uint32_t slot, uint32_t flags) {
     frame->selection_count++;
 }
 
-static uint32_t item_list(const JuiEngine *engine, uint32_t node) {
-    JuiBytes children = jui_component_field(&engine->tables, engine->frame.row[node], jui_field_children);
-    uint32_t template_slot = 0;
-    JuiBytes path = {0, 0};
-    if (!jui_children_template(children, &template_slot, &path)) {
-        return jui_data_none;
-    }
-    return jui_data_find(&engine->data, engine->frame.context[node], path);
-}
-
 uint32_t jui_frame_selection_items(const JuiEngine *engine, uint32_t node) {
-    uint32_t list = node < engine->frame.nodes ? item_list(engine, node) : jui_data_none;
+    uint32_t list = node < engine->frame.nodes ? jui_frame_list_of(engine, node) : jui_data_none;
     return list == jui_data_none ? 0 : jui_data_count(&engine->data, list);
 }
 
@@ -113,7 +104,7 @@ uint32_t sdk_selected(SdkNode node, uint32_t item) {
         return 0;
     }
     JuiEngine *engine = context_engine();
-    uint32_t list = item_list(engine, node);
+    uint32_t list = jui_frame_list_of(engine, node);
     if (list == jui_data_none || item >= jui_data_count(&engine->data, list) || !find_key(engine, list, item)) {
         return 0;
     }
@@ -242,7 +233,7 @@ uint32_t sdk_select(SdkNode node, uint32_t item, uint32_t how) {
     }
     JuiEngine *engine = context_engine();
     uint32_t chosen = chosen_how(mark, how);
-    Gesture gesture = {item_list(engine, node), jui_frame_selection_items(engine, node), item, mark};
+    Gesture gesture = {jui_frame_list_of(engine, node), jui_frame_selection_items(engine, node), item, mark};
     Staged staged = {0};
     if (!run_gesture(&gesture, chosen, &staged) || !write_staged(node, base, &staged)) {
         return 0;
@@ -257,7 +248,7 @@ uint32_t jui_frame_selection_container(const JuiEngine *engine, uint32_t node) {
     if (parent == jui_row_none || jui_frame_selection_of(frame, parent) == jui_row_none) {
         return jui_row_none;
     }
-    return item_list(engine, parent) != jui_data_none ? parent : jui_row_none;
+    return jui_frame_list_of(engine, parent) != jui_data_none ? parent : jui_row_none;
 }
 
 bool jui_frame_selection_chosen(const JuiEngine *engine, uint32_t node) {

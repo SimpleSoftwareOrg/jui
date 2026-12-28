@@ -245,6 +245,15 @@ static void hint_on_a_chosen_row(ctest_t *test) {
     }
 }
 
+static void the_line_is_seen_on_the_page(ctest_t *test) {
+    for (uint32_t mode_id = 0; mode_id < JUI_THEME_MODE_COUNT; mode_id++) {
+        const jui_theme_mode *mode = pick(JUI_THEME_ID_WORK, mode_id, JUI_THEME_DENSITY_COMFORTABLE);
+        uint32_t line = jui_theme_colour(mode, JUI_THEME_COLOUR_SPLIT);
+        uint32_t page = jui_theme_colour(mode, JUI_THEME_COLOUR_BG_LAYOUT);
+        CHECK(test, contrast_tenths(line, page) >= 12u);
+    }
+}
+
 static void given_is_what_was_given(ctest_t *test) {
     const jui_theme_mode *mode = pick(JUI_THEME_ID_WORK, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE);
     CHECK_EQ_U64(test, jui_theme_colour(mode, JUI_THEME_COLOUR_BG_LAYOUT), 0x101113ffu);
@@ -291,5 +300,6 @@ CTEST_SUITE("theme",
             { "a_focus_ring_has_a_colour_in_every_theme", a_focus_ring_has_a_colour_in_every_theme },
             { "white_on_the_accent", white_on_the_accent },
             { "hint_on_a_chosen_row", hint_on_a_chosen_row },
+            { "the_line_is_seen_on_the_page", the_line_is_seen_on_the_page },
             { "given_is_what_was_given", given_is_what_was_given },
             { "no_letter_under_13_px", no_letter_under_13_px })
