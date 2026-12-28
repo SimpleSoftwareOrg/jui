@@ -3,8 +3,13 @@
 #include "ctest/ctest.h"
 #include "month_kit.h"
 
+#include "core/host/fonts.h"
 #include "core/host/host.h"
 #include "theme/theme_axes.h"
+#include "tools/fonts/chunks/noto_regular_latin.h"
+#include "tools/fonts/chunks/noto_semibold_latin.h"
+#include "tools/fonts/chunks/roboto_medium_latin.h"
+#include "tools/fonts/chunks/roboto_regular_latin.h"
 
 static double channel_linear(uint32_t value) {
     double part = (double)value / 255.0;
@@ -291,7 +296,15 @@ static const uint32_t look_modes[] = {JUI_THEME_MODE_DARK, JUI_THEME_MODE_LIGHT,
 static const uint32_t look_densities[] = {JUI_THEME_DENSITY_TOUCH, JUI_THEME_DENSITY_TOUCH, JUI_THEME_DENSITY_COMFORTABLE,
                                           JUI_THEME_DENSITY_TOUCH};
 
+static bool load_fonts(void) {
+    return jui_fonts_add(jui_font_noto_regular, noto_regular_latin, (uint32_t)noto_regular_latin_len) &&
+           jui_fonts_add(jui_font_noto_strong, noto_semibold_latin, (uint32_t)noto_semibold_latin_len) &&
+           jui_fonts_add(jui_font_roboto_regular, roboto_regular_latin, (uint32_t)roboto_regular_latin_len) &&
+           jui_fonts_add(jui_font_roboto_strong, roboto_medium_latin, (uint32_t)roboto_medium_latin_len);
+}
+
 static void numbers_never_touch_frames_at_large_text(ctest_t *test) {
+    check_true(test, load_fonts());
     for (uint32_t look = 0; look < 4; look++) {
         start_big_boxes();
         check_true(test, jui_host_theme(look_themes[look], look_modes[look], look_densities[look]));
@@ -305,6 +318,7 @@ static void numbers_never_touch_frames_at_large_text(ctest_t *test) {
             }
         }
     }
+    jui_fonts_reset(NULL);
     check_true(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
     check_true(test, jui_host_preferences(JUI_THEME_MODE_LIGHT, 0, 0, 100));
 }

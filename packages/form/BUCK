@@ -176,6 +176,10 @@ c_test(
         "//core/host:host",
         "//core/host:text",
         "//theme:theme",
+        "//tools/fonts/chunks:noto_regular_latin",
+        "//tools/fonts/chunks:noto_semibold_latin",
+        "//tools/fonts/chunks:roboto_medium_latin",
+        "//tools/fonts/chunks:roboto_regular_latin",
     ],
 )
 
