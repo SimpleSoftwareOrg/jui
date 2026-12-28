@@ -1,4 +1,4 @@
-{"scenario": {"title": "Undo in a MoneyInput (#1471): an amount typed over another, and a step by Up, go back to the amount before, and the text one edits follows", "matrix": ["ant-light-comfortable"], "variants": {"coalescing.characters": "undo steps differ: this field takes back one key press at a time (#1523)", "coalescing.ime": "undo steps differ: this field takes back one key press at a time (#1523)"}}}
+{"scenario": {"title": "Undo in a MoneyInput (#1471): an amount typed over another, and a step by Up, go back to the amount before, and the text one edits follows", "matrix": ["ant-light-comfortable"], "variants": {"coalescing.characters": "undo steps differ: the first typed digit replaces the selection and is a step of its own, as in a TextField", "coalescing.ime": "undo steps differ: the first typed digit replaces the selection and is a step of its own, as in a TextField"}}}
 {"viewport": [400, 200]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"lev": 12345}}}

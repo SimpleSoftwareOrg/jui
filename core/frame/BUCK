@@ -93,6 +93,15 @@ c_test(
 )
 
 c_test(
+    name = "history_local_test",
+    srcs = ["tests/history_local_test.c"],
+    deps = [
+        "//core/engine:engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "hint_text_room_test",
     srcs = ["tests/hint_text_room_test.c"],
     deps = [
