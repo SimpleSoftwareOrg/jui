@@ -52,6 +52,9 @@ static uint8_t read_children(SdkNode node, SplitPiece *pieces, bool *any_known) 
         known = read_piece(sdk_child(node, i), &pieces[i]) || known;
         count += 1;
     }
+    if (total > split_lay_max_pieces) {
+        sdk_unshown(node);
+    }
     *any_known = known;
     return count;
 }

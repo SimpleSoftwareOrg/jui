@@ -10,6 +10,7 @@ const series = { id: 's', component: 'Series', values: [1, 5, 3], label: 'Sold',
 const options = [{ label: 'One', value: 'one' }, { label: 'Two', value: 'two' }, { label: 'Three', value: 'three' }];
 const panels = [{ value: 'one', title: 'One' }, { value: 'two', title: 'Two' }];
 const bound = (path) => ({ '@path': path });
+const longWord = 'A'.repeat(200);
 const item = { id: 'n', component: 'NavItem', label: 'Home', icon: 'home', route: '/home' };
 const rows = [{ name: 'Bread', price: 2, id: 'a' }, { name: 'Apples', price: 5, id: 'b' }, { name: 'Cheese', price: 3, id: 'c' }];
 const columns = [{ id: 'c', component: 'DataColumn', field: 'name', title: 'Name' }, { id: 'd', component: 'DataColumn', field: 'price', title: 'Price', type: 'number' }];
@@ -109,6 +110,10 @@ export const bases = {
   Palette: { viewport: [800, 600], x: { label: 'Find anything', open: bound('/open'), query: bound('/query'), rows: bound('/rows'), placeholder: 'Search pages', emptyText: 'Nothing matches', action: act, queryAction: act, chosen: bound('/chosen') }, data: { open: true, query: '', chosen: '', rows: [{ key: 'costs', label: 'Costs', note: 'Monthly totals', group: 'Pages', keys: 'Ctrl+K', sign: 'item' }] }, judgedWith: { placeholder: { query: '', rows: [] }, emptyText: { query: 'zz', rows: [] } }, judgedBeside: { action: { open: true }, chosen: { open: true }, rows: { open: true } } },
 
   MoveList: { x: { label: 'Order of the work', lists: [{ value: 'now', title: 'Now' }, { value: 'next', title: 'Next' }], rows: bound('/rows'), change: bound('/change'), action: act }, data: { rows: [{ key: '1700', list: 'now', label: 'Four packages' }, { key: '1712', list: 'next', label: 'Rows and badges' }], change: '' } },
+
+  SplitBar: { x: { label: 'Venue', children: ['p1', 'p2', 'p3'] }, also: [{ id: 'p1', component: 'SplitPart', text: 'Venue', length: bound('/venue') }, { id: 'p2', component: 'SplitPart', text: 'Food', length: bound('/food') }, { id: 'p3', component: 'SplitPart', text: 'Left', length: bound('/left') }, { id: 'p4', component: 'SplitPart', text: 'Venue', length: 125, tone: 'quiet' }, { id: 'p5', component: 'SplitPart', text: 'Food', length: 125, tone: 'accent' }, { id: 'p6', component: 'SplitPart', text: 'Left', length: 125, tone: 'success' }, { id: 'p7', component: 'SplitPart', text: 'Venue', length: 125, tone: 'warning' }, { id: 'p8', component: 'SplitPart', text: 'Food', length: 125, tone: 'error' }, { id: 'p9', component: 'SplitPart', text: 'Left', length: 125 }, { id: 'row_part', component: 'SplitPart', text: bound('text'), length: bound('length') }], data: { venue: 500, food: 300, left: 200, rows: [{ length: 400, text: 'Venue' }, { length: 350, text: 'Food' }, { length: 250, text: 'Left' }], none: [] }, values: { label: [longWord, ''], children: [[], ['p1'], ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9'], { path: '/rows', componentId: 'row_part' }, { path: '/none', componentId: 'row_part' }] } },
+
+  SplitPart: { x: { text: 'Food', length: bound('/length'), start: bound('/start'), tone: bound('/tone'), framed: bound('/framed') }, under: { component: 'SplitBar', label: 'Venue', children: ['x'] }, data: { length: 500, start: 0, tone: 'warning', framed: true }, values: { length: [0, 1, 500, 1000, 1001, bound('/nothing')], start: [0, 600, bound('/nothing')], tone: ['quiet', 'accent', 'success', 'warning', 'error', bound('/tone'), bound('/nothing')], framed: [true, false, bound('/framed')], text: [longWord, ''] } },
 
   DiffView: { x: { label: 'Changes of 1700', rows: bound('/rows'), selection: bound('/line') }, data: { line: 1, rows: [{ k: 3, t: 'packages/work/work.h' }, { k: 2, a: 7, t: 'int old;' }, { k: 1, b: 7, t: 'int new;' }] } },
 

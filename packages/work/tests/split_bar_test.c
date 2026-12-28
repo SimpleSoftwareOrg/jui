@@ -347,8 +347,7 @@ static void framed_is_only_a_line_in_the_tone(ctest_t *test) {
     set_flag(part_base + 1, work_split_part_framed, true);
     set_text(part_base + 1, work_split_part_tone, "error");
     jui_engine_frame(&engine);
-    CHECK_EQ_U64(test, draw_count_of(jui_draw_fill), 4);
-    CHECK_EQ_U64(test, draw_count_of(jui_draw_stroke), 1);
+    CHECK_EQ_U64(test, draw_count_of(jui_draw_fill), 4); CHECK_EQ_U64(test, draw_count_of(jui_draw_stroke), 1);
     check_framed_line(test);
 }
 
@@ -394,8 +393,7 @@ static void known_zeroes_are_not_unknown(ctest_t *test) {
     CHECK_EQ_U64(test, draw_count_of(jui_draw_fill), 0);
     CHECK_EQ_U64(test, draw_count_of(jui_draw_stroke), 0);
     CHECK(test, value_is(bar_slot, ""));
-    CHECK(test, name_is(part_base, "Rent, 0"));
-    CHECK(test, name_is(part_base + 1, "Food, 0"));
+    CHECK(test, name_is(part_base, "Rent, 0")); CHECK(test, name_is(part_base + 1, "Food, 0"));
 }
 
 static void nine_children_leave_the_last_out(ctest_t *test) {
@@ -408,8 +406,8 @@ static void nine_children_leave_the_last_out(ctest_t *test) {
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, draw_count_of(jui_draw_fill), 10);
     CHECK_EQ_U64(test, role_count(sdk_role_image), 8);
-    CHECK(test, a11y_of(part_base + 7) != 0);
-    CHECK(test, a11y_of(part_base + 8) == 0);
+    CHECK(test, a11y_of(part_base + 7) != 0); CHECK(test, a11y_of(part_base + 8) == 0);
+    CHECK(test, jui_component_noted(&engine.tables, jui_component_row(&engine.tables, bar_slot), jui_note_unshown_told));
 }
 
 static void check_spoken_places(ctest_t *test) {
@@ -457,10 +455,20 @@ static void part_outside_a_bar_is_silent(ctest_t *test) {
     set_number(part_base, work_split_part_length, 1000);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, draw_count_of(jui_draw_fill), 0);
-    CHECK_EQ_U64(test, draw_count_of(jui_draw_stroke), 0);
-    CHECK_EQ_U64(test, draw_count_of(jui_draw_text), 0);
+    CHECK_EQ_U64(test, draw_count_of(jui_draw_stroke), 0); CHECK_EQ_U64(test, draw_count_of(jui_draw_text), 0);
     CHECK_EQ_U64(test, role_count(sdk_role_image), 0);
     CHECK(test, a11y_of(part_base) == 0);
+}
+
+static void start_leaves_a_gap(ctest_t *test) {
+    open_bar(default_view_width, 2);
+    set_number(part_base, work_split_part_length, 400);
+    set_number(part_base + 1, work_split_part_length, 300);
+    set_number(part_base + 1, work_split_part_start, 520);
+    jui_engine_frame(&engine);
+    uint32_t left = sdk_left(engine.frame.point[node_of(bar_slot)]);
+    CHECK(test, sdk_left(engine.frame.point[node_of(part_base)]) == left && sdk_width(engine.frame.size[node_of(part_base)]) == 160);
+    CHECK(test, sdk_left(engine.frame.point[node_of(part_base + 1)]) == left + 208 && sdk_width(engine.frame.size[node_of(part_base + 1)]) == 120);
 }
 
 static void no_press_no_focus_and_min_width(ctest_t *test) {
@@ -487,4 +495,5 @@ CTEST_SUITE("split_bar",
             { "nine_children_leave_the_last_out", nine_children_leave_the_last_out },
             { "spoken_tree_places_drawn_and_undrawn_parts", spoken_tree_places_drawn_and_undrawn_parts },
             { "part_outside_a_bar_is_silent", part_outside_a_bar_is_silent },
+            { "start_leaves_a_gap", start_leaves_a_gap },
             { "no_press_no_focus_and_min_width", no_press_no_focus_and_min_width })
