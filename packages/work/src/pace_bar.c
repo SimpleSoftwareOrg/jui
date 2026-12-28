@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 
+#include "bar_draw.h"
 #include "catalog.h"
 #include "packages/shared/shared.h"
 
@@ -11,7 +12,6 @@ enum {
     scale_max = 1000,
     percent_unit = 10,
     decimal_base = 10,
-    ascii_max = 127,
     halves = 2,
     bar_divisor = 4,
     min_bar_height = 6,
@@ -22,9 +22,6 @@ enum {
     goal_gap = 2,
     pair_count = 2,
     box_corners = 4,
-    pill_points = 14,
-    sine_scale = 222,
-    circle_scale = 256,
     flag_text = 1,
     flag_known = 2,
     flag_paint = 4,
@@ -37,28 +34,12 @@ enum {
 };
 
 typedef struct {
-    uint32_t left;
-    uint32_t right;
-    uint32_t middle;
-    uint32_t radius;
-} Pill;
-
-typedef struct {
     uint32_t info_slot;
     uint32_t label_width;
     uint32_t info_width;
     uint32_t info_top;
     uint32_t height;
 } HeadLayout;
-
-static const uint8_t tone_tokens[shared_tone_count] = {
-    sdk_token_color_primary,
-    sdk_token_color_text_secondary,
-    sdk_token_color_primary,
-    sdk_token_color_success_text,
-    sdk_token_color_warning_text,
-    sdk_token_color_error,
-};
 
 static uint32_t larger(uint32_t first, uint32_t second) {
     return first > second ? first : second;
@@ -77,10 +58,6 @@ static uint32_t marker_left(uint32_t bar_left, uint32_t width, int32_t value, ui
     return bar_left + (offset > limit ? limit : offset);
 }
 
-static bool number_known(SdkNode node, uint32_t slot) {
-    return sdk_text_byte(node, sdk_figure(node, slot, 0, 0), 0) <= ascii_max;
-}
-
 static void put_percent(int32_t value) {
     uint32_t percent = value <= 0 ? 0 : (uint32_t)value / percent_unit;
     uint32_t step = 1;
@@ -95,47 +72,6 @@ static void put_percent(int32_t value) {
     (void)sdk_scratch_put('%');
 }
 
-static void fill_box(const uint32_t *box, uint32_t colour) {
-    uint32_t first = sdk_path_point(sdk_point(box[rect_left] * sdk_path_unit, box[rect_top] * sdk_path_unit));
-    (void)sdk_path_point(sdk_point(box[rect_right] * sdk_path_unit, box[rect_bottom] * sdk_path_unit));
-    sdk_fill(first, pair_count, colour);
-}
-
-static void pill_shape(const Pill *pill, uint32_t colour) {
-    uint32_t wide = pill->radius * sine_scale / circle_scale;
-    uint32_t half = pill->radius / halves;
-    uint32_t first = sdk_path_point(sdk_point(pill->left, pill->middle - pill->radius));
-    (void)sdk_path_point(sdk_point(pill->right, pill->middle - pill->radius));
-    (void)sdk_path_point(sdk_point(pill->right + half, pill->middle - wide));
-    (void)sdk_path_point(sdk_point(pill->right + wide, pill->middle - half));
-    (void)sdk_path_point(sdk_point(pill->right + pill->radius, pill->middle));
-    (void)sdk_path_point(sdk_point(pill->right + wide, pill->middle + half));
-    (void)sdk_path_point(sdk_point(pill->right + half, pill->middle + wide));
-    (void)sdk_path_point(sdk_point(pill->right, pill->middle + pill->radius));
-    (void)sdk_path_point(sdk_point(pill->left, pill->middle + pill->radius));
-    (void)sdk_path_point(sdk_point(pill->left - half, pill->middle + wide));
-    (void)sdk_path_point(sdk_point(pill->left - wide, pill->middle + half));
-    (void)sdk_path_point(sdk_point(pill->left - pill->radius, pill->middle));
-    (void)sdk_path_point(sdk_point(pill->left - wide, pill->middle - half));
-    (void)sdk_path_point(sdk_point(pill->left - half, pill->middle - wide));
-    sdk_fill(first, pill_points, colour);
-}
-
-static void rounded_fill(const uint32_t *bar, uint32_t width, uint32_t colour) {
-    uint32_t left = bar[rect_left];
-    uint32_t top = bar[rect_top];
-    uint32_t height = bar[rect_bottom] - bar[rect_top];
-    if (width < height) {
-        uint32_t middle_x = left * sdk_path_unit + width * halves;
-        Pill pill = {middle_x, middle_x, top * sdk_path_unit + height * halves, width * halves};
-        pill_shape(&pill, colour);
-        return;
-    }
-    uint32_t radius = height * halves;
-    Pill pill = {left * sdk_path_unit + radius, (left + width) * sdk_path_unit - radius, top * sdk_path_unit + radius, radius};
-    pill_shape(&pill, colour);
-}
-
 static void track_fill(const uint32_t *bar, uint32_t height, uint32_t colour) {
     uint32_t radius = height * halves;
     uint32_t middle_y = bar[rect_top] * sdk_path_unit + radius;
@@ -145,7 +81,7 @@ static void track_fill(const uint32_t *bar, uint32_t height, uint32_t colour) {
 }
 
 static void draw_forecast(const uint32_t *box, uint32_t border, uint32_t colour) {
-    fill_box(box, (colour >> alpha_bits << alpha_bits) | forecast_alpha);
+    bar_fill_box(box, (colour >> alpha_bits << alpha_bits) | forecast_alpha);
     uint32_t inset = border * halves;
     uint32_t left_q = box[rect_left] * sdk_path_unit + inset;
     uint32_t top_q = box[rect_top] * sdk_path_unit + inset;
@@ -165,35 +101,23 @@ static void paint_markers(SdkNode node, const uint32_t *bar, uint32_t border) {
     uint32_t mark_top = bar[rect_top] - overhang;
     uint32_t mark_bottom = bar[rect_bottom] + overhang;
     uint32_t ink = sdk_token(sdk_token_color_text);
-    if (number_known(node, work_pace_bar_goal)) {
+    if (bar_number_known(node, work_pace_bar_goal)) {
         uint32_t goal_x = marker_left(bar[rect_left], width, sdk_number(node, work_pace_bar_goal), border) * sdk_path_unit + overhang;
         uint32_t first = sdk_path_point(sdk_point(goal_x, mark_top * sdk_path_unit));
         (void)sdk_path_point(sdk_point(goal_x, mark_bottom * sdk_path_unit));
         sdk_stroke(first, pair_count, ink, (border * sdk_path_unit) | (goal_dash << sdk_pen_dash_shift) | (goal_gap << sdk_pen_gap_shift));
     }
-    if (number_known(node, work_pace_bar_due)) {
+    if (bar_number_known(node, work_pace_bar_due)) {
         uint32_t due_x = marker_left(bar[rect_left], width, sdk_number(node, work_pace_bar_due), overhang);
         uint32_t due_box[4] = {due_x, mark_top, due_x + overhang, mark_bottom};
-        fill_box(due_box, ink);
+        bar_fill_box(due_box, ink);
     }
-}
-
-static void paint_dash(const uint32_t *bar, uint32_t overhang) {
-    uint32_t width = bar[rect_right] - bar[rect_left];
-    uint32_t height = bar[rect_bottom] - bar[rect_top];
-    uint32_t dash_w = height * halves;
-    uint32_t dash_h = overhang > height ? height : overhang;
-    dash_w = dash_w > width / halves ? width / halves : dash_w;
-    uint32_t left = bar[rect_left] + (width - dash_w) / halves;
-    uint32_t top = bar[rect_top] + (height - dash_h) / halves;
-    uint32_t dash_box[4] = {left, top, left + dash_w, top + dash_h};
-    fill_box(dash_box, sdk_token(sdk_token_color_text_secondary));
 }
 
 static void paint_used(SdkNode node, const uint32_t *bar, uint32_t border, uint32_t colour) {
     uint32_t width = bar[rect_right] - bar[rect_left];
     uint32_t used = scaled_x(sdk_number(node, work_pace_bar_value), width);
-    if (number_known(node, work_pace_bar_forecast)) {
+    if (bar_number_known(node, work_pace_bar_forecast)) {
         uint32_t end = scaled_x(sdk_number(node, work_pace_bar_forecast), width);
         if (end > used) {
             uint32_t cast_box[4] = {bar[rect_left] + used, bar[rect_top], bar[rect_left] + end, bar[rect_bottom]};
@@ -201,33 +125,29 @@ static void paint_used(SdkNode node, const uint32_t *bar, uint32_t border, uint3
         }
     }
     if (used > 0) {
-        rounded_fill(bar, used, colour);
+        bar_rounded_fill(bar, used, colour);
     }
 }
 
 static void paint_bar(SdkNode node, const uint32_t *bar, uint32_t border, uint32_t flags) {
     uint32_t height = bar[rect_bottom] - bar[rect_top];
-    uint32_t colour = sdk_token(tone_tokens[shared_tone(node, work_pace_bar_tone)]);
+    uint32_t colour = bar_tone_colour(shared_tone(node, work_pace_bar_tone));
     track_fill(bar, height, sdk_token(sdk_token_color_divider));
     if ((flags & flag_known) != 0) {
         paint_used(node, bar, border, colour);
     } else {
-        paint_dash(bar, border * halves);
+        bar_dash(bar, border * halves);
     }
     paint_markers(node, bar, border);
 }
 
 static void expose(SdkNode node, uint32_t flags) {
-    static const char unknown_word[] = "unknown";
     if ((flags & flag_bare) != 0) {
         return;
     }
     sdk_a11y(node, sdk_role_progressbar, work_pace_bar_label);
     if ((flags & flag_known) == 0) {
-        sdk_scratch_clear();
-        for (uint32_t index = 0; unknown_word[index] != 0; index++) {
-            (void)sdk_scratch_put((uint8_t)unknown_word[index]);
-        }
+        bar_put_unknown();
         sdk_a11y_state(node, 0, sdk_ref_scratch);
         if ((flags & flag_text) != 0) {
             sdk_a11y_description(node, work_pace_bar_text);
@@ -278,7 +198,7 @@ static void draw_head(SdkNode node, SdkPoint point, uint32_t width, const HeadLa
 }
 
 static uint32_t pace_flags(SdkNode node) {
-    uint32_t known = number_known(node, work_pace_bar_value) ? flag_known : 0;
+    uint32_t known = bar_number_known(node, work_pace_bar_value) ? flag_known : 0;
     if (sdk_text_length(node, work_pace_bar_text) > 0) {
         return known | flag_text;
     }

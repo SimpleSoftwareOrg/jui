@@ -21,7 +21,16 @@ typedef struct {
 typedef struct {
     uint32_t left;
     uint32_t total;
+    uint32_t widths[split_lay_max_pieces];
 } RunBox;
+
+typedef struct {
+    const DrawnPiece *drawn;
+    const SplitRun *runs;
+    uint32_t count;
+    uint32_t width;
+    SplitBox *boxes;
+} LayContext;
 
 static int32_t bounded(int32_t value) {
     if (value < 0) {
@@ -123,27 +132,28 @@ static void fill_widths(uint32_t *widths, uint32_t count) {
     }
 }
 
-static RunBox lay_run(const SplitRun *run, const DrawnPiece *drawn, uint32_t width, uint32_t *widths) {
+static void lay_run(const SplitRun *run, const DrawnPiece *drawn, uint32_t width, RunBox *box) {
     uint32_t gaps = split_lay_gap * (run->count - 1);
     uint32_t run_left = rounded_scaled(run->begin, width);
     uint32_t run_right = rounded_scaled(run->end, width);
     int32_t room = (int32_t)run_right - (int32_t)run_left - (int32_t)gaps;
     uint32_t least = split_lay_min_width * run->count;
     if (room < (int32_t)least) {
-        fill_widths(widths, run->count);
-        uint32_t total = least + gaps;
-        uint32_t left = run_left;
-        if (left + total > width) {
-            left = total <= width ? width - total : 0;
+        fill_widths(box->widths, run->count);
+        box->total = least + gaps;
+        box->left = run_left;
+        if (box->left + box->total > width) {
+            box->left = box->total <= width ? width - box->total : 0;
         }
-        return (RunBox){left, total};
+        return;
     }
-    distribute(run, drawn, (uint32_t)room, widths);
-    raise_widths(widths, run->count);
-    return (RunBox){run_left, run_right - run_left};
+    distribute(run, drawn, (uint32_t)room, box->widths);
+    raise_widths(box->widths, run->count);
+    box->left = run_left;
+    box->total = run_right - run_left;
 }
 
-static void fit_run(const SplitRun *run, const DrawnPiece *drawn, uint32_t width, RunBox *box, uint32_t *widths) {
+static void fit_run(const SplitRun *run, const DrawnPiece *drawn, uint32_t width, RunBox *box) {
     if (box->left + box->total <= width) {
         return;
     }
@@ -152,21 +162,37 @@ static void fit_run(const SplitRun *run, const DrawnPiece *drawn, uint32_t width
     if (available < split_lay_min_width * run->count + gaps) {
         return;
     }
-    distribute(run, drawn, available - gaps, widths);
-    raise_widths(widths, run->count);
+    distribute(run, drawn, available - gaps, box->widths);
+    raise_widths(box->widths, run->count);
     box->total = available;
 }
 
-static void put_run_boxes(const SplitRun *run, const DrawnPiece *drawn, const RunBox *box, const uint32_t *widths, SplitBox *boxes) {
+static void put_run_boxes(const SplitRun *run, const DrawnPiece *drawn, const RunBox *box, SplitBox *boxes) {
     uint32_t cursor = box->left;
     for (uint32_t i = 0; i < run->count; i++) {
         SplitBox *out = &boxes[drawn[run->first + i].index];
         out->left = cursor;
-        out->right = cursor + widths[i];
+        out->right = cursor + box->widths[i];
         out->drawn = true;
         out->round_left = i == 0;
         out->round_right = i + 1 == run->count;
         cursor = out->right + split_lay_gap;
+    }
+}
+
+static void lay_runs(const LayContext *lay) {
+    uint32_t previous_right = 0;
+    bool has_previous = false;
+    for (uint32_t i = 0; i < lay->count; i++) {
+        RunBox box;
+        lay_run(&lay->runs[i], lay->drawn, lay->width, &box);
+        if (has_previous && box.left <= previous_right) {
+            box.left += previous_right + split_lay_gap - box.left;
+            fit_run(&lay->runs[i], lay->drawn, lay->width, &box);
+        }
+        put_run_boxes(&lay->runs[i], lay->drawn, &box, lay->boxes);
+        previous_right = box.left + box.total;
+        has_previous = true;
     }
 }
 
@@ -178,18 +204,6 @@ void split_lay(const SplitPiece *pieces, uint32_t count, uint32_t width, SplitBo
     for (uint32_t i = 0; i < split_lay_max_pieces; i++) {
         boxes[i] = (SplitBox){0, 0, false, false, false};
     }
-    uint32_t previous_right = 0;
-    bool has_previous = false;
-    for (uint32_t i = 0; i < run_count; i++) {
-        uint32_t widths[split_lay_max_pieces];
-        RunBox box = lay_run(&runs[i], drawn, width, widths);
-        if (has_previous && box.left <= previous_right) {
-            uint32_t shift = previous_right + split_lay_gap - box.left;
-            box.left += shift;
-            fit_run(&runs[i], drawn, width, &box, widths);
-        }
-        put_run_boxes(&runs[i], drawn, &box, widths, boxes);
-        previous_right = box.left + box.total;
-        has_previous = true;
-    }
+    LayContext lay = {drawn, runs, run_count, width, boxes};
+    lay_runs(&lay);
 }
