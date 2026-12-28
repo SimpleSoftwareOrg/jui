@@ -120,6 +120,16 @@ void kit_set_child(uint32_t parent, const uint32_t *kid) {
     put_children(parent, "child", kid, 1);
 }
 
+void kit_set_template(uint32_t parent, uint32_t item, const char *path) {
+    RecordsChildren *record = open_record(records_kind_children);
+    record->component = parent;
+    record->key = RECORDS_NONE;
+    record->template = item;
+    record->key_name = span_of("children");
+    record->path = span_of(path);
+    end_record();
+}
+
 void kit_add_text(uint32_t component, const char *words) {
     kit_add_basic(component, "Text");
     kit_set_named_text(component, "text", words);
@@ -161,6 +171,16 @@ void kit_set_named_text(uint32_t component, const char *name, const char *text) 
     record->value = records_value_string;
     record->key_name = span_of(name);
     record->text = span_of(text);
+    end_record();
+}
+
+void kit_set_named_flag(uint32_t component, const char *name, bool value) {
+    RecordsProperty *record = open_record(records_kind_property);
+    record->component = component;
+    record->key = RECORDS_NONE;
+    record->value = records_value_boolean;
+    record->key_name = span_of(name);
+    record->number = value ? 1 : 0;
     end_record();
 }
 
@@ -294,6 +314,25 @@ bool kit_has_a11y_flag(uint32_t node, uint32_t flag) {
     return false;
 }
 
+bool kit_has_a11y(uint32_t node) {
+    for (uint32_t i = 0; i < kit_engine.frame.a11y_count; i++) {
+        if (kit_engine.frame.a11y[i].node == node) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool kit_unnamed_group(uint32_t node) {
+    for (uint32_t i = 0; i < kit_engine.frame.a11y_count; i++) {
+        const JuiA11y *entry = &kit_engine.frame.a11y[i];
+        if (entry->node == node) {
+            return entry->role == sdk_role_group && entry->text_length == 0;
+        }
+    }
+    return false;
+}
+
 bool kit_a11y_is(uint32_t node, uint32_t role, const char *wanted) {
     for (uint32_t i = 0; i < kit_engine.frame.a11y_count; i++) {
         const JuiA11y *entry = &kit_engine.frame.a11y[i];
@@ -342,4 +381,82 @@ uint32_t kit_bar_scene(uint32_t width, const char *route) {
         kit_set_bound(1, nav_nav_bar_route, "/route");
     }
     return 1;
+}
+
+enum {
+    panes_root,
+    panes_part,
+    panes_list = 3,
+    panes_detail,
+    panes_row = 9,
+    panes_row_label,
+    panes_detail_row,
+    panes_detail_label
+};
+
+static void panes_button(uint32_t button, uint32_t label) {
+    uint32_t child = label;
+    kit_add_basic(button, "Button");
+    kit_set_named_text(button, "variant", "borderless");
+    kit_set_child(button, &child);
+    kit_add_basic(label, "Text");
+    kit_set_bound(label, 0, "name");
+}
+
+static void panes_rooms(void) {
+    kit_put_array("/rooms");
+    kit_put_data("/rooms/0/id", "a");
+    kit_put_data("/rooms/0/name", "Alpha");
+    kit_put_data("/rooms/1/id", "b");
+    kit_put_data("/rooms/1/name", "Bravo");
+    kit_put_data("/rooms/2/id", "c");
+    kit_put_data("/rooms/2/name", "Charlie");
+}
+
+void kit_panes_rows_scene(uint32_t width) {
+    uint32_t root_kids[1] = {panes_part};
+    uint32_t part_kids[2] = {panes_list, panes_detail};
+    kit_setup_tree(width, 600);
+    kit_add_basic(panes_root, "Column");
+    kit_add_nav(panes_part, nav_list_detail);
+    kit_set_bound(panes_part, nav_list_detail_chosen, "/chosen");
+    kit_add_basic(panes_list, "List");
+    kit_set_named_flag(panes_list, "juiRows", true);
+    kit_set_template(panes_list, panes_row, "/rooms");
+    panes_button(panes_row, panes_row_label);
+    kit_add_basic(panes_detail, "Column");
+    kit_set_named_flag(panes_detail, "juiRows", true);
+    kit_set_template(panes_detail, panes_detail_row, "/notes");
+    panes_button(panes_detail_row, panes_detail_label);
+    kit_set_children(panes_part, part_kids, 2);
+    kit_set_children(panes_root, root_kids, 1);
+    panes_rooms();
+}
+
+static uint32_t panes_node(uint32_t slot, uint32_t item) {
+    uint32_t row = jui_component_row(&kit_engine.tables, slot);
+    for (uint32_t node = 0; node < kit_engine.frame.nodes; node++) {
+        if (kit_engine.frame.row[node] == row && kit_engine.frame.index[node] == item) {
+            return node;
+        }
+    }
+    return jui_row_none;
+}
+
+uint32_t kit_panes_row(uint32_t item) {
+    return panes_node(panes_row, item);
+}
+
+uint32_t kit_panes_detail_row(uint32_t item) {
+    return panes_node(panes_detail_row, item);
+}
+
+bool kit_any_box(uint32_t box) {
+    for (uint32_t i = 0; i < kit_engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &kit_engine.frame.draws[i];
+        if (draw->kind == jui_draw_rect && (draw->style & 0xFF) == box) {
+            return true;
+        }
+    }
+    return false;
 }

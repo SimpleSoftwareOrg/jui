@@ -252,7 +252,7 @@ static uint32_t field_above(SdkNode field) {
     case form_auto_complete: return form_field_line(field, form_auto_complete_label);
     case form_date_range_picker: return form_field_line(field, form_date_range_picker_label);
     case form_money_input: return form_field_line(field, form_money_input_label);
-    default: return 0;
+    default: return sdk_label_space(field);
     }
 }
 
