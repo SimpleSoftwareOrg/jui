@@ -2,8 +2,8 @@
 
 enum {
     wide_columns = 8, max_shown = 3, short_len = 3, min_base = 36, quarters = 4, pill_pad = 2,
-    box_touch = 44, box_pad = 8, box_gap = 4, frame_thick = 2,
-    box_entry = 1, box_tone_shift = 1, tone_mask = 7, day_mask = 0xFFFF, day_shift = 16, box_past = 16, box_closed = 32
+    box_touch = 44, box_pad = 8, box_gap = 4, box_edge = 2,
+    box_entry = 1, box_tone_shift = 1, tone_mask = 7, day_mask = 0xFFFF, day_shift = 16, box_past = 16, box_closed = 32, box_caption = 64
 };
 
 static uint16_t short_of(uint32_t value) { return form_less(value, UINT16_MAX) & UINT16_MAX; }
@@ -284,27 +284,27 @@ static uint32_t draw_today_pill(const FormDayCell *cell, SdkSize digits, uint32_
     return pill_x + form_centered(pill_w, sdk_width(digits));
 }
 
-static uint32_t day_number_style(const FormDayCell *cell, const FormEntriesMetrics *metrics, uint32_t flags) {
-    bool cramped = form_entries_cramped(metrics->column);
-    uint32_t plain = cramped ? sdk_style_caption : sdk_style_body;
-    uint32_t chosen = cramped ? sdk_style_chosen_caption : sdk_style_chosen;
-    if (cell->box == sdk_box_button_primary) {
-        return sdk_style_inverse;
-    }
+static uint32_t day_number_style(const FormDayCell *cell, const FormEntriesMetrics *metrics, uint32_t flags, bool caption) {
+    if (cell->box == sdk_box_button_primary) { return sdk_style_inverse; }
     if (cell->box == closed_box()) {
-        return flags == 0 && cell->serial == metrics->today ? chosen : sdk_style_placeholder;
+        return flags == 0 && cell->serial == metrics->today ? (caption ? sdk_style_chosen_caption : sdk_style_chosen) : sdk_style_placeholder;
     }
     uint32_t tone = (flags >> box_tone_shift) & tone_mask;
-    if (tone != 0) {
-        return plain | tone << sdk_text_tone_shift;
+    if (cell->box == sdk_box_day) {
+        uint32_t strong = caption ? sdk_style_caption | sdk_text_strong : sdk_style_strong;
+        return tone != 0 ? strong | tone << sdk_text_tone_shift : strong;
     }
-    return cell->serial == metrics->today ? chosen : plain;
+    uint32_t plain = caption ? sdk_style_caption : sdk_style_body;
+    if (tone != 0) { return plain | tone << sdk_text_tone_shift; }
+    return cell->serial == metrics->today ? (caption ? sdk_style_chosen_caption : sdk_style_chosen) : plain;
 }
 
 __attribute__((minsize)) static void paint_day_number(SdkNode node, const FormDayCell *cell, int32_t day_flags, const FormEntriesMetrics *metrics) {
     int32_t day = day_flags & day_mask;
     uint32_t flags = (uint32_t)day_flags >> day_shift;
-    uint32_t style = day_number_style(cell, metrics, flags);
+    bool caption = (flags & box_caption) != 0;
+    flags &= ~(uint32_t)box_caption;
+    uint32_t style = day_number_style(cell, metrics, flags, caption);
     sdk_scratch_clear();
     form_entry_put_decimal((uint32_t)day);
     SdkSize digits = sdk_text_size(node, sdk_ref_scratch, style, 0);
@@ -331,39 +331,45 @@ typedef struct {
     SdkSize size;
 } FormBoxPlace;
 
-static FormBoxPlace box_place(const FormDayCell *cell, const FormEntriesMetrics *metrics) {
+static uint32_t box_width(const FormEntriesMetrics *metrics) {
     uint32_t side = metrics->day_height - box_gap;
     uint32_t across = metrics->column > box_gap ? metrics->column - box_gap : metrics->column;
-    SdkSize size = sdk_size(form_less(side, across), side);
-    SdkPoint point = sdk_point(sdk_left(cell->point) + form_centered(metrics->column, sdk_width(size)), sdk_top(cell->point));
-    return (FormBoxPlace){point, size};
+    return form_less(side, across);
 }
 
-static uint32_t box_frame(uint32_t tone) {
-    return tone != 0 ? sdk_box_card_warning | (tone == sdk_tone_error ? (uint32_t)sdk_variant_error << sdk_variant_shift : 0) : sdk_box_caret;
+static FormBoxPlace box_place(const FormDayCell *cell, const FormEntriesMetrics *metrics) {
+    uint32_t side = metrics->day_height - box_gap;
+    SdkPoint point = sdk_point(sdk_left(cell->point) + form_centered(metrics->column, cell->width), sdk_top(cell->point));
+    return (FormBoxPlace){point, sdk_size(cell->width, side)};
+}
+
+static bool number_fits(SdkNode node, uint32_t day, uint32_t style, uint32_t width) {
+    sdk_scratch_clear(); form_entry_put_decimal(day);
+    uint32_t digits = sdk_width(sdk_text_size(node, sdk_ref_scratch, style, 0));
+    uint32_t edge = (sdk_token(sdk_token_focus_width) + box_edge) * form_halves;
+    return digits + edge <= width;
+}
+
+static uint32_t day_frame(uint32_t tone, bool disabled) {
+    uint32_t box = tone == sdk_tone_warning ? sdk_box_day_warning : sdk_box_day;
+    box |= tone == sdk_tone_error ? (uint32_t)sdk_variant_error << sdk_variant_shift : 0;
+    return disabled ? box | (uint32_t)sdk_variant_disabled << sdk_variant_shift : box;
 }
 
 static void paint_chosen_box(FormDayCell *cell, const FormBoxPlace *place, uint32_t flags, bool pointed) {
-    if (flags == 0) {
-        form_paint_outline(place->point, place->size, sdk_box_button_primary);
-        cell->box = sdk_box_count;
-        return;
-    }
+    if (flags == 0) { form_paint_outline(place->point, place->size, sdk_box_button_primary); cell->box = sdk_box_count; return; }
     sdk_rect(place->point, place->size, sdk_box_button_primary | (pointed ? (uint32_t)sdk_variant_hover << sdk_variant_shift : 0));
     cell->box = sdk_box_button_primary;
     uint32_t tone = (flags >> box_tone_shift) & tone_mask;
     if (tone != 0) {
-        form_paint_frame(place->point, place->size, box_frame(tone), frame_thick);
+        sdk_rect(place->point, place->size, day_frame(tone, false));
     }
 }
 
 static void paint_entry_box(FormDayCell *cell, const FormBoxPlace *place, uint32_t flags, uint32_t state) {
-    if ((state & box_past) != 0) {
-        sdk_rect(place->point, place->size, sdk_box_button);
-    } else {
-        form_paint_frame(place->point, place->size, box_frame((flags >> box_tone_shift) & tone_mask), frame_thick);
-    }
-    cell->box = (state & box_closed) != 0 ? closed_box() : ((state & box_past) != 0 ? sdk_box_button : sdk_box_caret);
+    bool past = (state & box_past) != 0, closed = (state & box_closed) != 0;
+    sdk_rect(place->point, place->size, past ? sdk_box_placeholder : day_frame((flags >> box_tone_shift) & tone_mask, closed));
+    cell->box = closed ? closed_box() : (past ? sdk_box_placeholder : sdk_box_day);
 }
 
 static void paint_box_shape(FormDayCell *cell, const FormDayMarks *marks, const FormEntriesMetrics *metrics, uint32_t flags) {
@@ -384,11 +390,29 @@ static void paint_box_shape(FormDayCell *cell, const FormDayMarks *marks, const 
     }
 }
 
+static uint32_t day_box_marker(const FormDayCell *cell, const FormDayMarks *marks, const FormEntriesMetrics *metrics, uint32_t flags) {
+    if (cell->serial == metrics->chosen) { return flags != 0 ? sdk_box_button_primary : sdk_box_count; }
+    bool allowed = form_allowed(marks, cell->serial);
+    if (flags == 0) { return allowed ? sdk_box_count : closed_box(); }
+    return !allowed ? closed_box() : (cell->serial < metrics->today ? sdk_box_placeholder : sdk_box_day);
+}
+
 static void paint_boxed_day(SdkNode node, FormDayCell *cell, const FormDayMarks *marks, const FormEntriesMetrics *metrics) {
     uint32_t flags = box_flags(node, cell, metrics);
+    FormDayCell styled = *cell;
+    styled.box = day_box_marker(cell, marks, metrics, flags);
+    uint32_t day = cell->serial - marks->shown + 1, width = box_width(metrics);
+    bool caption = false;
+    if ((flags != 0 || cell->serial == metrics->chosen) && !number_fits(node, day, day_number_style(&styled, metrics, flags, false), width)) {
+        caption = true;
+        if (!number_fits(node, day, day_number_style(&styled, metrics, flags, true), width)) {
+            width = metrics->column > box_edge ? metrics->column - box_edge : metrics->column;
+        }
+    }
+    cell->width = width;
     paint_box_shape(cell, marks, metrics, flags);
     paint_ring(cell, marks, metrics);
-    paint_day_number(node, cell, (int32_t)(cell->serial - marks->shown + 1) | (int32_t)flags << day_shift, metrics);
+    paint_day_number(node, cell, (int32_t)day | (int32_t)(flags | (caption ? box_caption : 0)) << day_shift, metrics);
 }
 
 static void emit_day_a11y(SdkNode node, const FormDayCell *cell, const FormDayMarks *marks, const FormEntriesMetrics *metrics) {

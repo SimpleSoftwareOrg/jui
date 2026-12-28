@@ -117,7 +117,6 @@ bool form_range_pick(SdkNode node, uint32_t serial, uint32_t slots, uint32_t pic
 uint32_t form_month_inset(SdkNode node);
 void form_paint_turn(SdkPoint cell, SdkSize box, uint32_t turn, uint32_t pointed);
 void form_paint_outline(SdkPoint cell, SdkSize size, uint32_t box);
-void form_paint_frame(SdkPoint cell, SdkSize size, uint32_t box, uint32_t thick);
 void form_month_paint(SdkNode node, SdkPoint point, const FormDayMarks *marks);
 void form_month_a11y(SdkNode node, const FormDayMarks *marks, uint32_t label, uint32_t flags);
 uint32_t form_cursor_moved(uint32_t serial, uint32_t key, uint32_t start);

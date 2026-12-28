@@ -81,7 +81,9 @@ static void check_day_frame(ctest_t *test, uint32_t theme, uint32_t mode) {
     struct render_box_style error = paint_box_style(sdk_box_day | sdk_variant_error << sdk_variant_shift, unit);
     struct render_box_style button = paint_box_style(sdk_box_button, unit);
     struct render_box_style ring = paint_box_style(sdk_box_focus_ring, unit);
+    struct render_box_style past = paint_box_style(sdk_box_placeholder, unit);
     CHECK(test, day.fill.alpha == 0 && warning.fill.alpha == 0 && error.fill.alpha == 0);
+    CHECK(test, past.fill.alpha != 0 && past.border_width == 0);
     CHECK_EQ_U64(test, day.border_width, ring.border_width);
     CHECK_EQ_U64(test, warning.border_width, ring.border_width);
     CHECK_EQ_U64(test, error.border_width, ring.border_width);
