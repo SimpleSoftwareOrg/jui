@@ -117,6 +117,7 @@ another field (`runId`, `key`) stay with the position as before, until their dat
 
 `"juiRows": true` on a `List` or a `Column` (a plain boolean written in the page, not a path) makes its shown children touch, with one thin
 line (`sdk_token_border_width`) in the Divider colour (`sdk_box_divider`) between two neighbours and none above the first or below the last.
+`"juiRowLines": false` (static boolean, true or left out by default) removes the line and the room it takes; rows still touch, keep their heights, their lead and the ground under the pointer.
 A child without a size (hidden or an empty `Column`) is no row and gets no line. Each row is at least
 `max(control_height, line_height_body + 2 * gap)` high (38 px on the desk, 48 under a finger) and grows with larger text. A Text, Icon, Image,
 Row or Column stands in the middle with at least one gap above and below; every other child (Button, Card, a field, a part of a package, a
@@ -191,6 +192,7 @@ advertise them as `org_simplesoftware_jui_basic`.
 | List | `juiSelection` | DataBinding only | the path the List writes its selection to (the core selection model); a literal or a call is refused |
 | List | `juiSelectionMode` | `"single"` \| `"multiple"` | how many items can be selected (default `single`) |
 | Column, List | `juiRows` | boolean | children touch with one thin Divider-coloured line between them, no gap, at least `max(control_height, line_height_body + 2 * gap)` high ([Rows](#rows)) |
+| Column, List | `juiRowLines` | boolean | `false` draws no line and leaves no room for one between rows of `juiRows`; true or left out keeps the line |
 | TextField, CheckBox, ChoicePicker, Slider, DateTimeInput | `disabled` | DynamicBoolean | while true the input takes no focus, no tap and no change, draws the disabled look and is announced as disabled (ChoicePicker keeps it in slot 8, after `weight` at 7) |
 
 ## Video and AudioPlayer

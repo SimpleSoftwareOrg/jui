@@ -19,6 +19,14 @@ bool basic_has_rows(SdkNode node) {
     return kind == jui_basic_column || (kind == jui_basic_list && sdk_number(node, jui_basic_list_direction) != list_horizontal);
 }
 
+static bool row_lines(SdkNode node) {
+    uint32_t slot = sdk_kind(node) == jui_basic_list ? jui_basic_list_row_lines : jui_basic_column_row_lines;
+    if (sdk_number(node, slot) != 0) {
+        return true;
+    }
+    return sdk_text_length(node, slot) == 0;
+}
+
 bool basic_flush(SdkNode node) {
     return sdk_number(node, jui_basic_button_variant) == jui_basic_variant_borderless && basic_has_rows(sdk_parent(node));
 }
@@ -78,6 +86,10 @@ static uint32_t row_height(SdkNode child, uint32_t pad) {
     return larger(larger(least, sdk_token(sdk_token_control_height)), sdk_height(sdk_child_size(child)) + pad);
 }
 
+static uint32_t gap_between_rows(bool lines, uint32_t used, uint32_t height) {
+    return lines && used != 0 && height != 0 ? sdk_token(sdk_token_border_width) : 0;
+}
+
 static uint32_t marks_of(uint32_t pad, uint32_t line) {
     return (pad != 0 ? jui_row_lead : 0) | (line != 0 ? jui_row_line : 0);
 }
@@ -92,6 +104,7 @@ static void place_row(SdkNode child, SdkPoint start, SdkSize size, uint32_t mark
 SdkSize basic_rows_walk(SdkNode node, SdkPoint point, SdkSize size, bool place) {
     uint32_t used = 0;
     uint32_t width = 0;
+    bool lines = row_lines(node);
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode child = sdk_child(node, i);
         if (!jui_frame_in_flow(child)) {
@@ -99,7 +112,7 @@ SdkSize basic_rows_walk(SdkNode node, SdkPoint point, SdkSize size, bool place) 
         }
         uint32_t pad = pad_of(child);
         uint32_t height = sdk_child_size(child) == 0 ? 0 : row_height(child, pad);
-        uint32_t line = used != 0 && height != 0 ? sdk_token(sdk_token_border_width) : 0;
+        uint32_t line = gap_between_rows(lines, used, height);
         if (place) {
             place_row(child, point + sdk_point(0, used + line), height == 0 ? 0 : sdk_size(sdk_width(size), height), marks_of(pad, line));
         }

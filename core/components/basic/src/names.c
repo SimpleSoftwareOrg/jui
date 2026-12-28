@@ -25,7 +25,8 @@ const char jui_basic_names_text[] =
     "text\0" "variant\0" "juiVerbatim\0" "juiTone\0" "juiStrong\0" "justify\0" "align\0" "direction\0" "axis\0"
     "action\0" "@checks\0" "juiBusy\0" "juiBusyOnPress\0" "label\0" "value\0" "placeholder\0" "readOnly\0" "maxLength\0" "disabled\0" "name\0"
     "url\0" "description\0"
-    "fit\0" "min\0" "max\0" "steps\0" "enableDate\0" "enableTime\0" "options\0" "displayStyle\0" "filterable\0" "tabs\0" "posterUrl\0" "juiRows\0";
+    "fit\0" "min\0" "max\0" "steps\0" "enableDate\0" "enableTime\0" "options\0" "displayStyle\0" "filterable\0" "tabs\0"
+    "posterUrl\0" "juiRows\0" "juiRowLines\0";
 
 enum {
     values_icon_names = 0,
@@ -93,7 +94,8 @@ enum {
     name_tabs = name_filterable + 11,
     name_poster_url = name_tabs + 5,
     name_jui_rows = name_poster_url + 10,
-    names_text_bytes = name_jui_rows + 8 + 1
+    name_jui_row_lines = name_jui_rows + 8,
+    names_text_bytes = name_jui_row_lines + 12 + 1
 };
 
 _Static_assert(values_tone_names == jui_basic_tone_values, "jui_basic_tone_values offset");
@@ -108,9 +110,11 @@ const JuiBasicProperty jui_basic_properties[] = {
     {name_justify, jui_basic_stack_justify, 7, values_justify_values},
     {name_align, jui_basic_stack_align, 4, values_align_values},
     {name_jui_rows, jui_basic_column_rows, 0, 0},
+    {name_jui_row_lines, jui_basic_column_row_lines, 0, 0},
     {name_direction, jui_basic_list_direction, 2, values_direction_values},
     {name_align, jui_basic_list_align, 4, values_align_values},
     {name_jui_rows, jui_basic_list_rows, 0, 0},
+    {name_jui_row_lines, jui_basic_list_row_lines, 0, 0},
     {name_axis, jui_basic_divider_axis, 2, values_axis_values},
     {name_variant, jui_basic_button_variant, 3, values_button_variants},
     {name_action, jui_basic_button_action, 0, 0},
@@ -169,22 +173,22 @@ const JuiBasicProperty jui_basic_properties[] = {
 const JuiBasicType jui_basic_types[jui_basic_kind_count] = {
     [jui_basic_text] = {type_text, 0, 5},
     [jui_basic_row] = {type_row, 5, 2},
-    [jui_basic_column] = {type_column, 5, 3},
-    [jui_basic_list] = {type_list, 8, 3},
+    [jui_basic_column] = {type_column, 5, 4},
+    [jui_basic_list] = {type_list, 9, 4},
     [jui_basic_card] = {type_card, 0, 0},
-    [jui_basic_divider] = {type_divider, 11, 1},
-    [jui_basic_button] = {type_button, 12, 6},
-    [jui_basic_text_field] = {type_text_field, 18, 8},
-    [jui_basic_check_box] = {type_check_box, 26, 4},
-    [jui_basic_icon] = {type_icon, 30, 2},
-    [jui_basic_image] = {type_image, 32, 4},
-    [jui_basic_slider] = {type_slider, 36, 7},
-    [jui_basic_date_time] = {type_date_time_input, 43, 8},
-    [jui_basic_choice_picker] = {type_choice_picker, 51, 8},
-    [jui_basic_tabs] = {type_tabs, 59, 1},
+    [jui_basic_divider] = {type_divider, 13, 1},
+    [jui_basic_button] = {type_button, 14, 6},
+    [jui_basic_text_field] = {type_text_field, 20, 8},
+    [jui_basic_check_box] = {type_check_box, 28, 4},
+    [jui_basic_icon] = {type_icon, 32, 2},
+    [jui_basic_image] = {type_image, 34, 4},
+    [jui_basic_slider] = {type_slider, 38, 7},
+    [jui_basic_date_time] = {type_date_time_input, 45, 8},
+    [jui_basic_choice_picker] = {type_choice_picker, 53, 8},
+    [jui_basic_tabs] = {type_tabs, 61, 1},
     [jui_basic_modal] = {type_modal, 0, 0},
-    [jui_basic_video] = {type_video, 60, 2},
-    [jui_basic_audio] = {type_audio_player, 62, 2},
+    [jui_basic_video] = {type_video, 62, 2},
+    [jui_basic_audio] = {type_audio_player, 64, 2},
 };
 
 static bool word_matches(const char *word, const uint8_t *bytes, uint32_t length) {
