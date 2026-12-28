@@ -29,6 +29,7 @@ const editors = {
   AutoComplete: { data: { text: 'Old words' }, path: 'text', type: 'Zed' },
   DateTimeInput: { data: { date: '2026-12-15' }, path: 'date', type: '24.12.2027', says: '2027-12-24' },
   ChoicePicker: { x: { filterable: true }, first: 'o', type: 'Tw' },
+  Palette: { data: { open: true, query: 'Old words', rows: [] }, path: 'query', type: 'Zed' },
   MoneyInput: { data: { nothing: 5000 }, path: 'nothing', type: '75' },
 };
 const tabsMost = 8;
