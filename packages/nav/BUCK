@@ -76,3 +76,15 @@ c_test(
         "//core/host:host",
     ],
 )
+
+c_test(
+    name = "drawer_test",
+    srcs = ["tests/drawer_test.c"],
+    deps = [
+        ":kit",
+        ":nav",
+        "//core/frame:frame",
+        "//core/host:host",
+        "//records:records",
+    ],
+)

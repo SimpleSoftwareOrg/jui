@@ -203,8 +203,16 @@ static uint32_t side_between(uint32_t head, uint32_t tail, uint32_t gap, bool ti
     return head != 0 && tail != 0 ? gap >> (tight ? 1 : 0) : 0;
 }
 
-static void side_access(SdkNode node, uint32_t foot) {
-    sdk_a11y(node, sdk_role_navigation, sdk_slot_count);
+static void side_access(SdkNode node, uint32_t foot, uint32_t flags) {
+    uint32_t role = sdk_role_navigation;
+    uint32_t name = sdk_slot_count;
+    if ((flags & nav_side_dialog) != 0) {
+        role = sdk_role_dialog;
+        sdk_scratch_clear();
+        nav_put_text("Navigation");
+        name = sdk_ref_scratch;
+    }
+    sdk_a11y(node, role, name);
     if (foot != 0) {
         sdk_a11y_state(node, sdk_a11y_drawn_order, sdk_slot_count);
     }
@@ -226,7 +234,7 @@ uint32_t nav_side_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t fla
     }
     if (width != 0) {
         paint_note(node, sdk_point(sdk_left(point) + side_lead(gap, pad), sdk_top(point) + top + tail - note), room, packed);
-        side_access(node, foot);
+        side_access(node, foot, flags);
     }
     return head + between + tail;
 }

@@ -27,6 +27,7 @@ enum {
     nav_side_inset = 16,
     nav_side_foot = 32,
     nav_item_bar = 64,
+    nav_side_dialog = 128,
     nav_note_safe_bytes = 248,
     nav_utf8_tail_mask = 0xC0,
     nav_utf8_tail = 0x80,

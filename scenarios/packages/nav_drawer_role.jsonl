@@ -1,0 +1,27 @@
+{"scenario": {"title": "Docked and modal Drawer roles in the accessibility tree: a permanent Drawer reports navigation with its name and items, an open modal Drawer reports dialog with its accessibility.label or Navigation when unlabelled, and Escape or a press beside it closes it and returns focus to the button that opened it", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [640, 320]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "home"}, "drawer": false, "plain": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Row", "children": ["docked", "page"]}, {"id": "docked", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "Drawer", "variant": "permanent", "route": {"@path": "/nav/route"}, "accessibility": {"label": "Sections"}, "children": ["p_home", "p_staff"]}, {"id": "p_home", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Home", "icon": "home", "route": "home"}, {"id": "p_staff", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Staff", "icon": "person", "route": "staff"}, {"id": "page", "component": "Column", "children": ["menu_btn", "modal", "plain_modal"]}, {"id": "menu_btn", "component": "Button", "child": "menu_t", "action": {"event": {"name": "menu"}}}, {"id": "menu_t", "component": "Text", "text": "Menu"}, {"id": "modal", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "Drawer", "variant": "modal", "open": {"@path": "/drawer"}, "route": {"@path": "/nav/route"}, "accessibility": {"label": "Actions"}, "children": ["m_home", "m_staff"]}, {"id": "m_home", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Home", "icon": "home", "route": "home"}, {"id": "m_staff", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Staff", "icon": "person", "route": "staff"}, {"id": "plain_modal", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "Drawer", "variant": "modal", "open": {"@path": "/plain"}, "route": {"@path": "/nav/route"}, "children": ["u_home", "u_staff"]}, {"id": "u_home", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Home", "icon": "home", "route": "home"}, {"id": "u_staff", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Staff", "icon": "person", "route": "staff"}]}}
+{"expect": {"a11y": {"docked": {"role": "navigation", "name": "Sections"}, "p_home": {"role": "link", "name": "Home"}, "p_staff": {"role": "link", "name": "Staff"}}}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"focus": "menu_btn"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/drawer", "value": true}}
+{"expect": {"data": {"/drawer": true}, "focus": "m_home", "a11y": {"docked": {"role": "navigation", "name": "Sections"}, "modal": {"role": "dialog", "name": "Actions"}, "m_home": {"role": "link", "name": "Home"}, "m_staff": {"role": "link", "name": "Staff"}}}}
+{"key": "Tab"}
+{"expect": {"focus": "m_staff"}}
+{"key": "Escape"}
+{"expect": {"data": {"/drawer": false}, "focus": "menu_btn"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/drawer", "value": true}}
+{"expect": {"data": {"/drawer": true}, "focus": "m_home", "a11y": {"modal": {"role": "dialog", "name": "Actions"}}}}
+{"key": "Tab"}
+{"expect": {"focus": "m_staff"}}
+{"pointer": ["down", 500, 200]}
+{"pointer": ["up", 500, 200]}
+{"expect": {"data": {"/drawer": false}, "focus": "menu_btn"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/plain", "value": true}}
+{"expect": {"data": {"/plain": true}, "focus": "u_home", "a11y": {"docked": {"role": "navigation", "name": "Sections"}, "plain_modal": {"role": "dialog", "name": "Navigation"}, "u_home": {"role": "link", "name": "Home"}, "u_staff": {"role": "link", "name": "Staff"}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/plain": false}, "focus": "menu_btn"}}
