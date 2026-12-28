@@ -17,6 +17,17 @@ c_library(
 )
 
 c_test(
+    name = "dialog_actions_test",
+    srcs = ["tests/dialog_actions_test.c"],
+    deps = [
+        ":overlay",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
     name = "overlay_test",
     srcs = ["tests/overlay_test.c"],
     deps = [
