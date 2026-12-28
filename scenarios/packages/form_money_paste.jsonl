@@ -1,0 +1,92 @@
+{"scenario": {"title": "MoneyInput (#2171): a pasted amount with a currency short name ending in a point (bg-BG, da-DK, de-CH, en-IN) is read as that amount with no error; outer points are left out only when another separator stands between digits", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 0}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["price", "done"]}, {"id": "price", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "BGN", "locale": "bg-BG", "min": -100000}, {"id": "done", "component": "Button", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "child": "done_label", "action": {"event": {"name": "done"}}}, {"id": "done_label", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": "Done"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"type": "12,50 лв."}
+{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"value": "12,50.", "flags": {"invalid": false}}}}}
+{"key": "Tab"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"value": "12,50 BGN", "flags": {"invalid": false}}}}}
+{"key": ["Tab", "shift"]}
+{"type": "лв. 12,50"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"value": ".12,50", "flags": {"invalid": false}}}}}
+{"key": "Tab"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"value": "12,50 BGN", "flags": {"invalid": false}}}}}
+{"key": ["Tab", "shift"]}
+{"type": "1.250,50 лв."}
+{"expect": {"data": {"/v": 125050}, "a11y": {"price": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "1 250,50 лв."}
+{"expect": {"data": {"/v": 125050}, "a11y": {"price": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "1\u00a0250,50 лв."}
+{"expect": {"data": {"/v": 125050}, "a11y": {"price": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "-12,50 лв."}
+{"expect": {"data": {"/v": -1250}, "a11y": {"price": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "5,"}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": ",5"}
+{"expect": {"data": {"/v": 50}, "a11y": {"price": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "5."}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "-3"}
+{"expect": {"data": {"/v": -300}, "a11y": {"price": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "0"}
+{"expect": {"data": {"/v": 0}}}
+{"key": ["a", "control"]}
+{"type": "12.5"}
+{"expect": {"data": {"/v": 1250}}}
+{"type": ".2026"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"key": ["a", "control"]}
+{"type": "1,2"}
+{"expect": {"data": {"/v": 120}}}
+{"type": ",3"}
+{"expect": {"data": {"/v": 120}, "a11y": {"price": {"flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"key": ["a", "control"]}
+{"type": "1.25"}
+{"expect": {"data": {"/v": 125}}}
+{"type": "0 лв."}
+{"expect": {"data": {"/v": 125}, "a11y": {"price": {"flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"key": ["a", "control"]}
+{"type": "12,50"}
+{"type": "."}
+{"expect": {"data": {"/v": 1250}, "edit": {"selection": [6, 6]}, "a11y": {"price": {"value": "12,50.", "flags": {"invalid": false}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "price", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "DKK", "locale": "da-DK"}]}}
+{"key": ["a", "control"]}
+{"type": "0"}
+{"key": ["a", "control"]}
+{"type": "12,50 kr."}
+{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"flags": {"invalid": false}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "price", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "CHF", "locale": "de-CH"}]}}
+{"key": ["a", "control"]}
+{"type": "0"}
+{"key": ["a", "control"]}
+{"type": "Fr. 12.50"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"value": ".12.50", "flags": {"invalid": false}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "price", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "INR", "locale": "en-IN"}]}}
+{"key": ["a", "control"]}
+{"type": "0"}
+{"key": ["a", "control"]}
+{"type": "Rs. 12.50"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"flags": {"invalid": false}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "price", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "EUR", "locale": "de-DE"}]}}
+{"key": ["a", "control"]}
+{"type": "0"}
+{"key": ["a", "control"]}
+{"type": "1.250 €."}
+{"expect": {"data": {"/v": 125000}, "a11y": {"price": {"flags": {"invalid": false}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "price", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "JPY", "locale": "ja"}]}}
+{"key": ["a", "control"]}
+{"type": "0"}
+{"key": ["a", "control"]}
+{"type": "1,250"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"flags": {"invalid": false}}}}}
