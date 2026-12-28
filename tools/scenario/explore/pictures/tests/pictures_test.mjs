@@ -419,6 +419,26 @@ function readJsonl(path) {
   assert.equal(waitBudgetSummary.compared, 3, 'waiting render must not spend CPU share');
   assert.equal(waitBudgetSummary.leftOut, 0, 'waiting render must leave no pairs out');
 
+  const realCpuUsage = process.cpuUsage;
+  let steadyCpu = 1e9;
+  process.cpuUsage = (since) => ({ user: steadyCpu - (since?.user ?? 0), system: 0 });
+  try {
+    const steadyWatcher = new PictureWatcher({ table, runner, ids, out: join(out, 'steady-budget-found') }, {
+      freshEvery: 0,
+      async render() {
+        await new Promise((resolve) => setTimeout(resolve, 60));
+        steadyCpu += 5000;
+        return base;
+      },
+    });
+    for (let step = 1; step <= 5; step += 1) steadyWatcher.onStep([{ step }, { expect: {} }], fakeTried([step < 4 ? 'k1' : 'k2']));
+    const steadySummary = await steadyWatcher.finish({ exploreCpuMs: 300 });
+    assert.equal(steadySummary.compared, 3, 'only the processor time a render uses may spend CPU share');
+    assert.equal(steadySummary.leftOut, 0, 'a small steady cost must leave no pairs out');
+  } finally {
+    process.cpuUsage = realCpuUsage;
+  }
+
   const childBudgetWatcher = new PictureWatcher({ table, runner, ids, out: join(out, 'child-budget-found') }, {
     freshEvery: 0,
     render() {
