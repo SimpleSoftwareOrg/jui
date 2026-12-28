@@ -18,7 +18,11 @@ typedef struct {
     uint32_t place;
 } Edit;
 
-JuiBytes edit_text(const Edit *edit);
+static inline JuiBytes edit_text(const Edit *edit) {
+    JuiBytes text = {edit->bytes, edit->length};
+    return text;
+}
+
 uint32_t edit_low(const Edit *edit);
 uint32_t edit_high(const Edit *edit);
 uint32_t edit_room(const Edit *edit, uint32_t start, uint32_t end);

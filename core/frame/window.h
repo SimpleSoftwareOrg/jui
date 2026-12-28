@@ -20,7 +20,10 @@ typedef struct {
     JuiBytes path;
 } JuiVisibleRange;
 
-bool jui_frame_range_inside(JuiRange range, uintptr_t address, uintptr_t size);
+static inline bool jui_frame_range_inside(JuiRange range, uintptr_t address, uintptr_t size) {
+    return address >= range.start && address <= range.end && size <= range.end - address;
+}
+
 void jui_frame_package_window(JuiEngine *engine, const SdkPackage *package, uintptr_t start, uintptr_t end);
 void jui_frame_package_windows_clear(void);
 const SdkPackage *jui_frame_package_of(const JuiEngine *engine, uint32_t row);
