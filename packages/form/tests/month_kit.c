@@ -22,8 +22,6 @@ static uint32_t sequence;
 static uint32_t current_component;
 static uint32_t child_ids[entry_cap];
 static uint32_t child_count;
-static uint32_t viewport_width;
-static uint32_t viewport_height;
 
 static uint32_t length_of(const char *text) {
     uint32_t length = 0;
@@ -45,8 +43,6 @@ static void apply(RecordsWriter *writer) {
 
 void month_set_viewport(uint32_t width, uint32_t height, uint32_t scale) {
     RecordsWriter writer;
-    viewport_width = width;
-    viewport_height = height;
     open_record(&writer);
     RecordsViewport *viewport = records_writer_start(&writer, records_kind_viewport, 0);
     viewport->width = width;
@@ -254,38 +250,6 @@ static void send_pointer(uint32_t phase, uint32_t left, uint32_t top) {
 void month_tap_point(uint32_t left, uint32_t top) {
     send_pointer(records_pointer_down, left, top);
     send_pointer(records_pointer_up, left, top);
-}
-
-void month_set_device(uint32_t device) {
-    RecordsWriter writer;
-    open_record(&writer);
-    RecordsViewport *viewport = records_writer_start(&writer, records_kind_viewport, 0);
-    viewport->width = viewport_width;
-    viewport->height = viewport_height;
-    viewport->device = device;
-    apply(&writer);
-    jui_engine_frame(&month_engine);
-}
-
-void month_send_named(uint32_t named) {
-    RecordsWriter writer;
-    open_record(&writer);
-    RecordsKey *key = records_writer_start(&writer, records_kind_key, 0);
-    key->phase = records_key_down;
-    key->code = records_key_named_base + named;
-    apply(&writer);
-    jui_engine_frame(&month_engine);
-}
-
-uint32_t month_focused_node(void) {
-    const JuiFrame *frame = &month_engine.frame;
-    uint32_t index = jui_row_none;
-    for (uint32_t i = 0; i < frame->target_count; i++) {
-        if (frame->targets[i].row == month_engine.focus.row && frame->targets[i].item == month_engine.focus.item) {
-            index = frame->targets[i].node;
-        }
-    }
-    return index;
 }
 
 uint32_t month_node_of(uint32_t slot) {
