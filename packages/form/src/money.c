@@ -142,24 +142,51 @@ static bool scale(int64_t *minor, uint32_t fraction, uint32_t digits) {
     return fraction <= digits;
 }
 
-static bool holds_digit(const MoneyRead *read) {
-    bool found = false;
+static bool has_inner(const MoneyRead *read, uint32_t first, uint32_t last) {
+    for (uint32_t i = first; i + 1 < last; i++) {
+        if (separates(read->bytes[i + 1])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool prepare_read(MoneyRead *read) {
+    uint32_t first = read->length;
+    uint32_t last = 0;
     for (uint32_t i = 0; i < read->length; i++) {
-        found = found || digit(read->bytes[i]);
+        if (digit(read->bytes[i])) {
+            first = first < i ? first : i;
+            last = i;
+        }
+    }
+    bool found = first < read->length;
+    bool inner = has_inner(read, first, last);
+    while (inner && read->length > last + 1 && separates(read->bytes[read->length - 1])) {
+        read->length--;
+    }
+    while (inner && read->length > 0 && separates(read->bytes[0])) {
+        read->bytes++;
+        read->length--;
     }
     return found;
 }
 
 bool form_money_parse(const uint8_t *text, uint32_t length, FormMoneyStyle style, int64_t *minor) {
-    bool negative = length > 0 && text[0] == '-';
     MoneyRead read = {text, length, length};
+    bool valid = prepare_read(&read);
+    bool negative = read.length > 0 && read.bytes[0] == '-';
+    if (negative) {
+        read.bytes++;
+        read.length--;
+        valid = prepare_read(&read);
+    }
     read.decimal = decimal_of(&read, style);
     int64_t total = 0;
-    bool valid = holds_digit(&read);
-    for (uint32_t i = negative ? 1 : 0; i < length && valid; i++) {
+    for (uint32_t i = 0; i < read.length && valid; i++) {
         valid = read_byte(&read, i, &total);
     }
-    valid = valid && scale(&total, read.decimal < length ? length - read.decimal - 1 : 0, style.digits);
+    valid = valid && scale(&total, read.decimal < read.length ? read.length - read.decimal - 1 : 0, style.digits);
     *minor = negative ? -total : total;
     return valid;
 }

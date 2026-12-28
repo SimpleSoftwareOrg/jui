@@ -104,46 +104,52 @@ static bool reads(const char *text, FormMoneyStyle style, int64_t wanted) {
 }
 
 static void money_reads_comma_and_point(ctest_t *test) {
-    FormMoneyStyle bulgarian = money_in("bg-BG", "EUR");
-    FormMoneyStyle american = money_in("en-US", "USD");
-    bulgarian.digits = 2;
-    american.digits = 2;
-    CHECK(test, reads("75", bulgarian, 7500));
-    CHECK(test, reads("12.5", bulgarian, 1250));
-    CHECK(test, reads("12,5", bulgarian, 1250));
-    CHECK(test, reads("12.5", american, 1250));
-    CHECK(test, reads("12,5", american, 1250));
-    CHECK(test, reads("-0,5", bulgarian, -50));
+    FormMoneyStyle bulgarian = money_in("bg-BG", "EUR"), american = money_in("en-US", "USD");
+    CHECK(test, reads("75", bulgarian, 7500)); CHECK(test, reads("12.5", bulgarian, 1250));
+    CHECK(test, reads("12,5", bulgarian, 1250)); CHECK(test, reads("12.5", american, 1250));
+    CHECK(test, reads("12,5", american, 1250)); CHECK(test, reads("-0,5", bulgarian, -50));
     CHECK(test, reads("5,", bulgarian, 500));
 }
 
 static void money_tells_grouping_from_the_decimal_sign(ctest_t *test) {
-    FormMoneyStyle bulgarian = money_in("bg-BG", "EUR");
-    FormMoneyStyle american = money_in("en-US", "USD");
-    bulgarian.digits = 2;
-    american.digits = 2;
-    CHECK(test, reads("1.234,50", bulgarian, 123450));
-    CHECK(test, reads("1,234.50", american, 123450));
-    CHECK(test, reads("1,234", american, 123400));
-    CHECK(test, reads("1,234,567", american, 123456700));
+    FormMoneyStyle bulgarian = money_in("bg-BG", "EUR"), american = money_in("en-US", "USD");
+    CHECK(test, reads("1.234,50", bulgarian, 123450)); CHECK(test, reads("1,234.50", american, 123450));
+    CHECK(test, reads("1,234", american, 123400)); CHECK(test, reads("1,234,567", american, 123456700));
 }
 
 static void money_refuses_what_is_no_amount(ctest_t *test) {
     FormMoneyStyle american = money_in("en-US", "USD");
     int64_t minor = 0;
-    american.digits = 2;
     CHECK(test, !form_money_parse((const uint8_t *)"1.2,34.5", 8, american, &minor));
-    CHECK(test, !form_money_parse((const uint8_t *)"-", 1, american, &minor));
-    CHECK(test, !form_money_parse((const uint8_t *)"5-", 2, american, &minor));
+    CHECK(test, !form_money_parse((const uint8_t *)"-", 1, american, &minor)); CHECK(test, !form_money_parse((const uint8_t *)"5-", 2, american, &minor));
+}
+
+typedef struct { const char *locale, *code, *text; bool valid; int64_t minor; } MoneyCase;
+
+static const MoneyCase paste_cases[] = {
+    {"bg-BG","BGN","12,50.",true,1250},{"bg-BG","BGN",".12,50",true,1250},{"da-DK","DKK","12,50.",true,1250},{"de-CH","CHF",".12.50",true,1250},
+    {"en-IN","INR",".12.50",true,1250},{"bg-BG","BGN","12,50",true,1250},{"bg-BG","BGN","12,5",true,1250},{"bg-BG","BGN","1.250,50.",true,125050},
+    {"bg-BG","BGN","1 250,50.",true,125050},{"bg-BG","BGN","-12,50.",true,-1250},{"bg-BG","BGN",".-12,50",true,-1250},{"da-DK","DKK","-.1.250",true,-125000},
+    {"de-DE","EUR","1.250.",true,125000},{"de-DE","EUR","1.250",true,125000},{"bg-BG","BGN","1.250.",false,0},{"bg-BG","BGN","1.250",false,0},
+    {"bg-BG","BGN","5,",true,500},{"bg-BG","BGN",",5",true,50},{"bg-BG","BGN","5.",true,500},{"bg-BG","BGN","-3",true,-300},
+    {"bg-BG","BGN","-.5",true,-50},{"bg-BG","BGN","-5.",true,-500},{"ja","JPY","1,250",true,1250},{"ja","JPY","1,250.",true,1250},
+    {"bg-BG","BGN","12.5.2026",false,0},{"bg-BG","BGN","1,2,3",false,0},{"bg-BG","BGN",".-,5",false,0},{"bg-BG","BGN",",.5",false,0},
+    {"bg-BG","BGN","5,.",false,0},{"bg-BG","BGN",",12.",false,0},{"bg-BG","BGN","-.",false,0},{"en-KW","KWD","-.123.456",true,-123456},
+    {"bg-BG","BGN","-.12,50",true,-1250},{"en-IN","INR","-.12.50",true,-1250},{"da-DK","DKK","-.1.250,50",true,-125050},};
+
+static void money_ignores_outer_currency_points(ctest_t *test) {
+    for (uint32_t i = 0; i < sizeof paste_cases / sizeof paste_cases[0]; i++) {
+        const MoneyCase *item = &paste_cases[i];
+        int64_t minor = 0;
+        bool valid = form_money_parse((const uint8_t *)item->text, (uint32_t)strlen(item->text), money_in(item->locale, item->code), &minor);
+        CHECK(test, valid == item->valid && (!item->valid || minor == item->minor));
+    }
 }
 
 static void currencies_know_their_digits(ctest_t *test) {
-    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"EUR"), 2);
-    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"BGN"), 2);
-    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"JPY"), 0);
-    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"KWD"), 3);
-    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"RWF"), 0);
-    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"XPF"), 0);
+    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"EUR"), 2); CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"BGN"), 2);
+    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"JPY"), 0); CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"KWD"), 3);
+    CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"RWF"), 0); CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"XPF"), 0);
 }
 
 static void dates_parse_and_format(ctest_t *test) {
@@ -483,17 +489,11 @@ CTEST_SUITE("form",
             { "date_range_picker_shares_month_rows_when_open", date_range_picker_shares_month_rows_when_open },
             { "a_money_input_without_room_for_its_text_changes_nothing", a_money_input_without_room_for_its_text_changes_nothing },
             { "money_input_locale_evals_do_not_grow_with_length", money_input_locale_evals_do_not_grow_with_length },
-            { "the_descriptor_has_every_component", the_descriptor_has_every_component },
-            { "the_core_binds_form_to_its_catalog", the_core_binds_form_to_its_catalog },
-            { "another_catalog_hash_is_refused", another_catalog_hash_is_refused },
-            { "money_formats_in_minor_units", money_formats_in_minor_units },
-            { "money_parses_without_floats", money_parses_without_floats },
-            { "money_reads_comma_and_point", money_reads_comma_and_point },
-            { "money_tells_grouping_from_the_decimal_sign", money_tells_grouping_from_the_decimal_sign },
-            { "money_refuses_what_is_no_amount", money_refuses_what_is_no_amount },
-            { "money_follows_the_locale", money_follows_the_locale },
-            { "currencies_know_their_digits", currencies_know_their_digits },
-            { "dates_parse_and_format", dates_parse_and_format },
-            { "calendars_know_weeks", calendars_know_weeks },
-            { "serials_round_trip", serials_round_trip },
-            { "today_follows_frame_wall_utc", today_follows_frame_wall_utc })
+            {"the_descriptor_has_every_component",the_descriptor_has_every_component},{"dates_parse_and_format",dates_parse_and_format},
+            {"the_core_binds_form_to_its_catalog",the_core_binds_form_to_its_catalog},{"calendars_know_weeks",calendars_know_weeks},
+            {"another_catalog_hash_is_refused",another_catalog_hash_is_refused},{"money_formats_in_minor_units",money_formats_in_minor_units},
+            {"money_parses_without_floats",money_parses_without_floats},{"money_reads_comma_and_point",money_reads_comma_and_point},
+            {"money_tells_grouping_from_the_decimal_sign",money_tells_grouping_from_the_decimal_sign},{"serials_round_trip",serials_round_trip},
+            {"money_refuses_what_is_no_amount",money_refuses_what_is_no_amount},{"today_follows_frame_wall_utc",today_follows_frame_wall_utc},
+            {"money_ignores_outer_currency_points",money_ignores_outer_currency_points},{"money_follows_the_locale",money_follows_the_locale},
+            {"currencies_know_their_digits",currencies_know_their_digits})

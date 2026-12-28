@@ -1,0 +1,65 @@
+{"scenario": {"title": "MoneyInput paste (#2171): a pasted amount with a currency short name point (\"12,50 лв.\", \"лв. 12,50\", \"Fr. 12.50\", \"12,50 kr.\", \"Rs. 12.50\") is read as that amount; the field shows the pasted digits while focused and formats on blur", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 0}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["amount", "next"]}, {"id": "amount", "component": "MoneyInput", "label": "Amount", "value": {"@path": "/v"}, "currency": "BGN", "locale": "bg-BG"}, {"id": "next", "component": "Button", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "child": "next_label", "action": {"event": {"name": "next"}}}, {"id": "next_label", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": "Done"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"key": ["a", "control"]}
+{"type": "12,50 лв."}
+{"expect": {"data": {"/v": 1250}, "a11y": {"amount": {"value": "12,50.", "flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "лв. 12,50"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"amount": {"value": ".12,50", "flags": {"invalid": false}}}}}
+{"key": "Tab"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"amount": {"value": "12,50 BGN", "flags": {"invalid": false}}}}}
+{"key": ["Tab", "shift"]}
+{"key": ["a", "control"]}
+{"type": "1.250,50 лв."}
+{"expect": {"data": {"/v": 125050}, "a11y": {"amount": {"value": "1.250,50.", "flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "1 250,50 лв."}
+{"expect": {"data": {"/v": 125050}, "a11y": {"amount": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "1\u00a0250,50\u00a0лв."}
+{"expect": {"data": {"/v": 125050}, "a11y": {"amount": {"flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "-12,50 лв."}
+{"expect": {"data": {"/v": -1250}, "a11y": {"amount": {"value": "-12,50.", "flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "1.25"}
+{"expect": {"data": {"/v": 125}, "a11y": {"amount": {"flags": {"invalid": false}}}}}
+{"type": "0 лв."}
+{"expect": {"data": {"/v": 125}, "a11y": {"amount": {"flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "amount", "component": "MoneyInput", "label": "Amount", "value": {"@path": "/v"}, "currency": "CHF", "locale": "de-CH"}]}}
+{"key": ["a", "control"]}
+{"type": "Fr. 12.50"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"amount": {"value": ".12.50", "flags": {"invalid": false}}}}}
+{"key": "Tab"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"amount": {"value": "12,50 CHF", "flags": {"invalid": false}}}}}
+{"key": ["Tab", "shift"]}
+{"key": ["a", "control"]}
+{"type": "-Fr. 12.50"}
+{"expect": {"data": {"/v": -1250}, "a11y": {"amount": {"value": "-.12.50", "flags": {"invalid": false}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "amount", "component": "MoneyInput", "label": "Amount", "value": {"@path": "/v"}, "currency": "DKK", "locale": "da-DK"}]}}
+{"key": ["a", "control"]}
+{"type": "12,50 kr."}
+{"expect": {"data": {"/v": 1250}, "a11y": {"amount": {"value": "12,50.", "flags": {"invalid": false}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "amount", "component": "MoneyInput", "label": "Amount", "value": {"@path": "/v"}, "currency": "INR", "locale": "en-IN"}]}}
+{"key": ["a", "control"]}
+{"type": "Rs. 12.50"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"amount": {"value": ".12.50", "flags": {"invalid": false}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "amount", "component": "MoneyInput", "label": "Amount", "value": {"@path": "/v"}, "currency": "EUR", "locale": "de-DE"}]}}
+{"key": ["a", "control"]}
+{"type": "1.250 €."}
+{"expect": {"data": {"/v": 125000}, "a11y": {"amount": {"value": "1.250.", "flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "12.5"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"amount": {"flags": {"invalid": false}}}}}
+{"type": ".2026"}
+{"expect": {"data": {"/v": 1250}, "a11y": {"amount": {"flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"key": ["a", "control"]}
+{"type": "1,2"}
+{"expect": {"data": {"/v": 120}, "a11y": {"amount": {"flags": {"invalid": false}}}}}
+{"type": ",3"}
+{"expect": {"data": {"/v": 120}, "a11y": {"amount": {"flags": {"invalid": true}, "description": "Not an amount"}}}}
