@@ -3,7 +3,7 @@
 import { deepStrictEqual, match, ok, throws } from 'node:assert';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { lossesOf, lossesOn, readTable, verdictOf } from '../explore/limits.mjs';
+import { lossesOf, lossesOn, readTable, refusalsIn, repliesOf, verdictOf } from '../explore/limits.mjs';
 import { pages } from '../explore/limits_pages.mjs';
 import { contextOf } from '../explore/twins.mjs';
 
@@ -41,6 +41,14 @@ ok(judged('m0000 hi', []), 'a refused record passes in silence');
 ok(judged('2 rows are not shown', []), 'a note without an error to the agent passes');
 ok(judged('m0000 hi', ['A page holds at most 4,096 components']), 'an error without a note passes');
 ok(!judged('2 rows are not shown', ['A page holds at most 4,096 components']), 'a page that says what is missing, to both, fails');
+
+// Two answers to one message: the second line has no number. A note to a Dock is no refusal, every other word to it is (#1770).
+const reply = (message) => `{"error":{"message":${JSON.stringify(message)}}}`;
+const notes = ['x (Dock): "children" has 4, "tabs" has 51 (expected 52)', 'x (Dock): "tabs" has duplicate value "one"'];
+const refusals = ['x (Dock): "tabs" is 5; a list', 'x (Dock): "children" has 4, "tabs" has 51 (expected 52); refused', 'x (Tabs): "tabs" has duplicate value "one"'];
+const replies = repliesOf([`3 ${reply(notes[0])}`, reply(notes[1]), `7 ${reply(refusals[0])}`, reply(refusals[1]), reply(refusals[2]), '9 {"page":4}']);
+deepStrictEqual(replies.map(({ index }) => index), [3, 3, 7, 7, 7, 9]);
+deepStrictEqual(refusalsIn(replies).map(({ error, page }) => error?.message ?? page), [...refusals, 4]);
 
 // A grid's rows: a row's name counts as told, and a row that draws more cells than it tells is untold (#1405).
 const grid = { texts: [{ mark: 'r0000', text: 'r0000c0' }], cells: 'c', spoken: true };
