@@ -328,7 +328,7 @@ static void report(JuiRouteBook *book, const JuiRouteEntry *entry, const Records
     memcpy(error->ident, ident.bytes, error->ident_length);
 }
 
-void route_open_refused_raw(JuiRouting *routing, uint32_t surface, const uint8_t *bytes, uint32_t length) {
+__attribute__((noinline)) void route_open_refused_raw(JuiRouting *routing, uint32_t surface, const uint8_t *bytes, uint32_t length) {
     if (routing->collect_open) {
         routing->open.state = jui_open_refused;
         uint32_t known = surface < records_cap_surface ? surface : RECORDS_NONE;

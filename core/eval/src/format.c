@@ -67,7 +67,7 @@ static const char *symbol_of(JuiBytes code) {
     return symbol;
 }
 
-static bool put_symbol(const EvalCall *call, const JuiValue *currency) {
+__attribute__((noinline)) static bool put_symbol(const EvalCall *call, const JuiValue *currency) {
     JuiBytes code = {(const uint8_t *)"USD", sizeof "USD" - 1};
     if (!eval_missing_raw(currency) && !eval_text_raw(call, currency, &code)) {
         return false;
