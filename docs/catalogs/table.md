@@ -62,7 +62,7 @@ hosts (share sheet, save dialog) are the platform lane's. `scenarios/packages/ta
 | `number` | grouped digits, end-aligned; right up to 2^53 - 1 either side of 0, "–" for anything else (#1543) | value | `eq`, `ge`, `le` |
 | `money` | minor units with the decimals of the column's `currency` (JPY 0, EUR 2, KWD 3), two without one; no sign, end-aligned (#1600). The filter reads its amounts the same way | value | `eq`, `ge`, `le` |
 | `date` | as is (ISO 8601 date text) | its digits (ISO 8601 dates order by digits) | `eq`, `ge`, `le` |
-| `boolean` | yes is a tick in the colour of the text, no is empty, and assistive tech hears "yes" or "no" (#1477). A value that is not there is empty too, and assistive tech hears nothing | false first | `eq` |
+| `boolean` | yes is a tick in the colour of the text, no is empty, and assistive tech hears "yes" or "no" (#1477). A value that is not there is empty too, and assistive tech hears nothing | value (false 0, true 1; absent and null as 0) | `eq` |
 | `enum` | as is | text (small letters, byte by byte) | `eq` |
 
 A column without `type` counts as `text`. A filter clause whose operator does not fit the column's `type` (or whose `field` matches no column) is left out, and the other clauses still count. When two columns share the same `field`, the first column in `children` order decides the `type`.
@@ -136,7 +136,7 @@ The package builds for the web and natively, registers with the core and runs in
   the rows itself: it keeps the rows that pass every kept `filter` clause (`price:ge:2.80,name:contains:t`: `contains` works on `text` and takes capital and
   small letters as the same, Latin, Greek and Cyrillic;
   `eq` compares money and numbers as fixed point, a boolean as `true` or `false`, and `text`, `date` and `enum` byte by byte;
-  `ge` and `le` work on `number`, `money` and `date` only) and sorts them stably by each clause from the last to the first. Numbers sort by value, dates by their digits, texts and enums by
+  `ge` and `le` work on `number`, `money` and `date` only) and sorts them stably by each clause from the last to the first. Numbers sort by value, booleans as 0 for false (and absent or null, like an empty number) and 1 for true (ascending false before true, descending true before false), dates by their digits, texts and enums by
   their small letters (`sdk_text_fold`), byte by byte. Rows the agent already filtered
   and sorted stay as they are, so the same grid works in both modes. Clauses for a field no column shows, or whose operator does not fit the column's `type` (the first column in `children` order when two share a `field`; a missing `type` counts as `text`), are left out; the other clauses still count. If every clause is left out, every row is shown and the header box ticks all rows as without a filter.
   A filter never changes `selection`. It counts as on when at least one clause is kept. When it hides chosen rows

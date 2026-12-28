@@ -77,11 +77,15 @@ static bool text_keyed(uint32_t type) {
     return !numeric(type) && type != table_data_column_type_date;
 }
 
+static int64_t cell_number(SdkNode grid, uint32_t field, uint32_t type) {
+    return type == table_data_column_type_boolean ? sdk_number(grid, field) : sdk_number_wide(grid, field);
+}
+
 static int64_t row_key(SdkNode grid, uint32_t row, SdkNode column) {
     uint32_t type = table_type(column);
     uint32_t field = table_row_ref(grid, row, column);
     if (numeric(type)) {
-        return sdk_number_wide(grid, field);
+        return cell_number(grid, field, type);
     }
     TableBytes text = table_read_small(grid, field, cell_text, key_cap);
     return text_keyed(type) ? table_text_key(text) : table_digits_key(text);
@@ -119,8 +123,7 @@ static bool row_passes(SdkNode grid, uint32_t row, uint32_t index, TableBytes te
     uint32_t field = table_row_ref(grid, row, columns[index]);
     if (numeric(type)) {
         int64_t limit = number_bound(value, columns[index]);
-        int64_t cell = type == table_data_column_type_boolean ? sdk_number(grid, field) : sdk_number_wide(grid, field);
-        return limit != INT64_MIN && table_number_passes(cell, clause.mark, limit);
+        return limit != INT64_MIN && table_number_passes(cell_number(grid, field, type), clause.mark, limit);
     }
     if (clause.mark != table_filter_contains) {
         return table_text_passes(table_read(grid, field, cell_text, table_cell_cap), clause.mark, value);
