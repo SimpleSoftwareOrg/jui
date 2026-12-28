@@ -293,6 +293,7 @@ typedef struct {
     uint32_t text_editors[jui_frame_node_cap / jui_frame_hidden_bits];
     JuiSelectionMark selections[jui_selection_cap];
     uint32_t selection_count;
+    uint32_t open_node, open_slot;
     JuiShortcut shortcuts[jui_shortcut_cap];
     uint32_t shortcut_count;
     uint32_t text_evals;

@@ -160,7 +160,8 @@ static bool button_red(SdkNode node) {
 
 static uint32_t button_box(SdkNode node, bool off, bool red, int32_t variant) {
     uint32_t box = variant == jui_basic_variant_primary ? sdk_box_button_primary : sdk_box_button;
-    box = variant == jui_basic_variant_borderless ? sdk_box_button_borderless : box;
+    bool open = variant == jui_basic_variant_borderless && jui_frame_row_open(node);
+    box = variant == jui_basic_variant_borderless ? (open ? sdk_box_mark : sdk_box_button_borderless) : box;
     uint32_t state = basic_states(node) | (sdk_state(node) != 0 ? sdk_variant_pressed : 0);
     state |= red ? sdk_variant_error : 0;
     return box | (off ? sdk_variant_disabled | (state & sdk_variant_focused) : state) << sdk_variant_shift;
@@ -186,7 +187,8 @@ static void button_access(SdkNode node, SdkPoint point, SdkSize size, uint32_t f
     }
     sdk_a11y(node, sdk_role_button, sdk_slot_count);
     uint32_t opens = sdk_opens(node) != sdk_opens_nothing ? sdk_a11y_has_expanded : 0;
-    sdk_a11y_state(node, flags | opens, sdk_slot_count);
+    uint32_t current = jui_frame_row_open(node) ? sdk_a11y_current : 0;
+    sdk_a11y_state(node, flags | opens | current, sdk_slot_count);
 }
 
 static void paint_sign(SdkPoint point, uint32_t height, uint32_t sign, uint32_t ink) {

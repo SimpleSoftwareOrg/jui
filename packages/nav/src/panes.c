@@ -84,6 +84,9 @@ static void panes_paint_wide(SdkNode node, SdkPoint point, SdkSize size, const P
 void nav_panes_paint(SdkNode node, SdkPoint point, SdkSize size) {
     PanesPlan plan;
     panes_plan(node, size, &plan);
+    if (plan.wide && plan.chosen) {
+        sdk_open_item(node, nav_list_detail_chosen);
+    }
     uint32_t gap = sdk_token(sdk_token_gap);
     uint32_t reach = plan.wide ? gap : 0;
     uint32_t before = nav_less(reach, sdk_left(point));
