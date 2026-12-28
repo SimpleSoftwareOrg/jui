@@ -35,8 +35,15 @@ static void effect_on_target(JuiEngine *engine, const JuiTarget *target, SdkPoin
     }
 }
 
+static uint32_t kept_anchor(const JuiEngine *engine, const JuiTarget *target) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t focused = parts_focused_target(engine);
+    bool same = focused != jui_row_none && frame->parent[frame->targets[focused].node] == frame->parent[target->node];
+    return same ? engine->focus.anchor : jui_row_none;
+}
+
 static void press_target(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer) {
-    uint32_t kept = engine->focus.row == target->row ? engine->focus.anchor : jui_row_none;
+    uint32_t kept = kept_anchor(engine, target);
     input_focus_on(engine, target);
     uint32_t anchor = engine->focus.anchor;
     if ((pointer->buttons & right_button) != 0) {
