@@ -12,12 +12,9 @@ static TableClause clauses[table_clause_cap];
 static SdkNode columns[table_clause_cap];
 static uint8_t clause_text[table_text_cap];
 static uint8_t cell_text[table_cell_cap];
-static SdkTextSpan read_span;
 
 TableBytes table_read(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity) {
-    read_span.buffer = out;
-    read_span.capacity = capacity;
-    read_span.offset = 0;
+    SdkTextSpan read_span = {out, capacity, 0};
     uint32_t length = sdk_text_copy(node, slot, &read_span);
     uint32_t used = length < capacity ? length : capacity;
     TableBytes bytes = {out, used};
@@ -25,8 +22,7 @@ TableBytes table_read(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capaci
 }
 
 void table_fold(SdkNode node, uint8_t *text, uint32_t length) {
-    read_span.buffer = text;
-    read_span.capacity = length;
+    SdkTextSpan read_span = {text, length, 0};
     sdk_text_fold(node, &read_span);
 }
 
@@ -135,6 +131,13 @@ static bool passes_all(SdkNode grid, uint32_t row, uint32_t count) {
         passes = row_passes(grid, row, i, text);
     }
     return passes;
+}
+
+bool table_filtered(SdkNode grid) {
+    if (sdk_list_count(grid, table_data_grid_rows) > table_sort_cap || sdk_text_length(grid, table_data_grid_filter) == 0) {
+        return false;
+    }
+    return bind(grid, table_read(grid, table_data_grid_filter, clause_text, table_text_cap), true) > 0;
 }
 
 void table_view_filter(TableView *slot, SdkNode grid, uint32_t total) {

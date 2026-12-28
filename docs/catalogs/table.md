@@ -10,7 +10,7 @@ model, where the agent, `sendDataModel` and replay see it; paging reaches the ag
 
 | Component | Properties (slot order) | Children | Behaviour |
 |---|---|---|---|
-| `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action`, `selectAllLabel` (slot 8), `emptyText` (slot 9) | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)); when `rows` is an empty list the body says `emptyText`, "No rows" without it (also its accessible description), and nothing while the path has no value yet |
+| `DataGrid` | `rows`, `rowKey`, `sort`, `filter`, `selection`, `selectionMode`, `action`, `selectAllLabel` (slot 8), `emptyText` (slot 9) | DataColumns | a fixed header over the rows in view; `rows` is an array of row objects, usually with a declared length ([windowing.md](../windowing.md)); when the filter hides every row the grid holds the body says "No rows for this filter" (even with `emptyText`); when `rows` is an empty list it says `emptyText`, or without one "No rows for this filter" while a filter clause names a column of the grid and "No rows" without one; nothing while the path has no value yet. When a filter hides chosen rows (up to 256 rows, no missing rows), a line below the rows says "Hidden by the filter: N chosen", wrapping when narrow; both sentences are part of the grid's accessible description |
 | `DataColumn` | `field`, `title`, `type`, `width`, `align`, `pinned`, `currency`, `minWidth` (slot 8), `priority` (slot 9), `line2` (slot 10) | none | a header cell: a tap, Enter or Space cycles its sort (none, ascending, descending; Shift adds it to the sort); cells show `field` of each row by `type` |
 | `DataPager` | `page`, `pageSize`, `total`, `action` | none | previous and next, the page of the page count; Left and Right turn pages; each turn writes `page` and sends `action`; [read-only without a path](basic.md#an-input-without-a-path) in `page`: nothing turns and no `action` is sent; the size of the page is offered only when `pageSize` has a path. A page has 10 rows while `pageSize` is no number from 1; its place then shows "–", and for a 0, a -37 or a text the agent is told (#1776). `page`, `pageSize` and `total` are right up to 2^53 − 1 rows; for a larger `total`, or one that is no number, the agent is told (#1897) |
 | `Descriptions` | `title`, `columns`, `layout`, `bordered` | DescriptionItems | label/value cells in at most `columns` per row, label beside or above its value: as many columns (at most 12) as let every label and value fit with the values of a column in one line, and in one column a value that does not fit there goes under its label (#891) |
@@ -27,7 +27,7 @@ plus one, it is `selected` when chosen and `active` (the active descendant) at t
 index and the text the cell shows (a formatted figure; "yes" or "no" for a boolean). A row is
 told whole or not at all (#1405): 16 rows of 9 columns or 26 of 5 fit. When there are more, the grid tells whole rows around the one the
 cursor is on and hides the others; the row index says which are missing. In `multiple` mode one more entry is the header's select-all box: a
-`checkbox` named by `selectAllLabel`, `checked` when every shown row is selected, `mixed` when some are, and off when none is. The grid's only built-in texts are "yes" and "no" for a boolean, and "No rows",
+`checkbox` named by `selectAllLabel`, `checked` when every shown row is selected, `mixed` when some are, and off when none is. The grid's built-in texts are "yes" and "no" for a boolean, "No rows", "No rows for this filter", and "Hidden by the filter: N chosen" (when both the empty filter text and hidden chosen rows show, the description says both as "No rows for this filter, Hidden by the filter: N chosen"),
 so an agent that leaves `selectAllLabel` out gets an unnamed box, which the `accessible_name` invariant reports (#757).
 
 The DataPager is one `group` named "Pagination" whose value is the current page ("Page 3 of 3", with ", per page 25" while the size
@@ -137,6 +137,13 @@ The package builds for the web and natively, registers with the core and runs in
   `false`) and sorts them stably by each clause from the last to the first. Numbers sort by value, dates by their digits, texts by
   their small letters (`sdk_text_fold`), byte by byte. Rows the agent already filtered
   and sorted stay as they are, so the same grid works in both modes. Clauses for a field no column shows are ignored.
+  A filter never changes `selection`. It counts as on when at least one clause names a column of the grid. When it hides chosen rows
+  that the grid holds (in a grid of up to 256 rows with no missing rows; a chosen key whose row is gone does not count), a line below
+  the rows says "Hidden by the filter: N chosen" and wraps when narrow, and a screen reader hears it in the grid's description.
+  A windowed grid or one with more than 256 rows says nothing about hidden rows. When the filter hides every row the grid holds, the
+  body says "No rows for this filter" even when `emptyText` is set; when the grid holds no rows at all, it says `emptyText`, or without
+  one "No rows for this filter" while a filter is on and "No rows" without one. When both are shown, the accessible description says
+  "No rows for this filter, Hidden by the filter: N chosen".
 - **More than 256 rows without an `action` (#1148).** The grid cannot order or filter them, so its header shows no mark, whatever `sort`
   says. When a header is pressed, or `sort` or `filter` is set, a line at the lower edge says "More than 256 rows: not sorted or filtered"
   (also the grid's accessible description), and the agent is told once: "At most 256 rows without `action` are sorted or filtered". A press

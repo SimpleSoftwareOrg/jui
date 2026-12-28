@@ -210,6 +210,7 @@ static void note_absent(TableView *slot, SdkNode grid) {
 static void note(TableView *slot, SdkNode grid) {
     note_stuck(slot, grid);
     note_absent(slot, grid);
+    slot->hidden = table_less(table_count_hidden(slot, grid), UINT16_MAX) & UINT16_MAX;
 }
 
 void table_build_view(SdkNode grid) {
@@ -277,6 +278,11 @@ bool table_texts_known(SdkNode grid) {
 
 uint32_t table_view_builds(void) {
     return view_builds;
+}
+
+uint32_t table_hidden_chosen(SdkNode grid) {
+    viewed(grid);
+    return views[view_active].hidden;
 }
 
 uint32_t table_row_count(SdkNode grid) {

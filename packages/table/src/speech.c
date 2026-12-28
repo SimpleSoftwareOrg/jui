@@ -56,3 +56,80 @@ void table_speak_number(uint64_t value) {
     } while (value > 0);
     table_speak_fit(text + start, speech_digits - start, &room);
 }
+
+static const char word_no_filter_rows[] = "No rows for this filter";
+static const char word_hidden_start[] = "Hidden by the filter: ";
+static const char word_hidden_end[] = " chosen";
+static const char word_join[] = ", ";
+enum {
+    no_rows_length = 7
+};
+
+bool table_grid_empty(SdkNode grid) {
+    return table_row_count(grid) == 0 && sdk_list_known(grid, table_data_grid_rows) == 1;
+}
+
+bool table_filter_empty(SdkNode grid) {
+    bool no_own = sdk_list_count(grid, table_data_grid_rows) > 0 || sdk_text_length(grid, table_data_grid_empty_text) == 0;
+    return table_grid_empty(grid) && no_own && table_filtered(grid);
+}
+
+uint32_t table_text_room(uint32_t width) {
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    return width > padding * table_halves ? width - padding * table_halves : 0;
+}
+
+void table_speak_empty(bool use_filter) {
+    sdk_scratch_clear();
+    table_speak_bytes(word_no_filter_rows, use_filter ? sizeof word_no_filter_rows - 1 : no_rows_length);
+}
+
+static void speak_hidden(uint32_t hidden) {
+    table_speak_bytes(word_hidden_start, sizeof word_hidden_start - 1);
+    table_speak_number(hidden);
+    table_speak_bytes(word_hidden_end, sizeof word_hidden_end - 1);
+}
+
+uint32_t table_wrapped_height(SdkNode grid, uint32_t width, uint32_t style, uint32_t line) {
+    uint32_t height = sdk_height(sdk_text_size(grid, sdk_ref_scratch, style, table_text_room(width)));
+    uint32_t head = table_row_height();
+    uint32_t thin = sdk_token(sdk_token_divider_thickness);
+    uint32_t pad = table_more(head > line ? head - line : 0, thin * table_halves);
+    return table_more(head, height + pad);
+}
+
+uint32_t table_hidden_height(SdkNode grid, uint32_t width, uint32_t hidden) {
+    if (hidden == 0) {
+        return 0;
+    }
+    sdk_scratch_clear();
+    speak_hidden(hidden);
+    return table_wrapped_height(grid, width, sdk_style_caption, sdk_token(sdk_token_line_height_caption));
+}
+
+uint32_t table_empty_height(SdkNode grid, uint32_t width) {
+    if (!table_filter_empty(grid)) {
+        return 0;
+    }
+    table_speak_empty(true);
+    return table_wrapped_height(grid, width, sdk_style_body, sdk_token(sdk_token_line_height_body));
+}
+
+void table_paint_hidden_note(SdkNode grid, SdkPoint point, SdkSize size, uint32_t hidden) {
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t room = table_text_room(sdk_width(size));
+    SdkPoint line = sdk_point(sdk_left(point), sdk_top(point) + table_rows_height(grid, size));
+    sdk_rect(line, sdk_size(sdk_width(size), sdk_token(sdk_token_divider_thickness)), sdk_box_divider);
+    sdk_scratch_clear();
+    speak_hidden(hidden);
+    uint32_t height = table_wrapped_height(grid, sdk_width(size), sdk_style_caption, sdk_token(sdk_token_line_height_caption));
+    uint32_t text_h = sdk_height(sdk_text_size(grid, sdk_ref_scratch, sdk_style_caption, room));
+    sdk_text_draw_width(grid, sdk_ref_scratch, sdk_point(sdk_left(line) + padding, sdk_top(line) + table_centered(height, text_h)),
+                        sdk_style_caption | room << sdk_text_width_shift);
+    if (table_grid_empty(grid)) {
+        table_speak_empty(true);
+        table_speak_bytes(word_join, sizeof word_join - 1);
+        speak_hidden(hidden);
+    }
+    sdk_a11y_description(grid, sdk_ref_scratch);
+}
