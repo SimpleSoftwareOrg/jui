@@ -47,7 +47,7 @@ DateRangePicker's open month shares `form_month_a11y` and the same row and cell 
 `button` named by its `label`; while open, its node becomes a `grid` that keeps its `label` as its name and keeps
 `hasExpanded`/`expanded` so TalkBack can collapse it, with its value text set to the cursor's date and no
 `hasSelected`/`selected` on the grid node; after the first day is picked, its description is `<day> - last day`). Each day cell sets `hasSelected` alongside `selected` so assistive tech exposes
-`aria-selected` on the web, `selectable` on AT-SPI, and `selected` on Android.
+`aria-selected` on the web, `selectable` on AT-SPI, and `selected` on Android. Beside the month title each month grid (Calendar, an open DateRangePicker, an open WhenInput) adds two `button` entries before the first week, named "Previous month" and "Next month" with the boxes of the drawn arrows (also in week view, where the arrows turn a month), and a press on one from a reader turns the month as a tap does.
 
 **An amount in a text.** `formatMinorUnits(value, currency, decimals, grouping)` writes the integer a MoneyInput holds with its currency (#1580), so
 the same `/due` serves the field and a Text:
