@@ -32,7 +32,7 @@ static uint32_t panel_hit(SdkNode node, SdkPoint where) {
     if (form_is_pane(node)) {
         return hit_or_word(node, where, false);
     }
-    uint32_t top = form_field_height(node, form_when_input_label) + sdk_token(sdk_token_gap);
+    uint32_t top = form_when_field_height(node, field_width(node)) + sdk_token(sdk_token_gap);
     if (sdk_top(where) < top) {
         return form_when_hit_field;
     }
@@ -49,7 +49,8 @@ SdkSize form_when_measure(SdkNode node, SdkSize max) {
     if (form_is_pane(node)) {
         return 0;
     }
-    return form_field_measure(node, form_when_input_label, max);
+    SdkSize field = form_field_measure(node, form_when_input_label, max);
+    return sdk_size(sdk_width(field), form_when_field_height(node, sdk_width(field)));
 }
 
 static void write_moment(SdkNode node, uint32_t serial, uint32_t minutes, bool with_time) {
