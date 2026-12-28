@@ -119,9 +119,12 @@ tools/scenario/settings.tsv	lines_open
 tools/scenario/smooth_known.tsv	lines_open
 tools/scenario/src	sealed
 tools/scenario/summary.mjs	sealed
+tools/scenario/tests/beside.sh	sealed
+tools/scenario/tests/beside_test.sh	sealed
 tools/scenario/tests/changed_variants_test.sh	sealed
 tools/scenario/tests/explore_tools.sh	sealed
 tools/scenario/tests/flip_frame.mjs	sealed
+tools/scenario/tests/keep.py	sealed
 tools/scenario/tests/self_test.sh	sealed
 tools/scenario/tests/unknown_keys_test.sh	sealed
 tools/scenario/variants.sh	sealed
