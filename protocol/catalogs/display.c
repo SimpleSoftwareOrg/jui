@@ -2,7 +2,7 @@
 
 #include "protocol/catalogs/catalogs.h"
 
-static const uint16_t protocol_catalog_display_names[] = {32786, 59, 54, 86, 92, 143, 151, 159, 167, 206, 208, 210, 212};
+static const uint16_t protocol_catalog_display_names[] = {32788, 59, 54, 86, 92, 143, 151, 159, 167, 206, 208, 210, 212};
 static const CatalogType protocol_catalog_display_types[] = {{39, 1, 0, 5, 0, 0, 0, 0, 0, 1}, {77, 1, 5, 6, 0, 0, 0, 0, 1, 1},
     {123, 1, 11, 5, 0, 0, 0, 0, 2, 1}, {187, 1, 16, 5, 0, 0, 0, 0, 3, 1}, {225, 1, 21, 5, 0, 0, 0, 0, 4, 0}, {258, 1, 26, 5, 0, 0, 0, 0, 4, 0}};
 static const CatalogProperty protocol_catalog_display_properties[] = {{0, catalog_kind_dynamic_string, 0, 0, 0, 0},
@@ -15,7 +15,7 @@ static const CatalogProperty protocol_catalog_display_properties[] = {{0, catalo
     {181, catalog_kind_component_id, 0, 0, 0, 255}, {32, catalog_kind_number, 0, 0, 0, 7}, {200, catalog_kind_dynamic_string, 1, 0, 0, 0},
     {214, catalog_kind_enum, 0, 9, 4, 1}, {220, catalog_kind_number, 0, 0, 0, 2}, {44, catalog_kind_dynamic_string, 0, 0, 0, 3},
     {32, catalog_kind_number, 0, 0, 0, 7}, {232, catalog_kind_dynamic_string, 1, 0, 0, 0}, {236, catalog_kind_dynamic_string, 0, 0, 0, 1},
-    {248, catalog_kind_dynamic_number, 0, 0, 0, 2}, {254, catalog_kind_enum, 8, 7, 5, 3}, {32, catalog_kind_number, 0, 0, 0, 7}};
+    {248, catalog_kind_dynamic_number, 0, 0, 0, 2}, {254, catalog_kind_enum, 8, 9, 5, 3}, {32, catalog_kind_number, 0, 0, 0, 7}};
 static const CatalogLocation protocol_catalog_display_locations[] = {{23, catalog_kind_child_list, 3}, {23, catalog_kind_child_list, 4},
     {23, catalog_kind_child_list, 3}, {181, catalog_kind_component_id, 3}};
 static const uint16_t protocol_catalog_display_size_hints[] = {0, 0, 0, 0, 0, 0, 0, 0, 160, 160, 0, 0};

@@ -473,7 +473,7 @@ static void capabilities_list_basic_extensions(ctest_t *test) {
     ProtocolConfig config = protocol_config_default();
     uint32_t length = protocol_capabilities(&config, line, sizeof line - 1);
     line[length] = 0;
-    CHECK(test, strstr((const char *)line, "\"org_simplesoftware_jui_basic\":{\"Text\":[\"juiVerbatim\",\"juiTone\",\"juiStrong\"],"
+    CHECK(test, strstr((const char *)line, "\"org_simplesoftware_jui_basic\":{\"Text\":[\"juiVerbatim\",\"juiTone\",\"juiStrong\",\"juiSize\"],"
                                            "\"TextField\":[\"readOnly\",\"maxLength\",\"disabled\"],"
                                            "\"Button\":[\"juiShortcut\",\"juiBusy\",\"juiBusyOnPress\",\"juiTone\"],\"Icon\":[\"juiTone\"],"
                                            "\"Card\":[\"juiTone\"],\"Column\":[\"juiRows\",\"juiRowLines\"],"

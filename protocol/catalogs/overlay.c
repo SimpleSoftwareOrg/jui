@@ -2,7 +2,7 @@
 
 #include "protocol/catalogs/catalogs.h"
 
-static const uint16_t protocol_catalog_overlay_names[] = {45, 52, 67, 73, 79, 52, 130, 135, 143, 151, 32786, 59, 210};
+static const uint16_t protocol_catalog_overlay_names[] = {45, 52, 67, 73, 79, 52, 130, 135, 143, 151, 32788, 59, 210};
 static const CatalogType protocol_catalog_overlay_types[] = {{38, 1, 0, 5, 0, 0, 0, 0, 0, 1}, {61, 1, 5, 5, 0, 0, 0, 0, 1, 1},
     {95, 1, 10, 4, 0, 0, 0, 0, 2, 1}, {114, 1, 14, 4, 0, 0, 0, 0, 3, 1}, {193, 1, 18, 7, 0, 0, 0, 0, 4, 0}, {199, 1, 25, 4, 0, 0, 0, 0, 4, 1},
     {245, 1, 29, 6, 0, 0, 0, 0, 5, 0}, {254, 1, 35, 2, 0, 0, 0, 0, 5, 1}};

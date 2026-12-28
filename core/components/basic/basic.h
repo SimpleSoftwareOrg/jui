@@ -31,6 +31,7 @@ enum {
     jui_basic_text_verbatim = 2,
     jui_basic_text_tone = 3,
     jui_basic_text_strong = 4,
+    jui_basic_text_size = 5,
     jui_basic_stack_justify = 0,
     jui_basic_stack_align = 1,
     jui_basic_column_rows = 2,
@@ -138,8 +139,10 @@ typedef struct {
 enum {
     jui_basic_icon_name_count = 59,
     jui_basic_tone_count = 5,
+    jui_basic_size_count = 2,
     jui_basic_icon_values = 0,
-    jui_basic_tone_values = 492
+    jui_basic_tone_values = 492,
+    jui_basic_size_values = 527
 };
 extern const char jui_basic_names_text[];
 extern const char jui_basic_catalog_id[];

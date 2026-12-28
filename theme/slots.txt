@@ -238,8 +238,8 @@ metric typeDisplayLargeSize 1 spare
 metric typeDisplayLargeHeight 1 spare
 metric typeDisplayMediumSize 1 spare
 metric typeDisplayMediumHeight 1 spare
-metric typeDisplaySmallSize 1 spare
-metric typeDisplaySmallHeight 1 spare
+metric typeDisplaySmallSize 1
+metric typeDisplaySmallHeight 1
 metric typeHeadlineLargeSize 1 spare
 metric typeHeadlineLargeHeight 1 spare
 metric typeHeadlineMediumSize 1 spare

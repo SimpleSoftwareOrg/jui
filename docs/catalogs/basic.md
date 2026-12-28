@@ -20,6 +20,12 @@ its role is `heading`, and it leaves space above itself (`sdk_heading_space`). A
 heading too. These stay as they are: `#1 table` (no space), seven signs, a text of more than one line, and what a person types into a
 TextField. The rest of Markdown is not read yet (#1374). `scenarios/basic/text_heading.jsonl`.
 
+**`juiSize` (title, figure).** A Text may take a size from the page or a path: `title` is the style of a first heading (`sdk_style_title`, strong);
+`figure` is the new `sdk_style_figure`, text colour, strong, its own size and line height (`font_size_figure`, `line_height_figure`). It changes
+the size and nothing else: the role stays `text`, never `heading`, a `juiVerbatim` Text still shows its signs and plain words, a heading ignores
+it, and an unknown word leaves the body size. `juiTone` works with it and `juiStrong` changes nothing. A figure that does not fit on one line
+in its figure size is drawn in the title size, wrapped; it never breaks inside a number. `scenarios/basic/look_cards.jsonl`.
+
 **`juiVerbatim` (#1434).** `"juiVerbatim": true` on a Text draws, measures, names and copies the text as it stands: no heading, and
 nothing else of Markdown; its role stays `text`. Use it where the page must show exactly what the data says: a message a person approves
 before it is sent, a name or note another person wrote, a command or a file name. `scenarios/basic/text_verbatim.jsonl`.
@@ -189,6 +195,7 @@ advertise them as `org_simplesoftware_jui_basic`.
 | Text, Icon | `juiTone` | `"quiet"` \| `"accent"` \| `"success"` \| `"warning"` \| `"error"`, or a path | the colour of the words or the sign ([Tones](#tones-1484)) |
 | Card | `juiTone` | `"warning"`, or a path | the frame takes the warning text colour, same width and room, no other ground; its words say what is asked ([Card asking for something](#card-asking-for-something)) |
 | Text | `juiStrong` | DynamicBoolean | the text is drawn heavier, in its own size |
+| Text | `juiSize` | `"title"` \| `"figure"`, or a path | the size of the text: first-heading size or figure size; a figure too wide for one line uses title size wrapped; the role stays `text` ([Text](#text)) |
 | Button | `juiTone` | `"error"`, or a path | the Button is red: its action throws something away |
 | TextField | `readOnly` | DynamicBoolean | the text can be selected and copied, never changed (`sdk_editor_read_only`) |
 | TextField | `maxLength` | DynamicNumber | the most code points the field takes, 1 to 65,535; typing and pasting stop there |

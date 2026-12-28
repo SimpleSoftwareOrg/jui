@@ -2,7 +2,8 @@
   "Text": {
     "juiVerbatim": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the text stands as it is: # signs make no heading."},
     "juiTone": {"oneOf": [{"type": "string", "enum": ["quiet", "accent", "success", "warning", "error"]}, {"$ref": "common_types.json#/$defs/DataBinding"}], "description": "JUI extension: the colour of the text: quiet for what matters less, accent for what is going on or stands out, success, warning, error. A person who does not see the colour must read the same in the words."},
-    "juiStrong": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the text is drawn heavier, in its own size. A title is a heading (# signs), not a strong text."}
+    "juiStrong": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the text is drawn heavier, in its own size. A title is a heading (# signs), not a strong text."},
+    "juiSize": {"oneOf": [{"type": "string", "enum": ["title", "figure"]}, {"$ref": "common_types.json#/$defs/DataBinding"}], "description": "JUI extension: the size of the text, title or figure; a figure that does not fit on one line is drawn at title size. It does not change the role."}
   },
   "TextField": {
     "readOnly": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the text can be selected and copied, never changed."},

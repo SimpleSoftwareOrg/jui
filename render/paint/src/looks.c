@@ -75,6 +75,7 @@ const struct paint_words paint_styles[sdk_style_count] = {
     [sdk_style_page] = {sdk_token_color_mark_text, sdk_token_font_size_body, sdk_token_line_height_body, true, false},
     [sdk_style_quiet] = {sdk_token_color_text_secondary, sdk_token_font_size_body, sdk_token_line_height_body, false, false},
     [sdk_style_heading_error] = {sdk_token_color_error, sdk_token_font_size_heading, sdk_token_line_height_heading, true, false},
+    [sdk_style_figure] = {text, sdk_token_font_size_figure, sdk_token_line_height_figure, true, false},
 };
 
 static const uint8_t tones[sdk_tone_count] = {

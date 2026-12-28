@@ -45,7 +45,8 @@ enum	sdk_style	chosen_caption	16
 enum	sdk_style	badge	17
 enum	sdk_style	quiet	18
 enum	sdk_style	page	19
-enum	sdk_style	count	20
+enum	sdk_style	figure	20
+enum	sdk_style	count	21
 enum	sdk_box	surface	0
 enum	sdk_box	card	1
 enum	sdk_box	divider	2
@@ -167,7 +168,9 @@ enum	sdk_token	color_text_on_error	71
 enum	sdk_token	check_radius	72
 enum	sdk_token	radio_size	73
 enum	sdk_token	card_radius	74
-enum	sdk_token	count	75
+enum	sdk_token	font_size_figure	75
+enum	sdk_token	line_height_figure	76
+enum	sdk_token	count	77
 enum	sdk_role	none	0
 enum	sdk_role	text	1
 enum	sdk_role	button	2

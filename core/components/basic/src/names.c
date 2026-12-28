@@ -9,6 +9,7 @@ const char jui_basic_names_text[] =
     "play\0" "print\0" "refresh\0" "rewind\0" "search\0" "send\0" "settings\0" "share\0" "shoppingCart\0" "skipNext\0" "skipPrevious\0" "star\0"
     "starHalf\0" "starOff\0" "stop\0" "upload\0" "visibility\0" "visibilityOff\0" "volumeDown\0" "volumeMute\0" "volumeOff\0" "volumeUp\0" "warning\0"
     "quiet\0" "accent\0" "success\0" "warning\0" "error\0"
+    "title\0" "figure\0"
     "body\0" "caption\0"
     "start\0" "center\0" "end\0" "spaceBetween\0" "spaceAround\0" "spaceEvenly\0" "stretch\0"
     "start\0" "center\0" "end\0" "stretch\0"
@@ -26,12 +27,13 @@ const char jui_basic_names_text[] =
     "action\0" "@checks\0" "juiBusy\0" "juiBusyOnPress\0" "label\0" "value\0" "placeholder\0" "readOnly\0" "maxLength\0" "disabled\0" "name\0"
     "url\0" "description\0"
     "fit\0" "min\0" "max\0" "steps\0" "enableDate\0" "enableTime\0" "options\0" "displayStyle\0" "filterable\0" "tabs\0"
-    "posterUrl\0" "juiRows\0" "juiRowLines\0";
+    "posterUrl\0" "juiRows\0" "juiRowLines\0" "juiSize\0";
 
 enum {
     values_icon_names = 0,
     values_tone_names = values_icon_names + 492,
-    values_text_variants = values_tone_names + 35,
+    values_size_names = values_tone_names + 35,
+    values_text_variants = values_size_names + 13,
     values_justify_values = values_text_variants + 13,
     values_align_values = values_justify_values + 62,
     values_direction_values = values_align_values + 25,
@@ -95,10 +97,12 @@ enum {
     name_poster_url = name_tabs + 5,
     name_jui_rows = name_poster_url + 10,
     name_jui_row_lines = name_jui_rows + 8,
-    names_text_bytes = name_jui_row_lines + 12 + 1
+    name_jui_size = name_jui_row_lines + 12,
+    names_text_bytes = name_jui_size + 7 + 1 + 1
 };
 
 _Static_assert(values_tone_names == jui_basic_tone_values, "jui_basic_tone_values offset");
+_Static_assert(values_size_names == jui_basic_size_values, "jui_basic_size_values offset");
 _Static_assert(sizeof jui_basic_names_text == names_text_bytes, "jui_basic_names_text size");
 
 const JuiBasicProperty jui_basic_properties[] = {
@@ -107,6 +111,7 @@ const JuiBasicProperty jui_basic_properties[] = {
     {name_jui_verbatim, jui_basic_text_verbatim, 0, 0},
     {name_jui_tone, jui_basic_text_tone, jui_basic_tone_count, values_tone_names},
     {name_jui_strong, jui_basic_text_strong, 0, 0},
+    {name_jui_size, jui_basic_text_size, jui_basic_size_count, values_size_names},
     {name_justify, jui_basic_stack_justify, 7, values_justify_values},
     {name_align, jui_basic_stack_align, 4, values_align_values},
     {name_jui_rows, jui_basic_column_rows, 0, 0},
@@ -172,24 +177,24 @@ const JuiBasicProperty jui_basic_properties[] = {
 };
 
 const JuiBasicType jui_basic_types[jui_basic_kind_count] = {
-    [jui_basic_text] = {type_text, 0, 5},
-    [jui_basic_row] = {type_row, 5, 2},
-    [jui_basic_column] = {type_column, 5, 4},
-    [jui_basic_list] = {type_list, 9, 4},
-    [jui_basic_card] = {type_card, 13, 1},
-    [jui_basic_divider] = {type_divider, 14, 1},
-    [jui_basic_button] = {type_button, 15, 6},
-    [jui_basic_text_field] = {type_text_field, 21, 8},
-    [jui_basic_check_box] = {type_check_box, 29, 4},
-    [jui_basic_icon] = {type_icon, 33, 2},
-    [jui_basic_image] = {type_image, 35, 4},
-    [jui_basic_slider] = {type_slider, 39, 7},
-    [jui_basic_date_time] = {type_date_time_input, 46, 8},
-    [jui_basic_choice_picker] = {type_choice_picker, 54, 8},
-    [jui_basic_tabs] = {type_tabs, 62, 1},
+    [jui_basic_text] = {type_text, 0, 6},
+    [jui_basic_row] = {type_row, 6, 2},
+    [jui_basic_column] = {type_column, 6, 4},
+    [jui_basic_list] = {type_list, 10, 4},
+    [jui_basic_card] = {type_card, 14, 1},
+    [jui_basic_divider] = {type_divider, 15, 1},
+    [jui_basic_button] = {type_button, 16, 6},
+    [jui_basic_text_field] = {type_text_field, 22, 8},
+    [jui_basic_check_box] = {type_check_box, 30, 4},
+    [jui_basic_icon] = {type_icon, 34, 2},
+    [jui_basic_image] = {type_image, 36, 4},
+    [jui_basic_slider] = {type_slider, 40, 7},
+    [jui_basic_date_time] = {type_date_time_input, 47, 8},
+    [jui_basic_choice_picker] = {type_choice_picker, 55, 8},
+    [jui_basic_tabs] = {type_tabs, 63, 1},
     [jui_basic_modal] = {type_modal, 0, 0},
-    [jui_basic_video] = {type_video, 63, 2},
-    [jui_basic_audio] = {type_audio_player, 65, 2},
+    [jui_basic_video] = {type_video, 64, 2},
+    [jui_basic_audio] = {type_audio_player, 66, 2},
 };
 
 static bool word_matches(const char *word, const uint8_t *bytes, uint32_t length) {

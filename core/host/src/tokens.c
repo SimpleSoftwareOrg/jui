@@ -92,6 +92,8 @@ static const TokenSource token_sources[sdk_token_count] = {
     [sdk_token_line_height_heading] = {source_metric, JUI_THEME_METRIC_TYPE_TITLE_LARGE_HEIGHT},
     [sdk_token_font_size_title] = {source_metric, JUI_THEME_METRIC_TYPE_HEADLINE_SMALL_SIZE},
     [sdk_token_line_height_title] = {source_metric, JUI_THEME_METRIC_TYPE_HEADLINE_SMALL_HEIGHT},
+    [sdk_token_font_size_figure] = {source_metric, JUI_THEME_METRIC_TYPE_DISPLAY_SMALL_SIZE},
+    [sdk_token_line_height_figure] = {source_metric, JUI_THEME_METRIC_TYPE_DISPLAY_SMALL_HEIGHT},
 };
 
 enum {

@@ -8,29 +8,45 @@ typedef struct {
     uint32_t above;
 } TextLook;
 
-static TextLook look_of(SdkNode node) {
+static uint32_t sized_style(SdkNode node, uint32_t slot, uint32_t room) {
+    uint32_t size = basic_listed(node, jui_basic_text_size, jui_basic_size_values, jui_basic_size_count);
+    if (size == 1) {
+        return sdk_style_title;
+    }
+    if (size != jui_basic_size_count) {
+        return 0;
+    }
+    uint32_t full = sdk_width(sdk_text_size(node, slot, sdk_style_figure, 0));
+    return full > room ? sdk_style_title : sdk_style_figure;
+}
+
+static TextLook look_of(SdkNode node, uint32_t room) {
     uint32_t strong = sdk_number(node, jui_basic_text_strong) != 0 ? sdk_text_strong : 0;
     uint32_t style = strong | (sdk_number(node, jui_basic_text_variant) == jui_basic_text_caption ? sdk_style_caption : sdk_style_body);
     uint32_t words = sdk_option(jui_basic_text_text, 0, sdk_option_heading);
     uint32_t level = sdk_heading(node, jui_basic_text_text);
-    if (level == 0 || sdk_number(node, jui_basic_text_verbatim) != 0) {
-        return (TextLook){sdk_role_text, level == 0 ? words : jui_basic_text_text, style, 0};
+    if (level != 0 && sdk_number(node, jui_basic_text_verbatim) == 0) {
+        return (TextLook){sdk_role_heading, words, strong | (level == 1 ? sdk_style_title : sdk_style_heading), sdk_heading_space(node)};
     }
-    return (TextLook){sdk_role_heading, words, strong | (level == 1 ? sdk_style_title : sdk_style_heading), sdk_heading_space(node)};
+    uint32_t slot = level == 0 ? words : jui_basic_text_text;
+    uint32_t sized = sized_style(node, slot, room);
+    return (TextLook){sdk_role_text, slot, sized != 0 ? sized : style, 0};
 }
 
 SdkSize basic_text_measure(SdkNode node, SdkSize max) {
-    uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : 0;
-    TextLook look = look_of(node);
+    uint32_t room = sdk_width(max);
+    uint32_t width = room < sdk_pack_mask ? room : 0;
+    TextLook look = look_of(node, room);
     SdkSize words = sdk_text_size(node, look.slot, look.style, width);
     return sdk_size(sdk_width(words), sdk_height(words) + look.above);
 }
 
 void basic_text_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t tone = basic_listed(node, jui_basic_text_tone, jui_basic_tone_values, jui_basic_tone_count) << sdk_text_tone_shift;
-    TextLook look = look_of(node);
+    TextLook look = look_of(node, sdk_room(node));
+    uint32_t figure = look.style == sdk_style_figure ? sdk_text_one_line | sdk_text_uncut : 0;
     SdkPoint start = sdk_point(sdk_left(point), sdk_top(point) + look.above);
-    sdk_text_draw_width(node, look.slot, start, look.style | tone | sdk_width(size) << sdk_text_width_shift);
+    sdk_text_draw_width(node, look.slot, start, look.style | tone | figure | sdk_width(size) << sdk_text_width_shift);
     sdk_a11y(node, look.role, look.slot);
 }
 
