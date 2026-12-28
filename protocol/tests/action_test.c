@@ -69,6 +69,15 @@ static void unwrapped_events_are_the_plain_object(ctest_t *test) {
     CHECK(test, records_program_check(action.bytes, action.length, false));
 }
 
+static void a_second_action_is_unwrapped_too(ctest_t *test) {
+    run_default(false, SURFACE "\"action\":{\"event\":" EVENT "},\"queryAction\":{\"event\":" EVENT "}" TAIL);
+    Found action = program_of("action");
+    Found second = program_of("queryAction");
+    CHECK_EQ_U64(test, second.flags, 0);
+    CHECK(test, action.bytes != NULL && second.bytes != NULL);
+    CHECK_EQ_MEM(test, second.bytes, second.length, action.bytes, action.length);
+}
+
 static void function_calls_stay_wrapped(ctest_t *test) {
     run_default(true, SURFACE "\"action\":{\"functionCall\":{\"@call\":\"openUrl\",\"args\":{\"url\":\"https://example.com\"}}}" TAIL);
     CHECK_EQ_U64(test, protocol.errors, 0);
@@ -159,6 +168,7 @@ static void the_largest_amounts_go_out_whole(ctest_t *test) {
 CTEST_SUITE("action",
             {"events_are_unwrapped", events_are_unwrapped},
             {"unwrapped_events_are_the_plain_object", unwrapped_events_are_the_plain_object},
+            {"a_second_action_is_unwrapped_too", a_second_action_is_unwrapped_too},
             {"function_calls_stay_wrapped", function_calls_stay_wrapped},
             {"other_shapes_stay_as_written", other_shapes_stay_as_written},
             {"three_full_texts_of_line_ends_go_out", three_full_texts_of_line_ends_go_out},

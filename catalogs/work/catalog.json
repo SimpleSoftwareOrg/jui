@@ -365,6 +365,10 @@
           "$ref": "common_types.json#/$defs/Action",
           "description": "Sent while letters are typed; put the bound query in its context and answer with new `rows`."
         },
+        "chosen": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The key of the row that was taken, written just before `action` is sent."
+        },
         "weight": {
           "$ref": "#/$defs/Weight"
         }
