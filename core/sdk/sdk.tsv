@@ -585,6 +585,7 @@ fn	uint32_t	sdk_log_count	SdkNode node
 fn	uint32_t	sdk_log_dropped	SdkNode node
 fn	uint32_t	sdk_log_line	SdkNode node, uint32_t index
 fn	uint32_t	sdk_heading_space	SdkNode node
+fn	uint32_t	sdk_label_space	SdkNode node
 fn	uint32_t	sdk_heading	SdkNode node, uint32_t slot
 fn	void	sdk_edge	SdkNode node
 enum	sdk_ref	figure	247

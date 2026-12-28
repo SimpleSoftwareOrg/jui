@@ -66,11 +66,6 @@ static bool in_filter(SdkNode node) {
     return filtering(node) && sdk_focused(node) != 0 && cursor_of(node) == cursor_none;
 }
 
-static uint32_t label_height(SdkNode node) {
-    bool labelled = sdk_text_length(node, jui_basic_choice_label) > 0;
-    return labelled ? sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_gap) : 0;
-}
-
 static bool chips(SdkNode node) {
     return sdk_number(node, jui_basic_choice_display) == jui_basic_choice_chips;
 }
@@ -133,7 +128,7 @@ static void place_start(SdkNode node, uint32_t width, BasicPlace *place) {
         gap,
         width,
         0,
-        label_height(node) + filter_height(node),
+        sdk_label_space(node) + filter_height(node),
         chips(node),
         false,
         read_query(node),
@@ -223,7 +218,8 @@ static bool over_filter(SdkNode node, SdkPoint where) {
     if (!filtering(node) || where == sdk_hover_none) {
         return false;
     }
-    return sdk_top(where) >= label_height(node) && sdk_top(where) - label_height(node) < sdk_token(sdk_token_control_height);
+    uint32_t above = sdk_label_space(node);
+    return sdk_top(where) >= above && sdk_top(where) - above < sdk_token(sdk_token_control_height);
 }
 
 static uint32_t pointed_option(SdkNode node) {
@@ -300,7 +296,7 @@ static void paint_filter(SdkNode node, SdkPoint point, uint32_t width) {
         return;
     }
     uint32_t height = sdk_token(sdk_token_control_height);
-    SdkPoint corner = sdk_point(sdk_left(point), sdk_top(point) + label_height(node));
+    SdkPoint corner = sdk_point(sdk_left(point), sdk_top(point) + sdk_label_space(node));
     uint32_t states = over_filter(node, sdk_hover_point(node)) ? sdk_variant_hover : 0;
     states |= in_filter(node) ? sdk_variant_focused : 0;
     sdk_rect(corner, sdk_size(width, height), sdk_box_field | states << sdk_variant_shift);

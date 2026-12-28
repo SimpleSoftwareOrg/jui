@@ -87,6 +87,7 @@ data binding or a function call); the core evaluates it against the node's data 
 | | `sdk_content_revision()` | a number that stands for this engine's content as read through the SDK: it changes with every init, data-model write and applied record that may change content (input, viewport and frame records do not), it never repeats in the process, across engines and starts, and it stays while only the frame is drawn, so a package can keep content-derived sorting or layout between frames and recompute it when this value changes |
 | layout | `sdk_constrain(child, max)` | pass 1, top-down: the largest size a child may take |
 | | `sdk_child_size(child)` | after pass 2: the child's measured size |
+| | `sdk_label_space(child)` | after pass 2: the height above `child`'s box (the caption line and a gap) for Basic `TextField`, `DateTimeInput`, `Slider` and `ChoicePicker` with a label, 0 for everything else (`CheckBox`, `Button`, `Text`, containers, and parts without a label) |
 | | `sdk_room(node)` | in `measure` and `paint`: the width its parent let the node have, which can be more than the node took. For a choice that must be the same in both, such as the size of a figure (#1364) |
 | | `sdk_edge(node)` | in `constrain`: the node reaches the sides of the window, with everything in it: it and its parts get no space beside the page (#1376), as bars, overlays and a narrow DataGrid or LogView |
 | | `sdk_place(child, point, size)` | pass 3, top-down: the child's place and final size |

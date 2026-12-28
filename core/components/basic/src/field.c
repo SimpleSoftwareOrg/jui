@@ -2,6 +2,12 @@
 
 _Static_assert(jui_basic_date_disabled == jui_basic_field_disabled, "disabled slots match");
 _Static_assert(jui_basic_date_checks == jui_basic_field_checks, "checks slots match");
+_Static_assert(jui_basic_text_field == 7, "text field kind matches sdk_label_space");
+_Static_assert(jui_basic_slider == 11, "slider kind matches sdk_label_space");
+_Static_assert(jui_basic_date_time == 12, "date time kind matches sdk_label_space");
+_Static_assert(jui_basic_choice_picker == 13, "choice picker kind matches sdk_label_space");
+_Static_assert(jui_basic_field_label == 0 && jui_basic_slider_label == 0 && jui_basic_choice_label == 0, "label slot 0 matches sdk_label_space");
+_Static_assert(jui_basic_date_label == 5, "date label slot matches sdk_label_space");
 
 static bool is_date(SdkNode node) {
     return sdk_kind(node) == jui_basic_date_time;
@@ -86,13 +92,6 @@ static uint32_t editor_flags(SdkNode node, int32_t kind, bool date, uint32_t fau
     return off | masked | number | most << sdk_editor_limit_shift;
 }
 
-static uint32_t label_height(SdkNode node, uint32_t label) {
-    if (sdk_text_length(node, label) == 0) {
-        return 0;
-    }
-    return sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_gap);
-}
-
 static uint32_t value_style(int32_t kind) {
     uint32_t line = kind == jui_basic_field_long ? 0 : sdk_text_one_line;
     return (kind == jui_basic_field_obscured ? sdk_style_body | sdk_text_masked : sdk_style_body) | line;
@@ -128,7 +127,7 @@ SdkSize basic_field_measure(SdkNode node, SdkSize max) {
     basic_mark_disabled(node, jui_basic_field_disabled);
     uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : basic_field_width;
     uint32_t style = value_style(kind_of_text(node, date));
-    return sdk_size(width, label_height(node, label_slot(date)) + box_height(node, style, width) + message_height(node, date, width));
+    return sdk_size(width, sdk_label_space(node) + box_height(node, style, width) + message_height(node, date, width));
 }
 
 static SdkPoint text_origin(SdkPoint field) {
@@ -245,7 +244,7 @@ static uint32_t paint_box(SdkNode node, bool date, SdkPoint field, SdkSize box) 
 }
 
 static uint32_t paint_header(SdkNode node, bool date, SdkPoint point) {
-    uint32_t above = label_height(node, label_slot(date));
+    uint32_t above = sdk_label_space(node);
     basic_disable(node);
     if (above > 0) {
         sdk_text_draw(node, label_slot(date), point, sdk_style_caption | sdk_text_one_line);
