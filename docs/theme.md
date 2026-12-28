@@ -81,6 +81,8 @@ theme, mode, density and the user's preferences: `high_contrast`, `reduced_motio
 Material 3 high contrast is material-color-utilities' contrast level 1.0 (the same roles with the library's contrast curves); Ant has no high
 contrast, so its text alphas go to 0.6 to 1.0, borders to 65 % and 45 % of the text colour, and every accent colour is mixed toward the text colour
 until it reaches 7:1.
+The main button of `work` is as dark or as light as its text, so in high contrast its hover and pressed colours go toward the container (15 % and 30 %),
+and its links keep their own colour, strong enough for 7:1.
 
 ## What was ported, and how it is checked
 

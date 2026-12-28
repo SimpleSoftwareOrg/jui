@@ -1,6 +1,8 @@
 # tools/tokens/work.awk: the work theme (docs/theme.md), loaded on top of common.awk and ant.awk by tools/tokens/resolve.sh.
 # Reuses Ant's derivation functions, lays every given.<slot> value from the token files over the result (refusing names that are not in
 # theme/slots.txt), runs Ant's highcontrast() and accessible() from those colours, and in normal contrast restores the given values at the end.
+# In high contrast the main button is as dark or light as the text, so its hover and pressed
+# steps go toward the container, and a link keeps its own colour, made strong enough (work_ink_parts).
 BEGIN {
   defer_emit = 1
 }
@@ -65,7 +67,14 @@ function work_error_solid(    away) {
   T["colorErrorActive"] = mix(T["colorError"], away, 30)
 }
 
-function work_resolve(    saved_success, saved_warning, saved_error) {
+function work_ink_parts(link,    ground) {
+  ground = overlaid(T["colorFillTertiary"], T["colorBgContainer"])
+  T["colorLink"] = legible(legible(link, setalpha(T["colorTextBase"], 1), T["colorBgLayout"], 7), setalpha(T["colorTextBase"], 1), ground, 7)
+  T["colorPrimaryHover"] = mix(T["colorPrimary"], T["colorBgContainer"], 15)
+  T["colorPrimaryActive"] = mix(T["colorPrimary"], T["colorBgContainer"], 30)
+}
+
+function work_resolve(    saved_success, saved_warning, saved_error, saved_link) {
   load_slots()
   commons()
   fonts()
@@ -84,6 +93,7 @@ function work_resolve(    saved_success, saved_warning, saved_error) {
   overlay_given_metrics()
   work_shadows()
   if (HIGH) {
+    saved_link = T["colorLink"]
     saved_success = T["colorSuccessText"]
     saved_warning = T["colorWarningText"]
     saved_error = T["colorErrorText"]
@@ -94,7 +104,8 @@ function work_resolve(    saved_success, saved_warning, saved_error) {
     T["colorTextButton"] = T["colorText"]
   }
   accessible()
-  if (!HIGH) overlay_given_colours()
+  if (HIGH) work_ink_parts(saved_link)
+  else overlay_given_colours()
   work_error_solid()
 }
 
