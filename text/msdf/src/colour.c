@@ -18,7 +18,7 @@ static struct msdf_point end_direction(const struct msdf_segment *segment) {
     return point_sub(segment->points[segment->order], segment->points[segment->order - 1]);
 }
 
-static bool forms_corner(const struct msdf_segment *before, const struct msdf_segment *after) {
+__attribute__((noinline)) static bool forms_corner(const struct msdf_segment *before, const struct msdf_segment *after) {
     struct msdf_point incoming = end_direction(before);
     struct msdf_point outgoing = start_direction(after);
     if (point_dot(incoming, outgoing) <= 0.0) {

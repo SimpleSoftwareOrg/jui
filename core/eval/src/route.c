@@ -315,15 +315,10 @@ static JuiRouteEntry *waiting_entry(JuiRouteBook *book, JuiBytes ident) {
     return route_pick(book, &match);
 }
 
-static JuiBytes span_bytes(const RecordsFunctionResult *result, RecordsSpan span) {
-    JuiBytes bytes = {records_span_bytes(&result->header, span), span.length};
-    return bytes;
-}
-
 static void report(JuiRouteBook *book, const JuiRouteEntry *entry, const RecordsFunctionResult *result) {
     JuiBytes oversize = {oversize_text, sizeof oversize_text - 1};
-    JuiBytes ident = span_bytes(result, result->call_id);
-    JuiBytes message = result->code != 0 ? span_bytes(result, result->message) : oversize;
+    JuiBytes ident = jui_span_bytes(&result->header, result->call_id);
+    JuiBytes message = result->code != 0 ? jui_span_bytes(&result->header, result->message) : oversize;
     JuiRouteError *error = route_keep_error(book, entry->surface, message);
     if (error == NULL) {
         return;
@@ -333,7 +328,7 @@ static void report(JuiRouteBook *book, const JuiRouteEntry *entry, const Records
     memcpy(error->ident, ident.bytes, error->ident_length);
 }
 
-void route_open_refused_raw(JuiRouting *routing, uint32_t surface, const uint8_t *bytes, uint32_t length) {
+__attribute__((noinline)) void route_open_refused_raw(JuiRouting *routing, uint32_t surface, const uint8_t *bytes, uint32_t length) {
     if (routing->collect_open) {
         routing->open.state = jui_open_refused;
         uint32_t known = surface < records_cap_surface ? surface : RECORDS_NONE;
@@ -344,8 +339,8 @@ void route_open_refused_raw(JuiRouting *routing, uint32_t surface, const uint8_t
 }
 
 bool jui_eval_route_settle(JuiRouting *routing, const RecordsFunctionResult *result) {
-    JuiBytes ident = span_bytes(result, result->call_id);
-    JuiBytes value = span_bytes(result, result->value);
+    JuiBytes ident = jui_span_bytes(&result->header, result->call_id);
+    JuiBytes value = jui_span_bytes(&result->header, result->value);
     JuiRouteEntry *entry = waiting_entry(&routing->book, ident);
     if (entry == NULL) {
         return false;

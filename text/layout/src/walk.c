@@ -74,10 +74,6 @@ int32_t walk_sign_side(int32_t size) {
     return size + size / sign_parts;
 }
 
-void walk_open(struct text_walk *walk, const struct text_style *style, struct text_span span) {
-    *walk = (struct text_walk){.style = style, .span = span};
-}
-
 static bool is_invisible(uint32_t codepoint) {
     bool control = codepoint < control_limit && codepoint != '\t';
     return control || codepoint == walk_soft_hyphen || codepoint == next_line || codepoint == line_separator || codepoint == paragraph_separator;

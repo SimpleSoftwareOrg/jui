@@ -24,7 +24,7 @@ uint32_t atlas_find(const struct text_atlas *atlas, uint32_t face, uint32_t glyp
     return atlas_no_glyph;
 }
 
-void atlas_insert(struct text_atlas *atlas, uint32_t slot) {
+__attribute__((noinline)) void atlas_insert(struct text_atlas *atlas, uint32_t slot) {
     const struct text_atlas_glyph *entry = &atlas->glyphs[slot];
     uint32_t place = hash_of(entry->face, entry->glyph);
     while (atlas->index[place] != 0) {

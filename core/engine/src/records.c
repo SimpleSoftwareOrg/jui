@@ -13,12 +13,7 @@ _Static_assert(jui_data_arena_capacity == records_cap_data_bytes, "the bytes tol
 
 static const uint8_t root_identifier[] = "root";
 
-static JuiBytes span_of(const RecordsHeader *header, RecordsSpan span) {
-    JuiBytes bytes = {records_span_bytes(header, span), span.length};
-    return bytes;
-}
-
-static JuiApplyStatus from_tables(JuiTablesStatus status) {
+__attribute__((noinline)) static JuiApplyStatus from_tables(JuiTablesStatus status) {
     switch (status) {
     case jui_tables_ok: return jui_apply_ok;
     case jui_tables_full: return jui_apply_full;
@@ -37,7 +32,7 @@ static uint32_t catalog_for(const JuiEngine *engine, uint32_t slot, JuiBytes nam
 }
 
 static JuiApplyStatus surface_create(JuiEngine *engine, const RecordsSurfaceCreate *record) {
-    uint32_t chosen = catalog_for(engine, record->catalog, span_of(&record->header, record->catalog_id));
+    uint32_t chosen = catalog_for(engine, record->catalog, jui_span_bytes(&record->header, record->catalog_id));
     JuiApplyStatus status = from_tables(jui_surface_create(&engine->tables, record->surface, chosen));
     if (status != jui_apply_ok) {
         return status;
@@ -52,7 +47,7 @@ static JuiApplyStatus surface_create(JuiEngine *engine, const RecordsSurfaceCrea
 }
 
 static JuiApplyStatus surface_metadata(JuiEngine *engine, const RecordsSurfaceMetadata *record) {
-    return from_tables(jui_surface_set_metadata(&engine->tables, record->surface, span_of(&record->header, record->metadata)));
+    return from_tables(jui_surface_set_metadata(&engine->tables, record->surface, jui_span_bytes(&record->header, record->metadata)));
 }
 
 static uint32_t any_surface(const JuiTables *tables) {
@@ -91,12 +86,12 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
 }
 
 static JuiApplyStatus component(JuiEngine *engine, const RecordsComponent *record) {
-    JuiBytes identifier = span_of(&record->header, record->component_id);
+    JuiBytes identifier = jui_span_bytes(&record->header, record->component_id);
     uint32_t chosen = record->catalog < records_cap_catalog ? engine->catalog_of[record->catalog] : jui_catalog_count;
     JuiDefinition definition = {record->surface, record->component, jui_catalog_basic, 0, false, 0};
     definition.catalog = chosen == jui_catalog_count ? jui_surface_catalog(&engine->tables, record->surface) : chosen;
     bool basic = definition.catalog == jui_catalog_basic;
-    definition.kind = basic ? parts_kind_named(span_of(&record->header, record->type_name)) : record->type;
+    definition.kind = basic ? parts_kind_named(jui_span_bytes(&record->header, record->type_name)) : record->type;
     definition.id_hash = jui_bytes_hash(identifier);
     definition.root = identifier.length + 1 == sizeof root_identifier && memcmp(identifier.bytes, root_identifier, identifier.length) == 0;
     uint32_t row = jui_row_none;
@@ -133,8 +128,8 @@ static JuiApplyStatus property(JuiEngine *engine, const RecordsProperty *record)
         return jui_apply_integrity;
     }
     bool basic = jui_component_catalog(&engine->tables, row) == jui_catalog_basic;
-    PropertyInput input = {basic ? jui_component_kind(&engine->tables, row) : jui_basic_kind_count, span_of(&record->header, record->key_name),
-                           record->value, record->number, span_of(&record->header, record->text)};
+    PropertyInput input = {basic ? jui_component_kind(&engine->tables, row) : jui_basic_kind_count, jui_span_bytes(&record->header, record->key_name),
+                           record->value, record->number, jui_span_bytes(&record->header, record->text)};
     uint32_t slot = basic ? parts_slot_named(input.kind, input.key) : parts_min(record->key, sdk_slot_count);
     slot = accessibility_key(input.key) ? jui_field_accessibility : slot;
     if (slot == sdk_slot_count) {
@@ -149,12 +144,12 @@ static JuiApplyStatus property(JuiEngine *engine, const RecordsProperty *record)
 }
 
 static uint32_t location_key(const RecordsChildren *record) {
-    JuiBytes name = span_of(&record->header, record->key_name);
+    JuiBytes name = jui_span_bytes(&record->header, record->key_name);
     return name.length > 0 ? jui_bytes_hash(name) : record->key;
 }
 
 static JuiApplyStatus template_children(JuiEngine *engine, uint32_t row, const RecordsChildren *record) {
-    JuiBytes path = span_of(&record->header, record->path);
+    JuiBytes path = jui_span_bytes(&record->header, record->path);
     uint32_t head = record->template;
     if (path.length > jui_payload_bytes - 1 - sizeof head) {
         return jui_apply_full;
@@ -190,7 +185,7 @@ static JuiApplyStatus children(JuiEngine *engine, const RecordsChildren *record)
     if (record->template != RECORDS_NONE) {
         return template_children(engine, row, record);
     }
-    JuiChildLocation location = {location_key(record), span_of(&record->header, record->list)};
+    JuiChildLocation location = {location_key(record), jui_span_bytes(&record->header, record->list)};
     JuiChildBuffer buffer = {engine->payload, jui_payload_bytes};
     JuiTablesStatus status = jui_children_fit(&engine->tables, row, location, buffer);
     if (status == jui_tables_ok) {
@@ -215,7 +210,7 @@ static JuiApplyStatus agent_write(JuiEngine *engine, const RecordsDataWrite *wri
     const RecordsDataWrite *kept = jui_frame_typed(engine, write, false);
     if (kept == write) {
         jui_frame_history_forget(engine, write->surface);
-        jui_frame_agent_wrote(engine, write->surface, span_of(&write->header, write->path));
+        jui_frame_agent_wrote(engine, write->surface, jui_span_bytes(&write->header, write->path));
     }
     return jui_frame_data_write(engine, kept);
 }
@@ -232,7 +227,7 @@ static JuiApplyStatus data_record(JuiEngine *engine, const void *view, uint32_t 
     const RecordsDataDelete *erase = view;
     jui_eval_route_touch(&engine->routing, erase->surface);
     jui_frame_history_forget(engine, erase->surface);
-    jui_frame_agent_wrote(engine, erase->surface, span_of(&erase->header, erase->path));
+    jui_frame_agent_wrote(engine, erase->surface, jui_span_bytes(&erase->header, erase->path));
     return jui_frame_data_delete(engine, erase);
 }
 

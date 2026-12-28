@@ -8,7 +8,7 @@ typedef struct {
     RecordsOp instruction;
 } Step;
 
-void value_blank(JuiType type, JuiValue *value) {
+__attribute__((noinline)) void value_blank(JuiType type, JuiValue *value) {
     memset(value, 0, sizeof *value);
     value->type = type;
     value->node = jui_data_none;

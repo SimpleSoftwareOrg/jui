@@ -61,7 +61,7 @@ void sdk_scroller(SdkNode node, uint32_t axis) {
     engine->frame.max[node] = sdk_size(width, height);
 }
 
-SdkSize sdk_child_size(SdkNode child) {
+__attribute__((noinline)) SdkSize sdk_child_size(SdkNode child) {
     return context_node(child) ? context_engine()->frame.size[child] : 0;
 }
 
@@ -165,7 +165,7 @@ static uint32_t cross_of(SdkSize size, uint32_t axis) {
     return axis == sdk_axis_vertical ? sdk_width(size) : sdk_height(size);
 }
 
-static SdkSize oriented(uint32_t main, uint32_t cross, uint32_t axis) {
+__attribute__((noinline)) static SdkSize oriented(uint32_t main, uint32_t cross, uint32_t axis) {
 #ifdef JUI_FRAME_COST
     if (main > sdk_pack_mask || cross > sdk_pack_mask) {
         jui_frame_coordinate_overflows++;

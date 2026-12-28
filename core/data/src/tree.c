@@ -55,7 +55,7 @@ void tree_free(JuiData *data, uint32_t node) {
     release(data, top);
 }
 
-static void swap_link(JuiData *data, uint32_t old, uint32_t value) {
+__attribute__((noinline)) static void swap_link(JuiData *data, uint32_t old, uint32_t value) {
     uint32_t parent = data->parent[old];
     if (data->first[parent] == old) {
         data->first[parent] = value;

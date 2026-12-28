@@ -19,12 +19,6 @@ static float pixels_of(int32_t subpixels) {
     return list_pixels(subpixels);
 }
 
-void list_set_vector(float *vector, const float *values) {
-    for (uint32_t index = 0; index < render_vector_size; index++) {
-        vector[index] = values[index];
-    }
-}
-
 static void set_vector(float *vector, const float *values) {
     list_set_vector(vector, values);
 }

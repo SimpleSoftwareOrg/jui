@@ -21,7 +21,7 @@ bool tree_set_text_raw(JuiData *data, uint32_t node, const uint8_t *bytes, uint3
     return put_block(data, jui_data_node_cap + node, bytes, length);
 }
 
-bool tree_bytes_equal_raw(const uint8_t *left_bytes, uint32_t left_length, const uint8_t *right_bytes, uint32_t right_length) {
+__attribute__((noinline)) bool tree_bytes_equal_raw(const uint8_t *left_bytes, uint32_t left_length, const uint8_t *right_bytes, uint32_t right_length) {
     if (left_length != right_length) {
         return false;
     }

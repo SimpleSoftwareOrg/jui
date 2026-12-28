@@ -9,7 +9,7 @@ enum {
 static const uint8_t word_true[] = "true";
 static const uint8_t word_false[] = "false";
 
-void eval_blank(JuiType type, JuiValue *value) {
+__attribute__((noinline)) void eval_blank(JuiType type, JuiValue *value) {
     memset(value, 0, sizeof *value);
     value->type = type;
     value->node = jui_data_none;

@@ -60,7 +60,7 @@ bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length) {
     return true;
 }
 
-void jui_frame_say(JuiEngine *engine, uint32_t row, uint32_t kind) {
+__attribute__((noinline)) void jui_frame_say(JuiEngine *engine, uint32_t row, uint32_t kind) {
     JuiNotice *notice = &engine->notices[engine->surface];
     if (notice->said != kind) {
         notice->said = kind & UINT8_MAX;
