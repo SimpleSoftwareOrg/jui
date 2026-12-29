@@ -45,3 +45,16 @@ c_test(
         "//records:records",
     ],
 )
+
+c_test(
+    name = "tiles_test",
+    srcs = ["tests/tiles_test.c"],
+    deps = [
+        ":pos",
+        "//core/engine:engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//records:records",
+        "//theme:theme",
+    ],
+)
