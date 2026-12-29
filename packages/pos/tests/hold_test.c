@@ -7,27 +7,12 @@
 #include "records/records.h"
 
 enum {
-    pos_keypad = 0,
-    pos_keypad_value = 0,
-    pos_keypad_max = 2,
-    pos_keypad_action = 3,
-    pos_keypad_label = 4,
-    pos_keypad_currency = 5,
-    pos_keypad_locale = 6,
-    basic_slot = 0,
-    pos_slot = 1,
-    slot_root = 0,
-    slot_pad = 1,
-    slot_fill = 2,
-    view_width = 320,
-    view_height = 480,
-    buffer_bytes = 512,
-    key_seven = 0,
-    key_delete = pos_key_delete,
-    key_ok = pos_key_ok,
-    keypad_buttons = pos_keypad_keys_total + 1,
-    step_ms = 100,
-    us_per_ms = 1000
+    pos_keypad = 0, pos_keypad_value = 0, pos_keypad_max = 2, pos_keypad_action = 3,
+    pos_keypad_label = 4, pos_keypad_currency = 5, pos_keypad_locale = 6,
+    basic_slot = 0, pos_slot = 1, slot_root = 0, slot_pad = 1, slot_fill = 2,
+    view_width = 320, view_height = 480, buffer_bytes = 512,
+    key_seven = 0, key_delete = pos_key_delete, key_ok = pos_key_ok,
+    step_ms = 100, us_per_ms = 1000
 };
 
 static const uint64_t base_wall = 1766000000000ULL;
@@ -357,24 +342,45 @@ static void digit_and_ok_do_not_repeat(ctest_t *test) {
     CHECK_EQ_U64(test, action_count(), 1);
 }
 
+static void pointer_at(uint32_t phase, SdkPoint point, uint32_t buttons, uint32_t millis) {
+    now_us = (uint64_t)millis * us_per_ms;
+    send_pointer(phase, point, buttons);
+}
+
+static void hold_until_123(ctest_t *test, SdkPoint spot, uint32_t end_ms) {
+    send_pointer(records_pointer_down, spot, records_button_touch);
+    send_frame(0);
+    hold_frames(100, end_ms);
+    if (end_ms == 500) {
+        pointer_at(records_pointer_move, sdk_point(sdk_left(spot) + 1, sdk_top(spot)), records_button_touch, 510);
+        hold_frames(600, 800);
+    }
+    CHECK(test, data_value() == 123);
+}
+
+static void check_lift(ctest_t *test, SdkPoint up_at, uint32_t up_ms) {
+    hold_frames(1200, 1500);
+    CHECK(test, data_value() == 123);
+    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
+    pointer_at(records_pointer_up, up_at, records_button_touch, up_ms);
+    send_frame(up_ms);
+    CHECK(test, data_value() == 123 && jui_frame_undo(&engine, 0) && data_value() == 12345);
+}
+
 static void slide_off_stops_and_lift_changes_nothing(ctest_t *test) {
     setup_pad(12345, 0, true);
     SdkPoint spot = key_center(key_delete);
     SdkPoint away = sdk_point(view_width - 10, view_height - 5);
-    send_pointer(records_pointer_down, spot, records_button_touch);
-    send_frame(0);
-    hold_frames(100, 700);
-    CHECK(test, data_value() == 123);
-    send_pointer(records_pointer_move, away, records_button_touch);
-    send_frame(700);
-    hold_frames(800, 1500);
-    CHECK(test, data_value() == 123);
-    CHECK_EQ_U64(test, jui_engine_wake_at(&engine), UINT64_MAX);
-    send_pointer(records_pointer_up, away, records_button_touch);
-    send_frame(1500);
-    CHECK(test, data_value() == 123);
-    CHECK(test, jui_frame_undo(&engine, 0));
-    CHECK(test, data_value() == 12345);
+    hold_until_123(test, spot, 700);
+    pointer_at(records_pointer_move, away, records_button_touch, 700);
+    hold_frames(700, 1100);
+    check_lift(test, away, 1500);
+    setup_pad(12345, 0, true);
+    hold_until_123(test, spot, 500);
+    pointer_at(records_pointer_move, away, records_button_touch, 810);
+    hold_frames(900, 1100);
+    pointer_at(records_pointer_move, spot, records_button_touch, 1210);
+    check_lift(test, spot, 1510);
 }
 
 static void hold_when_kept_words_are_full(ctest_t *test) {
