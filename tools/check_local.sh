@@ -231,18 +231,19 @@ sizes() {
   cp -f "$out/gate-job/budget/webgl2.json" "$out/sizes/webgl2.json" 2> /dev/null
   jq '.targets |= with_entries(select(.value.platform or .key == "webgl2"))' budgets.json > "$out/budgets.local.json" || return
   tools/budget/record.sh "$head_sha" "$out"/sizes/*.json > "$out/record.json" || return
-  jq -r -n --slurpfile record "$out/record.json" --slurpfile spec "$out/budgets.local.json" '
+  git show "$base_sha:budgets.json" > "$out/budgets.base.json" || return
+  jq -r -n -L tools/budget --slurpfile record "$out/record.json" --slurpfile spec "$out/budgets.local.json" 'include "tolerance";
     $record[0].targets as $have | $spec[0].targets | to_entries[] | .key as $target | .value.budgets | to_entries[]
     | $have[$target][.key] as $value
-    | (if $value == null then "MISSING" elif $value > .value then "OVER"
+    | (if $value == null then "MISSING" elif $value > allowed(.key; .value) then "OVER" elif $value > .value then "ABOVE"
        elif (.key | IN("window_bytes", "linear_memory_bytes") | not) and (.value - $value) * 50 < .value then "LOW" else "ok" end) as $mark
-    | "\($mark) \($target) \(.key) \($value // "-") of \(.value), left \(if $value == null then "-" else .value - $value end)"' > "$out/sizes.txt" || return
+    | "\($mark) \($target) \(.key) \($value // "-") of \(.value), left \(if $value == null then "-" elif $mark == "ABOVE" then "\(allowed(.key; .value) - $value) of the 0.5 % above it" else .value - $value end)"' > "$out/sizes.txt" || return
   cat "$out/sizes.txt"
-  tools/budget/check.sh "$out/record.json" "$out/budgets.local.json" > "$out/sizes.md"
+  BASE_BUDGETS="$out/budgets.base.json" tools/budget/check.sh "$out/record.json" "$out/budgets.local.json" > "$out/sizes.md"
 }
 
 show_sizes() {
-  grep -E '^(OVER|LOW|MISSING) |^ok (wasm32 total_gz_bytes|arm64_android (apk|stripped)_bytes) ' "$out/sizes.txt" 2> /dev/null | sed 's/^/     /'
+  grep -E '^(OVER|ABOVE|LOW|MISSING) |^ok (wasm32 total_gz_bytes|arm64_android (apk|stripped)_bytes) ' "$out/sizes.txt" 2> /dev/null | sed 's/^/     /'
   note "not measured here: $(jq -r '[.targets | to_entries[] | select((.value.platform | not) and .key != "webgl2") | .key] | join(", ")' "$tree/budgets.json") (CI only)"
 }
 
@@ -274,7 +275,7 @@ checks() {
   fi
   if compgen -G "$out/sizes/*.json" > /dev/null; then
     export -f sizes
-    step sizes env out="$out" head_sha="$head_sha" bash -uo pipefail -c sizes
+    step sizes env out="$out" head_sha="$head_sha" base_sha="$base_sha" bash -uo pipefail -c sizes
     [ "$measured" = 1 ] || note "only the targets that could be measured"
     show_sizes
   else

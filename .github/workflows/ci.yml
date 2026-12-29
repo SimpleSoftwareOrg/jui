@@ -795,10 +795,12 @@ jobs:
         if: steps.wait.outputs.judge == 'true'
         env:
           EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ "$EVENT" = pull_request ]; then
-            git fetch -q --depth 1 origin "$BASE"
+            # the main commit this run was merged with: the budgets a raise is held against
+            git fetch -q --depth 1 origin "$(git cat-file -p HEAD | sed -n 's/^parent //p' | head -n 1)"
+            git show FETCH_HEAD:budgets.json > "$RUNNER_TEMP/base_budgets.json"
+            export BASE_BUDGETS="$RUNNER_TEMP/base_budgets.json"
             if git diff --quiet FETCH_HEAD HEAD -- budgets.json; then echo "budgets.json unchanged in this pull request"
             else echo "::notice title=budgets::budgets.json changes in this pull request"; git diff FETCH_HEAD HEAD -- budgets.json; fi
           fi
