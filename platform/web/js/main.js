@@ -449,6 +449,7 @@ function listenPointer(target, input, canvas) {
     else setTimeout(stillDown, graceMs, press, now + graceMs, tries - 1, phase);
   };
   target.addEventListener('pointerdown', (event) => {
+    if (event.button === 1 || event.button === 3 || event.button === 4) return;
     target.setPointerCapture(event.pointerId);
     input.editor.caught = input.editor.word & 256;
     send(pointerPhase.down, event);
