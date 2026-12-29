@@ -43,12 +43,14 @@ typedef enum {
     eval_at_least,
     eval_at_most,
     eval_sum,
+    eval_count,
     eval_smallest,
     eval_largest,
-    eval_count,
     eval_choose,
     eval_pick,
     eval_known,
+    eval_money,
+    eval_plain_number,
     eval_function_count
 } EvalFunction;
 
@@ -85,9 +87,8 @@ JuiExprStatus eval_numeric_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_email_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_logic(const EvalCall *call, EvalFunction function, JuiValue *result);
 JuiExprStatus eval_compute(const EvalCall *call, EvalFunction function, JuiValue *result);
-JuiExprStatus eval_format_number_call(const EvalCall *call, JuiValue *result);
-JuiExprStatus eval_format_currency_call(const EvalCall *call, JuiValue *result);
-JuiExprStatus eval_format_minor_units_call(const EvalCall *call, JuiValue *result);
+JuiExprStatus eval_format_number_call(const EvalCall *call, bool typeset, JuiValue *result);
+JuiExprStatus eval_format_currency_call(const EvalCall *call, bool minor, bool typeset, JuiValue *result);
 JuiExprStatus eval_pluralize_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_open_url_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_text(const EvalCall *call, JuiValue *result);

@@ -5,146 +5,129 @@ enum {
     decimals_most = 6
 };
 
+static const uint8_t order_marks[] = {
+    compute_same, compute_less, compute_more, compute_same | compute_more, compute_same | compute_less
+};
+
 static int64_t magnitude(int64_t value) {
     return value < 0 ? -value : value;
 }
 
-static bool scaled(JuiNumber *number, int64_t factor) {
+__attribute__((noinline)) static bool scaled(JuiNumber *number, int64_t factor) {
     bool fits = factor == 0 || magnitude(number->mantissa) <= INT64_MAX / magnitude(factor);
     number->mantissa *= fits ? factor : 0;
     return fits;
 }
 
-static bool grown(JuiNumber *number, uint32_t places) {
-    bool fits = true;
-    for (uint32_t i = 0; fits && i < places; i++) {
-        fits = scaled(number, jui_number_base);
-        number->scale++;
-    }
-    return fits;
+static bool raised(JuiNumber *number, uint32_t scale) {
+    uint32_t steps = scale > number->scale ? scale - number->scale : 0;
+    number->scale += steps;
+    return jui_expr_raised(&number->mantissa, steps);
 }
 
 bool compute_aligned(JuiNumber *left, JuiNumber *right) {
-    uint32_t scale = left->scale > right->scale ? left->scale : right->scale;
-    return grown(left, scale - left->scale) && grown(right, scale - right->scale);
+    return raised(left, right->scale) && raised(right, left->scale);
 }
 
 bool compute_amount(const JuiValue *value, JuiNumber *number) {
-    bool readable = value->type == jui_type_number || value->type == jui_type_string;
-    return readable && eval_number_raw(value, number) && number->mantissa != INT64_MIN;
+    return value->type != jui_type_bool && eval_number_raw(value, number) && number->mantissa != INT64_MIN;
 }
 
-bool compute_added(JuiNumber *total, JuiNumber other) {
-    if (!compute_aligned(total, &other)) {
+bool compute_added(JuiNumber *total, JuiNumber *other) {
+    if (!compute_aligned(total, other)) {
         return false;
     }
-    bool negative = other.mantissa < 0;
-    int64_t room = negative ? -INT64_MAX - other.mantissa : INT64_MAX - other.mantissa;
-    bool fits = negative ? total->mantissa >= room : total->mantissa <= room;
-    total->mantissa += fits ? other.mantissa : 0;
+    int64_t added = other->mantissa;
+    bool fits = added < 0 ? total->mantissa >= -INT64_MAX - added : total->mantissa <= INT64_MAX - added;
+    total->mantissa += fits ? added : 0;
     return fits;
 }
 
-static bool multiplied(JuiNumber *left, const JuiNumber *right) {
-    left->scale += right->scale;
-    return left->scale <= jui_data_scale_cap && scaled(left, right->mantissa);
-}
-
 static bool divided(JuiNumber *left, JuiNumber *right, uint32_t decimals) {
-    uint32_t above = left->scale;
-    uint32_t below = right->scale + decimals;
-    uint32_t common = above < below ? above : below;
-    if (right->mantissa == 0 || !grown(left, below - common) || !grown(right, above - common)) {
+    right->scale += decimals;
+    if (right->mantissa == 0 || !compute_aligned(left, right)) {
         return false;
     }
     int64_t size = magnitude(right->mantissa);
     int64_t rest = magnitude(left->mantissa % right->mantissa);
-    int64_t step = (left->mantissa < 0) == (right->mantissa < 0) ? 1 : -1;
+    int64_t step = (left->mantissa ^ right->mantissa) < 0 ? -1 : 1;
     left->mantissa = left->mantissa / right->mantissa + (rest >= size - rest ? step : 0);
     left->scale = decimals;
     return true;
 }
 
-static bool quotient(const EvalCall *call, bool share, JuiNumber *left, JuiNumber *right) {
-    uint32_t decimals = 0;
-    bool fine = eval_decimals(call, 0, &decimals) && decimals <= decimals_most;
-    return fine && (!share || scaled(left, percent_whole)) && divided(left, right, decimals);
-}
-
 static bool calculated(const EvalCall *call, EvalFunction function, JuiNumber *left, JuiNumber *right) {
+    uint32_t decimals = 0;
     if (function == eval_multiply) {
-        return multiplied(left, right);
+        left->scale += right->scale;
+        return left->scale <= jui_data_scale_cap && scaled(left, right->mantissa);
     }
-    if (function > eval_multiply) {
-        return quotient(call, function == eval_share, left, right);
+    if (function < eval_multiply) {
+        right->mantissa = function == eval_subtract ? -right->mantissa : right->mantissa;
+        return compute_added(left, right);
     }
-    right->mantissa = function == eval_subtract ? -right->mantissa : right->mantissa;
-    return compute_added(left, *right);
+    bool fine = function == eval_divide || scaled(left, percent_whole);
+    return fine && eval_decimals(call, 0, &decimals) && decimals <= decimals_most && divided(left, right, decimals);
 }
 
-static void calculate(const EvalCall *call, EvalFunction function, JuiValue *result) {
-    JuiNumber left = {0, 0};
-    JuiNumber right = {0, 0};
+static void of_two(const EvalCall *call, EvalFunction function, JuiValue *result) {
+    JuiNumber left;
+    JuiNumber right;
     JuiValue first;
     JuiValue second;
     eval_argument(call, function == eval_share ? "part" : "a", &first);
     eval_argument(call, function == eval_share ? "whole" : "b", &second);
-    if (compute_amount(&first, &left) && compute_amount(&second, &right) && calculated(call, function, &left, &right)) {
-        eval_blank(jui_type_number, result);
+    if (function >= eval_equal) {
+        uint32_t found = compute_order(&first, &second, function == eval_equal);
+        eval_flag((found & order_marks[function - eval_equal]) != 0, result);
+        result->type = found == compute_unknown ? jui_type_null : jui_type_bool;
+    } else if (compute_amount(&first, &left) && compute_amount(&second, &right) && calculated(call, function, &left, &right)) {
+        result->type = jui_type_number;
         result->number = left;
     }
 }
 
-static bool nothing(const JuiValue *value) {
-    return eval_missing_raw(value) || (value->type == jui_type_string && value->text.length == 0);
-}
-
-static void choose(const EvalCall *call, JuiValue *result) {
+static const char *branch_of(const EvalCall *call) {
     JuiValue condition;
     eval_argument(call, "if", &condition);
     const char *branch = jui_eval_boolean_raw(call->expr, call->data, &condition) ? "then" : "else";
-    eval_argument(call, eval_missing_raw(&condition) ? "unknown" : branch, result);
+    return eval_missing_raw(&condition) ? "unknown" : branch;
 }
 
-static JuiExprStatus pick(const EvalCall *call, JuiValue *result) {
-    JuiValue value;
+static JuiExprStatus of_value(const EvalCall *call, EvalFunction function, JuiValue *result) {
     JuiValue from;
     JuiBytes word = {0, 0};
     JuiExprStore store = {call->expr, call->data};
-    eval_argument(call, "value", &value);
-    eval_argument(call, "from", &from);
-    if (!eval_missing_raw(&value) && !eval_text_raw(call, &value, &word)) {
-        return jui_expr_full;
+    eval_argument(call, "value", result);
+    if (function == eval_pick) {
+        eval_argument(call, "from", &from);
+        if (eval_missing_raw(result)) {
+            return jui_expr_ok;
+        }
+        if (!eval_text_raw(call, result, &word)) {
+            return jui_expr_full;
+        }
+        eval_blank(jui_type_null, result);
+        if (word.length > 0) {
+            jui_expr_key_raw(&store, &from, &word, result);
+        }
     }
-    if (word.length > 0) {
-        jui_expr_key_raw(&store, &from, &word, result);
-    }
-    if (eval_missing_raw(result) && !eval_missing_raw(&value)) {
+    bool empty = function == eval_known && result->type == jui_type_string && result->text.length == 0;
+    if (empty || eval_missing_raw(result)) {
         eval_argument(call, "otherwise", result);
     }
     return jui_expr_ok;
 }
 
-static void known(const EvalCall *call, JuiValue *result) {
-    eval_argument(call, "value", result);
-    if (nothing(result)) {
-        eval_argument(call, "otherwise", result);
-    }
-}
-
 JuiExprStatus eval_compute(const EvalCall *call, EvalFunction function, JuiValue *result) {
-    if (function <= eval_share) {
-        calculate(call, function, result);
-    } else if (function <= eval_at_most) {
-        compute_compare(call, function, result);
-    } else if (function <= eval_count) {
+    if (function <= eval_at_most) {
+        of_two(call, function, result);
+    } else if (function <= eval_largest) {
         compute_list(call, function, result);
     } else if (function == eval_choose) {
-        choose(call, result);
-    } else if (function == eval_known) {
-        known(call, result);
+        eval_argument(call, branch_of(call), result);
     } else {
-        return pick(call, result);
+        return of_value(call, function, result);
     }
     return jui_expr_ok;
 }

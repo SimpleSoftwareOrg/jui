@@ -16,6 +16,7 @@ typedef struct {
     uint32_t decimals;
     uint32_t minor;
     bool currency;
+    bool typeset;
 } AmountForm;
 
 enum { currency_count = 15 };
@@ -89,6 +90,15 @@ static bool put_currency(const EvalCall *call, JuiNumber *number) {
     return (!negative || eval_put_text(call->expr, "-")) && put_symbol(call, &currency);
 }
 
+static bool put_unit(const EvalCall *call) {
+    JuiExpr *expr = call->expr;
+    JuiValue currency;
+    eval_argument(call, "currency", &currency);
+    bool fine = eval_put(expr, no_break_space, sizeof no_break_space - 1) && put_symbol(call, &currency);
+    expr->scratch_used -= fine && expr->scratch[expr->scratch_used - 1] == no_break_space[1] ? sizeof no_break_space - 1 : 0;
+    return fine;
+}
+
 static void move_point(JuiNumber *number, uint32_t places) {
     number->scale += places;
     while (number->scale > jui_data_scale_cap) {
@@ -100,16 +110,19 @@ static void move_point(JuiNumber *number, uint32_t places) {
 static JuiExprStatus emit_amount(const EvalCall *call, AmountForm form, JuiNumber number, JuiValue *result) {
     JuiValue decimals;
     eval_argument(call, "decimals", &decimals);
-    JuiNumberStyle style = {form.decimals, eval_grouping(call), !form.currency && eval_missing_raw(&decimals)};
+    JuiNumberStyle style = {form.decimals, eval_grouping(call), !form.currency && eval_missing_raw(&decimals), form.typeset};
     if (!eval_decimals(call, form.decimals, &style.decimals)) {
         return eval_fail("decimals must be a number", (JuiBytes){0, 0});
     }
     uint32_t start = call->expr->scratch_used;
-    if (form.currency && !put_currency(call, &number)) {
+    if (form.currency && !form.typeset && !put_currency(call, &number)) {
         return jui_expr_full;
     }
     JuiBytes text = {0, 0};
     JuiExprStatus status = jui_expr_format(call->expr, number, style, &text);
+    if (status == jui_expr_ok && form.currency && form.typeset && !put_unit(call)) {
+        return jui_expr_full;
+    }
     eval_since(call->expr, start, result);
     return status == jui_expr_type_error ? eval_fail("decimals out of range", (JuiBytes){0, 0}) : status;
 }
@@ -124,8 +137,8 @@ static JuiExprStatus format_amount(const EvalCall *call, AmountForm form, JuiVal
     return emit_amount(call, form, number, result);
 }
 
-JuiExprStatus eval_format_number_call(const EvalCall *call, JuiValue *result) {
-    return format_amount(call, (AmountForm){default_decimals, 0, false}, result);
+JuiExprStatus eval_format_number_call(const EvalCall *call, bool typeset, JuiValue *result) {
+    return format_amount(call, (AmountForm){default_decimals, 0, false, typeset}, result);
 }
 
 static uint32_t minor_digits(JuiBytes code) {
@@ -136,7 +149,7 @@ static uint32_t minor_digits(JuiBytes code) {
     return place < first_with_three ? 0 : three_decimals;
 }
 
-static JuiExprStatus format_currency(const EvalCall *call, bool minor, JuiValue *result) {
+JuiExprStatus eval_format_currency_call(const EvalCall *call, bool minor, bool typeset, JuiValue *result) {
     JuiValue currency;
     eval_argument(call, "currency", &currency);
     JuiBytes code = {0, 0};
@@ -144,15 +157,7 @@ static JuiExprStatus format_currency(const EvalCall *call, bool minor, JuiValue 
         return jui_expr_full;
     }
     uint32_t digits = minor_digits(code);
-    return format_amount(call, (AmountForm){digits, minor ? digits : 0, true}, result);
-}
-
-JuiExprStatus eval_format_currency_call(const EvalCall *call, JuiValue *result) {
-    return format_currency(call, false, result);
-}
-
-JuiExprStatus eval_format_minor_units_call(const EvalCall *call, JuiValue *result) {
-    return format_currency(call, true, result);
+    return format_amount(call, (AmountForm){digits, minor ? digits : 0, true, typeset}, result);
 }
 
 static uint32_t plural_category(const EvalCall *call) {

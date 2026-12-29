@@ -80,6 +80,7 @@ typedef struct {
     uint32_t decimals;
     bool grouping;
     bool trim;
+    bool typeset;
 } JuiNumberStyle;
 
 typedef struct {
@@ -103,6 +104,7 @@ JuiExprStatus jui_expr_answer_raw(JuiExpr *expr, const JuiValue *value);
 JuiExprStatus jui_expr_text_raw(JuiExpr *expr, const JuiValue *value, JuiBytes *text);
 JuiExprStatus jui_expr_stringify_raw(JuiExpr *expr, const JuiData *data, const JuiValue *value, JuiBytes *text);
 bool jui_expr_composite_raw(const JuiData *data, const JuiValue *value);
+bool jui_expr_raised(int64_t *mantissa, uint32_t steps);
 JuiExprStatus jui_expr_format(JuiExpr *expr, JuiNumber number, JuiNumberStyle style, JuiBytes *text);
 int32_t jui_expr_integer_raw(const JuiValue *value);
 int64_t jui_expr_whole_raw(const JuiValue *value);

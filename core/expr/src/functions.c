@@ -12,8 +12,8 @@ JuiExprStatus jui_expr_text_raw(JuiExpr *expr, const JuiValue *value, JuiBytes *
         text->bytes = value->flag ? word_true : word_false;
         text->length = value->flag ? sizeof word_true - 1 : sizeof word_false - 1;
     } else if (value->type == jui_type_number) {
-        NumberStyle style = {value->number.scale, false, true};
-        return format_number(expr, value->number, style, text);
+        JuiNumberStyle style = {value->number.scale, false, true, false};
+        return jui_expr_format(expr, value->number, style, text);
     }
     return jui_expr_ok;
 }
