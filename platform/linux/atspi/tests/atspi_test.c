@@ -9,7 +9,7 @@
 
 enum { raw_words = 13, raw_text = 64, top = 10, pay = 11, mail = 12, hidden = 13, send = 14, caption = 15, cell = 16, branch = 17, choices = 18 };
 enum { secret = 19, locked = 20, disabled = 21, editable_state_bit = 7 };
-enum { attribute_text = 96, state_active_bit = 1 };
+enum { attribute_text = 96, state_active_bit = 1, state_enabled_bit = 8, state_focusable_bit = 11, state_sensitive_bit = 24 };
 
 static AccessTree tree;
 static DbusOut call;
@@ -191,22 +191,45 @@ static void actions_become_requests(ctest_t *test) {
 }
 
 static bool reaches_unless_covered(uint32_t identity) {
-    return identity == pay && !is_covered;
+    return (identity == pay || identity == send) && !is_covered;
+}
+
+static DbusIn do_action_on(const char *path) {
+    context.request = (AtspiRequest){0, 0, NULL, 0, 0};
+    begin_call(path, "org.a11y.atspi.Action", "DoAction", "i");
+    dbus_u32(&call, 0);
+    return serve();
 }
 
 static void a_covered_element_is_not_pressed(ctest_t *test) {
     screen();
+    add(send, top, sdk_role_button, sdk_a11y_disabled | sdk_a11y_focusable);
     context.reaches = reaches_unless_covered;
     is_covered = true;
-    begin_call("/org/a11y/atspi/accessible/11", "org.a11y.atspi.Action", "DoAction", "i");
-    dbus_u32(&call, 0);
-    DbusIn reader = serve();
+    DbusIn reader = do_action_on("/org/a11y/atspi/accessible/11");
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
+    reader = do_action_on("/org/a11y/atspi/accessible/14");
     CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
     is_covered = false;
-    begin_call("/org/a11y/atspi/accessible/11", "org.a11y.atspi.Action", "DoAction", "i");
-    dbus_u32(&call, 0);
-    reader = serve();
+    reader = do_action_on("/org/a11y/atspi/accessible/11");
     CHECK(test, dbus_in_u32(&reader) == 1 && !reader.bad && context.request.action == records_a11y_activate && context.request.identity == pay);
+    reader = do_action_on("/org/a11y/atspi/accessible/14");
+    CHECK(test, dbus_in_u32(&reader) == 1 && !reader.bad && context.request.action == records_a11y_activate && context.request.identity == send);
+}
+
+static void disabled_focusable_button_is_pressed(ctest_t *test) {
+    screen();
+    add_described(send, top, sdk_role_button, sdk_a11y_disabled | sdk_a11y_focusable, "Send", "", "A name is needed");
+    add(choices, top, sdk_role_button, sdk_a11y_disabled);
+    add(branch, top, sdk_role_option, sdk_a11y_disabled);
+    DbusIn reader = do_action_on("/org/a11y/atspi/accessible/11");
+    CHECK(test, dbus_in_u32(&reader) == 1 && !reader.bad && context.request.action == records_a11y_activate && context.request.identity == pay);
+    reader = do_action_on("/org/a11y/atspi/accessible/14");
+    CHECK(test, dbus_in_u32(&reader) == 1 && !reader.bad && context.request.action == records_a11y_activate && context.request.identity == send);
+    reader = do_action_on("/org/a11y/atspi/accessible/18");
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
+    reader = do_action_on("/org/a11y/atspi/accessible/17");
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
 }
 
 static void unknown_objects_are_errors(ctest_t *test) {
@@ -503,10 +526,34 @@ static void description_is_served_by_get_and_get_all(ctest_t *test) {
     CHECK(test, dbus_equal(dbus_in_text(&reader), "") && !reader.bad);
 }
 
+static void disabled_focusable_cases(ctest_t *test) {
+    screen();
+    add_described(send, top, sdk_role_button, sdk_a11y_disabled | sdk_a11y_focusable, "Send", "", "A name is needed");
+    add_value(disabled, top, sdk_role_textbox, sdk_a11y_disabled | sdk_a11y_focusable, "Disabled", "gone");
+    DbusIn reader = set_contents("/org/a11y/atspi/accessible/21", "new");
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
+    begin_call("/org/a11y/atspi/accessible/14", "org.a11y.atspi.Component", "GrabFocus", NULL);
+    reader = serve();
+    CHECK(test, dbus_in_u32(&reader) == 0 && !reader.bad && context.request.action == 0);
+    begin_call("/org/a11y/atspi/accessible/14", "org.a11y.atspi.Accessible", "GetState", NULL);
+    reader = serve();
+    CHECK_EQ_U64(test, dbus_in_u32(&reader), 8);
+    uint32_t low = dbus_in_u32(&reader);
+    CHECK(test, (low & (1u << state_enabled_bit)) == 0 && (low & (1u << state_sensitive_bit)) == 0 && (low & (1u << state_focusable_bit)) != 0);
+    begin_call("/org/a11y/atspi/accessible/14", "org.freedesktop.DBus.Properties", "Get", "ss");
+    dbus_text(&call, "org.a11y.atspi.Accessible");
+    dbus_text(&call, "Description");
+    reader = serve();
+    reader.offset += 3;
+    CHECK(test, dbus_equal(dbus_in_text(&reader), "A name is needed") && !reader.bad);
+}
+
 CTEST_SUITE("linux_atspi", {"messages_round_trip", messages_round_trip}, {"roles_and_names_are_served", roles_and_names_are_served},
             {"radio_groups_are_groupings", radio_groups_are_groupings},
             {"children_follow_the_order", children_follow_the_order}, {"states_and_extents", states_and_extents},
             {"actions_become_requests", actions_become_requests}, {"a_covered_element_is_not_pressed", a_covered_element_is_not_pressed},
+            {"disabled_focusable_button_is_pressed", disabled_focusable_button_is_pressed},
+            {"disabled_focusable_cases", disabled_focusable_cases},
             {"unknown_objects_are_errors", unknown_objects_are_errors},
             {"buttons_take_their_label", buttons_take_their_label}, {"positions_become_attributes", positions_become_attributes},
             {"protected_fields_are_password_text", protected_fields_are_password_text},
