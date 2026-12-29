@@ -119,6 +119,7 @@ static void moved_to(SdkNode node, uint32_t serial) {
     uint32_t before = cursor(node);
     sdk_set_state(node, serial);
     if (form_month_start(before) != form_month_start(serial)) {
+        sdk_history_quiet(node);
         form_write_serial(node, form_calendar_month, serial, month_bytes);
         (void)sdk_action(node, form_calendar_action);
     }
