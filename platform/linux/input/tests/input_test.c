@@ -61,9 +61,51 @@ static void pointer_lands_below_the_title_in_device_pixels(ctest_t *test) {
     CHECK_EQ_U64(test, record->time, 1000);
 }
 
+static const RecordsPointer *pointer_record(const struct wayland_input *event) {
+    uint32_t length = linux_input_event(&input, event, &double_scale);
+    const RecordsHeader *head = first(length);
+    return head != NULL && head->kind == records_kind_pointer ? (const RecordsPointer *)(const void *)head : NULL;
+}
+
+static const RecordsPointer *button_record(uint32_t button, bool pressed) {
+    struct wayland_input event = {.kind = wayland_input_button, .button = button, .pressed = pressed};
+    return pointer_record(&event);
+}
+
+static void right_button_presses_and_releases(ctest_t *test) {
+    linux_input_open(&input);
+    const RecordsPointer *down = button_record(linux_input_right_button, true);
+    CHECK(test, down != NULL && down->phase == records_pointer_down && down->buttons == 2);
+    const RecordsPointer *released = button_record(linux_input_right_button, false);
+    CHECK(test, released != NULL && released->phase == records_pointer_up && released->buttons == 0);
+}
+
+static void both_buttons_move_between_down_and_up(ctest_t *test) {
+    linux_input_open(&input);
+    const RecordsPointer *first_down = button_record(linux_input_left_button, true);
+    CHECK(test, first_down != NULL && first_down->phase == records_pointer_down && first_down->buttons == 1);
+    const RecordsPointer *second_down = button_record(linux_input_right_button, true);
+    CHECK(test, second_down != NULL && second_down->phase == records_pointer_move && second_down->buttons == 3);
+    const RecordsPointer *first_up = button_record(linux_input_left_button, false);
+    CHECK(test, first_up != NULL && first_up->phase == records_pointer_move && first_up->buttons == 2);
+    const RecordsPointer *second_up = button_record(linux_input_right_button, false);
+    CHECK(test, second_up != NULL && second_up->phase == records_pointer_up && second_up->buttons == 0);
+}
+
+static void leave_clears_held_buttons(ctest_t *test) {
+    linux_input_open(&input);
+    const RecordsPointer *first_down = button_record(linux_input_right_button, true);
+    CHECK(test, first_down != NULL && first_down->phase == records_pointer_down && first_down->buttons == 2);
+    struct wayland_input leave = {.kind = wayland_input_leave};
+    const RecordsPointer *cancelled = pointer_record(&leave);
+    CHECK(test, cancelled != NULL && cancelled->phase == records_pointer_cancel && cancelled->buttons == 0);
+    const RecordsPointer *next_down = button_record(linux_input_left_button, true);
+    CHECK(test, next_down != NULL && next_down->phase == records_pointer_down && next_down->buttons == 1);
+}
+
 static void other_buttons_are_ignored(ctest_t *test) {
     linux_input_open(&input);
-    struct wayland_input press = {.kind = wayland_input_button, .button = linux_input_left_button + 1, .pressed = true};
+    struct wayland_input press = {.kind = wayland_input_button, .button = linux_input_right_button + 1, .pressed = true};
     CHECK_EQ_U64(test, linux_input_event(&input, &press, &double_scale), 0);
 }
 
@@ -233,7 +275,11 @@ CTEST_SUITE("linux_input", {"named_keys_follow_the_shared_table", named_keys_fol
             {"pointer_times_survive_the_wrap_and_a_clock_that_jumps", pointer_times_survive_the_wrap_and_a_clock_that_jumps},
             {"printable_keys_are_unicode_scalars", printable_keys_are_unicode_scalars},
             {"pointer_lands_below_the_title_in_device_pixels", pointer_lands_below_the_title_in_device_pixels},
-            {"other_buttons_are_ignored", other_buttons_are_ignored}, {"typed_letters_are_a_key_and_text", typed_letters_are_a_key_and_text},
+            {"other_buttons_are_ignored", other_buttons_are_ignored},
+            {"right_button_presses_and_releases", right_button_presses_and_releases},
+            {"both_buttons_move_between_down_and_up", both_buttons_move_between_down_and_up},
+            {"leave_clears_held_buttons", leave_clears_held_buttons},
+            {"typed_letters_are_a_key_and_text", typed_letters_are_a_key_and_text},
             {"a_repeated_key_is_flagged", a_repeated_key_is_flagged},
             {"releases_are_keys_without_text", releases_are_keys_without_text},
             {"space_is_a_key_and_text", space_is_a_key_and_text}, {"control_a_is_a_key_with_its_modifier", control_a_is_a_key_with_its_modifier},
