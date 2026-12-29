@@ -81,10 +81,14 @@ static int64_t cell_number(SdkNode grid, uint32_t field, uint32_t type) {
     return type == table_data_column_type_boolean ? sdk_number(grid, field) : sdk_number_wide(grid, field);
 }
 
+static bool valueless(SdkNode grid, uint32_t field, uint32_t type) {
+    return type != table_data_column_type_boolean && !text_keyed(type) && sdk_text_length(grid, field) == 0;
+}
+
 static int64_t row_key(SdkNode grid, uint32_t row, SdkNode column, bool descending) {
     uint32_t type = table_type(column);
     uint32_t field = table_row_ref(grid, row, column);
-    if (type != table_data_column_type_boolean && !text_keyed(type) && sdk_text_length(grid, field) == 0) {
+    if (valueless(grid, field, type)) {
         return descending ? INT64_MIN : INT64_MAX;
     }
     if (numeric(type)) {
@@ -124,6 +128,9 @@ static bool row_passes(SdkNode grid, uint32_t row, uint32_t index, TableBytes te
     TableClause clause = clauses[index];
     TableBytes value = {text.bytes + clause.value_start, clause.value_length};
     uint32_t field = table_row_ref(grid, row, columns[index]);
+    if (valueless(grid, field, type)) {
+        return type == table_data_column_type_date && clause.mark == table_filter_equal && value.length == 0;
+    }
     if (numeric(type)) {
         int64_t limit = number_bound(value, columns[index]);
         return limit != INT64_MIN && table_number_passes(cell_number(grid, field, type), clause.mark, limit);
