@@ -1,0 +1,197 @@
+{"scenario": {"title": "List with six CartLines on touch: holding + repeats on all six with one undo each, and holding + from 0 undoes to 0", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [390, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"lines": [{"id": "beer", "label": "Beer", "qty": 2}, {"id": "wine", "label": "Wine", "qty": 2}, {"id": "cola", "label": "Cola", "qty": 2}, {"id": "water", "label": "Water", "qty": 2}, {"id": "fries", "label": "Fries", "qty": 2}, {"id": "soup", "label": "Soup", "qty": 2}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/lines", "componentId": "line"}}, {"id": "line", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": {"@path": "label"}, "quantity": {"@path": "qty"}, "price": "9,00", "action": {"event": {"name": "quantity", "context": {"label": {"@path": "label"}, "quantity": {"@path": "qty"}}}}}]}}
+{"expect": {"data": {"/lines/0/qty": 2, "/lines/5/qty": 2}}}
+{"frame": 1766000001000, "time": 1000000}
+{"expect": {}}
+{"pointer": ["down", 120, 32], "time": 1000000}
+{"frame": 1766000001000, "time": 1000000}
+{"expect": {"data": {"/lines/0/qty": 2}, "actions": []}}
+{"frame": 1766000001100, "time": 1100000}
+{"expect": {"data": {"/lines/0/qty": 2}, "actions": []}}
+{"frame": 1766000001200, "time": 1200000}
+{"expect": {"data": {"/lines/0/qty": 2}, "actions": []}}
+{"frame": 1766000001300, "time": 1300000}
+{"expect": {"data": {"/lines/0/qty": 2}, "actions": []}}
+{"frame": 1766000001400, "time": 1400000}
+{"expect": {"data": {"/lines/0/qty": 2}, "actions": []}}
+{"frame": 1766000001500, "time": 1500000}
+{"expect": {"data": {"/lines/0/qty": 2}, "actions": []}}
+{"frame": 1766000001600, "time": 1600000}
+{"expect": {"data": {"/lines/0/qty": 3}, "actions": []}}
+{"frame": 1766000001700, "time": 1700000}
+{"expect": {"data": {"/lines/0/qty": 3}, "actions": []}}
+{"frame": 1766000001800, "time": 1800000}
+{"expect": {"data": {"/lines/0/qty": 4}, "actions": []}}
+{"frame": 1766000001900, "time": 1900000}
+{"expect": {"data": {"/lines/0/qty": 4}, "actions": []}}
+{"pointer": ["up", 120, 32], "time": 1900000}
+{"expect": {"data": {"/lines/0/qty": 4}, "actions": [{"name": "quantity", "context": {"label": "Beer", "quantity": 4}}]}}
+{"frame": 1766000002000, "time": 2000000}
+{"expect": {}}
+{"pointer": ["down", 120, 104], "time": 2000000}
+{"frame": 1766000002000, "time": 2000000}
+{"expect": {"data": {"/lines/1/qty": 2}, "actions": []}}
+{"frame": 1766000002100, "time": 2100000}
+{"expect": {"data": {"/lines/1/qty": 2}, "actions": []}}
+{"frame": 1766000002200, "time": 2200000}
+{"expect": {"data": {"/lines/1/qty": 2}, "actions": []}}
+{"frame": 1766000002300, "time": 2300000}
+{"expect": {"data": {"/lines/1/qty": 2}, "actions": []}}
+{"frame": 1766000002400, "time": 2400000}
+{"expect": {"data": {"/lines/1/qty": 2}, "actions": []}}
+{"frame": 1766000002500, "time": 2500000}
+{"expect": {"data": {"/lines/1/qty": 2}, "actions": []}}
+{"frame": 1766000002600, "time": 2600000}
+{"expect": {"data": {"/lines/1/qty": 3}, "actions": []}}
+{"frame": 1766000002700, "time": 2700000}
+{"expect": {"data": {"/lines/1/qty": 3}, "actions": []}}
+{"frame": 1766000002800, "time": 2800000}
+{"expect": {"data": {"/lines/1/qty": 4}, "actions": []}}
+{"frame": 1766000002900, "time": 2900000}
+{"expect": {"data": {"/lines/1/qty": 4}, "actions": []}}
+{"pointer": ["up", 120, 104], "time": 2900000}
+{"expect": {"data": {"/lines/1/qty": 4}, "actions": [{"name": "quantity", "context": {"label": "Wine", "quantity": 4}}]}}
+{"frame": 1766000003000, "time": 3000000}
+{"expect": {}}
+{"pointer": ["down", 120, 176], "time": 3000000}
+{"frame": 1766000003000, "time": 3000000}
+{"expect": {"data": {"/lines/2/qty": 2}, "actions": []}}
+{"frame": 1766000003100, "time": 3100000}
+{"expect": {"data": {"/lines/2/qty": 2}, "actions": []}}
+{"frame": 1766000003200, "time": 3200000}
+{"expect": {"data": {"/lines/2/qty": 2}, "actions": []}}
+{"frame": 1766000003300, "time": 3300000}
+{"expect": {"data": {"/lines/2/qty": 2}, "actions": []}}
+{"frame": 1766000003400, "time": 3400000}
+{"expect": {"data": {"/lines/2/qty": 2}, "actions": []}}
+{"frame": 1766000003500, "time": 3500000}
+{"expect": {"data": {"/lines/2/qty": 2}, "actions": []}}
+{"frame": 1766000003600, "time": 3600000}
+{"expect": {"data": {"/lines/2/qty": 3}, "actions": []}}
+{"frame": 1766000003700, "time": 3700000}
+{"expect": {"data": {"/lines/2/qty": 3}, "actions": []}}
+{"frame": 1766000003800, "time": 3800000}
+{"expect": {"data": {"/lines/2/qty": 4}, "actions": []}}
+{"frame": 1766000003900, "time": 3900000}
+{"expect": {"data": {"/lines/2/qty": 4}, "actions": []}}
+{"pointer": ["up", 120, 176], "time": 3900000}
+{"expect": {"data": {"/lines/2/qty": 4}, "actions": [{"name": "quantity", "context": {"label": "Cola", "quantity": 4}}]}}
+{"frame": 1766000004000, "time": 4000000}
+{"expect": {}}
+{"pointer": ["down", 120, 248], "time": 4000000}
+{"frame": 1766000004000, "time": 4000000}
+{"expect": {"data": {"/lines/3/qty": 2}, "actions": []}}
+{"frame": 1766000004100, "time": 4100000}
+{"expect": {"data": {"/lines/3/qty": 2}, "actions": []}}
+{"frame": 1766000004200, "time": 4200000}
+{"expect": {"data": {"/lines/3/qty": 2}, "actions": []}}
+{"frame": 1766000004300, "time": 4300000}
+{"expect": {"data": {"/lines/3/qty": 2}, "actions": []}}
+{"frame": 1766000004400, "time": 4400000}
+{"expect": {"data": {"/lines/3/qty": 2}, "actions": []}}
+{"frame": 1766000004500, "time": 4500000}
+{"expect": {"data": {"/lines/3/qty": 2}, "actions": []}}
+{"frame": 1766000004600, "time": 4600000}
+{"expect": {"data": {"/lines/3/qty": 3}, "actions": []}}
+{"frame": 1766000004700, "time": 4700000}
+{"expect": {"data": {"/lines/3/qty": 3}, "actions": []}}
+{"frame": 1766000004800, "time": 4800000}
+{"expect": {"data": {"/lines/3/qty": 4}, "actions": []}}
+{"frame": 1766000004900, "time": 4900000}
+{"expect": {"data": {"/lines/3/qty": 4}, "actions": []}}
+{"pointer": ["up", 120, 248], "time": 4900000}
+{"expect": {"data": {"/lines/3/qty": 4}, "actions": [{"name": "quantity", "context": {"label": "Water", "quantity": 4}}]}}
+{"frame": 1766000005000, "time": 5000000}
+{"expect": {}}
+{"pointer": ["down", 120, 320], "time": 5000000}
+{"frame": 1766000005000, "time": 5000000}
+{"expect": {"data": {"/lines/4/qty": 2}, "actions": []}}
+{"frame": 1766000005100, "time": 5100000}
+{"expect": {"data": {"/lines/4/qty": 2}, "actions": []}}
+{"frame": 1766000005200, "time": 5200000}
+{"expect": {"data": {"/lines/4/qty": 2}, "actions": []}}
+{"frame": 1766000005300, "time": 5300000}
+{"expect": {"data": {"/lines/4/qty": 2}, "actions": []}}
+{"frame": 1766000005400, "time": 5400000}
+{"expect": {"data": {"/lines/4/qty": 2}, "actions": []}}
+{"frame": 1766000005500, "time": 5500000}
+{"expect": {"data": {"/lines/4/qty": 2}, "actions": []}}
+{"frame": 1766000005600, "time": 5600000}
+{"expect": {"data": {"/lines/4/qty": 3}, "actions": []}}
+{"frame": 1766000005700, "time": 5700000}
+{"expect": {"data": {"/lines/4/qty": 3}, "actions": []}}
+{"frame": 1766000005800, "time": 5800000}
+{"expect": {"data": {"/lines/4/qty": 4}, "actions": []}}
+{"frame": 1766000005900, "time": 5900000}
+{"expect": {"data": {"/lines/4/qty": 4}, "actions": []}}
+{"pointer": ["up", 120, 320], "time": 5900000}
+{"expect": {"data": {"/lines/4/qty": 4}, "actions": [{"name": "quantity", "context": {"label": "Fries", "quantity": 4}}]}}
+{"frame": 1766000006000, "time": 6000000}
+{"expect": {}}
+{"pointer": ["down", 120, 392], "time": 6000000}
+{"frame": 1766000006000, "time": 6000000}
+{"expect": {"data": {"/lines/5/qty": 2}, "actions": []}}
+{"frame": 1766000006100, "time": 6100000}
+{"expect": {"data": {"/lines/5/qty": 2}, "actions": []}}
+{"frame": 1766000006200, "time": 6200000}
+{"expect": {"data": {"/lines/5/qty": 2}, "actions": []}}
+{"frame": 1766000006300, "time": 6300000}
+{"expect": {"data": {"/lines/5/qty": 2}, "actions": []}}
+{"frame": 1766000006400, "time": 6400000}
+{"expect": {"data": {"/lines/5/qty": 2}, "actions": []}}
+{"frame": 1766000006500, "time": 6500000}
+{"expect": {"data": {"/lines/5/qty": 2}, "actions": []}}
+{"frame": 1766000006600, "time": 6600000}
+{"expect": {"data": {"/lines/5/qty": 3}, "actions": []}}
+{"frame": 1766000006700, "time": 6700000}
+{"expect": {"data": {"/lines/5/qty": 3}, "actions": []}}
+{"frame": 1766000006800, "time": 6800000}
+{"expect": {"data": {"/lines/5/qty": 4}, "actions": []}}
+{"frame": 1766000006900, "time": 6900000}
+{"expect": {"data": {"/lines/5/qty": 4}, "actions": []}}
+{"pointer": ["up", 120, 392], "time": 6900000}
+{"expect": {"data": {"/lines/5/qty": 4}, "actions": [{"name": "quantity", "context": {"label": "Soup", "quantity": 4}}]}}
+{"key": ["z", "control"], "time": 7000000}
+{"expect": {"data": {"/lines/5/qty": 2, "/lines/4/qty": 4}, "actions": []}}
+{"key": ["z", "control"], "time": 7100000}
+{"expect": {"data": {"/lines/4/qty": 2, "/lines/3/qty": 4}, "actions": []}}
+{"key": ["z", "control"], "time": 7200000}
+{"expect": {"data": {"/lines/3/qty": 2, "/lines/2/qty": 4}, "actions": []}}
+{"key": ["z", "control"], "time": 7300000}
+{"expect": {"data": {"/lines/2/qty": 2, "/lines/1/qty": 4}, "actions": []}}
+{"key": ["z", "control"], "time": 7400000}
+{"expect": {"data": {"/lines/1/qty": 2, "/lines/0/qty": 4}, "actions": []}}
+{"key": ["z", "control"], "time": 7500000}
+{"expect": {"data": {"/lines/0/qty": 2}, "actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/lines/0/qty", "value": 0}}
+{"expect": {"data": {"/lines/0/qty": 0}}}
+{"frame": 1766000008000, "time": 8000000}
+{"expect": {}}
+{"pointer": ["down", 120, 32], "time": 8000000}
+{"frame": 1766000008000, "time": 8000000}
+{"expect": {"data": {"/lines/0/qty": 0}, "actions": []}}
+{"frame": 1766000008100, "time": 8100000}
+{"expect": {"data": {"/lines/0/qty": 0}, "actions": []}}
+{"frame": 1766000008200, "time": 8200000}
+{"expect": {"data": {"/lines/0/qty": 0}, "actions": []}}
+{"frame": 1766000008300, "time": 8300000}
+{"expect": {"data": {"/lines/0/qty": 0}, "actions": []}}
+{"frame": 1766000008400, "time": 8400000}
+{"expect": {"data": {"/lines/0/qty": 0}, "actions": []}}
+{"frame": 1766000008500, "time": 8500000}
+{"expect": {"data": {"/lines/0/qty": 0}, "actions": []}}
+{"frame": 1766000008600, "time": 8600000}
+{"expect": {"data": {"/lines/0/qty": 1}, "actions": []}}
+{"frame": 1766000008700, "time": 8700000}
+{"expect": {"data": {"/lines/0/qty": 1}, "actions": []}}
+{"frame": 1766000008800, "time": 8800000}
+{"expect": {"data": {"/lines/0/qty": 2}, "actions": []}}
+{"frame": 1766000008900, "time": 8900000}
+{"expect": {"data": {"/lines/0/qty": 2}, "actions": []}}
+{"pointer": ["up", 120, 32], "time": 8900000}
+{"expect": {"data": {"/lines/0/qty": 2}, "actions": [{"name": "quantity", "context": {"label": "Beer", "quantity": 2}}]}}
+{"key": ["z", "control"], "time": 9000000}
+{"expect": {"data": {"/lines/0/qty": 0}, "actions": []}}
