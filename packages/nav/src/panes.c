@@ -106,6 +106,7 @@ uint32_t nav_panes_event(SdkNode node, uint32_t kind, uint32_t argument) {
         return 0;
     }
     sdk_scratch_clear();
+    sdk_history_quiet(node);
     sdk_write_text(node, nav_list_detail_chosen, sdk_ref_scratch);
     return 1;
 }
