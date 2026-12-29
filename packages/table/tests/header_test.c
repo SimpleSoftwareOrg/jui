@@ -477,6 +477,16 @@ static void head_keys_priority_and_wide(ctest_t *test) {
     CHECK_EQ_U64(test, head_step(sdk_key_right), 3);
 }
 
+static void head_down_moves_focus_to_rows(ctest_t *test) {
+    static const uint32_t widths[] = {120, 120, 120, 120, 120}; head_grid_scene(widths, 0, 0);
+    jui_engine_frame(&engine); jui_frame_enter(&engine); sdk_focus_move(2);
+    CHECK_EQ_U64(test, head_step(sdk_key_down), 0); CHECK(test, sdk_focused(0) != 0 && table_cursor_row(0) == 1);
+    sdk_focus_move(2); CHECK_EQ_U64(test, table_grid_event(0, sdk_event_key, sdk_key_up), 0);
+    CHECK_EQ_U64(test, head_step(sdk_key_up), 2); CHECK_EQ_U64(test, table_cursor_row(0), 1);
+    CHECK_EQ_U64(test, head_step(sdk_key_end), 0); CHECK(test, sdk_focused(0) != 0 && table_cursor_row(0) == scene_count - 1);
+    sdk_focus_move(2); CHECK_EQ_U64(test, head_step(sdk_key_home), 0); CHECK(test, sdk_focused(0) != 0 && table_cursor_row(0) == 0);
+    empty_grid_scene(true); jui_engine_frame(&engine); jui_frame_enter(&engine); sdk_focus_move(1);
+    CHECK(test, table_grid_event(0, sdk_event_key, sdk_key_down) == 1 && sdk_focused(0) != 0 && table_grid_event(0, sdk_event_key, sdk_key_enter) == 0); }
 CTEST_SUITE("table_header",
             { "two_word_number_title_stays_on_one_line", two_word_number_title_stays_on_one_line },
             { "narrow_number_title_clips_with_ellipsis", narrow_number_title_clips_with_ellipsis },
@@ -486,4 +496,5 @@ CTEST_SUITE("table_header",
             { "empty_grid_draws_focus_ring_when_focus_visible", empty_grid_draws_focus_ring_when_focus_visible },
             { "grid_with_rows_draws_focus_ring_only_on_cursor_row", grid_with_rows_draws_focus_ring_only_on_cursor_row },
             { "head_keys_pinned_order", head_keys_pinned_order },
-            { "head_keys_priority_and_wide", head_keys_priority_and_wide })
+            { "head_keys_priority_and_wide", head_keys_priority_and_wide },
+            { "head_down_moves_focus_to_rows", head_down_moves_focus_to_rows })

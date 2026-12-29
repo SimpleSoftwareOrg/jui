@@ -358,6 +358,22 @@ static uint32_t side_key(SdkNode grid, uint32_t key) {
     return slid(grid, 1, key == sdk_key_left);
 }
 
+static uint32_t row_key(SdkNode grid, uint32_t key) {
+    uint32_t target = 0;
+    if (!key_target(grid, key, &target)) {
+        return 0;
+    }
+    bool header = focused_column(grid) < sdk_child_count(grid);
+    if (header && key == sdk_key_up) {
+        return 0;
+    }
+    move_cursor(grid, target);
+    if (header) {
+        sdk_focus_move(grid);
+    }
+    return 1;
+}
+
 static uint32_t key_pressed(SdkNode grid, uint32_t key) {
     if (key == sdk_key_page_up || key == sdk_key_page_down) {
         return paged(grid, key == sdk_key_page_up);
@@ -371,12 +387,7 @@ static uint32_t key_pressed(SdkNode grid, uint32_t key) {
     if (key == sdk_key_left || key == sdk_key_right) {
         return side_key(grid, key);
     }
-    uint32_t target = 0;
-    if (!key_target(grid, key, &target)) {
-        return 0;
-    }
-    move_cursor(grid, target);
-    return 1;
+    return row_key(grid, key);
 }
 
 static uint32_t noted(SdkNode grid, SdkPoint point) {
