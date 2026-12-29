@@ -1,0 +1,15 @@
+[
+{"id": "root", "component": "Column", "juiRows": true, "children": ["groups", "changes"]},
+{"id": "groups", "component": "Column", "juiRows": true, "children": {"path": "/groups/rows", "componentId": "group"}},
+{"id": "group", "component": "Button", "variant": "borderless", "child": "group_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+{"id": "group_line", "component": "Row", "children": ["group_all"]},
+{"id": "group_all", "component": "Column", "weight": 1, "children": ["group_name", "group_end"]},
+{"id": "group_name", "component": "Text", "juiVerbatim": true, "text": {"@path": "name"}},
+{"id": "group_end", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "end_words"}},
+{"id": "changes", "component": "Column", "juiRows": true, "children": {"path": "/changes/rows", "componentId": "change"}},
+{"id": "change", "component": "Button", "variant": "borderless", "child": "change_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+{"id": "change_line", "component": "Row", "children": ["change_all"]},
+{"id": "change_all", "component": "Column", "weight": 1, "children": ["change_name", "change_end"]},
+{"id": "change_name", "component": "Text", "juiVerbatim": true, "text": {"@path": "name"}},
+{"id": "change_end", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "end_words"}}
+]

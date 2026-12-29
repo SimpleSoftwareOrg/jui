@@ -1,0 +1,12 @@
+[
+{"id": "root", "component": "Column", "children": ["calm", "rows"]},
+{"id": "calm", "component": "Column", "children": {"path": "/approval/none", "componentId": "calm_text"}},
+{"id": "calm_text", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
+{"id": "rows", "component": "Column", "children": {"path": "/approval/rows", "componentId": "inner"}},
+{"id": "inner", "component": "Column", "children": ["words", "who", "why"]},
+{"id": "words", "component": "Text", "juiVerbatim": true, "text": {"@path": "yes_words"}, "juiStrong": true},
+{"id": "who", "component": "Column", "children": {"path": "who", "componentId": "who_text"}},
+{"id": "who_text", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
+{"id": "why", "component": "Column", "children": {"path": "why", "componentId": "why_text"}},
+{"id": "why_text", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}}
+]

@@ -1,0 +1,21 @@
+[
+{"id": "root", "component": "Column", "children": ["posts"]},
+{"id": "posts", "component": "Column", "juiRows": true, "children": {"path": "/posts/rows", "componentId": "post"}},
+{"id": "post", "component": "Button", "variant": "borderless", "child": "post_all", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+{"id": "post_all", "component": "Column", "children": ["post_line", "post_reasons", "post_warnings"]},
+{"id": "post_line", "component": "Row", "align": "center", "children": ["post_left", "post_what"]},
+{"id": "post_what", "component": "Row", "align": "center", "weight": 5, "children": ["post_title", "post_state"]},
+{"id": "post_left", "component": "Column", "weight": 2, "children": ["post_night", "post_channels"]},
+{"id": "post_night", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "night"}},
+{"id": "post_channels", "component": "Column", "children": {"path": "channels", "componentId": "row_channel"}},
+{"id": "row_channel", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
+{"id": "post_title", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "title_short"}},
+{"id": "post_state", "component": "Column", "children": {"path": "state_bad", "componentId": "state_bad"}},
+{"id": "state_bad", "component": "Text", "juiVerbatim": true, "juiTone": "error", "text": {"@path": "text"}},
+{"id": "post_reasons", "component": "Column", "children": {"path": "reasons", "componentId": "reason"}},
+{"id": "reason", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
+{"id": "post_warnings", "component": "Column", "children": {"path": "warnings", "componentId": "warning"}},
+{"id": "warning", "component": "Row", "align": "center", "children": ["warning_sign", "warning_words"]},
+{"id": "warning_sign", "component": "Icon", "name": "warning", "juiTone": "error"},
+{"id": "warning_words", "component": "Text", "juiVerbatim": true, "juiTone": "error", "weight": 1, "text": {"@path": "text"}}
+]

@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-enum wire_limits { wire_out_bytes = 4096, wire_in_bytes = 32768, wire_fd_capacity = 16, wire_header_bytes = 8, wire_word_bytes = 4 };
+enum wire_limits { wire_out_bytes = 4096, wire_in_bytes = 8192, wire_fd_capacity = 16, wire_header_bytes = 8, wire_word_bytes = 4 };
 
 struct wire {
     int socket;

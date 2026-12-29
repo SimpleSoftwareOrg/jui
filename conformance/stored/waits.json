@@ -1,0 +1,15 @@
+[
+{"id": "root", "component": "Column", "children": {"path": "/waits/rows", "componentId": "card"}},
+{"id": "card", "component": "Card", "juiTone": "warning", "child": "list"},
+{"id": "list", "component": "Column", "juiRows": true, "children": ["posts_list", "articles_list"]},
+{"id": "posts_list", "component": "Column", "juiRows": true, "children": {"path": "posts", "componentId": "post_row"}},
+{"id": "post_row", "component": "Button", "variant": "borderless", "child": "post_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
+{"id": "post_line", "component": "Row", "align": "center", "children": ["post_words", "post_go"]},
+{"id": "post_words", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "text"}},
+{"id": "post_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"},
+{"id": "articles_list", "component": "Column", "juiRows": true, "children": {"path": "rows", "componentId": "row"}},
+{"id": "row", "component": "Button", "variant": "borderless", "child": "line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
+{"id": "line", "component": "Row", "align": "center", "children": ["words", "go"]},
+{"id": "words", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "text"}},
+{"id": "go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
+]

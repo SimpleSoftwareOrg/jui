@@ -36,7 +36,7 @@ static void count_entry(Protocol *protocol, const ProtocolFrame *frame) {
     const RecordsProgramWriter *program = &protocol->program;
     if (frame->is_array && protocol->message.frames[protocol->message.depth - 1].context == context_component) {
         component->entries = frame->elements;
-        component->entries_fit = program->failed || program->op_count >= records_cap_program_ops ? component->entries_fit : frame->elements - 1;
+        component->entries_fit = program->failed || program->op_count >= records_program_values ? component->entries_fit : frame->elements - 1;
     }
 }
 

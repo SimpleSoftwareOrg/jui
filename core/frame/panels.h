@@ -3,6 +3,7 @@
 
 #include "core/frame/frame.h"
 
+bool jui_frame_passes(uint32_t node, uint32_t slot);
 bool jui_frame_is_pane(const JuiFrame *frame, uint32_t node);
 uint32_t jui_frame_host(const JuiFrame *frame, uint32_t node);
 bool jui_frame_faced(const JuiFrame *frame, uint32_t pane);

@@ -34,6 +34,7 @@ JUDGED = {  # a folder or a file: what it is
     'tools/fonts/marks.tsv': 'a table of the fonts',
     'catalogs/sdk_short.tsv': 'made by tools/sdk/short.sh and held to it byte by byte by tools/sdk/check.sh, which both have a row',
     'tools/catalog/basic_extensions.json': 'a part of the basic catalog',
+    'tools/catalog/basic_functions.json': 'a part of the basic catalog',
     'tools/tokens/*.awk': 'the theme compiler; tools/tokens/tests and reference, which have rows, hold it to limits and values',
     'tools/tokens/*.sh': 'the theme compiler',
     'tools/tokens/flatten.jq': 'the theme compiler',

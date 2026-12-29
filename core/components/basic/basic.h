@@ -36,6 +36,7 @@ enum {
     jui_basic_stack_align = 1,
     jui_basic_column_rows = 2,
     jui_basic_column_row_lines = 3,
+    jui_basic_column_shown = 4,
     jui_basic_list_direction = 0,
     jui_basic_list_align = 1,
     jui_basic_list_rows = 2,

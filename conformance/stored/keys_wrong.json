@@ -1,0 +1,16 @@
+[
+{"id": "root", "component": "Column", "children": {"path": "/keys/rows", "componentId": "card"}},
+{"id": "card", "component": "Card", "juiTone": "warning", "child": "all"},
+{"id": "all", "component": "Column", "children": ["title", "text", "go", "k2", "k3", "k1", "there"]},
+{"id": "title", "component": "Text", "juiVerbatim": true, "juiStrong": true, "juiSize": "title", "text": {"@path": "title"}},
+{"id": "text", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+{"id": "go", "component": "Button", "variant": "primary", "child": "go_t", "action": {"event": {"name": "_go", "context": {"to": "link:store"}}}},
+{"id": "go_t", "component": "Text", "juiVerbatim": true, "text": {"@path": "go"}},
+{"id": "k2", "component": "Button", "child": "k2_t", "action": {"event": {"name": "_go", "context": {"to": "link:key_2"}}}},
+{"id": "k2_t", "component": "Text", "juiVerbatim": true, "text": {"@path": "key_2"}},
+{"id": "k3", "component": "Button", "child": "k3_t", "action": {"event": {"name": "_go", "context": {"to": "link:key_3"}}}},
+{"id": "k3_t", "component": "Text", "juiVerbatim": true, "text": {"@path": "key_3"}},
+{"id": "k1", "component": "Button", "child": "k1_t", "action": {"event": {"name": "_go", "context": {"to": "link:key_1"}}}},
+{"id": "k1_t", "component": "Text", "juiVerbatim": true, "text": {"@path": "key_1"}},
+{"id": "there", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "there"}}
+]

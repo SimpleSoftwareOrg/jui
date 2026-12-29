@@ -141,7 +141,7 @@ __attribute__((minsize)) uint32_t program_reduce_call(Protocol *protocol, Protoc
     if (text_is(&text, "@index")) {
         return reduce_index(protocol, frame, count);
     }
-    RecordsOp resolved = {records_op_call, catalog, RECORDS_NONE, 0, 0};
+    RecordsOp resolved = {records_op_call, catalog & UINT16_MAX, RECORDS_NONE, 0, 0};
     code = function_resolve(protocol, &text, count, &resolved);
     return code == 0 ? emit_call(protocol, frame, count, &resolved) : code;
 }

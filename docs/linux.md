@@ -178,6 +178,10 @@ binary (system libraries are linked dynamically, so everything counted is JUI's)
 (`client_atlas(NULL)`, the GPU atlas form); the CPU rasteriser's 512-texel atlas (`cpu_texels`, 1 MiB) is counted only in the render side's
 CPU-fallback line (2 MiB and 16 KiB). The script prints every pool of 4 KiB or more.
 
+Measured 2026-12-29 with the property bytes at 60 KiB and programs of 768 steps (#2434): render side 1,053,647 B, protocol side 994,880 B. The
+engine grew by 30,008 B; 24,576 B of that came back from the Wayland read buffer, now 8 KiB: a server sends messages of at most 4 KiB, so it
+holds two of them, and a burst takes more than one read.
+
 Measured 2026-12-19 after the driver went to parts of 256 instances (#241): render side 878,123 B (CPU fallback 1,926,699 B), protocol side
 782,992 B. The render side is the driver (571,696 B: the core's engine, drawing, accessibility mirror, glyph table, the 64 KiB replay ring,
 256 render instances; a frame of more instances is drawn in parts), the app (130,216 B: the accessibility tree with a 32 KiB shared text

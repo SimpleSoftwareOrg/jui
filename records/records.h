@@ -20,16 +20,16 @@ typedef struct {
 } RecordsSpan;
 
 typedef struct {
-    uint32_t code;
-    uint32_t count;
+    uint16_t code;
+    uint16_t count;
     uint32_t index;
-    uint32_t offset;
-    uint32_t length;
+    uint16_t offset;
+    uint16_t length;
 } RecordsOp;
 
 typedef struct {
-    uint32_t op_count;
-    uint32_t pool_bytes;
+    uint16_t op_count;
+    uint16_t pool_bytes;
 } RecordsProgram;
 enum {
     records_format = 0,
@@ -42,14 +42,14 @@ enum {
     records_cap_key = 256,
     records_cap_function = 256,
     records_cap_pointer = 16,
-    records_cap_record_bytes = 65536,
-    records_cap_program_ops = 256,
+    records_cap_record_bytes = 32768,
+    records_cap_program_ops = 768,
     records_cap_field = 8,
     records_cap_named_key = 256,
     records_cap_component_row = 512,
     records_cap_data_node = 2047,
     records_cap_data_bytes = 32768,
-    records_cap_property_bytes = 32768,
+    records_cap_property_bytes = 61440,
     records_cap_component_bytes = 16384,
     records_role_protocol = 1,
     records_role_render = 2,
@@ -457,9 +457,10 @@ enum {
     records_size_span = 8,
     records_size_word = 4,
     records_size_number = 8,
-    records_size_op = 20,
-    records_program_header_bytes = 8,
-    records_program_pool_bytes = 16384
+    records_size_op = 8,
+    records_program_header_bytes = 4,
+    records_program_pool_bytes = 16384,
+    records_program_values = 256
 };
 
 typedef struct {

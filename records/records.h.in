@@ -20,25 +20,26 @@ typedef struct {
 } RecordsSpan;
 
 typedef struct {
-    uint32_t code;
-    uint32_t count;
+    uint16_t code;
+    uint16_t count;
     uint32_t index;
-    uint32_t offset;
-    uint32_t length;
+    uint16_t offset;
+    uint16_t length;
 } RecordsOp;
 
 typedef struct {
-    uint32_t op_count;
-    uint32_t pool_bytes;
+    uint16_t op_count;
+    uint16_t pool_bytes;
 } RecordsProgram;
 @GENERATED@
 enum {
     records_size_span = 8,
     records_size_word = 4,
     records_size_number = 8,
-    records_size_op = 20,
-    records_program_header_bytes = 8,
-    records_program_pool_bytes = 16384
+    records_size_op = 8,
+    records_program_header_bytes = 4,
+    records_program_pool_bytes = 16384,
+    records_program_values = 256
 };
 
 typedef struct {
