@@ -37,10 +37,14 @@ static void paint_words(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t start = sdk_left(point) + padding + lead_width(node);
     uint32_t tail = padding + shortcut;
     uint32_t end = start + tail + (shortcut > 0 ? padding : 0);
-    uint32_t inner = right > end ? right - end : 0;
+    uint32_t label = shortcut > 0 ? sdk_width(sdk_text_size(node, overlay_menu_item_label, sdk_style_body, 0)) : 0;
+    bool fits = shortcut > 0 && right >= end && label <= right - end;
+    uint32_t stop = fits ? end : start + padding;
+    uint32_t inner = right > stop ? right - stop : 0;
     sdk_text_draw_width(node, overlay_menu_item_label, sdk_point(start, top), item_style(node) | sdk_text_one_line | inner << sdk_text_width_shift);
-    SdkPoint last = sdk_point(right > tail ? right - tail : sdk_left(point), top);
-    sdk_text_draw_width(node, overlay_menu_item_shortcut, last, sdk_style_caption | sdk_text_one_line | sdk_text_uncut);
+    if (fits) {
+        sdk_text_draw_width(node, overlay_menu_item_shortcut, sdk_point(right - tail, top), sdk_style_caption | sdk_text_one_line | sdk_text_uncut);
+    }
 }
 
 void overlay_item_paint(SdkNode node, SdkPoint point, SdkSize size) {
