@@ -1,0 +1,20 @@
+{"scenario": {"title": "A ChoicePicker in a Row takes only the width its options need, leaving the rest to a weighted TextField beside it (#2199)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [700, 260]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/", "value": {"q": "", "kind": [], "ok": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Row", "children": ["q", "kind"]}, {"id": "q", "component": "TextField", "label": "Find", "weight": 1, "value": {"@path": "/q"}}, {"id": "kind", "component": "ChoicePicker", "label": "Kind", "variant": "multipleSelection", "displayStyle": "chips", "value": {"@path": "/kind"}, "options": [{"label": "Bar", "value": "bar"}, {"label": "Door", "value": "door"}]}]}}
+{"expect": {"a11y": {"q": {"box": [0, 0, 568, 260]}, "kind": {"box": [576, 0, 124, 260]}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "kind", "component": "ChoicePicker", "label": "Kind", "variant": "multipleSelection", "displayStyle": "chips", "value": {"@path": "/kind"}, "options": [{"label": "Alpha", "value": "alpha"}, {"label": "Bravo", "value": "bravo"}, {"label": "Charlie", "value": "charlie"}, {"label": "Delta", "value": "delta"}, {"label": "Echo", "value": "echo"}, {"label": "Foxtrot", "value": "foxtrot"}]}]}}
+{"expect": {"a11y": {"q": {"box": [0, 0, 234, 260]}, "kind": {"box": [242, 0, 458, 260]}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "kind", "component": "ChoicePicker", "label": "Select your preferred entry point", "variant": "multipleSelection", "displayStyle": "chips", "value": {"@path": "/kind"}, "options": [{"label": "Bar", "value": "bar"}, {"label": "Door", "value": "door"}]}]}}
+{"expect": {"a11y": {"q": {"box": [0, 0, 507, 260]}, "kind": {"box": [515, 0, 185, 260]}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "kind", "component": "ChoicePicker", "label": "Kind", "variant": "multipleSelection", "displayStyle": "chips", "value": {"@path": "/kind"}, "options": []}]}}
+{"expect": {"a11y": {"q": {"box": [0, 0, 666, 260]}, "kind": {"box": [674, 0, 26, 260]}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "kind", "component": "ChoicePicker", "label": "Kind", "variant": "multipleSelection", "displayStyle": "checkbox", "value": {"@path": "/kind"}, "options": [{"label": "One", "value": "1"}, {"label": "Two", "value": "2"}, {"label": "Three", "value": "3"}]}]}}
+{"expect": {"a11y": {"q": {"box": [0, 0, 630, 260]}, "kind": {"box": [638, 0, 62, 260]}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "kind", "component": "ChoicePicker", "label": "Kind", "variant": "multipleSelection", "displayStyle": "chips", "value": ["bar"], "options": [{"label": "Bar", "value": "bar"}, {"label": "Door", "value": "door"}]}]}}
+{"expect": {"a11y": {"q": {"box": [0, 0, 568, 260]}, "kind": {"box": [576, 0, 124, 260]}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "kind", "component": "ChoicePicker", "label": "Kind", "variant": "multipleSelection", "displayStyle": "chips", "filterable": true, "value": {"@path": "/kind"}, "options": [{"label": "Bar", "value": "bar"}, {"label": "Door", "value": "door"}]}]}}
+{"expect": {"a11y": {"q": {"box": [0, 0, 96, 260]}, "kind": {"box": [104, 0, 596, 260]}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "kind", "component": "ChoicePicker", "label": "Kind", "variant": "multipleSelection", "displayStyle": "chips", "value": {"@path": "/kind"}, "options": [{"label": "Bar", "value": "bar"}, {"label": "Door", "value": "door"}], "checks": [{"condition": {"@path": "/ok"}, "message": "Pick one"}]}]}}
+{"expect": {"a11y": {"q": {"box": [0, 0, 96, 260]}, "kind": {"box": [104, 0, 596, 260]}}}}
