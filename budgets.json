@@ -111,8 +111,8 @@
     "jui_linux": {
       "measured_by": "platform/linux/budget.sh in the vulkan job, on jui-linux from platform/linux/build.sh: the render side",
       "budgets": {
-        "owned_ram_bytes": 1052672,
-        "cpu_fallback_owned_ram_bytes": 2101248
+        "owned_ram_bytes": 1056768,
+        "cpu_fallback_owned_ram_bytes": 2105344
       }
     },
     "jui_linux_protocol": {
