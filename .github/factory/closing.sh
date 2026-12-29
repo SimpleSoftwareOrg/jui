@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # .github/factory/closing.sh [COMMIT]: the closing checks of the brief side by side, each with the words it has alone:
-#   .github/ci/gate_job.sh, .github/ci/build.sh linux buck-out/factory-build, .github/factory/check.sh [COMMIT]
+#   .github/ci/gate_job.sh, .github/ci/build.sh linux buck-out/factory-build, .github/factory/check.sh [COMMIT],
+#   .github/factory/counts.sh [COMMIT] (the work of the core), .github/factory/conformance.sh [COMMIT] (the A2UI suites, where a2ui's files are)
 # gate_job.sh writes probe files into the tree, so it runs in a copy with the uncommitted and the new files, buck-out/closing/tree. A list of all
 # files with their SHA-256 says that the copy is the tree, and at the end that nobody changed a file while the checks ran, nor changed one and put it back.
 # The C tests of build.sh and the sweeps of check.sh have time limits. When limits were reached beside the others and nothing else is red, in
 # that part or in another, the part runs once more alone, and that run counts.
+# The last two begin when build.sh has ended.
 # One line for each part with its result and seconds, of a red one its last lines, then all that check.sh said. The logs stay in
 # buck-out/closing/logs until the next run.
 # Exit 0 only when every part ended by itself with 0 and its own last line, no process was ended for want of memory and no file changed: then the last line
@@ -19,8 +21,11 @@ mkdir -p "$place" && exec 9> "$place/lock" || stop "$place cannot be written"
 flock -n 9 || stop "another closing.sh runs in this tree"
 rm -rf "$logs" && mkdir "$logs" || stop "$logs cannot be written"
 
-declare -A script=([gate]=.github/ci/gate_job.sh [build]=.github/ci/build.sh [check]=.github/factory/check.sh)
-declare -A last=([gate]='gate_job: every check passed' [build]='result files [0-9]+, tests [0-9]+, passed [0-9]+' [check]='CHECKS GREEN: [0-9]+(, but NOT ALL PLAYED: .*)?')
+declare -A script=([gate]=.github/ci/gate_job.sh [build]=.github/ci/build.sh [check]=.github/factory/check.sh
+  [counts]=.github/factory/counts.sh [conformance]=.github/factory/conformance.sh)
+declare -A last=([gate]='gate_job: every check passed' [build]='result files [0-9]+, tests [0-9]+, passed [0-9]+' [check]='CHECKS GREEN: [0-9]+(, but NOT ALL PLAYED: .*)?'
+  [counts]='counts: (nothing to count|[0-9]+ numbers of work within .*)'
+  [conformance]='conformance: (nothing to judge|NOT run here, GitHub runs it|[0-9]+ cases pass, the baseline holds)')
 declare -A part=() began=() red=()
 unlisted=(-path ./.git -o -path ./gate/.git -o -path ./buck-out -o -path ./gate/toolchains/prefetched -o -name .buckd -o -name .buck2-client -o -path ./cache -o -name __pycache__)
 
@@ -102,7 +107,7 @@ last_words() { # last_words PART LOG: what the part itself says about its faults
 }
 finish() { # finish: waits for every part that was started; one that has ended already keeps its exit status
   local name code
-  for name in gate build check; do
+  for name in gate build check counts conformance; do
     [ -n "${part[$name]:-}" ] || continue
     code=0
     wait "${part[$name]}" || code=$?
@@ -149,6 +154,9 @@ half="$((($(processors) + 1) / 2))"
 TMPDIR="$root/$place/tmp" OMP_NUM_THREADS="$half" start gate "$tree" # `nproc` answers with this number, so that its many small programs leave room for the others
 start build . linux buck-out/factory-build
 start check . "$@"
+wait "${part[build]}" # `finish` gets its exit status again. What these two need is built by then, and the box is no longer full of compilers
+start counts . "$@"
+start conformance . "$@"
 finish
 again=() real=0
 for name in build check; do

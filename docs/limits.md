@@ -230,6 +230,7 @@ package; the shipped files stay as they are. The same modules give the same numb
   else the newest record). The merge queue, where several changes come together, holds it only to the ceiling in `budgets.json`:
   min(main's number + 25 %, one frame of 20) on the day it was set (24 December 2026). Two numbers are
   the exception, those of the first picture (below).
+- **Before the push,** `.github/factory/counts.sh [COMMIT]` holds the tree to both limits, with the numbers of the commit it began from in the place of main's.
 - **Over a frame on purpose:** `work_answers_turn` (22.3), 60 texts of 20 to 750 letters that all get new lines when the phone is turned. Its ceiling
   is its number plus 5 %, 23.4.
 - **Texts are measured once** (#1616): `jui_host_text_size` keeps the sizes of the last texts it measured (256 places, 3 KB, `core/host/src/text.c`), found by a hash
