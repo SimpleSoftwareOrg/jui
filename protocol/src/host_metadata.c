@@ -115,7 +115,7 @@ static void walk_bytes(ProtocolActionMetadata *metadata, MetadataWalk *walk, con
     walk->failed = walk->failed || !walk->done || !only_space(bytes + used, length - used);
 }
 
-uint32_t protocol_action_metadata(Protocol *protocol, uint32_t cause, const uint8_t *bytes, uint32_t length) {
+__attribute__((minsize)) uint32_t protocol_action_metadata(Protocol *protocol, uint32_t cause, const uint8_t *bytes, uint32_t length) {
     ProtocolActionMetadata *metadata = &protocol->action_metadata;
     MetadataWalk walk = {{metadata->bytes, protocol_action_metadata_cap, 0, false}, 0, false, false, false, false, false};
     metadata->held = false;

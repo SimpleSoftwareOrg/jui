@@ -8,7 +8,7 @@ enum { legacy_count = 3 };
 static const char *const legacy_names[legacy_count] = {"metadata", "accessibility", "checks"};
 static const char *const envelope_names[legacy_count] = {"@metadata", "@accessibility", "@checks"};
 
-const CatalogType *component_entry(const Protocol *protocol, uint32_t slot, const ProtocolCatalog **catalog) {
+__attribute__((noinline, minsize)) const CatalogType *component_entry(const Protocol *protocol, uint32_t slot, const ProtocolCatalog **catalog) {
     const ProtocolComponent *component = &protocol->message.component;
     *catalog = catalog_usable(protocol, slot) ? catalog_table(protocol, slot) : NULL;
     if (*catalog == NULL || !component->type.present) {
@@ -56,7 +56,7 @@ static uint32_t metadata_root(const Protocol *protocol) {
     return empty || program->ops[program->op_count - 1].code == records_op_null ? RECORDS_NONE : program->op_count - 1;
 }
 
-uint32_t metadata_check(Protocol *protocol) {
+__attribute__((minsize)) uint32_t metadata_check(Protocol *protocol) {
     const RecordsOp *ops = protocol->program.ops;
     uint32_t root = metadata_root(protocol);
     if (root == RECORDS_NONE || ops[root].code != records_op_object) {
@@ -75,7 +75,7 @@ uint32_t metadata_check(Protocol *protocol) {
     return code;
 }
 
-uint32_t metadata_finish(Protocol *protocol) {
+__attribute__((minsize)) uint32_t metadata_finish(Protocol *protocol) {
     ProtocolOutbox *outbox = &protocol->outbox;
     uint32_t code = metadata_check(protocol);
     if (code != 0) {

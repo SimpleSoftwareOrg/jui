@@ -24,7 +24,7 @@ static void result_bytes(ProtocolResult *result, const uint8_t *bytes, uint32_t 
     }
 }
 
-static void result_index(ProtocolResult *result, uint32_t value) {
+__attribute__((minsize)) static void result_index(ProtocolResult *result, uint32_t value) {
     uint8_t digits[index_room];
     uint32_t count = 0;
     uint32_t rest = value;
@@ -40,7 +40,7 @@ static void result_index(ProtocolResult *result, uint32_t value) {
     }
 }
 
-static void format_levels(Protocol *protocol, uint32_t last) {
+__attribute__((noinline, minsize)) static void format_levels(Protocol *protocol, uint32_t last) {
     ProtocolMessage *message = &protocol->message;
     message->result.path_length = 0;
     for (uint32_t level = last >= first_level ? first_level : 1; level <= last; level++) {
@@ -104,7 +104,7 @@ static void write_error_fields(ProtocolWriter *writer, const ProtocolError *erro
     }
 }
 
-ProtocolWriter json_writer(Protocol *protocol) {
+__attribute__((noinline, minsize)) ProtocolWriter json_writer(Protocol *protocol) {
     ProtocolJsonOut *json = &protocol->json;
     json_compact(protocol);
     ProtocolWriter writer = {json->bytes + json->used, protocol_json_outbox_bytes - json->used, 0, false};
@@ -245,7 +245,7 @@ uint32_t protocol_fail(Protocol *protocol, uint32_t code, const char *message) {
     return report(protocol, code, message);
 }
 
-uint32_t protocol_fail_value(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *argument) {
+__attribute__((minsize)) uint32_t protocol_fail_value(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *argument) {
     static const uint8_t arguments[] = "/args";
     ProtocolResult *result = &protocol->message.result;
     if (!protocol->message.late_place) {
@@ -265,7 +265,7 @@ uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message
     return report(protocol, code, message);
 }
 
-static void result_component(ProtocolResult *result, const ProtocolPlace *place) {
+__attribute__((minsize)) static void result_component(ProtocolResult *result, const ProtocolPlace *place) {
     result->path_length = 0;
     if (place->index != RECORDS_NONE) {
         result_bytes(result, component_path, sizeof component_path - 1);
@@ -312,7 +312,7 @@ void protocol_tell_place(Protocol *protocol, const char *text, const ProtocolPla
     tell(protocol, text);
 }
 
-void place_member(Protocol *protocol, const ProtocolPlace *place, const ProtocolText *member) {
+__attribute__((minsize)) void place_member(Protocol *protocol, const ProtocolPlace *place, const ProtocolText *member) {
     place_path(protocol, place);
     if (member->length > 0) {
         result_byte(&protocol->message.result, '/');

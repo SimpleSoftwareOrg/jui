@@ -129,7 +129,7 @@ static uint32_t emit_call(Protocol *protocol, const ProtocolFrame *frame, uint32
     return code;
 }
 
-uint32_t program_reduce_call(Protocol *protocol, ProtocolFrame *frame) {
+__attribute__((minsize)) uint32_t program_reduce_call(Protocol *protocol, ProtocolFrame *frame) {
     uint32_t count = 0;
     uint32_t catalog = RECORDS_NO_CATALOG;
     uint32_t code = check_call(protocol, frame, &count);
