@@ -50,12 +50,11 @@ void records_op_pack(const RecordsOp *instruction, uint8_t *out) {
 static void op_unpack(const uint8_t *program, uint32_t position, RecordsOp *instruction) {
     PackedOp packed;
     memcpy(&packed, program + records_program_header_bytes + position * records_size_op, sizeof packed);
-    uint8_t operand = operand_of(packed.code);
     *instruction = (RecordsOp){packed.code, packed.wide, 0, packed.offset, packed.length};
-    if (operand == records_operand_function) {
+    if (packed.code == records_op_call) {
         instruction->count = packed.catalog == packed_no_catalog ? RECORDS_NO_CATALOG : packed.catalog;
         instruction->index = packed.wide == packed_no_function ? RECORDS_NONE : packed.wide;
-    } else if (operand == records_operand_component) {
+    } else if (packed.code == records_op_component) {
         instruction->count = 0;
         instruction->index = packed.wide;
     }
