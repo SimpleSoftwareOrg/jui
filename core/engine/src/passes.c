@@ -155,6 +155,7 @@ static uint32_t sure_gutter(const JuiEngine *engine, uint32_t node) {
 
 static void start_round(JuiEngine *engine) {
     JuiFrame *frame = &engine->frame;
+    frame->max[0] = engine->viewport;
     memset(frame->again, jui_round_inside, sizeof frame->again);
     memset(frame->flow, 0, sizeof frame->flow);
     if (jui_scroll_bar_room(engine) == 0) {
@@ -476,13 +477,13 @@ static void paint_overlays(JuiEngine *engine) {
 
 void passes_run(JuiEngine *engine) {
     engine->builds++;
+    engine->told.count = engine->tried.waits ? 0 : engine->told.count;
     JuiFrame *frame = &engine->frame;
     notice_open(engine);
     if (frame->nodes == 0) {
         notice_draw(engine);
         return;
     }
-    frame->max[0] = engine->viewport;
     start_round(engine);
     constrain_pass(engine, 0);
     measure_pass(engine, 0);

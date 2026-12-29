@@ -26,6 +26,7 @@ typedef struct {
     JuiPlace area;
     uint32_t reader;
     bool waits;
+    bool again;
 } JuiTried;
 
 typedef struct {
