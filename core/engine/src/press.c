@@ -383,6 +383,20 @@ static void focus_held(JuiEngine *engine, uint64_t time) {
     }
 }
 
+static bool finger_left(JuiEngine *engine, SdkPoint point) {
+    const JuiPress *held = &engine->press;
+    if (!held->active || !held->finger || held->captured || select_near(held->point, point)) {
+        return false;
+    }
+    uint32_t from = parts_target_of(&engine->frame, held->place.row, held->place.item);
+    if (from != jui_row_none && parts_edits_text(&engine->frame, engine->frame.targets[from].node)) {
+        return false;
+    }
+    const JuiTarget *now = target_at(engine, point);
+    bool same = now != 0 && now->row == held->place.row && now->item == held->place.item;
+    return !same || part_at(engine, now, point) != held->part;
+}
+
 void press_hold(JuiEngine *engine, SdkPoint point, uint64_t time) {
     JuiPress *held = &engine->press;
     held->armed = held->armed && rests(engine, point);
@@ -394,6 +408,9 @@ void press_hold(JuiEngine *engine, SdkPoint point, uint64_t time) {
         if (target != 0 && !give_to_area(engine, pressed)) {
             hold_on(engine, target, pressed);
         }
+    }
+    if (finger_left(engine, point)) {
+        parts_cancel_press(engine);
     }
 }
 
