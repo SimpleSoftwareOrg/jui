@@ -1,0 +1,90 @@
+{"scenario": {"title": "After a Dialog, Sheet, Drawer or Popover closes, Down and Shift+Down start from the restored caret's column instead of a previously kept column (#2341)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [400, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "long line of a note here\nab\nlast long line of the note", "dnote": "wide first line inside dialog\nsecond line inside dialog", "dialog": false, "sheet": false, "drawer": false, "popover": false, "route": "home"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "dialog", "sheet", "drawer", "pop"]}, {"id": "note", "component": "TextField", "label": "Note", "variant": "longText", "value": {"@path": "/note"}}, {"id": "dialog", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Note dialog", "open": {"@path": "/dialog"}, "children": ["dnote"]}, {"id": "dnote", "component": "TextField", "label": "Dialog note", "variant": "longText", "value": {"@path": "/dnote"}}, {"id": "sheet", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Sheet", "title": "Note sheet", "open": {"@path": "/sheet"}, "children": ["snote"]}, {"id": "snote", "component": "TextField", "label": "Sheet note", "variant": "longText", "value": {"@path": "/dnote"}}, {"id": "drawer", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "Drawer", "variant": "modal", "open": {"@path": "/drawer"}, "route": {"@path": "/route"}, "children": ["rnote"]}, {"id": "rnote", "component": "TextField", "label": "Drawer note", "variant": "longText", "value": {"@path": "/dnote"}}, {"id": "pop", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "open": {"@path": "/popover"}, "children": ["anchor", "panel"]}, {"id": "anchor", "component": "Button", "child": "anchor_t", "action": {"event": {"name": "anchor"}}}, {"id": "anchor_t", "component": "Text", "text": "Open"}, {"id": "panel", "component": "Card", "child": "pnote"}, {"id": "pnote", "component": "TextField", "label": "Popover note", "variant": "longText", "value": {"@path": "/dnote"}}]}}
+{"expect": {}}
+{"tap": "note"}
+{"key": ["Home", "control"]}
+{"expect": {"focus": "note", "edit": {"selection": [0, 0]}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dialog", "value": true}}
+{"expect": {"data": {"/dialog": true}, "focus": "dnote"}}
+{"key": ["Home", "control"]}
+{"key": "End"}
+{"key": "ArrowDown"}
+{"key": "Escape"}
+{"expect": {"data": {"/dialog": false}, "focus": "note", "edit": {"selection": [0, 0]}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "note", "edit": {"selection": [25, 25]}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "note", "edit": {"selection": [28, 28]}}}
+{"key": ["Home", "control"]}
+{"key": "End"}
+{"key": "ArrowDown"}
+{"expect": {"focus": "note", "edit": {"selection": [27, 27]}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dialog", "value": true}}
+{"expect": {"data": {"/dialog": true}, "focus": "dnote"}}
+{"key": "Escape"}
+{"expect": {"data": {"/dialog": false}, "focus": "note", "edit": {"selection": [27, 27]}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "note", "edit": {"selection": [31, 31]}}}
+{"key": ["Home", "control"]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dialog", "value": true}}
+{"expect": {"data": {"/dialog": true}, "focus": "dnote"}}
+{"key": ["Home", "control"]}
+{"key": "End"}
+{"key": "ArrowDown"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dialog", "value": false}}
+{"expect": {"data": {"/dialog": false}, "focus": "note", "edit": {"selection": [0, 0]}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "note", "edit": {"selection": [25, 25]}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "note", "edit": {"selection": [28, 28]}}}
+{"key": ["Home", "control"]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dialog", "value": true}}
+{"expect": {"data": {"/dialog": true}, "focus": "dnote"}}
+{"key": ["Home", "control"]}
+{"key": "End"}
+{"key": "ArrowDown"}
+{"key": "Escape"}
+{"expect": {"data": {"/dialog": false}, "focus": "note", "edit": {"selection": [0, 0]}}}
+{"key": ["ArrowDown", "shift"]}
+{"expect": {"focus": "note", "edit": {"selection": [0, 25]}}}
+{"key": ["ArrowDown", "shift"]}
+{"expect": {"focus": "note", "edit": {"selection": [0, 28]}}}
+{"key": ["Home", "control"]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sheet", "value": true}}
+{"expect": {"data": {"/sheet": true}, "focus": "snote"}}
+{"key": ["Home", "control"]}
+{"key": "End"}
+{"key": "ArrowDown"}
+{"key": "Escape"}
+{"expect": {"data": {"/sheet": false}, "focus": "note", "edit": {"selection": [0, 0]}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "note", "edit": {"selection": [25, 25]}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "note", "edit": {"selection": [28, 28]}}}
+{"key": ["Home", "control"]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/drawer", "value": true}}
+{"expect": {"data": {"/drawer": true}, "focus": "rnote"}}
+{"key": ["Home", "control"]}
+{"key": "End"}
+{"key": "ArrowDown"}
+{"key": "Escape"}
+{"expect": {"data": {"/drawer": false}, "focus": "note", "edit": {"selection": [0, 0]}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "note", "edit": {"selection": [25, 25]}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "note", "edit": {"selection": [28, 28]}}}
+{"key": ["Home", "control"]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/popover", "value": true}}
+{"expect": {"data": {"/popover": true}, "focus": "pnote"}}
+{"key": ["Home", "control"]}
+{"key": "End"}
+{"key": "ArrowDown"}
+{"key": "Escape"}
+{"expect": {"data": {"/popover": false}, "focus": "note", "edit": {"selection": [0, 0]}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "note", "edit": {"selection": [25, 25]}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "note", "edit": {"selection": [28, 28]}}}
