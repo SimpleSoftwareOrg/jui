@@ -28,7 +28,7 @@ static void show_cursor(struct app_state *app, uint32_t shape) {
 void app_cursor(struct app_state *app) {
     static const uint32_t shapes[jui_cursor_count] = {wayland_cursor_default, wayland_cursor_pointer, wayland_cursor_text, wayland_cursor_column};
     uint32_t shape = shapes[driver_cursor()];
-    if (app->pointer.over_content && shape != app->pointer.cursor) {
+    if (app->pointer.over.inside && shape != app->pointer.cursor) {
         show_cursor(app, shape);
     }
 }
@@ -83,21 +83,31 @@ static void chrome_pointer(struct app_state *app, const struct wayland_input *in
     }
 }
 
+static void leave_page(struct app_state *app, const struct wayland_input *input) {
+    struct wayland_input leave = {.kind = wayland_input_leave,
+                                  .across = input->across,
+                                  .down = input->down,
+                                  .modifiers = input->modifiers,
+                                  .timed = input->timed,
+                                  .time_ms = input->time_ms};
+    to_content(app, &leave);
+}
+
 static void pointer(struct app_state *app, const struct wayland_input *input) {
     int32_t across = input->across / app_subpixel;
     int32_t down = input->down / app_subpixel;
     uint32_t edges = edges_at(app, across, down);
     uint32_t hit = app_hit_at(app, across, down);
     bool content = edges == wayland_edge_none && hit == hit_none && down >= app_title_height;
-    bool held = app->pointer.in_content;
-    if (input->kind == wayland_input_button && input->button == linux_input_left_button) {
-        app->pointer.in_content = input->pressed && content;
-    }
-    app->pointer.over_content = content || held;
-    if (app->pointer.over_content) {
+    bool left = input->kind == wayland_input_button && input->button == linux_input_left_button;
+    enum app_over_place place = app_over_step(&app->pointer.over, content, left, input->pressed);
+    if (place == app_over_page) {
         app->chrome.hovered = hit_none;
         to_content(app, input);
         return;
+    }
+    if (place == app_over_left) {
+        leave_page(app, input);
     }
     chrome_pointer(app, input, edges, hit);
 }
@@ -131,7 +141,7 @@ void app_clipboard(struct app_state *app) {
 }
 
 static bool idle_move(const struct app_state *app, const struct wayland_input *input) {
-    return input->kind == wayland_input_move && !app->pointer.in_content;
+    return input->kind == wayland_input_move && !app->pointer.over.held;
 }
 
 void app_input(struct app_state *app, const struct wayland_input *input) {
@@ -146,7 +156,7 @@ void app_input(struct app_state *app, const struct wayland_input *input) {
     case wayland_input_scroll: pointer(app, input); break;
     case wayland_input_leave:
         app->chrome.hovered = hit_none;
-        app->pointer.over_content = false;
+        app_over_leave(&app->pointer.over);
         app->pointer.cursor = wayland_cursor_default;
         to_content(app, input);
         break;
