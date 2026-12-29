@@ -39,15 +39,31 @@ typedef struct {
     const EvalCall *call;
     EvalFunction function;
     uint32_t taken;
+    uint32_t total;
     JuiValue field;
     JuiValue where;
     JuiValue wanted;
 } Listing;
 
+static bool joined(const Listing *listing, const JuiValue *value) {
+    const EvalCall *call = listing->call;
+    JuiValue between;
+    JuiBytes text;
+    eval_argument(call, listing->taken + 1 == listing->total ? "last" : "separator", &between);
+    if (eval_missing_raw(&between)) {
+        eval_argument(call, "separator", &between);
+    }
+    bool fine = plain(value) && (listing->taken == 0 || eval_put(call->expr, between.text.bytes, between.text.length));
+    return fine && eval_text_raw(call, value, &text) && (value->type == jui_type_number || eval_put(call->expr, text.bytes, text.length));
+}
+
 static bool counted(const Listing *listing, const JuiValue *value, JuiValue *best) {
     JuiNumber number;
     if (listing->function == eval_count) {
         return true;
+    }
+    if (listing->function == eval_join) {
+        return joined(listing, value);
     }
     if (listing->function == eval_sum) {
         return compute_amount(value, &number) && compute_added(&best->number, &number);
@@ -111,8 +127,18 @@ void compute_list(const EvalCall *call, EvalFunction function, JuiValue *result)
         eval_flag(true, &listing.wanted);
     }
     eval_blank(function <= eval_count ? jui_type_number : jui_type_null, result);
+    uint32_t start = call->expr->scratch_used;
+    if (function == eval_join) {
+        listing.function = eval_count;
+        (void)walked(&listing, &values, result);
+        listing.function = function;
+        listing.total = listing.taken;
+        listing.taken = 0;
+    }
     if (!walked(&listing, &values, result)) {
         eval_blank(jui_type_null, result);
+    } else if (function == eval_join) {
+        eval_since(call->expr, start, result);
     } else if (function == eval_count) {
         result->number.mantissa = listing.taken;
     }

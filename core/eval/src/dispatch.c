@@ -4,7 +4,7 @@ static const char function_names[] =
     "required\0regex\0length\0numeric\0email\0formatString\0formatNumber\0"
     "formatCurrency\0formatMinorUnits\0formatDate\0pluralize\0openUrl\0and\0or\0not\0"
     "juiAdd\0juiSubtract\0juiMultiply\0juiDivide\0juiShare\0juiEqual\0juiLess\0juiGreater\0juiAtLeast\0"
-    "juiAtMost\0juiSum\0juiCount\0juiSmallest\0juiLargest\0juiChoose\0juiPick\0juiKnown\0juiMoney\0juiNumber\0";
+    "juiAtMost\0juiSum\0juiCount\0juiSmallest\0juiLargest\0juiJoin\0juiChoose\0juiPick\0juiKnown\0juiMoney\0juiNumber\0juiBetween\0";
 
 EvalFunction eval_function_of_raw(const uint8_t *bytes, uint32_t length) {
     const char *word = function_names;

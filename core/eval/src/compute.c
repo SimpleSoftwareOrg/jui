@@ -1,7 +1,7 @@
 #include "compute.h"
 
 enum {
-    percent_whole = 100,
+    percent_places = 2,
     decimals_most = 6
 };
 
@@ -9,14 +9,21 @@ static const uint8_t order_marks[] = {
     compute_same, compute_less, compute_more, compute_same | compute_more, compute_same | compute_less
 };
 
+static const int64_t most_mantissa = 4611686018427387904;
+
 static int64_t magnitude(int64_t value) {
     return value < 0 ? -value : value;
 }
 
-__attribute__((noinline)) static bool scaled(JuiNumber *number, int64_t factor) {
-    bool fits = factor == 0 || magnitude(number->mantissa) <= INT64_MAX / magnitude(factor);
-    number->mantissa *= fits ? factor : 0;
-    return fits;
+static bool within(int64_t mantissa) {
+    return mantissa < most_mantissa && mantissa > -most_mantissa;
+}
+
+static bool multiplied(JuiNumber *left, const JuiNumber *right) {
+    left->scale += right->scale;
+    bool fits = right->mantissa == 0 || magnitude(left->mantissa) < most_mantissa / magnitude(right->mantissa);
+    left->mantissa *= fits ? right->mantissa : 0;
+    return fits && left->scale <= jui_data_scale_cap;
 }
 
 static bool raised(JuiNumber *number, uint32_t scale) {
@@ -30,21 +37,17 @@ bool compute_aligned(JuiNumber *left, JuiNumber *right) {
 }
 
 bool compute_amount(const JuiValue *value, JuiNumber *number) {
-    return value->type != jui_type_bool && eval_number_raw(value, number) && number->mantissa != INT64_MIN;
+    return value->type != jui_type_bool && eval_number_raw(value, number) && within(number->mantissa);
 }
 
 bool compute_added(JuiNumber *total, JuiNumber *other) {
-    if (!compute_aligned(total, other)) {
-        return false;
-    }
-    int64_t added = other->mantissa;
-    bool fits = added < 0 ? total->mantissa >= -INT64_MAX - added : total->mantissa <= INT64_MAX - added;
-    total->mantissa += fits ? added : 0;
+    bool fits = compute_aligned(total, other) && within(total->mantissa) && within(other->mantissa);
+    total->mantissa += fits ? other->mantissa : 0;
     return fits;
 }
 
-static bool divided(JuiNumber *left, JuiNumber *right, uint32_t decimals) {
-    right->scale += decimals;
+static bool divided(JuiNumber *left, JuiNumber *right, uint32_t decimals, uint32_t places) {
+    right->scale += decimals + places;
     if (right->mantissa == 0 || !compute_aligned(left, right)) {
         return false;
     }
@@ -59,15 +62,14 @@ static bool divided(JuiNumber *left, JuiNumber *right, uint32_t decimals) {
 static bool calculated(const EvalCall *call, EvalFunction function, JuiNumber *left, JuiNumber *right) {
     uint32_t decimals = 0;
     if (function == eval_multiply) {
-        left->scale += right->scale;
-        return left->scale <= jui_data_scale_cap && scaled(left, right->mantissa);
+        return multiplied(left, right);
     }
     if (function < eval_multiply) {
         right->mantissa = function == eval_subtract ? -right->mantissa : right->mantissa;
         return compute_added(left, right);
     }
-    bool fine = function == eval_divide || scaled(left, percent_whole);
-    return fine && eval_decimals(call, 0, &decimals) && decimals <= decimals_most && divided(left, right, decimals);
+    uint32_t places = function == eval_share ? percent_places : 0;
+    return eval_decimals(call, 0, &decimals) && decimals <= decimals_most && divided(left, right, decimals, places);
 }
 
 static void of_two(const EvalCall *call, EvalFunction function, JuiValue *result) {
@@ -122,10 +124,12 @@ static JuiExprStatus of_value(const EvalCall *call, EvalFunction function, JuiVa
 JuiExprStatus eval_compute(const EvalCall *call, EvalFunction function, JuiValue *result) {
     if (function <= eval_at_most) {
         of_two(call, function, result);
-    } else if (function <= eval_largest) {
+    } else if (function <= eval_join) {
         compute_list(call, function, result);
     } else if (function == eval_choose) {
         eval_argument(call, branch_of(call), result);
+    } else if (function == eval_between) {
+        eval_between_call(call, result);
     } else {
         return of_value(call, function, result);
     }

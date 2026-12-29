@@ -13,6 +13,11 @@ enum {
     week_days = 7,
     noon = 12,
     february = 2,
+    march = 3,
+    year_days = 365,
+    month_run = 153,
+    half_run = 2,
+    run_months = 5,
     leap_day = 29,
     fraction_cap = 32,
     token_bytes = 4
@@ -256,4 +261,30 @@ __attribute__((minsize)) JuiExprStatus eval_format_date_call(const EvalCall *cal
     bool fine = jui_bytes_is(pattern, "ISO") ? put_iso(call->expr, moment) : put_pattern(call->expr, pattern, &moment);
     eval_since(call->expr, start, result);
     return fine ? jui_expr_ok : jui_expr_full;
+}
+
+static int64_t minutes_of(const Moment *moment) {
+    int32_t early = moment->month <= february ? 1 : 0;
+    int32_t year = moment->year - early;
+    int32_t months = moment->month - march + early * month_count;
+    int32_t days = year * year_days + year / leap_cycle - year / century + year / era_years + (months * month_run + half_run) / run_months + moment->day;
+    return (int64_t)days * minutes_per_day + moment->hour * minute_count + moment->minute - moment->offset;
+}
+
+__attribute__((minsize)) void eval_between_call(const EvalCall *call, JuiValue *result) {
+    JuiValue from;
+    JuiValue until;
+    JuiValue span;
+    Moment first;
+    Moment second;
+    eval_argument(call, "from", &from);
+    eval_argument(call, "to", &until);
+    eval_argument(call, "span", &span);
+    int64_t size = span.type == jui_type_absent ? 1 : jui_expr_whole_raw(&span);
+    bool texts = from.type == jui_type_string && until.type == jui_type_string;
+    if (texts && size > 0 && parse_moment(from.text, &first) && parse_moment(until.text, &second)) {
+        int64_t minutes = minutes_of(&second) - minutes_of(&first);
+        eval_blank(jui_type_number, result);
+        result->number.mantissa = minutes / size - (minutes % size < 0 ? 1 : 0);
+    }
 }
