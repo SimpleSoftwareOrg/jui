@@ -104,24 +104,52 @@ static bool undotted(const uint8_t *typed, uint32_t length, uint8_t *taken) {
     return basic_date_real_day(taken);
 }
 
-void basic_date_from_typed(SdkNode node) {
-    uint8_t typed[basic_date_text_cap];
-    uint8_t taken[basic_date_text_cap];
-    uint32_t length = basic_date_read(node, jui_basic_date_value, typed);
-    uint32_t shape = basic_date_shape(node);
-    const uint8_t *written = typed;
-    if (shape == basic_date_day && undotted(typed, length, taken)) {
-        sdk_history_step(node);
-        written = taken;
-    } else if (shape == 0 || !basic_date_well_formed(typed, length, shape) ||
-               sdk_text_byte(node, jui_basic_date_value, basic_date_day_length) != ' ') {
-        return;
+static uint32_t trim_blanks(const uint8_t *bytes, uint32_t length, uint32_t *start) {
+    uint32_t first = 0;
+    while (first < length && bytes[first] == ' ') {
+        first++;
     }
+    while (length > first && bytes[length - 1] == ' ') {
+        length--;
+    }
+    *start = first;
+    return length - first;
+}
+
+static bool spaced_moment(uint8_t *bytes, uint32_t length) {
+    if (length > basic_date_day_length && bytes[basic_date_day_length] == ' ') {
+        bytes[basic_date_day_length] = 'T';
+        return true;
+    }
+    return false;
+}
+
+static void put_written(SdkNode node, const uint8_t *written, uint32_t length) {
     sdk_scratch_clear();
     for (uint32_t i = 0; i < length; i++) {
         sdk_scratch_put(written[i]);
     }
     sdk_write_text(node, jui_basic_date_value, sdk_ref_scratch);
+}
+
+void basic_date_from_typed(SdkNode node) {
+    uint8_t typed[basic_date_text_cap], taken[basic_date_text_cap];
+    SdkTextSpan span = {typed, basic_date_text_cap, 0};
+    uint32_t full = sdk_text_copy(node, jui_basic_date_value, &span);
+    uint32_t shape = basic_date_shape(node);
+    if (shape == 0 || full > basic_date_text_cap) {
+        return;
+    }
+    uint32_t start = 0;
+    uint32_t length = trim_blanks(typed, full, &start);
+    uint8_t *rest = typed + start;
+    bool spaced = spaced_moment(rest, length);
+    if (shape == basic_date_day && undotted(rest, length, taken)) {
+        sdk_history_step(node);
+        put_written(node, taken, length);
+    } else if ((spaced || length != full) && basic_date_well_formed(rest, length, shape)) {
+        put_written(node, rest, length);
+    }
 }
 
 bool basic_date_note(SdkNode node, uint32_t fault) {
