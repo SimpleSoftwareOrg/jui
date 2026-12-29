@@ -269,7 +269,7 @@ typedef struct {
     uint32_t refused;
     uint32_t crowd;
     bool crowded;
-    bool ahead;
+    bool ahead; bool tooltip_seen;
     uint32_t losses;
     JuiLoss loss[jui_limit_count];
     uint64_t digest;
@@ -302,7 +302,7 @@ typedef struct {
     JuiHeading heading;
     uint32_t own_node;
     SdkSize own_box;
-    uint32_t own_height;
+    uint32_t own_height; uint32_t target_floor;
 } JuiFrame;
 
 typedef struct {
