@@ -128,7 +128,8 @@ static void free_hover(JuiEngine *engine, SdkPoint point) {
     }
     hover(engine, point);
     const JuiPress *press = &engine->press;
-    if (engine->drag.held && (!engine->drag.hovering || !press->active || engine->focus.hover_row != press->place.row)) {
+    bool same = engine->focus.hover_row == press->place.row && engine->focus.hover_item == press->place.item;
+    if (engine->drag.held && (!engine->drag.hovering || !press->active || !same)) {
         hover_clear(engine);
     }
 }
