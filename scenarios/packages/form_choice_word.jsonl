@@ -1,0 +1,34 @@
+{"scenario": {"title": "Select and ChoicePicker accept a word, number or empty string as their value (#2370): a single Select on empty string, a multiple Select on a word (shown at start), two multiple ChoicePickers on empty string and a word, removing a matching word leaves an empty list, and choosing on a number makes a single-entry list with Ctrl+Z restoring the number", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [360, 520]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"one": "", "many": "Malta", "pick_empty": "", "pick_word": "Tea", "pick_num": 7, "open_one": false, "open_many": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["one", "many", "pick_empty", "pick_word", "pick_num"]}, {"id": "one", "component": "Select", "label": "One", "placeholder": "Choose", "value": {"@path": "/one"}, "open": {"@path": "/open_one"}, "children": ["o_malta", "o_cuba"], "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "o_malta", "component": "SelectOption", "label": "Malta", "value": "Malta", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "o_cuba", "component": "SelectOption", "label": "Cuba", "value": "Cuba", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "many", "component": "Select", "label": "Many", "placeholder": "Choose", "mode": "multiple", "value": {"@path": "/many"}, "open": {"@path": "/open_many"}, "children": ["m_malta", "m_cuba"], "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "m_malta", "component": "SelectOption", "label": "Malta", "value": "Malta", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "m_cuba", "component": "SelectOption", "label": "Cuba", "value": "Cuba", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "pick_empty", "component": "ChoicePicker", "label": "Empty", "variant": "multipleSelection", "value": {"@path": "/pick_empty"}, "options": [{"label": "Tea", "value": "Tea"}, {"label": "Beer", "value": "Beer"}]}, {"id": "pick_word", "component": "ChoicePicker", "label": "Word", "variant": "multipleSelection", "value": {"@path": "/pick_word"}, "options": [{"label": "Tea", "value": "Tea"}, {"label": "Beer", "value": "Beer"}]}, {"id": "pick_num", "component": "ChoicePicker", "label": "Number", "variant": "multipleSelection", "value": {"@path": "/pick_num"}, "options": [{"label": "Tea", "value": "Tea"}, {"label": "Beer", "value": "Beer"}]}]}}
+{"expect": {"a11y": {"one": {"role": "combobox", "value": "", "description": "Choose"}, "many": {"role": "combobox", "value": "Malta", "description": ""}}}}
+{"tap": "one", "time": 1000000}
+{"expect": {"data": {"/open_one": true}}}
+{"tap": "o_cuba", "time": 2000000}
+{"expect": {"data": {"/one": {"$count": 1}, "/one/0": "Cuba", "/open_one": false}, "a11y": {"one": {"value": "Cuba"}}}}
+{"tap": "many", "time": 3000000}
+{"expect": {"data": {"/open_many": true}}}
+{"tap": "m_cuba", "time": 4000000}
+{"expect": {"data": {"/many": {"$count": 2}, "/many/0": "Malta", "/many/1": "Cuba"}, "a11y": {"many": {"value": "Malta, Cuba"}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open_many": false}}}
+{"key": "Tab"}
+{"key": "ArrowDown"}
+{"key": "Space"}
+{"expect": {"data": {"/pick_empty": {"$count": 1}, "/pick_empty/0": "Beer"}}}
+{"key": "Tab"}
+{"key": "Space"}
+{"expect": {"data": {"/pick_word": {"$count": 0}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/pick_word": "Tea"}}}
+{"key": "ArrowDown"}
+{"key": "Space"}
+{"expect": {"data": {"/pick_word": {"$count": 2}, "/pick_word/0": "Tea", "/pick_word/1": "Beer"}}}
+{"key": "Tab"}
+{"key": "ArrowDown"}
+{"key": "Space"}
+{"expect": {"data": {"/pick_num": {"$count": 1}, "/pick_num/0": "Beer"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/pick_num": 7}}}

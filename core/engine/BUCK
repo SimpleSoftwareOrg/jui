@@ -1382,3 +1382,16 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "list_word_test",
+    srcs = [
+        "tests/list_word_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)

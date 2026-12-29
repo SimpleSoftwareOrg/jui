@@ -10,7 +10,8 @@ static bool multiple(SdkNode node) {
 }
 
 bool form_chosen(SdkNode option) {
-    return sdk_list_has(option, sdk_parent(option), form_select_value, form_select_option_value) != 0;
+    SdkNode parent = sdk_parent(option);
+    return sdk_kind(parent) == form_select && sdk_list_has(option, parent, form_select_value, form_select_option_value) != 0;
 }
 
 static void close_list(SdkNode node) {
