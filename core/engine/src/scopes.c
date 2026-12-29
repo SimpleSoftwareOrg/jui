@@ -21,7 +21,7 @@ static uint32_t scope_of(const JuiEngine *engine, uint32_t node) {
     return jui_scope_cap;
 }
 
-void scope_drop(JuiEngine *engine, uint32_t index) {
+__attribute__((noinline, minsize)) void scope_drop(JuiEngine *engine, uint32_t index) {
     engine->scope_count--;
     memmove(&engine->scopes[index], &engine->scopes[index + 1], (engine->scope_count - index) * sizeof engine->scopes[0]);
 }

@@ -30,7 +30,7 @@ static uint32_t next_outside(const JuiFrame *frame, uint32_t node) {
     return jui_row_none;
 }
 
-static void rank_paint_order(const JuiEngine *engine, uint32_t *layer_rank) {
+__attribute__((noinline)) static void rank_paint_order(const JuiEngine *engine, uint32_t *layer_rank) {
     const JuiFrame *frame = &engine->frame;
     uint32_t node = 0;
     for (uint32_t rank = 0; node < frame->nodes && rank < frame->nodes; rank++) {
@@ -201,7 +201,7 @@ static bool virtual_list(const JuiEngine *engine, uint32_t node) {
     return list && jui_frame_scroll_of(frame, node) != 0 && jui_frame_selection_of(frame, node) == jui_row_none;
 }
 
-static void consider(const Leap *leap, const Gap *gap, Gap *best) {
+__attribute__((noinline, minsize)) static void consider(const Leap *leap, const Gap *gap, Gap *best) {
     bool past_from = ahead(leap, &gap->spot, &leap->from);
     bool short_of_toward = ahead(leap, &leap->toward, &gap->spot);
     bool crossed = leap->wrapped ? past_from || short_of_toward : past_from && short_of_toward;

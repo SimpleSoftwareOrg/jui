@@ -60,7 +60,7 @@ void basic_slider_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y_state(node, error != 0 ? sdk_a11y_invalid : 0, jui_basic_slider_value);
 }
 
-static uint32_t number_length(int32_t value) {
+__attribute__((noinline, minsize)) static uint32_t number_length(int32_t value) {
     uint32_t length = value < 0 ? 1 : 0;
     uint32_t rest = value < 0 ? 0 - (uint32_t)value : (uint32_t)value;
     do {
@@ -120,7 +120,7 @@ static uint32_t key_value(SdkNode node, const BasicRange *range, uint32_t key) {
     }
 }
 
-uint32_t basic_slider_event(SdkNode node, uint32_t kind, uint32_t argument) {
+__attribute__((minsize)) uint32_t basic_slider_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_release) {
         sdk_set_state(node, 0);
         return 1;
