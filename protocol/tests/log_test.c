@@ -106,11 +106,11 @@ static void lines_past_one_record_go_in_parts(ctest_t *test) {
     uint32_t lines = 0;
     uint32_t parts = 0;
     RecordsHeader header;
-    for (uint32_t at = 0; at < capture.records_used; at += header.length) {
-        memcpy(&header, bytes + at, sizeof header);
+    for (uint32_t place = 0; place < capture.records_used; place += header.length) {
+        memcpy(&header, bytes + place, sizeof header);
         if (header.kind == records_kind_log_append) {
             RecordsLogAppend record;
-            memcpy(&record, bytes + at, sizeof record);
+            memcpy(&record, bytes + place, sizeof record);
             lines += record.count;
             CHECK_EQ_U64(test, record.surface, 0);
             CHECK_EQ_U64(test, record.component, 0);
