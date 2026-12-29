@@ -761,7 +761,7 @@ export function createA11y(canvas, send, editor, setValue, keys) {
     [entry.ownElement, ...entry.ownElement.querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entries.get(+element.dataset.id)));
     return parent;
   };
-  canvas.addEventListener('mousedown', ({ offsetX, offsetY }) => {
+  canvas.addEventListener('mousedown', ({ offsetX, offsetY, timeStamp }) => {
     const [column, row] = [offsetX * state.mirrorScale, offsetY * state.mirrorScale];
     for (const entry of entries.values()) {
       const { role, flags, rect: [x, y, width, height] } = entry.a11yNode;
@@ -770,6 +770,9 @@ export function createA11y(canvas, send, editor, setValue, keys) {
         editor.takeInput(flags & flag.protected);
         editor.element.readOnly = false;
         editor.element.focus(still);
+        // A Tab before the core answers counts from the pressed field, and waits for its answer (#1945).
+        state.nextStop = entry.ownElement;
+        editor.waitsUntil = timeStamp + answerMs;
       }
     }
   });
