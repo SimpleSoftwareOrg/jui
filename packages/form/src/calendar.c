@@ -17,7 +17,7 @@ static bool weekly(SdkNode node) {
     return sdk_number(node, form_calendar_view) == form_calendar_view_week;
 }
 
-static uint32_t resting(SdkNode node) {
+uint32_t form_calendar_resting(SdkNode node) {
     uint32_t chosen = form_serial_in(node, form_calendar_value);
     uint32_t month = form_serial_in(node, form_calendar_month);
     if (month != 0 && (chosen == 0 || form_month_start(chosen) != month)) {
@@ -27,12 +27,18 @@ static uint32_t resting(SdkNode node) {
         return chosen;
     }
     uint32_t today = form_serial_in(node, form_calendar_today);
-    return today != 0 ? today : form_serial(form_today());
+    uint32_t day = today != 0 ? today : form_serial(form_today());
+    uint32_t least = form_serial_in(node, form_calendar_min);
+    uint32_t most = form_serial_in(node, form_calendar_max);
+    if (least != 0 && day < least) {
+        return least;
+    }
+    return most != 0 && day > most ? most : day;
 }
 
 static uint32_t cursor(SdkNode node) {
     uint32_t moved = sdk_state(node) & form_serial_mask;
-    return moved != 0 ? moved : resting(node);
+    return moved != 0 ? moved : form_calendar_resting(node);
 }
 
 static FormDayMarks marks_of(SdkNode node) {
