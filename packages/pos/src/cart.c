@@ -215,6 +215,16 @@ static uint32_t released(SdkNode node, uint32_t inside) {
     return inside != 0 && part != 0 ? step(node, part == part_plus ? 1 : -1) : 1;
 }
 
+static uint32_t step_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_key && (argument == sdk_key_up || argument == sdk_key_down)) {
+        return step(node, argument == sdk_key_up ? 1 : -1);
+    }
+    if (kind == sdk_event_text && (argument == '+' || argument == '-')) {
+        return step(node, argument == '+' ? 1 : -1);
+    }
+    return 0;
+}
+
 uint32_t pos_line_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_part) {
         return part_at(node, argument);
@@ -226,8 +236,5 @@ uint32_t pos_line_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_release) {
         return released(node, argument);
     }
-    if (kind == sdk_event_key && (argument == sdk_key_up || argument == sdk_key_down)) {
-        return step(node, argument == sdk_key_up ? 1 : -1);
-    }
-    return 0;
+    return step_event(node, kind, argument);
 }
