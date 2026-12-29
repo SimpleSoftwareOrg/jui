@@ -1,0 +1,39 @@
+{"scenario": {"title": "A Tooltip held by a finger on a wide button near the top of a 390 px window stays inside the window and beside its button for all four placements, and a tip below a button at the right edge moves in from the edge", "pointer": "touch", "matrix": ["ant-light-touch", "material-light-touch"]}}
+{"viewport": [390, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["head", "tip"]}, {"id": "head", "component": "Text", "text": "Head"}, {"id": "tip", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "Prints the bill for the whole table on the printer", "placement": "end", "child": "btn"}, {"id": "btn", "component": "Button", "child": "btn_t", "action": {"event": {"name": "print"}}}, {"id": "btn_t", "component": "Text", "text": "Print the bill for the whole table on the main printer"}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 54], "time": 2000000}
+{"pointer": ["move", 100, 54], "time": 2600000}
+{"frame": 1766000000600, "time": 2600000}
+{"pointer": ["up", 100, 54], "time": 2616000}
+{"expect": {"actions": []}}
+{"key": "Escape"}
+{"expect": {}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "tip", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "Prints the bill for the whole table on the printer", "placement": "start", "child": "btn"}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 54], "time": 4000000}
+{"pointer": ["move", 100, 54], "time": 4600000}
+{"frame": 1766000002600, "time": 4600000}
+{"pointer": ["up", 100, 54], "time": 4616000}
+{"expect": {"actions": []}}
+{"key": "Escape"}
+{"expect": {}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "tip", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "Prints the bill for the whole table on the printer", "placement": "above", "child": "btn"}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 54], "time": 6000000}
+{"pointer": ["move", 100, 54], "time": 6600000}
+{"frame": 1766000004600, "time": 6600000}
+{"pointer": ["up", 100, 54], "time": 6616000}
+{"expect": {"actions": []}}
+{"key": "Escape"}
+{"expect": {}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "tip", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "Prints the bill for the whole table on the printer", "placement": "below", "child": "btn"}]}}
+{"expect": {}}
+{"pointer": ["down", 100, 54], "time": 8000000}
+{"pointer": ["move", 100, 54], "time": 8600000}
+{"frame": 1766000006600, "time": 8600000}
+{"pointer": ["up", 100, 54], "time": 8616000}
+{"expect": {"actions": []}}
+{"key": "Escape"}
+{"expect": {}}

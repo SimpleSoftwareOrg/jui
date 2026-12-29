@@ -157,13 +157,45 @@ static void note(SdkNode node, MoneyFault fault) {
     put_amount(node, above ? ceiling_of(node) : floor_of(node));
 }
 
+static void caret_at(SdkNode node, uint32_t place) {
+    uint32_t caret = sdk_text_edit(node, sdk_ref_local, sdk_edit_caret_to, place);
+    (void)caret;
+}
+
+static uint32_t whole_end(SdkNode node, uint8_t decimal) {
+    uint8_t text[form_money_bytes];
+    uint32_t length = form_read_text(node, sdk_ref_local, text, form_money_bytes);
+    for (uint32_t i = 0; i < length; i++) {
+        if (text[i] == decimal) {
+            return i;
+        }
+    }
+    return length;
+}
+
+static void redraft(SdkNode node, int64_t value) {
+    if (!editing(node)) {
+        (void)draft_of(node, value);
+        return;
+    }
+    uint8_t decimal = money_style(node).decimal;
+    uint32_t caret = sdk_text_edit(node, sdk_ref_local, sdk_edit_caret, 0);
+    uint32_t before = whole_end(node, decimal);
+    if (!draft_of(node, value)) {
+        return;
+    }
+    uint32_t after = whole_end(node, decimal);
+    uint32_t back = before > caret ? before - caret : 0;
+    uint32_t place = caret <= before ? (after > back ? after - back : 0) : after + (caret - before);
+    caret_at(node, place);
+}
+
 void form_money_constrain(SdkNode node, SdkSize max) {
     int64_t value = sdk_number_wide(node, form_money_input_value);
     bool focused = max != 0 && sdk_focused(node) != 0;
     bool kept_back = editing(node) && sdk_holds(node) == 0;
     if (focused && !kept_back && sdk_state(node) != stands_for(value)) {
-        bool kept = draft_of(node, value);
-        (void)kept;
+        redraft(node, value);
     } else if (max != 0 && !focused && editing(node)) {
         draft_drop(node);
     }
@@ -254,11 +286,6 @@ static uint32_t hit_amount(SdkNode node, SdkPoint where) {
         kept += points <= hit && stays(shown.bytes[i], style) ? 1 : 0;
     }
     return kept;
-}
-
-static void caret_at(SdkNode node, uint32_t place) {
-    uint32_t caret = sdk_text_edit(node, sdk_ref_local, sdk_edit_caret_to, place);
-    (void)caret;
 }
 
 static uint32_t pressed(SdkNode node, SdkPoint where) {

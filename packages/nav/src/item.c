@@ -96,7 +96,7 @@ static void place_stacked(ItemPlan *plan, SdkPoint point, SdkSize size, SdkSize 
     uint32_t label_left = sdk_left(point) + nav_more(nav_centered(sdk_width(size), sdk_width(label)), inset);
     plan->sign = sdk_point(left, top + plan->gap / nav_halves);
     plan->label = sdk_point(label_left, words);
-    plan->badge = sdk_point(left + half, nav_more(top + plan->gap / nav_halves + half - sdk_height(plan->pill), sdk_top(point)));
+    plan->badge = sdk_point(left + half, nav_more(nav_minus(top + plan->gap / nav_halves + half, sdk_height(plan->pill)), sdk_top(point)));
 }
 
 static void paint_ring(const ItemPlan *plan, SdkPoint point, SdkSize size) {
