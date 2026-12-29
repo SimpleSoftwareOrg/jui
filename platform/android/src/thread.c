@@ -94,7 +94,7 @@ void android_thread_wait(void) {
     unlock();
 }
 
-void android_thread_set_screen(uint32_t density, uint32_t device) {
+__attribute__((minsize)) void android_thread_set_screen(uint32_t density, uint32_t device) {
     lock();
     shared.density = density;
     shared.device = device;
@@ -115,7 +115,7 @@ void android_inbox_close(bool wrote) {
     unlock();
 }
 
-void android_route_changed(uint32_t how, const uint8_t *text, uint32_t length) {
+__attribute__((minsize)) void android_route_changed(uint32_t how, const uint8_t *text, uint32_t length) {
     lock();
     input_route_changed(&shared.routes, how, text, length);
     unlock();
@@ -189,7 +189,7 @@ static void adopt_window(void) {
     unlock();
 }
 
-void android_thread_set_content(const struct android_content *content) {
+__attribute__((minsize)) void android_thread_set_content(const struct android_content *content) {
     struct lifecycle_event event = {lifecycle_redraw, 0, 0};
     lock();
     shared.content = *content;
@@ -383,7 +383,7 @@ static bool open_wake(void) {
     return wake_open;
 }
 
-bool android_thread_start(void) {
+__attribute__((minsize)) bool android_thread_start(void) {
     if (!open_wake()) {
         return false;
     }
@@ -410,7 +410,7 @@ bool android_thread_start(void) {
     return pthread_create(&shared.thread, NULL, render_main, NULL) == 0;
 }
 
-void android_thread_stop(void) {
+__attribute__((minsize)) void android_thread_stop(void) {
     android_thread_post(lifecycle_finished, 0, 0);
     if (pthread_join(shared.thread, NULL) != 0) {
         android_note("render thread join failed", 0, 0);
