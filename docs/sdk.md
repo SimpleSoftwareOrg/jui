@@ -491,7 +491,7 @@ the `data_write` / `data_delete` records it applied, so undo and redo apply reco
   keys do nothing while a masked editor has the focus.
 - Overflow: when a change does not fit, the oldest changes are forgotten until it does; one that does not fit an empty history clears it.
   A write whose path held an object or an array (one that cannot be put back by a scalar record) clears the history too, and so does
-  an undo that cannot put an item back into its list because the store is full: a redo after it would take a wrong item out (#2124). Any
+  an undo or redo of a list item that is refused, because a later step would go by a wrong place (#2124, #2137). Any
   other write that is refused leaves the history as it is.
 - The rule for agent updates is **clear**: an agent's `data_write` or `data_delete` on the history's surface, or deleting the surface,
   forgets the whole history, so undo never puts back a value over one the agent set. The history follows one surface: a local change on
