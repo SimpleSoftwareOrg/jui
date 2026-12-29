@@ -210,7 +210,7 @@ static bool waits(uint32_t slot) {
 
 static bool shows(uint32_t slot, const char *words) {
     for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
-        const JuiDraw *draw = &engine.frame.draw[i];
+        const JuiDraw *draw = &engine.frame.draws[i];
         JuiBytes text = jui_frame_words(&engine.frame, draw);
         if (draw->node == kit_node_of(&engine, slot) && text.length > 0) {
             return text.length == strlen(words) && memcmp(text.bytes, words, text.length) == 0;

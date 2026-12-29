@@ -86,31 +86,36 @@ __attribute__((minsize)) static void of_two(const EvalCall *call, EvalFunction f
     }
 }
 
+enum { given_then = 1, given_otherwise = 1, given_else, given_entries = 2, given_unknown };
+
+static bool blank(const JuiValue *value) {
+    return eval_missing_raw(value) || (value->type == jui_type_string && value->text.length == 0);
+}
+
 __attribute__((minsize)) static JuiExprStatus of_value(const EvalCall *call, EvalFunction function, const JuiValue *given, JuiValue *result) {
     JuiBytes word = {0, 0};
     JuiExprStore store = {call->expr, call->data};
     if (function == eval_known) {
-        *result = given[eval_missing_raw(&given[0]) || (given[0].type == jui_type_string && given[0].text.length == 0) ? 1 : 0];
-        return jui_expr_ok;
+        *result = given[blank(&given[0]) ? given_otherwise : 0];
     }
-    if (eval_missing_raw(&given[0])) {
+    if (function == eval_known || eval_missing_raw(&given[0])) {
         return jui_expr_ok;
     }
     if (!eval_text_raw(call, &given[0], &word)) {
         return jui_expr_full;
     }
     if (word.length > 0) {
-        jui_expr_key_raw(&store, &given[2], &word, result);
+        jui_expr_key_raw(&store, &given[given_entries], &word, result);
     }
     if (eval_missing_raw(result)) {
-        *result = given[1];
+        *result = given[given_otherwise];
     }
     return jui_expr_ok;
 }
 
 __attribute__((minsize)) static uint32_t branch_of(const EvalCall *call, const JuiValue *condition) {
-    uint32_t branch = jui_eval_boolean_raw(call->expr, call->data, condition) ? 1 : 2;
-    return eval_missing_raw(condition) ? 3 : branch;
+    uint32_t branch = jui_eval_boolean_raw(call->expr, call->data, condition) ? given_then : given_else;
+    return eval_missing_raw(condition) ? given_unknown : branch;
 }
 
 __attribute__((minsize)) static const char *names_of(EvalFunction function) {

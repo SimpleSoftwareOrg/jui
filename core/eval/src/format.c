@@ -115,12 +115,14 @@ static JuiExprStatus emit_amount(const EvalCall *call, AmountForm form, JuiNumbe
         return eval_fail("decimals must be a number", (JuiBytes){0, 0});
     }
     uint32_t start = call->expr->scratch_used;
-    if (form.currency && !form.typeset && !put_currency(call, &number)) {
+    bool leads = form.currency && !form.typeset;
+    bool follows = form.currency && form.typeset;
+    if (leads && !put_currency(call, &number)) {
         return jui_expr_full;
     }
     JuiBytes text = {0, 0};
     JuiExprStatus status = jui_expr_format(call->expr, number, style, &text);
-    if (status == jui_expr_ok && form.currency && form.typeset && !put_unit(call)) {
+    if (status == jui_expr_ok && follows && !put_unit(call)) {
         return jui_expr_full;
     }
     eval_since(call->expr, start, result);

@@ -37,12 +37,12 @@ static uint8_t operand_of(uint32_t code) {
 
 void records_op_pack(const RecordsOp *instruction, uint8_t *out) {
     uint8_t operand = operand_of(instruction->code);
-    PackedOp packed = {(uint8_t)instruction->code, 0, instruction->count, instruction->offset, instruction->length};
+    PackedOp packed = {instruction->code & UINT8_MAX, 0, instruction->count, instruction->offset, instruction->length};
     if (operand == records_operand_function) {
-        packed.catalog = instruction->count == RECORDS_NO_CATALOG ? packed_no_catalog : (uint8_t)instruction->count;
+        packed.catalog = instruction->count == RECORDS_NO_CATALOG ? packed_no_catalog : instruction->count & UINT8_MAX;
     }
     if (operand == records_operand_function || operand == records_operand_component) {
-        packed.wide = (uint16_t)instruction->index;
+        packed.wide = instruction->index & UINT16_MAX;
     }
     memcpy(out, &packed, sizeof packed);
 }
@@ -172,8 +172,8 @@ static RecordsOp *next_op(RecordsProgramWriter *writer, uint32_t code, uint32_t 
     RecordsOp *instruction = &writer->ops[writer->op_count];
     writer->op_count++;
     memset(instruction, 0, sizeof *instruction);
-    instruction->code = (uint16_t)code;
-    instruction->count = (uint16_t)count;
+    instruction->code = code & UINT16_MAX;
+    instruction->count = count & UINT16_MAX;
     return instruction;
 }
 
@@ -203,15 +203,15 @@ void records_program_text(RecordsProgramWriter *writer, uint32_t code, const uin
     }
     instruction->index = call ? RECORDS_NONE : 0;
     if (length > 0) {
-        instruction->offset = (uint16_t)pool_append(writer, text, length);
-        instruction->length = (uint16_t)length;
+        instruction->offset = pool_append(writer, text, length) & UINT16_MAX;
+        instruction->length = length & UINT16_MAX;
     }
 }
 
 void records_program_number(RecordsProgramWriter *writer, double value) {
     RecordsOp *instruction = next_op(writer, records_op_number, 0);
     if (instruction != NULL) {
-        instruction->offset = (uint16_t)pool_append(writer, &value, records_size_number);
+        instruction->offset = pool_append(writer, &value, records_size_number) & UINT16_MAX;
         instruction->length = records_size_number;
     }
 }
@@ -222,7 +222,7 @@ void records_program_resolve(RecordsProgramWriter *writer, uint32_t catalog, uin
         writer->failed = true;
         return;
     }
-    last->count = (uint16_t)catalog;
+    last->count = catalog & UINT16_MAX;
     last->index = function;
 }
 
@@ -234,7 +234,8 @@ static uint32_t freed_by(const RecordsProgramWriter *writer, uint32_t position) 
     if (instruction->code != records_op_call || position == 0 || writer->ops[position - 1].code != records_op_object) {
         return instruction->code == records_op_index ? 1 : 0;
     }
-    return 2u * writer->ops[position - 1].count + 1;
+    uint32_t pairs = writer->ops[position - 1].count;
+    return pairs + pairs + 1;
 }
 
 uint32_t records_program_held(const RecordsProgramWriter *writer) {
@@ -278,7 +279,7 @@ static bool place(const RecordsProgramWriter *writer, uint32_t position, Placing
     if (pooled(&instruction)) {
         uint32_t earlier = placed_before(writer, position, out->bytes);
         const uint8_t *text = writer->pool + instruction.offset;
-        instruction.offset = (uint16_t)(earlier != 0 ? earlier : out->used);
+        instruction.offset = (earlier != 0 ? earlier : out->used) & UINT16_MAX;
         if (earlier == 0) {
             if (instruction.length > out->capacity - out->used) {
                 return false;
@@ -301,7 +302,7 @@ uint32_t records_program_finish(const RecordsProgramWriter *writer, uint8_t *out
     if (!fits) {
         return 0;
     }
-    RecordsProgram head = {(uint16_t)writer->op_count, (uint16_t)(placing.used - pool_start)};
+    RecordsProgram head = {writer->op_count & UINT16_MAX, (placing.used - pool_start) & UINT16_MAX};
     memcpy(out, &head, sizeof head);
     return placing.used;
 }

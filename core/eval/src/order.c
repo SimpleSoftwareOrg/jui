@@ -12,27 +12,33 @@ __attribute__((minsize)) static bool plain(const JuiValue *value) {
     return value->type >= jui_type_bool && value->type <= jui_type_string;
 }
 
-__attribute__((minsize)) uint32_t compute_order(const JuiValue *left, const JuiValue *right, bool same_only) {
-    JuiNumber first = {0, 0};
-    JuiNumber second = {1, 0};
-    bool texts = left->type == jui_type_string && right->type == jui_type_string;
-    if (!(same_only && texts) && compute_amount(left, &first) && compute_amount(right, &second)) {
-        if (!compute_aligned(&first, &second)) {
-            return compute_unknown;
-        }
-    } else if (texts) {
-        first.mantissa = text_distance(&left->text, &right->text);
-        second.mantissa = 0;
-    } else if (!same_only || !plain(left) || !plain(right)) {
-        return compute_unknown;
-    } else {
-        first.mantissa = left->type == right->type && left->flag == right->flag ? 1 : 0;
-        second.mantissa = 1;
+typedef struct {
+    JuiNumber left;
+    JuiNumber right;
+} Sides;
+
+__attribute__((minsize)) static bool alike(const JuiValue *left, const JuiValue *right, bool same_only, Sides *sides) {
+    if (left->type == jui_type_string && right->type == jui_type_string) {
+        sides->left.mantissa = text_distance(&left->text, &right->text);
+        sides->right.mantissa = 0;
+        return true;
     }
-    if (first.mantissa == second.mantissa) {
+    sides->left.mantissa = left->type == right->type && left->flag == right->flag ? 1 : 0;
+    sides->right.mantissa = 1;
+    return same_only && plain(left) && plain(right);
+}
+
+__attribute__((minsize)) uint32_t compute_order(const JuiValue *left, const JuiValue *right, bool same_only) {
+    Sides sides = {{0, 0}, {1, 0}};
+    bool texts = left->type == jui_type_string && right->type == jui_type_string;
+    bool sized = !(same_only && texts) && compute_amount(left, &sides.left) && compute_amount(right, &sides.right);
+    if (!(sized ? compute_aligned(&sides.left, &sides.right) : alike(left, right, same_only, &sides))) {
+        return compute_unknown;
+    }
+    if (sides.left.mantissa == sides.right.mantissa) {
         return compute_same;
     }
-    return first.mantissa < second.mantissa ? compute_less : compute_more;
+    return sides.left.mantissa < sides.right.mantissa ? compute_less : compute_more;
 }
 
 typedef struct {

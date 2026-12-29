@@ -29,23 +29,10 @@ static JuiExprStatus checked(const EvalCall *call, EvalFunction function, JuiVal
     }
 }
 
-JuiExprStatus eval_dispatch(const EvalCall *call, EvalFunction function, JuiValue *result) {
-    if (function <= eval_email) {
-        return checked(call, function, result);
-    }
-    if (function == eval_money) {
-        return eval_format_currency_call(call, true, true, result);
-    }
-    if (function == eval_plain_number) {
-        return eval_format_number_call(call, true, result);
-    }
-    if (function > eval_not) {
-        return eval_compute(call, function, result);
-    }
-    if (function >= eval_and) {
-        return eval_logic(call, function, result);
-    }
+static JuiExprStatus written(const EvalCall *call, EvalFunction function, JuiValue *result) {
     switch (function) {
+    case eval_money: return eval_format_currency_call(call, true, true, result);
+    case eval_plain_number: return eval_format_number_call(call, true, result);
     case eval_format_number: return eval_format_number_call(call, false, result);
     case eval_format_currency: return eval_format_currency_call(call, false, false, result);
     case eval_format_minor_units: return eval_format_currency_call(call, true, false, result);
@@ -54,4 +41,14 @@ JuiExprStatus eval_dispatch(const EvalCall *call, EvalFunction function, JuiValu
     case eval_open_url: return eval_open_url_call(call, result);
     default: return eval_format_text(call, result);
     }
+}
+
+JuiExprStatus eval_dispatch(const EvalCall *call, EvalFunction function, JuiValue *result) {
+    if (function <= eval_email) {
+        return checked(call, function, result);
+    }
+    if (function < eval_and || function == eval_money || function == eval_plain_number) {
+        return written(call, function, result);
+    }
+    return function > eval_not ? eval_compute(call, function, result) : eval_logic(call, function, result);
 }

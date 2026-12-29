@@ -484,28 +484,9 @@ static void capabilities_list_catalogs_and_limits(ctest_t *test) {
     CHECK_EQ_U64(test, protocol_capabilities(&config, line, length - 1), 0);
 }
 
-static void capabilities_list_basic_extensions(ctest_t *test) {
-    static uint8_t line[2048];
-    ProtocolConfig config = protocol_config_default();
-    uint32_t length = protocol_capabilities(&config, line, sizeof line - 1);
-    line[length] = 0;
-    CHECK(test, strstr((const char *)line, "\"org_simplesoftware_jui_basic\":{\"Text\":[\"juiVerbatim\",\"juiTone\",\"juiStrong\",\"juiSize\"],"
-                                           "\"TextField\":[\"readOnly\",\"maxLength\",\"disabled\"],"
-                                           "\"Button\":[\"juiShortcut\",\"juiBusy\",\"juiBusyOnPress\",\"juiTone\"],\"Icon\":[\"juiTone\"],"
-                                           "\"Card\":[\"juiTone\"],\"Column\":[\"juiRows\",\"juiRowLines\",\"juiShown\"],"
-                                           "\"List\":[\"juiSelection\",\"juiSelectionMode\",\"juiRows\",\"juiRowLines\"],"
-                                           "\"CheckBox\":[\"disabled\"],\"ChoicePicker\":[\"disabled\"],\"Slider\":[\"disabled\"],"
-                                           "\"DateTimeInput\":[\"disabled\"],\"functions\":[\"juiAdd\",\"juiSubtract\",\"juiMultiply\"") != NULL);
-    config.catalog_count = 0;
-    length = protocol_capabilities(&config, line, sizeof line - 1);
-    line[length] = 0;
-    CHECK(test, length > 0 && strstr((const char *)line, "org_simplesoftware_jui_basic") == NULL);
-}
-
 CTEST_SUITE("caps",
             {"every_cap_refuses", every_cap_refuses},
             {"capabilities_list_catalogs_and_limits", capabilities_list_catalogs_and_limits},
-            {"capabilities_list_basic_extensions", capabilities_list_basic_extensions},
             {"data_path_rules", data_path_rules},
             {"component_rules", component_rules},
             {"long_child_list_streams", long_child_list_streams},

@@ -373,7 +373,8 @@ static void results_nest_and_format(ctest_t *test) {
         {"juiChoose(if:required(value:null),then:'yes',else:'no')", "no"},
         {"juiChoose(if:required(value:0),then:'yes',else:'no')", "yes"},
         {"juiChoose(if:required(value:false),then:'yes',else:'no')", "yes"},
-        {"juiKnown(value:formatMinorUnits(value:juiMultiply(a:juiAdd(a:juiSum(values:/costs,field:'cents'),b:juiSubtract(a:/income,b:juiDivide(a:5,b:2))),b:1),currency:'EUR'),otherwise:'?')", "\xe2\x82\xac" "800.52"},
+        {"juiKnown(value:formatMinorUnits(value:juiMultiply(a:juiAdd(a:juiSum(values:/costs,field:'cents'),b:juiSubtract(a:/income,"
+         "b:juiDivide(a:5,b:2))),b:1),currency:'EUR'),otherwise:'?')", "\xe2\x82\xac" "800.52"},
         {"juiCount(values:[1,2],where:'gone')", "?"},
         {"juiSums(values:/costs)", "failed"},
         {"juisum(values:/costs)", "failed"},

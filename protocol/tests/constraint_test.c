@@ -208,7 +208,26 @@ static void only_a_list_that_takes_a_path_is_told_to_bind(ctest_t *test) {
     CHECK(test, capture_has(&capture, TOO_LONG "52 entries, 51 fit\"}}"));
 }
 
+static void capabilities_list_basic_extensions(ctest_t *test) {
+    static uint8_t line[2048];
+    ProtocolConfig config = protocol_config_default();
+    uint32_t length = protocol_capabilities(&config, line, sizeof line - 1);
+    line[length] = 0;
+    CHECK(test, strstr((const char *)line, "\"org_simplesoftware_jui_basic\":{\"Text\":[\"juiVerbatim\",\"juiTone\",\"juiStrong\",\"juiSize\"],"
+                                           "\"TextField\":[\"readOnly\",\"maxLength\",\"disabled\"],"
+                                           "\"Button\":[\"juiShortcut\",\"juiBusy\",\"juiBusyOnPress\",\"juiTone\"],\"Icon\":[\"juiTone\"],"
+                                           "\"Card\":[\"juiTone\"],\"Column\":[\"juiRows\",\"juiRowLines\",\"juiShown\"],"
+                                           "\"List\":[\"juiSelection\",\"juiSelectionMode\",\"juiRows\",\"juiRowLines\"],"
+                                           "\"CheckBox\":[\"disabled\"],\"ChoicePicker\":[\"disabled\"],\"Slider\":[\"disabled\"],"
+                                           "\"DateTimeInput\":[\"disabled\"],\"functions\":[\"juiAdd\",\"juiSubtract\",\"juiMultiply\"") != NULL);
+    config.catalog_count = 0;
+    length = protocol_capabilities(&config, line, sizeof line - 1);
+    line[length] = 0;
+    CHECK(test, length > 0 && strstr((const char *)line, "org_simplesoftware_jui_basic") == NULL);
+}
+
 CTEST_SUITE("constraint",
+            {"capabilities_list_basic_extensions", capabilities_list_basic_extensions},
             {"constraints_accept_valid_values", constraints_accept_valid_values},
             {"numbers_keep_their_bounds", numbers_keep_their_bounds},
             {"objects_keep_their_members", objects_keep_their_members},

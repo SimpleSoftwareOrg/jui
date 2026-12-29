@@ -86,8 +86,8 @@ static JuiExprStatus gather(JuiExpr *expr, JuiType type, uint32_t count) {
     JuiValue *newest = &expr->members[jui_expr_member_cap - expr->stack_used];
     JuiValue value;
     value_blank(type, &value);
-    value.first = (uint16_t)expr->member_used;
-    value.count = (uint16_t)count;
+    value.first = expr->member_used & UINT16_MAX;
+    value.count = count & UINT16_MAX;
     expr->stack_used -= count;
     reverse(newest, count);
     memmove(&expr->members[expr->member_used], newest, count * sizeof *newest);
