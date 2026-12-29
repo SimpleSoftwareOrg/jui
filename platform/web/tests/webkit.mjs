@@ -8,6 +8,8 @@
 // that stays down (the runner does something while it rests) is sent by the page: PointerEvents on the canvas, each at its own time.
 // Those are played by WebKit's timers and pictures, not by its gesture code: no touch events, no compatibility mouse events or focus,
 // and nothing of the browser's own scrolling.
+// A key that is one character outside ASCII (Playwright's WebKit knows US keyboard keys only) is sent by the page as keydown/keyup on
+// document.activeElement, carrying the held modifiers; all other keys go through Playwright.
 // What Playwright cannot send to WebKit throws `unsupported`, and the runner lists the scenario as one WebKit cannot play: a finger that
 // moves (a sent one does not scroll as a real one does) or is cancelled, and IME composition. Mobile WebKit has no mouse wheel, so the
 // runner injects a `scroll` line as the wheel record the driver would have sent.
@@ -16,6 +18,7 @@
 const touchTypes = new Set(['touchStart', 'touchMove', 'touchEnd', 'touchCancel']);
 const modifierKeys = [[1, 'Alt'], [2, 'Control'], [4, 'Meta'], [8, 'Shift']];
 const mouseButtons = { left: 'left', right: 'right', none: 'left' };
+const outsideAscii = (key) => typeof key === 'string' && [...key].length === 1 && key.codePointAt(0) > 0x7f;
 const sentPointer = 7;
 // The driver captures every pointer that comes down, and capture throws for one that the browser does not know.
 const captureSent = `const capture = Element.prototype.setPointerCapture;
@@ -106,12 +109,20 @@ class WebkitSession {
     }
   }
 
+  // One key outside ASCII that the page sends.
+  async sendKey(type, key, modifiers) {
+    const fields = { key, altKey: Boolean(modifiers & 1), ctrlKey: Boolean(modifiers & 2), metaKey: Boolean(modifiers & 4), shiftKey: Boolean(modifiers & 8),
+      bubbles: true, cancelable: true, composed: true };
+    await this.page.evaluate(([name, init]) => { document.activeElement?.dispatchEvent(new KeyboardEvent(name, init)); }, [type, fields]);
+  }
+
   async key({ type, key, modifiers = 0 }) {
+    const sent = outsideAscii(key);
     if (type !== 'keyUp') {
       await this.modifiers(modifiers, true);
-      return this.page.keyboard.down(key);
+      return sent ? this.sendKey('keydown', key, modifiers) : this.page.keyboard.down(key);
     }
-    await this.page.keyboard.up(key);
+    await (sent ? this.sendKey('keyup', key, modifiers) : this.page.keyboard.up(key));
     return this.modifiers(modifiers, false);
   }
 
