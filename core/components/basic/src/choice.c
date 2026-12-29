@@ -164,11 +164,25 @@ static uint32_t message_height(SdkNode node, uint32_t width) {
     return failed != 0 ? basic_note_height(node, message_slot(failed), width) : 0;
 }
 
+static uint32_t content_width(SdkNode node, uint32_t limit) {
+    uint32_t count = sdk_option_count(node, jui_basic_choice_options);
+    uint32_t gap = sdk_token(sdk_token_gap);
+    uint32_t width = sdk_width(sdk_text_size(node, jui_basic_choice_label, sdk_style_caption, 0));
+    bool wrap = chips(node);
+    uint32_t row = 0;
+    for (uint32_t i = 0; i < count && width < limit; i++) {
+        uint32_t span = option_width(node, i, limit);
+        row = wrap ? row + (row > 0 ? gap : 0) + span : span;
+        width = row > width ? row : width;
+    }
+    return width < limit ? width : limit;
+}
+
 SdkSize basic_choice_measure(SdkNode node, SdkSize max) {
     basic_mark_disabled(node, jui_basic_choice_disabled);
-    uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : choice_width;
-    uint32_t height = content_height(node, width);
-    return sdk_size(width, height + message_height(node, width));
+    uint32_t limit = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : choice_width;
+    uint32_t width = filtering(node) || sdk_option_count(node, jui_basic_choice_checks) != 0 ? limit : content_width(node, limit);
+    return sdk_size(width, content_height(node, width) + message_height(node, width));
 }
 
 static bool chosen(SdkNode node, uint32_t index) {
