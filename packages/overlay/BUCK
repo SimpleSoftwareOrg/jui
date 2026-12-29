@@ -26,3 +26,14 @@ c_test(
         "//records:records",
     ],
 )
+
+c_test(
+    name = "tooltip_inside_test",
+    srcs = ["tests/tooltip_inside_test.c"],
+    deps = [
+        ":overlay",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
