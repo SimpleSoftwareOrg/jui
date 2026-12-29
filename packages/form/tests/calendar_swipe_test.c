@@ -290,22 +290,26 @@ static void closed_range_picker_ignores_swipe(ctest_t *test) {
 
 static void key_clears_pan_mark(ctest_t *test) {
     setup_plain("2026-12-24", "2026-12");
+    uint32_t node = month_node_of(0);
     send_ptr(records_pointer_down, 300, swipe_y_day, records_button_touch);
     send_ptr(records_pointer_move, 200, swipe_y_day, records_button_touch);
-    send_ptr(records_pointer_up, 200, swipe_y_day, records_button_touch);
-    uint32_t node = month_node_of(0);
     CHECK(test, (sdk_state(node) >> form_pan_shift) == form_pan_turned);
+    send_ptr(records_pointer_up, 200, swipe_y_day, records_button_touch);
+    CHECK(test, (sdk_state(node) >> form_pan_shift) == 0);
     send_ptr(records_pointer_down, 300, swipe_y_title, records_button_touch);
     send_ptr(records_pointer_up, 300, swipe_y_title, records_button_touch);
-    CHECK(test, (sdk_state(node) >> form_pan_shift) == 0);
-    swipe(300, 60, swipe_y_day, records_button_touch);
+    send_ptr(records_pointer_down, 300, swipe_y_day, records_button_touch);
+    send_ptr(records_pointer_move, 200, swipe_y_day, records_button_touch);
     CHECK(test, (sdk_state(node) >> form_pan_shift) == form_pan_turned);
     send_key(records_key_named_base + records_named_escape);
     CHECK(test, (sdk_state(node) >> form_pan_shift) == 0);
-    swipe(300, 60, swipe_y_day, records_button_touch);
+    send_ptr(records_pointer_up, 200, swipe_y_day, records_button_touch);
+    send_ptr(records_pointer_down, 300, swipe_y_day, records_button_touch);
+    send_ptr(records_pointer_move, 200, swipe_y_day, records_button_touch);
     CHECK(test, (sdk_state(node) >> form_pan_shift) == form_pan_turned);
     send_key(records_key_named_base + records_named_arrow_left);
     CHECK(test, (sdk_state(node) >> form_pan_shift) == 0);
+    send_ptr(records_pointer_up, 200, swipe_y_day, records_button_touch);
 }
 
 static void no_words_taken_by_mouse_press(ctest_t *test) {

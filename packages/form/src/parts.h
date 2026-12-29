@@ -129,6 +129,8 @@ void form_month_arrows(SdkNode node, SdkPoint point, SdkSize box);
 uint32_t form_cursor_moved(uint32_t serial, uint32_t key, uint32_t start);
 uint32_t form_month_turn(SdkNode node, uint32_t next, uint32_t keep);
 uint32_t form_month_pan(SdkNode node, uint32_t argument, int32_t *delta);
+uint32_t form_month_mouse(SdkNode node);
+void form_month_drop_pan(SdkNode node);
 uint32_t form_month_context(SdkNode node);
 uint32_t form_week_start(SdkNode node, uint32_t slot);
 uint32_t form_month_word(const FormDayMarks *marks);
