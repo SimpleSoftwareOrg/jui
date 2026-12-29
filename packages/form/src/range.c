@@ -273,7 +273,10 @@ static uint32_t pressed(SdkNode node, SdkPoint where) {
     } else if (hit == form_hit_previous || hit == form_hit_next) {
         sdk_set_state(node, keep | (hit == form_hit_previous ? held_previous : held_next));
     } else if (hit != form_hit_none) {
-        sdk_set_state(node, hit | held_day);
+        FormDayMarks marks = marks_of(node);
+        if (form_allowed(&marks, hit)) {
+            sdk_set_state(node, hit | held_day);
+        }
     } else if (opened(node) && outside_grid(node, where)) {
         sdk_set_state(node, keep | outside_held);
     }
