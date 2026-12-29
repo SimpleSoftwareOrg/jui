@@ -90,7 +90,8 @@ uint32_t log_message_line(Protocol *protocol, const JsonEvent *event) {
     if (!line_clean(event->text, event->length)) {
         return protocol_fail(protocol, records_code_validation_failed, "A log line must not hold a line break or U+0000");
     }
-    if (!part_takes(protocol, event->length) || !outbox_append(&protocol->outbox, event->text, event->length) || !outbox_append(&protocol->outbox, &end, 1)) {
+    ProtocolOutbox *outbox = &protocol->outbox;
+    if (!part_takes(protocol, event->length) || !outbox_append(outbox, event->text, event->length) || !outbox_append(outbox, &end, 1)) {
         return cap_fail(protocol);
     }
     protocol->message.log_count++;

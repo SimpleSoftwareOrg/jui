@@ -13,13 +13,17 @@ typedef struct {
 
 enum { packed_no_catalog = UINT8_MAX, packed_no_function = UINT16_MAX };
 
+enum {
+    packed_program_most = records_program_header_bytes + records_cap_program_ops * records_size_op + records_program_pool_bytes,
+    packed_name_room = 2048
+};
+
 _Static_assert(sizeof(PackedOp) == records_size_op, "PackedOp");
-_Static_assert((uint32_t)records_cap_catalog < (uint32_t)packed_no_catalog && (uint32_t)records_cap_function < (uint32_t)packed_no_function, "a call packs its catalog and function");
+_Static_assert((uint32_t)records_cap_catalog < (uint32_t)packed_no_catalog, "a call packs its catalog");
+_Static_assert((uint32_t)records_cap_function < (uint32_t)packed_no_function, "a call packs its function");
 _Static_assert(records_cap_program_ops <= UINT16_MAX && records_cap_component <= UINT16_MAX, "a count and a component pack into 16 bits");
-_Static_assert(records_program_header_bytes + records_cap_program_ops * records_size_op + records_program_pool_bytes <= UINT16_MAX, "an offset packs");
-_Static_assert(records_header_bytes + sizeof(RecordsProperty) + records_program_header_bytes + records_cap_program_ops * records_size_op + records_program_pool_bytes <=
-                   records_cap_record_bytes - 2048,
-               "a property with the longest program is one record");
+_Static_assert(packed_program_most <= UINT16_MAX, "an offset packs");
+_Static_assert(sizeof(RecordsProperty) + packed_program_most + packed_name_room <= records_cap_record_bytes, "the longest program fits one record");
 _Static_assert(sizeof(RecordsProgram) == records_program_header_bytes, "RecordsProgram");
 _Static_assert(sizeof(double) == records_size_number, "double");
 

@@ -192,9 +192,58 @@ static void rows_of_a_list_choose_themselves(ctest_t *test) {
     CHECK_EQ_U64(test, top_of(slot_last), two);
 }
 
+static void sum_of_rows(uint32_t slot) {
+    records_program_reset(&writer);
+    text_op(records_op_string, "values");
+    text_op(records_op_path, "/rows");
+    text_op(records_op_string, "field");
+    text_op(records_op_string, "cents");
+    records_program_emit(&writer, records_op_object, 2, 0);
+    text_op(records_op_call, "juiSum");
+    JuiBytes bytes = {program, records_program_finish(&writer, program, sizeof program)};
+    kit_program(&engine, slot, "text", bytes);
+}
+
+static bool waits(uint32_t slot) {
+    return jui_component_dirty(&engine.tables, jui_component_row(&engine.tables, slot));
+}
+
+static bool shows(uint32_t slot, const char *words) {
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draw[i];
+        JuiBytes text = jui_frame_words(&engine.frame, draw);
+        if (draw->node == kit_node_of(&engine, slot) && text.length > 0) {
+            return text.length == strlen(words) && memcmp(text.bytes, words, text.length) == 0;
+        }
+    }
+    return words[0] == 0;
+}
+
+static void only_what_reads_a_value_is_worked_out_again(ctest_t *test) {
+    a_page_with_a_part();
+    sum_of_rows(slot_first);
+    kit_bound(&engine, slot_last, "text", "/other");
+    kit_data_number(&engine, "/rows/0/cents", 31000);
+    kit_data_number(&engine, "/rows/1/cents", 12050);
+    kit_data_number(&engine, "/other", 1);
+    jui_engine_frame(&engine);
+    CHECK(test, !waits(slot_first) && !waits(slot_last));
+    kit_data_number(&engine, "/rows/1/cents", 50);
+    CHECK(test, waits(slot_first) && !waits(slot_last) && !waits(slot_words));
+    jui_engine_frame(&engine);
+    CHECK(test, shows(slot_first, "31050"));
+    kit_data_number(&engine, "/other", 2);
+    CHECK(test, !waits(slot_first) && waits(slot_last));
+    kit_data_delete(&engine, "/rows/1/cents");
+    CHECK(test, waits(slot_first));
+    jui_engine_frame(&engine);
+    CHECK(test, shows(slot_first, ""));
+}
+
 CTEST_SUITE("shown_part", { "a_part_follows_its_path", a_part_follows_its_path },
             { "a_hidden_part_leaves_no_gap", a_hidden_part_leaves_no_gap },
             { "a_part_follows_a_comparison", a_part_follows_a_comparison },
             { "a_part_follows_what_is_required", a_part_follows_what_is_required },
             { "a_part_with_the_focus_goes_away", a_part_with_the_focus_goes_away },
-            { "rows_of_a_list_choose_themselves", rows_of_a_list_choose_themselves })
+            { "rows_of_a_list_choose_themselves", rows_of_a_list_choose_themselves },
+            { "only_what_reads_a_value_is_worked_out_again", only_what_reads_a_value_is_worked_out_again })
