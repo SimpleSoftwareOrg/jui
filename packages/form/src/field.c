@@ -166,15 +166,30 @@ static void caret_at(SdkNode node, uint32_t place) {
     (void)caret;
 }
 
-static uint32_t whole_end(SdkNode node, uint8_t decimal) {
-    uint8_t text[form_money_bytes];
-    uint32_t length = form_read_text(node, sdk_ref_local, text, form_money_bytes);
-    for (uint32_t i = 0; i < length; i++) {
-        if (text[i] == decimal) {
-            return i;
-        }
+typedef struct {
+    uint8_t bytes[form_money_bytes];
+    uint32_t length;
+} MoneyDraft;
+
+static uint32_t trimmed(const uint8_t *text, uint32_t length, FormMoneyStyle style) {
+    uint32_t whole = form_money_decimal(text, length, style);
+    while (length > whole + 1 && text[length - 1] == '0') {
+        length--;
     }
-    return length;
+    return length == whole + 1 ? whole : length;
+}
+
+static bool same_sign(uint8_t first, uint8_t second) {
+    return first == second || ((first == ',' || first == '.') && (second == ',' || second == '.'));
+}
+
+static uint32_t tail_match(const MoneyDraft *before, const MoneyDraft *after) {
+    uint32_t match = 0;
+    while (match < before->length && match < after->length &&
+           same_sign(before->bytes[before->length - 1 - match], after->bytes[after->length - 1 - match])) {
+        match++;
+    }
+    return match;
 }
 
 static void redraft(SdkNode node, int64_t value) {
@@ -182,16 +197,18 @@ static void redraft(SdkNode node, int64_t value) {
         (void)draft_of(node, value);
         return;
     }
-    uint8_t decimal = money_style(node).decimal;
+    FormMoneyStyle style = money_style(node);
     uint32_t caret = sdk_text_edit(node, sdk_ref_local, sdk_edit_caret, 0);
-    uint32_t before = whole_end(node, decimal);
+    MoneyDraft before;
+    before.length = trimmed(before.bytes, form_read_text(node, sdk_ref_local, before.bytes, form_money_bytes), style);
     if (!draft_of(node, value)) {
         return;
     }
-    uint32_t after = whole_end(node, decimal);
-    uint32_t back = before > caret ? before - caret : 0;
-    uint32_t place = caret <= before ? (after > back ? after - back : 0) : after + (caret - before);
-    caret_at(node, place);
+    MoneyDraft after;
+    after.length = trimmed(after.bytes, form_read_text(node, sdk_ref_local, after.bytes, form_money_bytes), style);
+    uint32_t match = tail_match(&before, &after);
+    uint32_t back = before.length > caret ? before.length - caret : 0;
+    caret_at(node, after.length - (back < match ? back : match));
 }
 
 void form_money_constrain(SdkNode node, SdkSize max) {

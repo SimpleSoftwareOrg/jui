@@ -251,6 +251,11 @@ static bool trim_outer(MoneyRead *read, bool *negative) {
     return true;
 }
 
+uint32_t form_money_decimal(const uint8_t *text, uint32_t length, FormMoneyStyle style) {
+    MoneyRead read = {text, length, length};
+    return decimal_of(&read, style);
+}
+
 bool form_money_parse(const uint8_t *text, uint32_t length, FormMoneyStyle style, int64_t *minor) {
     bool negative = false;
     MoneyRead read = {text, length, length};

@@ -56,6 +56,6 @@
 {"key": "ArrowLeft"}
 {"key": "Backspace"}
 {"key": ["z", "control"]}
-{"expect": {"data": {"/v": 1234}, "edit": {"selection": [3, 3]}}}
+{"expect": {"data": {"/v": 1234}, "edit": {"selection": [4, 4]}}}
 {"type": "9"}
-{"expect": {"data": {"/v": 1234}, "a11y": {"root": {"value": "12.934", "flags": {"invalid": true}}}}}
+{"expect": {"data": {"/v": 1234}, "a11y": {"root": {"value": "12.394", "flags": {"invalid": true}}}}}
