@@ -178,7 +178,7 @@ static void stage_toggle(Staged *staged, const JuiSelectionMark *mark) {
     JuiValue list;
     context_eval(mark->node, mark->slot, &list);
     uint32_t found = items_find(&list, key_bytes());
-    uint32_t count = jui_expr_length_raw(&context_engine()->data, &list);
+    uint32_t count = items_count(&list);
     for (uint32_t i = 0; i < count; i++) {
         JuiBytes text = {0, 0};
         if (i != found && items_text(&list, i, &text)) {
