@@ -21,7 +21,12 @@ enum {
     form_slot_shift = 8,
     form_hit_none = 0,
     form_hit_previous = 1,
-    form_hit_next = 2
+    form_hit_next = 2,
+    form_pan_shift = 26,
+    form_pan_back = 1,
+    form_pan_next = 2,
+    form_pan_turned = 3,
+    form_pan_mouse = 4
 };
 
 typedef struct {
@@ -123,6 +128,8 @@ void form_month_a11y(SdkNode node, const FormDayMarks *marks, uint32_t label, ui
 void form_month_arrows(SdkNode node, SdkPoint point, SdkSize box);
 uint32_t form_cursor_moved(uint32_t serial, uint32_t key, uint32_t start);
 uint32_t form_month_turn(SdkNode node, uint32_t next, uint32_t keep);
+uint32_t form_month_pan(SdkNode node, uint32_t argument, int32_t *delta);
+uint32_t form_month_context(SdkNode node);
 uint32_t form_week_start(SdkNode node, uint32_t slot);
 uint32_t form_month_word(const FormDayMarks *marks);
 uint32_t form_month_hit(const FormDayMarks *marks, SdkPoint where);

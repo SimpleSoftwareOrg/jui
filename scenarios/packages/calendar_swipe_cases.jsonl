@@ -1,0 +1,21 @@
+{"scenario": {"title": "A touch that goes up first then sideways scrolls the page without turning the Calendar; with two Calendars on one page only the swiped one turns", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [390, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"d1": "2026-12-24", "m1": "2026-12", "d2": "2026-12-24", "m2": "2026-12"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["cal1", "cal2"]}, {"id": "cal1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/d1"}, "month": {"@path": "/m1"}, "action": {"event": {"name": "turn1"}}}, {"id": "cal2", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/d2"}, "month": {"@path": "/m2"}, "action": {"event": {"name": "turn2"}}}]}}
+{"frame": 1766000000000, "time": 0}
+{"expect": {"data": {"/d1": "2026-12-24", "/m1": "2026-12", "/d2": "2026-12-24", "/m2": "2026-12"}}}
+{"pointer": ["down", 200, 300], "time": 1000000}
+{"pointer": ["move", 200, 260], "time": 1100000}
+{"pointer": ["move", 200, 160], "time": 1200000}
+{"pointer": ["move", 80, 160], "time": 1300000}
+{"pointer": ["up", 80, 160], "time": 1400000}
+{"expect": {"data": {"/d1": "2026-12-24", "/m1": "2026-12", "/d2": "2026-12-24", "/m2": "2026-12"}, "actions": []}}
+{"frame": 1766000004000, "time": 4000000}
+{"pointer": ["down", 300, 380], "time": 4020000}
+{"pointer": ["move", 240, 380], "time": 4040000}
+{"pointer": ["move", 180, 380], "time": 4060000}
+{"pointer": ["move", 120, 380], "time": 4080000}
+{"pointer": ["move", 60, 380], "time": 4100000}
+{"pointer": ["up", 60, 380], "time": 4120000}
+{"expect": {"data": {"/d1": "2026-12-24", "/m1": "2026-12", "/d2": "2026-12-24", "/m2": "2027-01"}, "actions": [{"name": "turn2"}]}}

@@ -127,11 +127,16 @@
 {"pointer": ["move", 126, 521], "time": 43040000}
 {"pointer": ["move", 130, 524], "time": 43060000}
 {"pointer": ["up", 130, 524], "time": 43080000}
-{"expect": {"data": {"/sum": 777, "/day": "2026-12-22", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
+{"expect": {"data": {"/sum": 777, "/day": "2026-12-24", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
 {"pointer": ["down", 8, 700], "time": 45080000}
 {"pointer": ["move", 25, 700], "time": 45100000}
 {"pointer": ["move", 43, 700], "time": 45120000}
 {"pointer": ["move", 60, 700], "time": 45140000}
 {"pointer": ["move", 78, 700], "time": 45160000}
 {"pointer": ["up", 78, 700], "time": 45180000}
-{"expect": {"data": {"/sum": 777, "/day": "2026-12-22", "/page": 2, "/milk": {"$count": 0}, "/count": 3}}}
+{"expect": {"data": {"/sum": 777, "/day": "2026-12-24", "/page": 2, "/milk": {"$count": 0}, "/count": 3}}}
+{"pointer": ["down", 114, 512], "time": 47180000}
+{"pointer": ["move", 117, 514], "time": 47200000}
+{"pointer": ["move", 120, 516], "time": 47220000}
+{"pointer": ["up", 120, 516], "time": 47240000}
+{"expect": {"data": {"/sum": 777, "/day": "2026-11-17", "/page": 2, "/milk": {"$count": 0}, "/count": 3}}}

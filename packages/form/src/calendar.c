@@ -2,6 +2,8 @@
 
 enum {
     month_bytes = 7,
+    swipe_distance = 48,
+    pan_claim = 2,
     held_day = 0x100000,
     held_previous = 0x400000,
     held_next = 0x800000
@@ -125,14 +127,79 @@ static void moved_to(SdkNode node, uint32_t serial) {
     }
 }
 
+static void set_pan(SdkNode node, uint32_t code) {
+    sdk_set_state(node, (sdk_state(node) & form_serial_mask) | (code << form_pan_shift));
+}
+
+static int32_t pan_offset(uint32_t code, bool fresh, uint32_t argument) {
+    int32_t size = (int32_t)(argument & sdk_pack_mask);
+    int32_t step = (argument & sdk_scroll_back) != 0 ? -size : size;
+    return fresh ? step : step + (code == form_pan_next ? pan_claim : -pan_claim);
+}
+
+static uint32_t pan_step(SdkNode node, uint32_t argument, int32_t *delta, uint32_t code) {
+    uint32_t size = argument & sdk_pack_mask;
+    bool fresh = sdk_pressed(node) != 0;
+    int32_t total = pan_offset(code, fresh, argument);
+    if ((total < 0 ? -total : total) >= swipe_distance) {
+        *delta = total < 0 ? -1 : 1;
+        return size;
+    }
+    if (!fresh || size < pan_claim) {
+        return 0;
+    }
+    set_pan(node, (argument & sdk_scroll_back) != 0 ? form_pan_back : form_pan_next);
+    return pan_claim;
+}
+
+uint32_t form_month_pan(SdkNode node, uint32_t argument, int32_t *delta) {
+    *delta = 0;
+    if ((argument & sdk_scroll_pan) == 0 || sdk_held(node) == 0 || sdk_hovered(node) != 0) {
+        return 0;
+    }
+    uint32_t code = sdk_state(node) >> form_pan_shift;
+    bool fresh = sdk_pressed(node) != 0;
+    if (code == form_pan_mouse) {
+        return 0;
+    }
+    if (!fresh && code == form_pan_turned) {
+        return argument & sdk_pack_mask;
+    }
+    if (!fresh && code != form_pan_back && code != form_pan_next) {
+        return 0;
+    }
+    return pan_step(node, argument, delta, code);
+}
+
+uint32_t form_month_context(SdkNode node) {
+    uint32_t state = sdk_state(node);
+    if ((state >> form_pan_shift) != form_pan_mouse) {
+        sdk_set_state(node, state & ((1U << form_pan_shift) - 1U));
+    }
+    return 0;
+}
+
+static uint32_t panned(SdkNode node, uint32_t argument) {
+    int32_t delta = 0;
+    uint32_t used = form_month_pan(node, argument, &delta);
+    if (delta != 0) {
+        moved_to(node, form_months_moved(cursor(node), delta));
+        set_pan(node, form_pan_turned);
+    }
+    return used;
+}
+
 static uint32_t pressed_on(SdkNode node, SdkPoint where) {
     FormDayMarks marks = marks_of(node);
     uint32_t hit = grid_hit(node, &marks, where);
-    uint32_t keep = sdk_state(node) & form_serial_mask;
+    uint32_t mouse = (uint32_t)form_pan_mouse << form_pan_shift;
+    uint32_t keep = (sdk_state(node) & form_serial_mask) | mouse;
     if (hit == form_hit_previous || hit == form_hit_next) {
         sdk_set_state(node, keep | (hit == form_hit_previous ? held_previous : held_next));
     } else if (hit != form_hit_none && form_allowed(&marks, hit)) {
-        sdk_set_state(node, hit | held_day);
+        sdk_set_state(node, hit | mouse | held_day);
+    } else {
+        sdk_set_state(node, keep);
     }
     return 1;
 }
@@ -154,6 +221,7 @@ static uint32_t released_on(SdkNode node, uint32_t inside) {
 }
 
 static uint32_t keyed(SdkNode node, uint32_t key) {
+    sdk_set_state(node, sdk_state(node) & form_serial_mask);
     if (key == sdk_key_escape && ranged(node) && form_range_picking(node, form_calendar_value)) {
         sdk_set_anchor(node, 0);
         return 1;
@@ -171,22 +239,23 @@ static uint32_t word_of(SdkNode node) {
     return (sdk_state(node) & held_day) != 0 ? 0 : form_month_word(&marks);
 }
 
-uint32_t form_calendar_event(SdkNode node, uint32_t kind, uint32_t argument) {
-    if (kind == sdk_event_part) {
-        return part_of(node, argument);
-    }
-    if (kind == sdk_event_parts) {
-        return word_of(node);
-    }
-    if (kind == sdk_event_press) {
-        return pressed_on(node, argument);
-    }
-    if (kind == sdk_event_release) {
-        return released_on(node, argument);
-    }
+static uint32_t activated(SdkNode node, uint32_t kind, uint32_t argument) {
     if (form_activates(kind, argument)) {
+        sdk_set_state(node, sdk_state(node) & form_serial_mask);
         choose(node, cursor(node));
         return 1;
     }
     return kind == sdk_event_key && sdk_focused(node) != 0 ? keyed(node, argument) : 0;
+}
+
+uint32_t form_calendar_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    switch (kind) {
+    case sdk_event_part: return part_of(node, argument);
+    case sdk_event_parts: return word_of(node);
+    case sdk_event_press: return pressed_on(node, argument);
+    case sdk_event_release: return released_on(node, argument);
+    case sdk_event_scroll: return panned(node, argument);
+    case sdk_event_context: return form_month_context(node);
+    default: return activated(node, kind, argument);
+    }
 }

@@ -78,6 +78,26 @@ c_test(
 )
 
 c_test(
+    name = "calendar_swipe_test",
+    srcs = ["tests/calendar_swipe_test.c"],
+    deps = [
+        ":form",
+        ":month_kit",
+        "//records:records",
+    ],
+)
+
+c_test(
+    name = "calendar_swipe_cases_test",
+    srcs = ["tests/calendar_swipe_cases_test.c"],
+    deps = [
+        ":form",
+        ":month_kit",
+        "//records:records",
+    ],
+)
+
+c_test(
     name = "month_arrows_test",
     srcs = ["tests/month_arrows_test.c"],
     deps = [
