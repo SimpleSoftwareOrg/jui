@@ -307,7 +307,8 @@ static uint32_t typed(SdkNode node, uint32_t code_point) {
 
 static uint32_t changed(SdkNode node) {
     int64_t amount = 0;
-    if (editing(node) && draft_writes(node, &amount)) {
+    if (editing(node) && draft_writes(node, &amount) &&
+        (amount != sdk_number_wide(node, form_money_input_value) || sdk_text_length(node, form_money_input_value) == 0)) {
         sdk_write_wide(node, form_money_input_value, amount);
         sdk_set_state(node, stands_for(sdk_number_wide(node, form_money_input_value)));
     }
@@ -331,13 +332,26 @@ static int64_t within(SdkNode node, int64_t amount) {
     return amount > high ? high : amount;
 }
 
+static void redraft_end(SdkNode node) {
+    if (draft_of(node, sdk_number_wide(node, form_money_input_value))) {
+        caret_at(node, draft_points);
+    }
+}
+
 static uint32_t stepped(SdkNode node, uint32_t key) {
     int64_t value = sdk_number_wide(node, form_money_input_value);
     int64_t unit = major_unit(node);
     sdk_write_wide(node, form_money_input_value, within(node, key == sdk_key_up ? value + unit : value - unit));
-    if (draft_of(node, sdk_number_wide(node, form_money_input_value))) {
-        caret_at(node, draft_points);
+    redraft_end(node);
+    return 1;
+}
+
+static uint32_t undo_refused(SdkNode node) {
+    int64_t amount = 0;
+    if (!editing(node) || sdk_writes(node, form_money_input_value) == 0 || draft_writes(node, &amount)) {
+        return 0;
     }
+    redraft_end(node);
     return 1;
 }
 
@@ -346,7 +360,11 @@ uint32_t form_money_event(SdkNode node, uint32_t kind, uint32_t argument) {
     case sdk_event_change: return changed(node);
     case sdk_event_text: return typed(node, argument);
     case sdk_event_press: return pressed(node, argument);
-    case sdk_event_key: return argument == sdk_key_up || argument == sdk_key_down ? stepped(node, argument) : 0;
+    case sdk_event_key:
+        if (argument == sdk_key_undo) {
+            return undo_refused(node);
+        }
+        return argument == sdk_key_up || argument == sdk_key_down ? stepped(node, argument) : 0;
     default: return 0;
     }
 }

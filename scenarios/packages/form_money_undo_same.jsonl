@@ -1,0 +1,13 @@
+{"scenario": {"title": "MoneyInput (#2332): a decimal separator that keeps the same amount does not add an undo step", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [390, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 0}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "EUR"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"type": "12"}
+{"expect": {"data": {"/v": 1200}}}
+{"type": "."}
+{"expect": {"data": {"/v": 1200}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 0}, "a11y": {"root": {"value": ""}}}}
