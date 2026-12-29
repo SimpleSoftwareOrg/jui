@@ -1,0 +1,28 @@
+{"scenario": {"title": "CartLine quantity 2: typed + gives 3, typed - gives 2, Ctrl+Z undoes +, ++ gives two more, digits and letters do nothing, and - at min 1 changes nothing", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [400, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"q": 2}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["line"]}, {"id": "line", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "CartLine", "label": "Gin", "quantity": {"@path": "/q"}, "price": "9,00", "min": 1, "action": {"event": {"name": "quantity", "context": {"quantity": {"@path": "/q"}}}}}]}}
+{"expect": {"data": {"/q": 2}}}
+{"key": "Tab"}
+{"type": "+"}
+{"expect": {"data": {"/q": 3}, "a11y": {"line": {"name": "Gin, 3, 9,00"}}, "actions": [{"name": "quantity", "context": {"quantity": 3}}]}}
+{"type": "-"}
+{"expect": {"data": {"/q": 2}, "a11y": {"line": {"name": "Gin, 2, 9,00"}}, "actions": [{"name": "quantity", "context": {"quantity": 2}}]}}
+{"type": "+"}
+{"expect": {"data": {"/q": 3}, "a11y": {"line": {"name": "Gin, 3, 9,00"}}, "actions": [{"name": "quantity", "context": {"quantity": 3}}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/q": 2}, "a11y": {"line": {"name": "Gin, 2, 9,00"}}, "actions": []}}
+{"type": "++"}
+{"expect": {"data": {"/q": 4}, "a11y": {"line": {"name": "Gin, 4, 9,00"}}, "actions": [{"name": "quantity", "context": {"quantity": 3}}, {"name": "quantity", "context": {"quantity": 4}}]}}
+{"type": "5"}
+{"type": "a"}
+{"expect": {"data": {"/q": 4}, "a11y": {"line": {"name": "Gin, 4, 9,00"}}, "actions": []}}
+{"type": "-"}
+{"type": "-"}
+{"type": "-"}
+{"expect": {"data": {"/q": 1}, "a11y": {"line": {"name": "Gin, 1, 9,00"}}, "actions": [{"name": "quantity", "context": {"quantity": 3}}, {"name": "quantity", "context": {"quantity": 2}}, {"name": "quantity", "context": {"quantity": 1}}]}}
+{"type": "-"}
+{"expect": {"data": {"/q": 1}, "a11y": {"line": {"name": "Gin, 1, 9,00"}}, "actions": []}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/q": 2}, "a11y": {"line": {"name": "Gin, 2, 9,00"}}, "actions": []}}
