@@ -57,7 +57,7 @@ the same `/due` serves the field and a Text:
 ```
 
 25047 in EUR reads €250.47, 1500 in JPY ¥1,500 and 1234 in KWD KWD 1.234. `decimals` and `grouping` are those of `formatCurrency`, which takes the
-amount itself, 250.47. The form, table and pos catalogs have the same function, so a page needs no catalog more for it. The core runs it
+amount itself, 250.47, and defaults to the same minor digits. The form, table and pos catalogs have the same function, so a page needs no catalog more for it. The core runs it
 (`core/eval`), so the text does not wait for a package. In a sentence it is written as any call:
 `Due: ${formatMinorUnits(value: ${/due}, currency: 'EUR')}`; there it takes no `catalogId`, and a checker that knows only the Basic catalog may refuse it.
 Signs are placed the English way, as `formatCurrency` does; a MoneyInput follows its `locale`. `scenarios/packages/money_same.jsonl` holds all of

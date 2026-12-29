@@ -128,10 +128,6 @@ JuiExprStatus eval_format_number_call(const EvalCall *call, JuiValue *result) {
     return format_amount(call, (AmountForm){default_decimals, 0, false}, result);
 }
 
-JuiExprStatus eval_format_currency_call(const EvalCall *call, JuiValue *result) {
-    return format_amount(call, (AmountForm){currency_decimals, 0, true}, result);
-}
-
 static uint32_t minor_digits(JuiBytes code) {
     uint32_t place = eval_folded_among(code, uncommon_codes, code_width, uncommon_count);
     if (place == uncommon_count) {
@@ -140,7 +136,7 @@ static uint32_t minor_digits(JuiBytes code) {
     return place < first_with_three ? 0 : three_decimals;
 }
 
-JuiExprStatus eval_format_minor_units_call(const EvalCall *call, JuiValue *result) {
+static JuiExprStatus format_currency(const EvalCall *call, bool minor, JuiValue *result) {
     JuiValue currency;
     eval_argument(call, "currency", &currency);
     JuiBytes code = {0, 0};
@@ -148,7 +144,15 @@ JuiExprStatus eval_format_minor_units_call(const EvalCall *call, JuiValue *resul
         return jui_expr_full;
     }
     uint32_t digits = minor_digits(code);
-    return format_amount(call, (AmountForm){digits, digits, true}, result);
+    return format_amount(call, (AmountForm){digits, minor ? digits : 0, true}, result);
+}
+
+JuiExprStatus eval_format_currency_call(const EvalCall *call, JuiValue *result) {
+    return format_currency(call, false, result);
+}
+
+JuiExprStatus eval_format_minor_units_call(const EvalCall *call, JuiValue *result) {
+    return format_currency(call, true, result);
 }
 
 static uint32_t plural_category(const EvalCall *call) {
