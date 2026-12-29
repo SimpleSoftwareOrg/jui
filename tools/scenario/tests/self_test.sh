@@ -496,7 +496,7 @@ step_cut() {
     || broken "cut_reads passes a line that nothing moves (exit $code)"
 }
 step_finger() {
-  # one broken example per kind: a finger that does not move, over rows and over columns, and another key in place of Page Down
+  # one broken example per kind: a finger that does not move, over rows and over columns, and other keys in place of Page Down (and Page Up)
   finger() {
     code=0
     OUT="$work/finger" node "$root/tools/scenario/explore/finger.mjs" "$@" > "$report" 2>&1 || code=$?
@@ -508,6 +508,13 @@ step_finger() {
     || broken "finger_reaches passes columns that a finger does not move (exit $code)"
   JUI_PAGE_KEY=Home finger "$root/scenarios/basic/list.jsonl" && grep -q 'list.jsonl: finger_reaches: row: page_down: ' "$report" \
     || broken "finger_reaches passes a list that Page Down does not scroll (exit $code)"
+  JUI_PAGE_KEY=F7 finger "$root/scenarios/basic/finger_way.jsonl" && grep -q 'finger_way.jsonl: finger_reaches: level: page_down: ' "$report" \
+    || broken "finger_reaches passes a Slider that does nothing at Page Down (exit $code)"
+  JUI_PAGE_KEY='ArrowLeft End' finger "$root/scenarios/basic/slider_large_range.jsonl" && grep -q 'slider_large_range.jsonl: finger_reaches: s0: page_down: ' "$report" \
+    || broken "finger_reaches passes a Slider at its lowest value that Page Down does not bring back there (exit $code)"
+  ! JUI_PAGE_KEY='Home End' finger "$root"/scenarios/basic/{finger_way,slider_large_range}.jsonl && [ "$code" = 0 ] \
+    && grep -q ', 4 of them judged by the value that Page Down changes, ' "$report" \
+    || broken "finger_reaches fails a Slider that takes the key itself, or does not count it (exit $code)"
 }
 step_nest() {
   code=0

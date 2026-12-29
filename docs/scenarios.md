@@ -270,7 +270,8 @@ first tap does. Buttons are one part, and a Slider ends where the pointer lifts,
 
 `tools/scenario/explore/finger.mjs` (`finger_reaches`, #1395) asks the other way round: whatever a wheel moves, a finger must move. It tries
 a wheel step down and across at points over every component, in a phone's window 480 and 240 high. Where the text on the screen moves, a swipe
-from that place must move it too, Page Down with the focus there must move it, and swipes alone must show what the wheel shows at its end.
+from that place must move it too, Page Down with the focus there must move it or change the value of the focused control (a Slider takes the
+key itself; one at its lowest value must go up by Page Up and back by Page Down), and swipes alone must show what the wheel shows at its end.
 Known findings stand in its `known` table, per component and rule with an issue; a line that excuses nothing fails.
 
 `tools/scenario/explore/nest.mjs` (`finger_leaves`, #1329) asks whether a finger gets past every component. It puts each opening into a longer

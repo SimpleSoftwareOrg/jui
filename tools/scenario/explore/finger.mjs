@@ -1,14 +1,16 @@
 // tools/scenario/explore/finger.mjs, rule finger_reaches (#1395): what a wheel moves, a finger moves. Each opening is shown in a small
 // phone's window at touch density, as swipe.mjs shows it, 480 and 240 high (the low one makes short lists and grids scroll). At points over
 // every component a wheel step down and one across are tried. Where the text on the screen moves, a finger that swipes from the same point the
-// same way must move it too, Page Down with the focus there must move it, and what the wheel shows at the end must come by swipes alone.
+// same way must move it too, Page Down with the focus there must move it or change the value of the focused control (a Slider takes the key
+// itself, #2257), and what the wheel shows at the end must come by swipes alone.
 //
 // RUNNER=... node finger.mjs [--matrix ant-light-touch] [--jobs N] [--out DIR] [SCENARIO.jsonl ...]
 //   (default: every scenario, one per distinct opening)
 // Writes OUT/finger.json and exits 1 on a finding. The known ones stand in `known` below, per component and rule with their issue: rows and
 // columns (the wheel moves them, a finger does not), end (swipes never show what the wheel shows at its end) and page_down. A line that
 // excuses nothing in its scenario fails too: the change that cures it takes it out. JUI_FINGER_STILL (a finger that lifts where it came
-// down) and JUI_PAGE_KEY (a key in place of Page Down) break what is judged, for the self test.
+// down) and JUI_PAGE_KEY (a key in place of Page Down, or two, 'Home End', in place of Page Down and Page Up) break what is judged, for the
+// self test.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +38,7 @@ const tabs = 24;
 const wheelSteps = 30;
 const swipeSteps = 120;
 const ways = [{ name: 'down', rule: 'rows', wheel: [1, 0], finger: [0, -1] }, { name: 'across', rule: 'columns', wheel: [0, 1], finger: [-1, 0] }];
-const pageKey = process.env.JUI_PAGE_KEY ?? 'PageDown';
+const [pageKey, backKey = 'PageUp'] = (process.env.JUI_PAGE_KEY ?? 'PageDown').split(' ');
 const known = [];
 // "packages/table grid" for the component grid of scenarios/packages/table.jsonl
 const placeOf = (name, id) => `${name.replace(/^scenarios\/|\.jsonl$/g, '')} ${id}`;
@@ -52,6 +54,12 @@ const written = (result) => new Set([...texts(result), ...result.places.map((pla
 const same = (one, other) => one.size === other.size && [...one].every((entry) => other.has(entry));
 const gone = (before, after) => [...before].filter((entry) => !after.has(entry));
 const words = (result) => texts(result).map((line) => Buffer.from(line.slice(line.lastIndexOf(' ') + 1), 'hex').toString()).filter(Boolean);
+
+// What the control with the focus says its value is.
+function valueOf({ focus, a11y, nodes }) {
+  const index = a11y.findIndex(([slot, item]) => String([slot, item]) === String(focus));
+  return nodes[index]?.texts[1] ?? '';
+}
 
 // Where each component and each line of text stands. A scroll takes some of them the way the finger went; a tap that the swipe was taken
 // for (a button that jumps to the end of a log) takes them away or changes them, and is no scroll.
@@ -94,6 +102,8 @@ class Finger extends Sweep {
     this.height = height;
     // what was given up without a verdict, by rule
     this.skipped = { rows: 0, columns: 0, page_down: 0, end: 0 };
+    // where Page Down moved nothing and the focused control's own value answered for it
+    this.byValue = 0;
   }
 
   async play(lines) {
@@ -194,6 +204,16 @@ class Finger extends Sweep {
     else if (region.good.length === 0) this.report(region.id, way.rule, `the wheel moves it ${way.name}, a finger does not`);
   }
 
+  // The focused control took the key itself: its value is another one now. One that stands at its lowest goes up by Page Up, and Page Down
+  // brings it back to where it was: a Page Down that is lost somewhere above the lowest value does not.
+  async taken(before, after) {
+    const value = valueOf(before);
+    if (String(after.focus) !== String(before.focus)) return false;
+    if (valueOf(after) !== value) return true;
+    const [up, down] = await this.play([backKey, pageKey].flatMap((key) => [this.at({ key }), this.check]));
+    return [up, down].every(({ focus }) => String(focus) === String(before.focus)) && valueOf(up) !== value && valueOf(down) === value;
+  }
+
   // Page Down with the focus at the place: Tab until the focused box holds one of the region's points, or is part of what the wheel moved.
   async byKeys(region) {
     let result = await this.start();
@@ -208,8 +228,10 @@ class Finger extends Sweep {
       if (!place || !same(written(result), before)) continue;
       const [, , left, top, boxWidth, boxHeight] = place;
       if (!region.points.some(([x, y]) => x >= left && x < left + boxWidth && y >= top && y < top + boxHeight)) continue;
-      const after = written((await this.play([this.at({ key: pageKey }), this.check]))[0]);
-      if (same(after, written(result))) this.report(region.id, 'page_down', `the wheel moves it down, Page Down with the focus on ${this.idOf(slot)} does not`);
+      const after = (await this.play([this.at({ key: pageKey }), this.check]))[0];
+      if (!same(written(after), written(result))) return;
+      if (await this.taken(result, after)) this.byValue += 1;
+      else this.report(region.id, 'page_down', `the wheel moves it down, Page Down with the focus on ${this.idOf(slot)} does not, nor does it change its value`);
       return;
     }
     // no focus came to the place
@@ -269,6 +291,7 @@ async function sweep(context, enums, name, file, matrix) {
   const findings = new Map();
   const used = new Set();
   let regions = 0;
+  let byValue = 0;
   const skipped = {};
   for (const height of heights) {
     const runner = new Finger({ ...context, out: join(context.out, `${name.replaceAll('/', '_')}-${height}`) }, enums, phoneOpening(file, matrix), height);
@@ -280,11 +303,12 @@ async function sweep(context, enums, name, file, matrix) {
     }
     await runner.close();
     regions += runner.swiped;
+    byValue += runner.byValue;
     for (const [rule, count] of Object.entries(runner.skipped)) skipped[rule] = (skipped[rule] ?? 0) + count;
     for (const [id, problems] of runner.findings) for (const problem of problems) findings.set(`${id}: ${problem}`, [...(findings.get(`${id}: ${problem}`) ?? []), height]);
     for (const place of runner.known) used.add(place);
   }
-  return { name, regions, skipped, findings: [...findings].map(([text, heightsOf]) => `${text} (window ${heightsOf.join(' and ')} high)`), known: [...used] };
+  return { name, regions, byValue, skipped, findings: [...findings].map(([text, heightsOf]) => `${text} (window ${heightsOf.join(' and ')} high)`), known: [...used] };
 }
 
 async function main() {
@@ -307,9 +331,10 @@ async function main() {
     && !used.has(`${rule} ${place}`)).map((place) => ({ issue, rule, place })));
   const red = tellStale(stale.map(({ issue, rule, place }) => `finger_reaches: fixed: remove '${place}' (${rule}, #${issue}) from known in tools/scenario/explore/finger.mjs`));
   const regions = results.reduce((sum, each) => sum + each.regions, 0);
+  const byValue = results.reduce((sum, each) => sum + each.byValue, 0);
   const bad = results.filter((each) => each.findings.length > 0).length;
   const issues = known.filter(({ rule, covers }) => covers.some((place) => used.has(`${rule} ${place}`))).map(({ issue }) => `#${issue}`);
-  console.log(`finger_reaches: ${regions} places that a wheel moves, in ${files.length} openings; ${bad} fail, known ${used.size} (${issues.join(' ') || 'none'}), ${Math.round((Date.now() - started) / 100) / 10} s`);
+  console.log(`finger_reaches: ${regions} places that a wheel moves, ${byValue} of them judged by the value that Page Down changes, in ${files.length} openings; ${bad} fail, known ${used.size} (${issues.join(' ') || 'none'}), ${Math.round((Date.now() - started) / 100) / 10} s`);
   const unjudged = Object.keys(results[0]?.skipped ?? {}).map((rule) => `${rule} ${results.reduce((sum, each) => sum + each.skipped[rule], 0)}`);
   console.log(`finger_reaches: not judged: ${unjudged.join(', ')}`);
   process.exit(bad > 0 || red > 0 || regions === 0 ? 1 : 0);
