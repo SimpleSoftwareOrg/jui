@@ -93,6 +93,8 @@ void form_select_constrain(SdkNode node, SdkSize max);
 SdkSize form_select_measure(SdkNode node, SdkSize max);
 void form_select_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_select_event(SdkNode node, uint32_t kind, uint32_t argument);
+bool form_list_key(uint32_t key);
+uint32_t form_list_target(uint32_t index, uint32_t last, uint32_t key);
 SdkSize form_option_measure(SdkNode node, SdkSize max);
 void form_option_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_option_event(SdkNode node, uint32_t kind, uint32_t argument);

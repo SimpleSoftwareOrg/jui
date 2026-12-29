@@ -32,16 +32,20 @@ static uint32_t index_of(SdkNode select, SdkNode option) {
 }
 
 enum {
-    option_page_step = 5
+    list_page_step = 5
 };
 
-static uint32_t target_of(SdkNode select, uint32_t index, uint32_t key) {
-    uint32_t last = sdk_child_count(select) - 1;
+bool form_list_key(uint32_t key) {
+    bool page = key == sdk_key_page_up || key == sdk_key_page_down;
+    return page || key == sdk_key_up || key == sdk_key_down || key == sdk_key_home || key == sdk_key_end;
+}
+
+uint32_t form_list_target(uint32_t index, uint32_t last, uint32_t key) {
     switch (key) {
     case sdk_key_up: return index > 0 ? index - 1 : 0;
     case sdk_key_down: return form_less(index + 1, last);
-    case sdk_key_page_up: return index > option_page_step ? index - option_page_step : 0;
-    case sdk_key_page_down: return form_less(index + option_page_step, last);
+    case sdk_key_page_up: return index > list_page_step ? index - list_page_step : 0;
+    case sdk_key_page_down: return form_less(index + list_page_step, last);
     case sdk_key_home: return 0;
     default: return last;
     }
@@ -58,12 +62,10 @@ static uint32_t moved(SdkNode node, uint32_t key) {
         sdk_focus_move(select);
         return 1;
     }
-    bool page = key == sdk_key_page_up || key == sdk_key_page_down;
-    bool walks = page || key == sdk_key_up || key == sdk_key_down || key == sdk_key_home || key == sdk_key_end;
-    if (!walks) {
+    if (!form_list_key(key)) {
         return 0;
     }
-    sdk_focus_move(sdk_child(select, target_of(select, index_of(select, node), key)));
+    sdk_focus_move(sdk_child(select, form_list_target(index_of(select, node), sdk_child_count(select) - 1, key)));
     return 1;
 }
 
