@@ -63,7 +63,7 @@ static void member_of(const Listing *listing, const JuiValue *item, const JuiVal
     jui_expr_key_raw(&store, item, &name->text, value);
 }
 
-static uint32_t matched(const Listing *listing, const JuiValue *item) {
+__attribute__((noinline)) static uint32_t matched(const Listing *listing, const JuiValue *item) {
     if (listing->where.type == jui_type_absent) {
         return compute_same;
     }
@@ -101,7 +101,7 @@ static void item_of(const Listing *listing, const JuiValue *values, uint32_t ind
     jui_expr_at(data, next != jui_data_none && data->slot[next] == index ? next : jui_data_none, item);
 }
 
-static bool walked(const Listing *listing, const JuiValue *values, Tally *tally) {
+__attribute__((noinline)) static bool walked(const Listing *listing, const JuiValue *values, Tally *tally) {
     uint32_t count = jui_expr_length_raw(listing->call->data, values);
     JuiValue item;
     bool known = true;

@@ -24,7 +24,8 @@
   },
   "Column": {
     "juiRows": {"type": "boolean", "description": "JUI extension: children touch with one thin line between them; each row is at least max(control_height, line_height_body + 2 * gap) high."},
-    "juiRowLines": {"type": "boolean", "description": "JUI extension: true or left out draws the line between rows of juiRows; false draws no line and leaves no room for one."}
+    "juiRowLines": {"type": "boolean", "description": "JUI extension: true or left out draws the line between rows of juiRows; false draws no line and leaves no room for one."},
+    "juiShown": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: false, or a value that is not known, builds none of the children: they take no room and are not read out. Left out: they are there."}
   },
   "List": {
     "juiSelection": {"$ref": "common_types.json#/$defs/DataBinding", "description": "JUI extension: the data model path of the selection, a string list of the selected items' keys; the List writes it."},

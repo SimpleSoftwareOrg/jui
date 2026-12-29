@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -160,6 +161,15 @@ static void costs(void) {
     put_text("/nothing", "");
 }
 
+static void says(ctest_t *test, const char *written, const char *expected) {
+    const char *found = said(written);
+    bool same = strcmp(found, expected) == 0;
+    CHECK(test, same);
+    if (!same) {
+        printf("%s says %s, not %s\n", written, found, expected);
+    }
+}
+
 typedef struct {
     const char *written;
     const char *expected;
@@ -168,7 +178,7 @@ typedef struct {
 static void all_say(ctest_t *test, const Case *cases, size_t count) {
     costs();
     for (size_t i = 0; i < count; i++) {
-        CHECK_STREQ(test, said(cases[i].written), cases[i].expected);
+        says(test, cases[i].written, cases[i].expected);
     }
 }
 
@@ -337,12 +347,12 @@ static void a_list_with_a_gap_is_not_known(ctest_t *test) {
     all_say(test, cases, sizeof cases / sizeof cases[0]);
     put_number("/costs/2/cents", 1, 0);
     put_number("/costs/4/cents", 1, 0);
-    CHECK_STREQ(test, said("juiSum(values:/costs,field:'cents')"), "?");
+    says(test, "juiSum(values:/costs,field:'cents')", "?");
     put_number("/costs/3/cents", 1, 0);
-    CHECK_STREQ(test, said("juiSum(values:/costs,field:'cents')"), "20053");
+    says(test, "juiSum(values:/costs,field:'cents')", "20053");
     put_kind("/costs/3/cents", jui_kind_null);
-    CHECK_STREQ(test, said("juiSum(values:/costs,field:'cents')"), "?");
-    CHECK_STREQ(test, said("juiCount(values:/costs)"), "5");
+    says(test, "juiSum(values:/costs,field:'cents')", "?");
+    says(test, "juiCount(values:/costs)", "5");
 }
 
 static void results_nest_and_format(ctest_t *test) {
@@ -394,7 +404,7 @@ static void many_numbers_hold_against_their_inverse(ctest_t *test) {
         CHECK(test, divides_well(left, right));
         CHECK(test, strtoll(said("juiSubtract(a:juiAdd(a:/left,b:/right),b:/right)"), NULL, 10) == left);
         bool fits = magnitude(left) <= INT64_MAX / magnitude(right);
-        CHECK_STREQ(test, said("juiEqual(a:juiDivide(a:juiMultiply(a:/left,b:/right),b:/right),b:/left)"), fits ? "true" : "?");
+        says(test, "juiEqual(a:juiDivide(a:juiMultiply(a:/left,b:/right),b:/right),b:/left)", fits ? "true" : "?");
     }
     CHECK(test, next_random(&state, 17) <= most_mantissa);
 }

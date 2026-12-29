@@ -71,24 +71,25 @@ static bool quotient(const EvalCall *call, bool share, JuiNumber *left, JuiNumbe
     return fine && (!share || scaled(left, percent_whole)) && divided(left, right, decimals);
 }
 
+static bool calculated(const EvalCall *call, EvalFunction function, JuiNumber *left, JuiNumber *right) {
+    if (function == eval_multiply) {
+        return multiplied(left, right);
+    }
+    if (function > eval_multiply) {
+        return quotient(call, function == eval_share, left, right);
+    }
+    right->mantissa = function == eval_subtract ? -right->mantissa : right->mantissa;
+    return compute_added(left, *right);
+}
+
 static void calculate(const EvalCall *call, EvalFunction function, JuiValue *result) {
     JuiNumber left = {0, 0};
     JuiNumber right = {0, 0};
-    JuiValue value;
-    bool share = function == eval_share;
-    eval_argument(call, share ? "part" : "a", &value);
-    bool known = compute_amount(&value, &left);
-    eval_argument(call, share ? "whole" : "b", &value);
-    known = known && compute_amount(&value, &right);
-    if (known && function == eval_multiply) {
-        known = multiplied(&left, &right);
-    } else if (known && function <= eval_subtract) {
-        right.mantissa = function == eval_subtract ? -right.mantissa : right.mantissa;
-        known = compute_added(&left, right);
-    } else if (known) {
-        known = quotient(call, share, &left, &right);
-    }
-    if (known) {
+    JuiValue first;
+    JuiValue second;
+    eval_argument(call, function == eval_share ? "part" : "a", &first);
+    eval_argument(call, function == eval_share ? "whole" : "b", &second);
+    if (compute_amount(&first, &left) && compute_amount(&second, &right) && calculated(call, function, &left, &right)) {
         eval_blank(jui_type_number, result);
         result->number = left;
     }
@@ -109,22 +110,26 @@ static JuiExprStatus pick(const EvalCall *call, JuiValue *result) {
     JuiValue value;
     JuiValue from;
     JuiBytes word = {0, 0};
+    JuiExprStore store = {call->expr, call->data};
     eval_argument(call, "value", &value);
     eval_argument(call, "from", &from);
-    if (eval_missing_raw(&value)) {
-        return jui_expr_ok;
-    }
-    if (!eval_text_raw(call, &value, &word)) {
+    if (!eval_missing_raw(&value) && !eval_text_raw(call, &value, &word)) {
         return jui_expr_full;
     }
-    JuiExprStore store = {call->expr, call->data};
     if (word.length > 0) {
         jui_expr_key_raw(&store, &from, &word, result);
     }
-    if (eval_missing_raw(result)) {
+    if (eval_missing_raw(result) && !eval_missing_raw(&value)) {
         eval_argument(call, "otherwise", result);
     }
     return jui_expr_ok;
+}
+
+static void known(const EvalCall *call, JuiValue *result) {
+    eval_argument(call, "value", result);
+    if (nothing(result)) {
+        eval_argument(call, "otherwise", result);
+    }
 }
 
 JuiExprStatus eval_compute(const EvalCall *call, EvalFunction function, JuiValue *result) {
@@ -136,13 +141,10 @@ JuiExprStatus eval_compute(const EvalCall *call, EvalFunction function, JuiValue
         compute_list(call, function, result);
     } else if (function == eval_choose) {
         choose(call, result);
-    } else if (function == eval_pick) {
-        return pick(call, result);
+    } else if (function == eval_known) {
+        known(call, result);
     } else {
-        eval_argument(call, "value", result);
-        if (nothing(result)) {
-            eval_argument(call, "otherwise", result);
-        }
+        return pick(call, result);
     }
     return jui_expr_ok;
 }

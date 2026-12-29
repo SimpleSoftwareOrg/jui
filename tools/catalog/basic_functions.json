@@ -1,0 +1,320 @@
+{
+  "juiAdd": {
+    "type": "object",
+    "description": "JUI extension: a + b, exactly. Not known (null) when a value is missing, is no number or does not fit.",
+    "returnType": "number",
+    "properties": {
+      "@call": {"const": "juiAdd"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "a": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "The first number."},
+          "b": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "The second number."}
+        },
+        "required": ["a", "b"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiSubtract": {
+    "type": "object",
+    "description": "JUI extension: a - b, exactly. Not known (null) when a value is missing, is no number or does not fit.",
+    "returnType": "number",
+    "properties": {
+      "@call": {"const": "juiSubtract"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "a": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "The number."},
+          "b": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "What is taken away."}
+        },
+        "required": ["a", "b"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiMultiply": {
+    "type": "object",
+    "description": "JUI extension: a times b, exactly. Not known (null) when a value is missing, is no number or does not fit.",
+    "returnType": "number",
+    "properties": {
+      "@call": {"const": "juiMultiply"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "a": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "The first number."},
+          "b": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "The second number."}
+        },
+        "required": ["a", "b"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiDivide": {
+    "type": "object",
+    "description": "JUI extension: a divided by b, rounded to the nearest, a half away from zero. Not known (null) also when b is 0.",
+    "returnType": "number",
+    "properties": {
+      "@call": {"const": "juiDivide"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "a": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "The number that is divided."},
+          "b": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "What it is divided by."},
+          "decimals": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "Digits after the point, 0 to 6. Default: 0."}
+        },
+        "required": ["a", "b"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiShare": {
+    "type": "object",
+    "description": "JUI extension: part in percent of whole, rounded to the nearest, a half away from zero. Not known (null) also when whole is 0.",
+    "returnType": "number",
+    "properties": {
+      "@call": {"const": "juiShare"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "part": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "The part."},
+          "whole": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "The whole."},
+          "decimals": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "Digits after the point, 0 to 6. Default: 0."}
+        },
+        "required": ["part", "whole"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiEqual": {
+    "type": "object",
+    "description": "JUI extension: Whether a and b are the same. Numbers by size, two texts letter by letter, so ISO dates and times compare rightly. Not known (null) when a value is missing.",
+    "returnType": "boolean",
+    "properties": {
+      "@call": {"const": "juiEqual"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "a": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The first value."},
+          "b": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The second value."}
+        },
+        "required": ["a", "b"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiLess": {
+    "type": "object",
+    "description": "JUI extension: Whether a is less than b. Numbers by size, two texts letter by letter, so ISO dates and times compare rightly. Not known (null) when a value is missing.",
+    "returnType": "boolean",
+    "properties": {
+      "@call": {"const": "juiLess"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "a": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The first value."},
+          "b": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The second value."}
+        },
+        "required": ["a", "b"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiGreater": {
+    "type": "object",
+    "description": "JUI extension: Whether a is greater than b. Numbers by size, two texts letter by letter, so ISO dates and times compare rightly. Not known (null) when a value is missing.",
+    "returnType": "boolean",
+    "properties": {
+      "@call": {"const": "juiGreater"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "a": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The first value."},
+          "b": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The second value."}
+        },
+        "required": ["a", "b"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiAtLeast": {
+    "type": "object",
+    "description": "JUI extension: Whether a is b or more. Numbers by size, two texts letter by letter, so ISO dates and times compare rightly. Not known (null) when a value is missing.",
+    "returnType": "boolean",
+    "properties": {
+      "@call": {"const": "juiAtLeast"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "a": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The first value."},
+          "b": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The second value."}
+        },
+        "required": ["a", "b"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiAtMost": {
+    "type": "object",
+    "description": "JUI extension: Whether a is b or less. Numbers by size, two texts letter by letter, so ISO dates and times compare rightly. Not known (null) when a value is missing.",
+    "returnType": "boolean",
+    "properties": {
+      "@call": {"const": "juiAtMost"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "a": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The first value."},
+          "b": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The second value."}
+        },
+        "required": ["a", "b"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiSum": {
+    "type": "object",
+    "description": "JUI extension: The sum over a list, exactly; 0 for an empty one. Not known when the list or a field of an entry is missing.",
+    "returnType": "number",
+    "properties": {
+      "@call": {"const": "juiSum"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "values": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The list: a path, a call, or a list written out."},
+          "field": {"$ref": "common_types.json#/$defs/DynamicString", "description": "The field of each entry that is taken. Default: the entry itself."},
+          "where": {"$ref": "common_types.json#/$defs/DynamicString", "description": "Only entries whose field of this name equals is; without is, whose field is true."},
+          "is": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "What the field named by where must equal."}
+        },
+        "required": ["values"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiSmallest": {
+    "type": "object",
+    "description": "JUI extension: The smallest number or text, such as the first date, of a list; not known for an empty one. Not known when the list or a field of an entry is missing.",
+    "returnType": "any",
+    "properties": {
+      "@call": {"const": "juiSmallest"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "values": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The list: a path, a call, or a list written out."},
+          "field": {"$ref": "common_types.json#/$defs/DynamicString", "description": "The field of each entry that is taken. Default: the entry itself."},
+          "where": {"$ref": "common_types.json#/$defs/DynamicString", "description": "Only entries whose field of this name equals is; without is, whose field is true."},
+          "is": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "What the field named by where must equal."}
+        },
+        "required": ["values"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiLargest": {
+    "type": "object",
+    "description": "JUI extension: The largest number or text, such as the last date, of a list; not known for an empty one. Not known when the list or a field of an entry is missing.",
+    "returnType": "any",
+    "properties": {
+      "@call": {"const": "juiLargest"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "values": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The list: a path, a call, or a list written out."},
+          "field": {"$ref": "common_types.json#/$defs/DynamicString", "description": "The field of each entry that is taken. Default: the entry itself."},
+          "where": {"$ref": "common_types.json#/$defs/DynamicString", "description": "Only entries whose field of this name equals is; without is, whose field is true."},
+          "is": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "What the field named by where must equal."}
+        },
+        "required": ["values"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiCount": {
+    "type": "object",
+    "description": "JUI extension: How many entries a list has; 0 for an empty one. Not known when the list or a field of an entry is missing.",
+    "returnType": "number",
+    "properties": {
+      "@call": {"const": "juiCount"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "values": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The list: a path, a call, or a list written out."},
+          "where": {"$ref": "common_types.json#/$defs/DynamicString", "description": "Only entries whose field of this name equals is; without is, whose field is true."},
+          "is": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "What the field named by where must equal."}
+        },
+        "required": ["values"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiChoose": {
+    "type": "object",
+    "description": "JUI extension: then when if is true, else when it is false, unknown when it is not known.",
+    "returnType": "any",
+    "properties": {
+      "@call": {"const": "juiChoose"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "if": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "The condition."},
+          "then": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The value when it holds."},
+          "else": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The value when it does not."},
+          "unknown": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The value when the condition is not known. Default: not known (null)."}
+        },
+        "required": ["if"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiPick": {
+    "type": "object",
+    "description": "JUI extension: The entry of from that is named like value, such as a word for a state. Not known (null) when value is missing.",
+    "returnType": "any",
+    "properties": {
+      "@call": {"const": "juiPick"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "value": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The value that is looked up."},
+          "from": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "An object: a name for each value, and what is shown for it."},
+          "otherwise": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The value when from has no such name. Default: not known (null)."}
+        },
+        "required": ["value", "from"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiKnown": {
+    "type": "object",
+    "description": "JUI extension: value, or otherwise when value is not known or an empty text.",
+    "returnType": "any",
+    "properties": {
+      "@call": {"const": "juiKnown"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "value": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The value."},
+          "otherwise": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "What stands there instead, such as \"not known\"."}
+        },
+        "required": ["value", "otherwise"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  }
+}
