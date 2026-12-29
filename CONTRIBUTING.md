@@ -117,7 +117,13 @@ A number over its budget fails `ci green`. The only way past it is a change of `
 it. Every push to `main` adds its record to `history.jsonl` on the branch `ledger` (and `latest.json`, which pull requests are compared
 against); each run also keeps its record as the artifact `budget-record-<commit>` for 90 days.
 
-A shipped size that a pull request changes and that has 16 bytes or less left is a warning in its `ci green` (#1908): compressed sizes do not
+A shipped size (`gz`, `br`, `stripped`, `file` and `apk` bytes) passes up to 0.5 % above its budget. The budget stays the fixed point, so
+small steps cannot add up; the run says how far above it a size is and what is left. Exact are the web's total (its parts have the 0.5 %),
+memory, counts, times and work ([`tolerance.jq`](tools/budget/tolerance.jq)). So that the budget itself does not walk, a pull request may
+not raise a size's budget by 0.5 % or less, holds a size whose budget it raises to the new one exactly, and may not take the budget away
+from a number that is still measured.
+
+A total or a raised size that a pull request changes and that has 16 bytes or less left is a warning in its `ci green` (#1908): compressed sizes do not
 add up, so the merge queue may find it over together with another change.
 
 ## Commits and pull requests

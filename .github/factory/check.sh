@@ -190,8 +190,8 @@ size() { # size TARGET: measured, every number within its limit
 }
 core_size() { # the core as it ships is the recording one less what recording adds: that number has its own limit, under the target wasm32
   size wasm32_recording || return 1
-  jq --slurpfile limits budgets.json -r '(.gz_bytes - .over_gz_bytes) as $core | $limits[0].targets.wasm32.budgets.gz_bytes as $most
-    | "gz_bytes \($core) of \($most)", (if $core > $most then "over the limit\n" | halt_error(1) else empty end)' "$work/size.json"
+  jq -L tools/budget --slurpfile limits budgets.json -r 'include "tolerance"; (.gz_bytes - .over_gz_bytes) as $core | $limits[0].targets.wasm32.budgets.gz_bytes as $most
+    | "gz_bytes \($core) of \($most)", (if $core > allowed("gz_bytes"; $most) then "over the limit\n" | halt_error(1) else empty end)' "$work/size.json"
 }
 
 drawn='core/|packages/|catalogs/|records/|theme/|render/|text/|icons/|protocol/|demo/|tools/(fonts|looks|scenario)/'

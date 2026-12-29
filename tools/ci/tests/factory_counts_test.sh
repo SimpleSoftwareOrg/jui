@@ -11,7 +11,7 @@ export SAID="$work"
 mkdir -p "$work/repo" && cd "$work/repo"
 mkdir -p .github/factory core/tests docs demo tools/{budget/raises,work,fonts,catalog/tests} platform/web/{js,protocol} conformance scenarios/demo gate/toolchains/prefetched
 cp "$root"/.github/factory/{counts,conformance}.sh .github/factory/
-cp "$root/tools/budget/check.sh" tools/budget/
+cp "$root"/tools/budget/{check.sh,tolerance.jq} tools/budget/
 program() { printf '#!/usr/bin/env bash\n%s\n' "$2" > "$1" && chmod +x "$1"; }
 # the core is the text of core/a.c: the number of its work; the pages say which scenario they open
 program "$work/buck2" 'echo "$1 $PWD" >> "$SAID/built"; echo "$HOME" >> "$SAID/homes.${PWD//\//_}"; [ "$1" = build ] || exit 0; mkdir -p buck-out/v2/release
