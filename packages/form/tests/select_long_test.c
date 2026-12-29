@@ -391,14 +391,18 @@ static void hint_that_fits_exactly_is_drawn_whole(ctest_t *test) {
     check_hint_drawn(test, word, true);
 }
 
-static bool has_drawn_text(uint32_t node, const char *want) {
+static const JuiDraw *drawn_text(uint32_t node, const char *want) {
     for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
         const JuiDraw *draw = &engine.frame.draws[i];
         if (draw->kind == jui_draw_text && draw->node == node && text_is(jui_engine_draw_text(&engine, draw), want)) {
-            return true;
+            return draw;
         }
     }
-    return false;
+    return 0;
+}
+
+static bool has_drawn_text(uint32_t node, const char *want) {
+    return drawn_text(node, want) != 0;
 }
 
 static void add_option(uint32_t slot, const char *name, const char *label, const char *value) {
@@ -459,9 +463,36 @@ static void autocomplete_option_cuts_with_dots(ctest_t *test) {
     CHECK(test, a11y_name_is(one, long_one));
 }
 
+static void double_text_keeps_plus_count_before_arrow(ctest_t *test) {
+    uint32_t root_kids[] = {slot_field};
+    uint32_t options[] = {slot_first, slot_second};
+    (void)jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_TOUCH);
+    (void)jui_host_preferences(JUI_THEME_MODE_LIGHT, JUI_THEME_CONTRAST_NORMAL, JUI_THEME_MOTION_FULL, 200);
+    start_page(320, 640);
+    add_basic(slot_root, "root", "Column");
+    add_form(slot_field, "extras", kind_select);
+    set_num(slot_field, prop_mode, mode_multiple);
+    set_bound(slot_field, prop_value, "/extras");
+    add_option(slot_first, "one", long_one, "one");
+    add_option(slot_second, "two", "Ice", "two");
+    write_array("/extras", 2);
+    write_array_str("/extras/0", "one");
+    write_array_str("/extras/1", "two");
+    set_children(slot_root, root_kids, 1);
+    set_children(slot_field, options, 2);
+    jui_engine_frame(&engine);
+    uint32_t field = node_of(slot_field);
+    const JuiDraw *more = drawn_text(field, "+1");
+    const JuiDraw *arrow = draw_of_kind(field, jui_draw_icon);
+    CHECK(test, more != 0 && arrow != 0);
+    CHECK(test, more != 0 && arrow != 0 && sdk_left(more->point) + sdk_width(more->size) <= sdk_left(arrow->point));
+    restore_theme();
+}
+
 CTEST_SUITE("select_long",
             {"updated_long_hint_and_options_cut_with_dots", updated_long_hint_and_options_cut_with_dots},
             {"double_text_on_narrow_screen_keeps_hint_before_arrow", double_text_on_narrow_screen_keeps_hint_before_arrow},
             {"hint_that_fits_exactly_is_drawn_whole", hint_that_fits_exactly_is_drawn_whole},
             {"multiple_select_keeps_tags_and_plus_count", multiple_select_keeps_tags_and_plus_count},
-            {"autocomplete_option_cuts_with_dots", autocomplete_option_cuts_with_dots})
+            {"autocomplete_option_cuts_with_dots", autocomplete_option_cuts_with_dots},
+            {"double_text_keeps_plus_count_before_arrow", double_text_keeps_plus_count_before_arrow})
