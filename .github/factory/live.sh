@@ -21,12 +21,12 @@ if ! command -v "${CHROME:-google-chrome}" > /dev/null; then
   echo "NOT PLAYED, there is no Chrome here (CHROME): $(shown "${files[*]}")"
   exit 3
 fi
+mkdir -p buck-out && exec 8> buck-out/factory-live.lock && flock -n 8 || { echo "FAIL another live.sh runs in this tree, or buck-out/ cannot be written"; exit 1; } # nothing that goes on after this script may hold it: 8>&-
 rm -rf "${place:?}" && mkdir -p "$place/tmp" || { echo "FAIL $place cannot be written"; exit 1; }
-listed="$(JUI_WEB_LIST=1 LIVE_PART=live "$run" 2> "$place/list.log" | grep -F scenario_live.mjs)"
-[ -n "$listed" ] || { echo "FAIL $run does not say which scenarios it plays: $(tail -n 1 "$place/list.log" | cut -c 1-200)"; exit 1; }
+JUI_WEB_LIST=1 LIVE_PART=live "$run" > "$place/list" 2> "$place/list.log" 8>&- && listed="$(grep -F scenario_live.mjs "$place/list")" || { echo "FAIL $run does not say which scenarios it plays: $(tail -n 1 "$place/list.log" | cut -c 1-200)"; exit 1; }
 kept="$root/gate/toolchains/prefetched/jui-tools"
 if [ -z "${JUI_TOOLS_CACHE:-}${ESBUILD:-}" ] && compgen -G "$kept/esbuild-*" > /dev/null; then export JUI_TOOLS_CACHE="$kept"; fi
-if ! JUI_WEB_CACHE="$place" JUI_WEB_MINIFY=1 JUI_WEB_STAGE_ONLY="$place/paths" "$run" > "$place/build.log" 2>&1; then
+if ! JUI_WEB_CACHE="$place" JUI_WEB_MINIFY=1 JUI_WEB_STAGE_ONLY="$place/paths" "$run" > "$place/build.log" 2>&1 8>&-; then
   echo "FAIL the page for the browser does not build, see buck-out/factory-live/build.log"
   { grep -aE 'error:|Action failed: ' "$place/build.log" || tail -n 5 "$place/build.log"; } | head -n 5 | cut -c 1-200
   exit 1
@@ -35,6 +35,12 @@ fi
 icd="${LVP_ICD:-/usr/share/vulkan/icd.d/lvp_icd.json}"
 [ -f "$icd" ] || icd=""
 export TMPDIR="$place/tmp" RING_CHECK="$place/ring_check" LIVE_CORE=recording
+end_players() { # each player is in a group of its own, which a signal to this script's group does not reach; `timeout` hands it on to Chrome
+  trap - TERM INT HUP
+  for pass in "${passes[@]}"; do [ ! -s "$place/$pass/player" ] || kill -TERM "$(< "$place/$pass/player")" 2> /dev/null; done
+  exit 1
+}
+trap end_players TERM INT HUP
 end=$((SECONDS + ${LIVE_WITHIN:-240}))
 for pass in "${passes[@]}"; do # each with a page of its own, for a player keeps what it writes there under the scenario's name
   touch=""
@@ -43,12 +49,14 @@ for pass in "${passes[@]}"; do # each with a page of its own, for a player keeps
   mine=()
   for file in "${files[@]}"; do [[ " ${lines//$'\n'/ } " != *" $root/$file "* ]] || mine+=("$root/$file"); done
   [ "${#mine[@]}" -gt 0 ] || continue
-  printf '%s\0' "${mine[@]#"$root/"}" > "$place/$pass/files"
+  printf '%s\0' "${mine[@]#"$root/"}" > "$place/$pass/files" || { echo "FAIL $place cannot be written"; exit 1; }
   (
     LIVE_QUEUE="$place/$pass/queue" LIVE_TOUCH="$touch" timeout -k 10 "$((end - SECONDS + 120))" node --experimental-websocket platform/web/tests/scenario_live.mjs \
-      "$root" "$place/$pass/stage" "$place/$pass/chrome" "$icd" "$place/runner" "${mine[@]}" < /dev/null > "$place/$pass/log" 2>&1
+      "$root" "$place/$pass/stage" "$place/$pass/chrome" "$icd" "$place/runner" "${mine[@]}" < /dev/null > "$place/$pass/log" 2>&1 &
+    echo "$!" > "$place/$pass/player"
+    wait "$!"
     echo "$?" > "$place/$pass/code"
-  ) &
+  ) 8>&- &
 done
 while [ -n "$(jobs -rp)" ]; do # a player begins what nobody took from its queue: when the time is over, all of it is taken
   [ "$SECONDS" -lt "$end" ] || for pass in "${passes[@]}"; do seq -f "$place/$pass/queue/%.0f" 0 "${#files[@]}" | xargs -d '\n' mkdir 2> /dev/null; done
@@ -56,7 +64,7 @@ while [ -n "$(jobs -rp)" ]; do # a player begins what nobody took from its queue
 done
 wait
 rm -rf "${place:?}"/{mouse,touch}/{stage,chrome,queue} 2> /dev/null
-printf '%s\0' "${files[@]}" > "$place/files"
+printf '%s\0' "${files[@]}" > "$place/files" || { echo "FAIL $place cannot be written"; exit 1; }
 node --input-type=module - "$place" "${passes[@]}" <<'JS'
 import { existsSync, readFileSync } from 'node:fs';
 

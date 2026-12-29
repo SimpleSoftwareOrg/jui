@@ -17,6 +17,7 @@ cat > platform/web/tests/run.sh <<'S'
 cd "$(dirname "$0")/../../.."
 if [ -n "${JUI_WEB_LIST:-}" ]; then
   [ "$LIVE_PART" = live ] || exit 2
+  [ ! -e "$SAID/half" ] || { echo "node LIVE_TOUCH= platform/web/tests/scenario_live.mjs $PWD $PWD/scenarios/packages/one.jsonl"; echo "no list" >&2; exit 7; }
   echo "node LIVE_TOUCH= JUI_WEBGL= platform/web/tests/scenario_live.mjs $PWD$(printf ' %s' "$PWD"/scenarios/packages/[!f]*.jsonl)"
   echo "node LIVE_TOUCH=1 JUI_WEBGL= platform/web/tests/scenario_live.mjs $PWD$(printf ' %s' "$PWD"/scenarios/packages/[!m]*.jsonl)"
   echo "node LIVE_TOUCH=1 JUI_WEBGL= platform/web/tests/trouble_test.mjs $PWD/scenarios/other/one.jsonl"
@@ -121,6 +122,30 @@ touch "$work/broken"
 judge 1 "FAIL the page for the browser does not build, see buck-out/factory-live/build.log
 Action failed: jui//core:core" "$at/one.jsonl"
 rm "$work/broken"
+# a list that broke off, and a second run beside the first
+touch "$work/half"
+judge 1 "FAIL platform/web/tests/run.sh does not say which scenarios it plays: no list" "$at/one.jsonl"
+rm "$work/half"
+exec 7> buck-out/factory-live.lock && flock 7
+judge 1 "FAIL another live.sh runs in this tree, or buck-out/ cannot be written" "$at/one.jsonl"
+exec 7>&-
+# a signal to live.sh ends the players too, which are in groups of their own
+touch "$work/slow-one"
+setsid .github/factory/live.sh "$at/one.jsonl" > "$work/said" 2>&1 &
+script=$!
+for _ in {1..100}; do [ ! -s buck-out/factory-live/touch/player ] || break; sleep 0.1; done
+sleep 0.5
+players="$(cat buck-out/factory-live/{mouse,touch}/player)"
+kill -TERM "$script"
+! wait "$script" || fail "a run that was ended is green"
+for _ in {1..30}; do
+  left=""
+  for each in $players; do ! kill -0 "$each" 2> /dev/null || left="$left $each"; done
+  [ -n "$left" ] || break
+  sleep 0.1
+done
+[ -n "$players" ] && [ -z "$left" ] || fail "players still run after the script was ended:$left"
+rm "$work/slow-one"
 mkdir scenarios/other && echo '{}' > scenarios/other/one.jsonl
 judge 3 "NOT PLAYED, run.sh gives them to no pass: scenarios/other/one.jsonl
 $(last 1 0 1)" scenarios/other/one.jsonl
