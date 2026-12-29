@@ -154,7 +154,7 @@ static void move(Edit *edit, Reach where) {
     place(target, target, where);
 }
 
-static void erase(Edit *edit, Reach where) {
+__attribute__((noinline, minsize)) static void erase(Edit *edit, Reach where) {
     uint32_t target = edit->caret != edit->anchor ? edit->anchor : reach(edit, where);
     uint32_t low = context_min(target, edit->caret);
     uint32_t high = target > edit->caret ? target : edit->caret;

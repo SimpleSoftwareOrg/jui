@@ -35,7 +35,7 @@ static char safe(uint8_t byte, uint32_t index) {
     return byte == '/' || byte < ' ' || hidden ? '_' : (char)byte;
 }
 
-bool native_save_path(const char *folder, JuiBytes name, char *path, uint32_t capacity) {
+__attribute__((noinline, minsize)) bool native_save_path(const char *folder, JuiBytes name, char *path, uint32_t capacity) {
     uint32_t used = (uint32_t)strlen(folder);
     uint32_t length = name.length > 0 ? name.length : (uint32_t)strlen(fallback_name);
     if (!fits(used, length + 1u, capacity)) {
@@ -77,7 +77,7 @@ static bool open_file(struct native_save *save, const char *folder, JuiBytes nam
     return save->slot > 0;
 }
 
-bool native_save_chunk(struct native_save *save, const char *folder, const JuiSaveChunk *chunk) {
+__attribute__((minsize)) bool native_save_chunk(struct native_save *save, const char *folder, const JuiSaveChunk *chunk) {
     bool open_ok = (chunk->flags & jui_save_begun) == 0 || open_file(save, folder, chunk->name);
     size_t length = chunk->bytes.length;
     bool wrote = save->slot > 0 && write_all(save->slot - 1, chunk->bytes.bytes, length);

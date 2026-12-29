@@ -190,7 +190,7 @@ uint32_t parts_word(JuiEngine *engine, uint32_t node, bool held) {
     return word;
 }
 
-bool parts_moved(JuiEngine *engine, uint32_t node, bool held) {
+__attribute__((noinline, minsize)) bool parts_moved(JuiEngine *engine, uint32_t node, bool held) {
     const JuiMeant *meant = &engine->meant;
     uint32_t word = jui_frame_stands(&engine->frame, node, meant->place) ? parts_word(engine, node, held) : 0;
     return word != 0 && word != meant->parts;

@@ -153,7 +153,7 @@ bool jui_frame_row_open(uint32_t node) {
     return false;
 }
 
-static void stage(Staged *staged, JuiBytes text) {
+__attribute__((noinline, minsize)) static void stage(Staged *staged, JuiBytes text) {
     uint8_t *payload = context_engine()->payload;
     uint32_t length = text.length;
     if (length == 0 || length > key_cap || staged->used + sizeof length + length > jui_payload_bytes || staged->count >= jui_selection_keys) {
@@ -265,7 +265,7 @@ static uint32_t chosen_how(const JuiSelectionMark *mark, uint32_t how) {
     return sdk_select_only;
 }
 
-uint32_t sdk_select(SdkNode node, uint32_t item, uint32_t how) {
+__attribute__((minsize)) uint32_t sdk_select(SdkNode node, uint32_t item, uint32_t how) {
     const JuiSelectionMark *mark = mark_of(node);
     JuiBytes base = {0, 0};
     if (mark == 0 || !context_slot_path(node, mark->slot, &base)) {
@@ -282,7 +282,7 @@ uint32_t sdk_select(SdkNode node, uint32_t item, uint32_t how) {
     return 1;
 }
 
-uint32_t jui_frame_selection_container(const JuiEngine *engine, uint32_t node) {
+__attribute__((noinline, minsize)) uint32_t jui_frame_selection_container(const JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
     uint32_t parent = node < frame->nodes ? frame->parent[node] : jui_row_none;
     if (parent == jui_row_none || jui_frame_selection_of(frame, parent) == jui_row_none) {

@@ -96,7 +96,7 @@ static void scan_value(ProtocolMessage *message, const JsonEvent *event, uint32_
     }
 }
 
-void call_scan(Protocol *protocol, const JsonEvent *event) {
+__attribute__((minsize)) void call_scan(Protocol *protocol, const JsonEvent *event) {
     ProtocolMessage *message = &protocol->message;
     uint32_t depth = protocol->tokenizer.depth - batch_base(protocol);
     ProtocolText text = {event->text, event->length};

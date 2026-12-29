@@ -19,7 +19,7 @@ void template_fail(Template *template, const char *message) {
     }
 }
 
-void template_slice(Template *template, uint32_t code, uint32_t start, uint32_t length) {
+__attribute__((minsize)) void template_slice(Template *template, uint32_t code, uint32_t start, uint32_t length) {
     RecordsProgramWriter *program = &template->protocol->program;
     records_program_text(program, code, NULL, 0);
     if (!program->failed && length > 0) {

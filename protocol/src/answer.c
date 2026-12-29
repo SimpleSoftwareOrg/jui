@@ -51,7 +51,7 @@ static void put_end(ProtocolMessage *message, bool taken) {
     message->answer_used += writer.used;
 }
 
-uint32_t answer_close(Protocol *protocol) {
+__attribute__((minsize)) uint32_t answer_close(Protocol *protocol) {
     ProtocolMessage *message = &protocol->message;
     bool taken = message->answer_count == message->answer_spare;
     if (message->answer_count == 0) {
@@ -73,7 +73,7 @@ void answer_undrawn(Protocol *protocol) {
     (void)protocol_tell(protocol);
 }
 
-static ProtocolWriter sentence(Protocol *protocol, const AnswerPlace *place) {
+__attribute__((noinline, minsize)) static ProtocolWriter sentence(Protocol *protocol, const AnswerPlace *place) {
     ProtocolMessage *message = &protocol->message;
     const ProtocolResult *result = &message->result;
     ProtocolPlace whole = {message->components, {NULL, 0}, place->key, place->item};
@@ -200,7 +200,7 @@ static bool past(const CatalogBound *bound, bool upper, double value) {
     return (bound->flags & held) != 0 && ((bound->flags & exclusive) != 0 ? over >= 0 : over > 0);
 }
 
-static bool tell_bound(Protocol *protocol, const AnswerPlace *place, const AnswerValue *value, const AnswerRow *row) {
+__attribute__((minsize)) static bool tell_bound(Protocol *protocol, const AnswerPlace *place, const AnswerValue *value, const AnswerRow *row) {
     static const char *const words[] = {"; at least ", "; at most ", "; more than ", "; less than "};
     const CatalogBound *bound = value->shape == shape_number && value->literal.length == sizeof(double) ? bound_at(row) : NULL;
     if (bound == NULL) {

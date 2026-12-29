@@ -7,7 +7,7 @@ static bool surface_synced(const Protocol *protocol, uint32_t slot) {
     return protocol->surfaces.active[slot] && protocol->surfaces.send_data_model[slot];
 }
 
-static bool any_synced(const Protocol *protocol) {
+__attribute__((noinline, minsize)) static bool any_synced(const Protocol *protocol) {
     for (uint32_t slot = 0; slot < records_cap_surface; slot++) {
         if (surface_synced(protocol, slot)) {
             return true;
@@ -45,7 +45,7 @@ static void write_models(ProtocolWriter *writer, const Protocol *protocol) {
     writer_text(writer, "}}}}");
 }
 
-void line_close(ProtocolWriter *writer, const Protocol *protocol) {
+__attribute__((minsize)) void line_close(ProtocolWriter *writer, const Protocol *protocol) {
     if (any_synced(protocol)) {
         write_models(writer, protocol);
     }

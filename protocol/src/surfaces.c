@@ -15,7 +15,7 @@ uint32_t surface_find(const Protocol *protocol, const ProtocolName *name) {
     return RECORDS_NONE;
 }
 
-static uint32_t surface_that(const Protocol *protocol, uint32_t first, bool active) {
+__attribute__((noinline, minsize)) static uint32_t surface_that(const Protocol *protocol, uint32_t first, bool active) {
     const bool *slots = protocol->surfaces.active;
     const bool *found = memchr(slots + first, active, records_cap_surface - first);
     return found != NULL ? (size_t)(found - slots) & UINT32_MAX : RECORDS_NONE;
@@ -40,7 +40,7 @@ void surface_activate(Protocol *protocol, uint32_t slot, uint32_t data_root) {
     memcpy(surfaces->ids[slot], message->surface_id.text, message->surface_id.length);
 }
 
-void surface_destroy(Protocol *protocol, uint32_t slot) {
+__attribute__((minsize)) void surface_destroy(Protocol *protocol, uint32_t slot) {
     slot_free_surface(protocol, slot);
     held_keep(protocol, records_cap_component + slot, 0);
     calls_drop_surface(protocol, slot);

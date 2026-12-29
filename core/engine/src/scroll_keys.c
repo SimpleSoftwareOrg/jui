@@ -10,7 +10,7 @@ static const JuiScroll *first_within(const JuiEngine *engine, uint32_t overlay) 
     return 0;
 }
 
-static const JuiScroll *keyed_container(const JuiEngine *engine) {
+__attribute__((minsize)) static const JuiScroll *keyed_container(const JuiEngine *engine) {
     uint32_t index = parts_focused_target(engine);
     if (index == jui_row_none) {
         return first_within(engine, overlays_top_modal(engine));

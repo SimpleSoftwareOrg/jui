@@ -109,7 +109,7 @@ static bool bind(JNIEnv *env, jclass view_class, jobject activity) {
     return !android_cleared(env, "ime view not attached") && ime.view != NULL;
 }
 
-static void call_with_bytes(jmethodID method, const uint8_t *bytes, uint32_t length) {
+__attribute__((noinline, minsize)) static void call_with_bytes(jmethodID method, const uint8_t *bytes, uint32_t length) {
     JNIEnv *env = ime.env;
     jbyteArray array = (*env)->NewByteArray(env, (jsize)length);
     if (array == NULL || android_cleared(env, "ime bytes not made")) {

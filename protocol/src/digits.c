@@ -52,7 +52,7 @@ static void big_set(Bignum *big, uint64_t value) {
     } while (rest > 0);
 }
 
-static void big_power(Bignum *big, uint32_t exponent, uint32_t base) {
+__attribute__((minsize)) static void big_power(Bignum *big, uint32_t exponent, uint32_t base) {
     uint32_t chunk = base == round_half ? five_power : two_power;
     uint32_t step = base == round_half ? five_power_count : two_power_count;
     uint32_t rest = exponent;
@@ -201,7 +201,7 @@ static void write_rounded(ProtocolWriter *writer, const Rounded *rounded) {
     }
 }
 
-static void expand_at(uint32_t *limbs, uint64_t mantissa, uint32_t binary, Expansion *expansion) {
+__attribute__((minsize)) static void expand_at(uint32_t *limbs, uint64_t mantissa, uint32_t binary, Expansion *expansion) {
     Bignum big = {limbs, 0};
     big_set(&big, mantissa);
     if (binary >= exponent_bias) {
@@ -221,7 +221,7 @@ static void expand_bounds(uint32_t *limbs, uint64_t mantissa, uint32_t binary, E
     expand_at(limbs, mantissa * base_two + 1, binary - 1, &bounds[1]);
 }
 
-static void write_fraction(ProtocolWriter *writer, uint32_t *limbs, uint64_t mantissa, uint32_t binary) {
+__attribute__((minsize)) static void write_fraction(ProtocolWriter *writer, uint32_t *limbs, uint64_t mantissa, uint32_t binary) {
     Expansion value;
     Expansion bounds[base_two];
     Rounded rounded;
