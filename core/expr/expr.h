@@ -8,7 +8,7 @@
 #include "records/records.h"
 
 enum {
-    jui_expr_member_cap = 544,
+    jui_expr_member_cap = records_program_values + 32,
     jui_expr_scratch_bytes = 4096,
     jui_expr_walk_cap = 2048,
     jui_expr_kept_cap = 8
@@ -37,19 +37,21 @@ typedef enum {
 } JuiType;
 
 typedef struct {
-    JuiType type;
-    bool flag;
     JuiNumber number;
     JuiBytes text;
     uint32_t node;
-    uint32_t first;
-    uint32_t count;
+    uint16_t first;
+    uint16_t count;
+    JuiType type;
+    bool flag;
 } JuiValue;
+
+_Static_assert(jui_expr_member_cap <= UINT16_MAX, "a value names its members in 16 bits");
 
 typedef struct {
     const uint8_t *program;
-    uint32_t first;
-    uint32_t count;
+    uint16_t first;
+    uint16_t count;
 } JuiKeptList;
 
 typedef struct {

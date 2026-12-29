@@ -86,8 +86,8 @@ static JuiExprStatus gather(JuiExpr *expr, JuiType type, uint32_t count) {
     JuiValue *newest = &expr->members[jui_expr_member_cap - expr->stack_used];
     JuiValue value;
     value_blank(type, &value);
-    value.first = expr->member_used;
-    value.count = count;
+    value.first = (uint16_t)expr->member_used;
+    value.count = (uint16_t)count;
     expr->stack_used -= count;
     reverse(newest, count);
     memmove(&expr->members[expr->member_used], newest, count * sizeof *newest);
@@ -227,11 +227,20 @@ JuiExprStatus jui_expr_resume_raw(JuiExpr *expr, const JuiExprInput *input, JuiV
     return status == jui_expr_ok ? jui_expr_invalid : status;
 }
 
+static void arguments_release(JuiExpr *expr) {
+    uint32_t lowest = expr->arguments.first;
+    for (uint32_t i = expr->member_used; i > lowest; i--) {
+        const JuiValue *member = &expr->members[i - 1];
+        bool gathered = member->type == jui_type_list || member->type == jui_type_object;
+        lowest = gathered && member->first < lowest ? member->first : lowest;
+    }
+    expr->member_used = lowest;
+}
+
 JuiExprStatus jui_expr_answer_raw(JuiExpr *expr, const JuiValue *value) {
-    const JuiValue *arguments = &expr->arguments;
-    bool newest = arguments->type == jui_type_object && arguments->first + arguments->count == expr->member_used;
+    bool newest = expr->arguments.type == jui_type_object && expr->arguments.first + expr->arguments.count == expr->member_used;
     if (newest && value->type <= jui_type_node) {
-        expr->member_used = arguments->first;
+        arguments_release(expr);
     }
     return push(expr, value);
 }

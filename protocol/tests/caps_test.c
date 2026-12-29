@@ -158,6 +158,20 @@ static void fill_value_ops(uint32_t value) {
     input_put("]}]}}\n");
 }
 
+static void fill_value_steps(uint32_t value) {
+    static const uint32_t deep = 16;
+    static const uint32_t steps = 3;
+    input_put(update_start);
+    input_put("{\"id\":\"p\",\"component\":\"T\",\"v\":[1");
+    for (uint32_t i = 0; i <= value / (deep * steps); i++) {
+        input_put(",");
+        input_repeat("{\"@call\":\"f\",\"args\":{\"a\":", deep);
+        input_put("1");
+        input_repeat("}}", deep);
+    }
+    input_put("]}]}}\n");
+}
+
 static void fill_value_bytes(uint32_t value) {
     input_put(update_start);
     input_put("{\"id\":\"p\",\"component\":\"T\",\"v\":[\"\"");
@@ -273,7 +287,7 @@ static const CapCase cap_cases[protocol_limit_count] = {
     {protocol_limit_component_depth, fill_component_depth, NULL, true},
     {protocol_limit_value_ops, fill_value_ops, "/components/0/v", true},
     {protocol_limit_value_bytes, fill_value_bytes, "/components/0/v", true},
-    {protocol_limit_message_bytes, fill_component_texts, "/components/15/t", true},
+    {protocol_limit_message_bytes, fill_component_texts, "/components/19/t", true},
     {protocol_limit_data_nodes, fill_data_nodes, "/value", true},
     {protocol_limit_data_bytes, fill_data_bytes, "/value", true},
     {protocol_limit_data_path_bytes, fill_data_path_bytes, "/path", true},
@@ -284,6 +298,7 @@ static const CapCase cap_cases[protocol_limit_count] = {
     {protocol_limit_pending_calls, NULL, NULL, true},
     {protocol_limit_property_bytes, fill_component_texts, "/components", true},
     {protocol_limit_component_bytes, fill_component_bytes, "/components/0", true},
+    {protocol_limit_value_steps, fill_value_steps, "/components/0/v", true},
 };
 
 static char needle[2048];
@@ -304,8 +319,9 @@ static const char *named_by(const CapCase *entry) {
         [protocol_limit_catalogs] = "p15 (T): ",
         [protocol_limit_component_properties] = "p (T): ",
         [protocol_limit_value_ops] = "p (T): ",
+        [protocol_limit_value_steps] = "p (T): ",
         [protocol_limit_value_bytes] = "p (T): ",
-        [protocol_limit_message_bytes] = "p14 (T): ",
+        [protocol_limit_message_bytes] = "p18 (T): ",
         [protocol_limit_template_depth] = "p (T): ",
         [protocol_limit_component_bytes] = "p (T): ",
     };
@@ -418,7 +434,7 @@ static void long_child_list_streams(ctest_t *test) {
 }
 
 static void long_literals_are_kept(ctest_t *test) {
-    static const uint32_t numbers = records_cap_program_ops - 1;
+    static const uint32_t numbers = records_program_values - 1;
     static const uint32_t options = numbers / 5;
     start_built();
     fill_value_ops(numbers);

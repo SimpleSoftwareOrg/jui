@@ -41,6 +41,7 @@ void records_program_emit(RecordsProgramWriter *writer, uint32_t code, uint32_t 
 void records_program_text(RecordsProgramWriter *writer, uint32_t code, const uint8_t *text, uint32_t length);
 void records_program_number(RecordsProgramWriter *writer, double value);
 void records_program_resolve(RecordsProgramWriter *writer, uint32_t catalog, uint32_t function);
+uint32_t records_program_held(const RecordsProgramWriter *writer);
 uint32_t records_program_finish(const RecordsProgramWriter *writer, uint8_t *out, uint32_t capacity);
 
 #endif

@@ -84,20 +84,48 @@ static void unknown_fields_follow_the_mode(ctest_t *test) {
     CHECK_EQ_STR(test, harness_describe(&capture), CREATED);
 }
 
-static void lines_past_one_record_are_refused(ctest_t *test) {
-    for (uint32_t count = 8; count < 10; count++) {
-        input_start();
-        input_put(CREATE APPEND "\"surfaceId\":\"s\",\"componentId\":\"root\",\"lines\":[");
-        for (uint32_t i = 0; i < count; i++) {
-            input_put(i == 0 ? "\"" : ",\"");
-            input_repeat("abcdefghij", 800);
-            input_put("\"");
-        }
-        input_put("]}}\n");
-        run(false, input_text());
-        CHECK_EQ_U64(test, protocol.errors, count == 8 ? 0 : 1);
+static const uint32_t long_lines = 9;
+static const uint32_t too_many_lines = 20;
+
+static void put_long_lines(uint32_t count) {
+    input_start();
+    input_put(CREATE APPEND "\"lines\":[");
+    for (uint32_t i = 0; i < count; i++) {
+        input_put(i == 0 ? "\"" : ",\"");
+        input_repeat("abcdefghij", 800);
+        input_put("\"");
     }
-    CHECK(test, capture_has(&capture, "\"path\":\"/lines\",\"message\":\"Lines exceed the log record cap\""));
+    input_put("],\"clear\":true,\"componentId\":\"root\",\"surfaceId\":\"s\"}}\n");
+    run(false, input_text());
+}
+
+static void lines_past_one_record_go_in_parts(ctest_t *test) {
+    put_long_lines(long_lines);
+    CHECK_EQ_U64(test, protocol.errors, 0);
+    const uint8_t *bytes = harness_records(&capture);
+    uint32_t lines = 0;
+    uint32_t parts = 0;
+    RecordsHeader header;
+    for (uint32_t at = 0; at < capture.records_used; at += header.length) {
+        memcpy(&header, bytes + at, sizeof header);
+        if (header.kind == records_kind_log_append) {
+            RecordsLogAppend record;
+            memcpy(&record, bytes + at, sizeof record);
+            lines += record.count;
+            CHECK_EQ_U64(test, record.surface, 0);
+            CHECK_EQ_U64(test, record.component, 0);
+            CHECK_EQ_U64(test, record.flags, parts == 0 ? records_log_clear : 0);
+            parts++;
+        }
+    }
+    CHECK_EQ_U64(test, lines, long_lines);
+    CHECK_EQ_U64(test, parts, 3);
+}
+
+static void lines_past_one_message_are_refused(ctest_t *test) {
+    put_long_lines(too_many_lines);
+    CHECK_EQ_U64(test, protocol.errors, 1);
+    CHECK(test, capture_has(&capture, "\"path\":\"/lines\",\"message\":\"Lines exceed what one message holds\""));
     CHECK_EQ_STR(test, harness_describe(&capture), CREATED);
 }
 
@@ -105,4 +133,5 @@ CTEST_SUITE("log", {"append_writes_one_record", append_writes_one_record}, {"cle
             {"fields_come_in_any_order", fields_come_in_any_order}, {"refusals_name_the_field", refusals_name_the_field},
             {"inactive_surface_is_an_integrity_error", inactive_surface_is_an_integrity_error},
             {"unknown_fields_follow_the_mode", unknown_fields_follow_the_mode},
-            {"lines_past_one_record_are_refused", lines_past_one_record_are_refused})
+            {"lines_past_one_record_go_in_parts", lines_past_one_record_go_in_parts},
+            {"lines_past_one_message_are_refused", lines_past_one_message_are_refused})

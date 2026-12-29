@@ -17,6 +17,9 @@ _Static_assert(sizeof(PackedOp) == records_size_op, "PackedOp");
 _Static_assert((uint32_t)records_cap_catalog < (uint32_t)packed_no_catalog && (uint32_t)records_cap_function < (uint32_t)packed_no_function, "a call packs its catalog and function");
 _Static_assert(records_cap_program_ops <= UINT16_MAX && records_cap_component <= UINT16_MAX, "a count and a component pack into 16 bits");
 _Static_assert(records_program_header_bytes + records_cap_program_ops * records_size_op + records_program_pool_bytes <= UINT16_MAX, "an offset packs");
+_Static_assert(records_header_bytes + sizeof(RecordsProperty) + records_program_header_bytes + records_cap_program_ops * records_size_op + records_program_pool_bytes <=
+                   records_cap_record_bytes - 2048,
+               "a property with the longest program is one record");
 _Static_assert(sizeof(RecordsProgram) == records_program_header_bytes, "RecordsProgram");
 _Static_assert(sizeof(double) == records_size_number, "double");
 
@@ -217,6 +220,28 @@ void records_program_resolve(RecordsProgramWriter *writer, uint32_t catalog, uin
     }
     last->count = (uint16_t)catalog;
     last->index = function;
+}
+
+static uint32_t freed_by(const RecordsProgramWriter *writer, uint32_t position) {
+    const RecordsOp *instruction = &writer->ops[position];
+    if (instruction->code == records_op_concat) {
+        return instruction->count;
+    }
+    if (instruction->code != records_op_call || position == 0 || writer->ops[position - 1].code != records_op_object) {
+        return instruction->code == records_op_index ? 1 : 0;
+    }
+    return 2u * writer->ops[position - 1].count + 1;
+}
+
+uint32_t records_program_held(const RecordsProgramWriter *writer) {
+    uint32_t held = 0;
+    uint32_t most = 0;
+    for (uint32_t i = 0; i < writer->op_count; i++) {
+        uint32_t freed = freed_by(writer, i);
+        held = (held > freed ? held - freed : 0) + 1;
+        most = held > most ? held : most;
+    }
+    return most;
 }
 
 static bool pooled(const RecordsOp *instruction) {

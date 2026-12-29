@@ -20,8 +20,8 @@ cap	type	256
 cap	key	256
 cap	function	256
 cap	pointer	16
-cap	record_bytes	65536
-cap	program_ops	1024
+cap	record_bytes	32768
+cap	program_ops	768
 cap	field	8
 cap	named_key	256
 cap	component_row	512

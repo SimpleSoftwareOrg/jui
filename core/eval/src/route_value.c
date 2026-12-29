@@ -91,7 +91,7 @@ bool route_in_template(const JuiRouteScratch *scratch, uint32_t position) {
 
 void route_marker(uint32_t marker, JuiValue *value) {
     eval_blank(jui_type_absent, value);
-    value->first = marker;
+    value->first = (uint16_t)marker;
 }
 
 static uint32_t marker_of(const JuiValue *value) {
@@ -161,8 +161,8 @@ static bool gather(JuiValue *decoded, JuiExpr *expr, uint32_t *used, const Recor
         memcpy(&expr->members[expr->member_used], target, pops * sizeof decoded[0]);
     }
     eval_blank(code == records_op_list ? jui_type_list : jui_type_object, target);
-    target->first = expr->member_used;
-    target->count = pops;
+    target->first = (uint16_t)expr->member_used;
+    target->count = (uint16_t)pops;
     expr->member_used += pops;
     *used += 1;
     return true;

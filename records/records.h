@@ -42,8 +42,8 @@ enum {
     records_cap_key = 256,
     records_cap_function = 256,
     records_cap_pointer = 16,
-    records_cap_record_bytes = 65536,
-    records_cap_program_ops = 1024,
+    records_cap_record_bytes = 32768,
+    records_cap_program_ops = 768,
     records_cap_field = 8,
     records_cap_named_key = 256,
     records_cap_component_row = 512,
@@ -459,7 +459,8 @@ enum {
     records_size_number = 8,
     records_size_op = 8,
     records_program_header_bytes = 4,
-    records_program_pool_bytes = 16384
+    records_program_pool_bytes = 16384,
+    records_program_values = 256
 };
 
 typedef struct {

@@ -103,7 +103,7 @@ NOT_APPLICABLE_ACTIONS = {
 OPS = {"null": "records_op_null", "true": "records_op_true", "false": "records_op_false", "number": "records_op_number",
        "string": "records_op_string", "list": "records_op_list", "object": "records_op_object"}
 LITERAL_CAP = 4000
-VALUE_OPS_CAP = 1024
+VALUE_OPS_CAP = 256
 ID_ARENA_BYTES = 73728
 ID_BLOCK_HEADER = 8
 PROBE_CATALOG = "probe"
@@ -711,7 +711,7 @@ def build_scaling_case(case, record, catalogs):
         return record
     if longest >= VALUE_OPS_CAP:
         record.update(status="notimpl", reason=f"a static list of {longest} entries is one property value of {longest + 1} ops, past the "
-                                               f"declared valueOps cap of {VALUE_OPS_CAP} (docs/limits.md, records_cap_program_ops)")
+                                               f"declared valueOps cap of {VALUE_OPS_CAP} (docs/limits.md, records_program_values)")
         return record
     relaxed = (case.get("args") or {}).get("validation_config") == "relaxed"
     found = [entry for path in case.get("catalogPaths") or [] for entry in catalogs.from_path(path, "1.0")]

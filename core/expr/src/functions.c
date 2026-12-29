@@ -48,12 +48,13 @@ JuiExprStatus functions_concat(JuiExpr *expr, const JuiData *data, uint32_t coun
     uint32_t start = expr->scratch_used;
     uint32_t first = jui_expr_member_cap - 1 - (expr->stack_used - count);
     JuiExprStatus status = jui_expr_ok;
-    for (uint32_t i = 0; i < count && status == jui_expr_ok; i++) {
+    bool whole = count == 1 && expr->members[first].type == jui_type_string;
+    for (uint32_t i = 0; !whole && i < count && status == jui_expr_ok; i++) {
         status = append(expr, data, &expr->members[first - i]);
     }
     expr->stack_used -= count;
     JuiBytes joined = {expr->scratch + start, expr->scratch_used - start};
     value_blank(jui_type_string, result);
-    result->text = joined;
+    result->text = whole ? expr->members[first].text : joined;
     return status;
 }

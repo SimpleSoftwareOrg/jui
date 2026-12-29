@@ -190,7 +190,8 @@ __attribute__((minsize)) uint32_t program_store(Protocol *protocol, RecordsSpan 
     uint32_t room = 0;
     uint8_t *cursor = outbox_cursor(&protocol->outbox, &room);
     uint32_t length = records_program_finish(&protocol->program, cursor, room);
-    if (protocol->program.failed || (length > 0 && !records_program_check(cursor, length, false))) {
+    bool crowded = records_program_held(&protocol->program) > records_program_values;
+    if (crowded || protocol->program.failed || (length > 0 && !records_program_check(cursor, length, false))) {
         protocol->message.component.binds = property_binds(protocol);
         return protocol_fail(protocol, records_code_validation_failed, limit_value);
     }

@@ -5,7 +5,7 @@
 #include "sample.h"
 #include "walk.h"
 
-static uint64_t program_words[1024];
+static uint64_t program_words[(records_program_header_bytes + records_cap_program_ops * records_size_op) / 8 + 1];
 static RecordsProgramWriter writer;
 
 static uint8_t *program_bytes(void) {
