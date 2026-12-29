@@ -31,6 +31,9 @@ uint32_t jui_frame_list_path(const JuiEngine *engine, uint32_t node, JuiBytes *p
 uint32_t jui_frame_list_of(const JuiEngine *engine, uint32_t node);
 bool jui_frame_window_send(JuiEngine *engine, const JuiVisibleRange *seen);
 void jui_frame_missing(JuiFrame *frame, uint32_t node);
+void jui_frame_hide_unmounted(JuiFrame *frame, uint32_t node);
+void jui_frame_hide_below(JuiFrame *frame, uint32_t node);
+void jui_frame_show_children(JuiFrame *frame, uint32_t node);
 void jui_frame_wake(JuiEngine *engine, uint64_t due);
 void jui_frame_windows_turn(JuiEngine *engine);
 

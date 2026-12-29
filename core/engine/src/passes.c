@@ -133,7 +133,7 @@ static bool in_round(const JuiFrame *frame, uint32_t node) {
 static bool hidden_now(JuiFrame *frame, uint32_t node) {
     uint32_t parent = frame->parent[node];
     if (parent != jui_row_none && jui_frame_hidden(frame, parent)) {
-        jui_frame_hide(frame, node);
+        jui_frame_hide_below(frame, node);
     }
     return jui_frame_hidden(frame, node);
 }
@@ -179,6 +179,7 @@ static void constrain_in(JuiEngine *engine, uint32_t node, uint32_t space) {
     default_constraints(frame, node, max);
     frame->current = node;
     if (!hidden_now(frame, node)) {
+        jui_frame_show_children(frame, node);
         parts_constrain(engine, node, max);
         page_free(engine, node, max);
         hide_unbound(engine, node);
