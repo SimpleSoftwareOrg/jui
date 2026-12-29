@@ -315,13 +315,18 @@ static void text_event(uint32_t opcode) {
     text_input_event(&window, &message);
 }
 
-static void a_password_is_told_at_once_and_only_when_it_changes(ctest_t *test) {
-    uint32_t hints = UINT32_MAX;
+static int entered_window(ctest_t *test, uint32_t *hints) {
     int reader = text_window();
     CHECK(test, reader >= 0);
     text_event(zwp_text_input_v3_enter_event);
     CHECK(test, wire_flush(&window.wire));
-    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_normal);
+    CHECK_EQ_U64(test, content_sent(reader, hints), zwp_text_input_v3_content_purpose_normal);
+    return reader;
+}
+
+static void a_password_is_told_at_once_and_only_when_it_changes(ctest_t *test) {
+    uint32_t hints = UINT32_MAX;
+    int reader = entered_window(test, &hints);
     CHECK_EQ_U64(test, hints, 0);
     wayland_text_secret(&window, true);
     CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_password);
@@ -348,20 +353,32 @@ static void a_window_that_comes_back_tells_a_password_first(ctest_t *test) {
     close(window.wire.socket);
 }
 
-static void composed(const char *text) {
+static void text_string(uint32_t opcode, const char *text) {
     uint32_t values[4] = {(uint32_t)strlen(text) + 1, 0, 0, 0};
     memcpy(&values[1], text, strlen(text) + 1);
-    struct wire_message message = message_of(zwp_text_input_v3_preedit_string_event, values, 4);
+    struct wire_message message = message_of(opcode, values, 4);
     text_input_event(&window, &message);
+}
+
+static void composed(const char *text) {
+    text_string(zwp_text_input_v3_preedit_string_event, text);
     text_event(zwp_text_input_v3_done_event);
+}
+
+static void committed(const char *text) {
+    text_string(zwp_text_input_v3_commit_string_event, text);
+    text_event(zwp_text_input_v3_done_event);
+}
+
+static void take_one(ctest_t *test, uint32_t kind) {
+    struct wayland_input input = {0};
+    CHECK(test, wayland_next_input(&window, &input));
+    CHECK_EQ_U64(test, input.kind, kind);
 }
 
 static void a_composition_is_never_broken_off_by_the_early_word(ctest_t *test) {
     uint32_t hints = UINT32_MAX;
-    int reader = text_window();
-    text_event(zwp_text_input_v3_enter_event);
-    CHECK(test, wire_flush(&window.wire));
-    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_normal);
+    int reader = entered_window(test, &hints);
     composed("ni");
     wayland_text_secret_early(&window);
     CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
@@ -371,6 +388,87 @@ static void a_composition_is_never_broken_off_by_the_early_word(ctest_t *test) {
     CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_normal);
     wayland_text_secret_early(&window);
     CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_password);
+    close(reader);
+    close(window.wire.socket);
+}
+
+static void a_dropped_composition_starts_the_input_method_anew(ctest_t *test) {
+    uint32_t hints = UINT32_MAX;
+    int reader = entered_window(test, &hints);
+    composed("abc");
+    wayland_text_composes(&window, false);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
+    take_one(test, wayland_input_preedit);
+    wayland_text_composes(&window, true);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
+    struct wayland_input press = {.kind = wayland_input_button, .pressed = true};
+    window_push(&window, &press);
+    take_one(test, wayland_input_button);
+    uint32_t before = window.text.commits;
+    wayland_text_composes(&window, false);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_normal);
+    CHECK_EQ_U64(test, window.text.commits, before + 1);
+    wayland_text_composes(&window, false);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
+    close(reader);
+    close(window.wire.socket);
+}
+
+static void a_composition_that_ends_by_itself_sends_nothing(ctest_t *test) {
+    uint32_t hints = UINT32_MAX;
+    int reader = entered_window(test, &hints);
+    composed("abc");
+    take_one(test, wayland_input_preedit);
+    composed("");
+    take_one(test, wayland_input_preedit);
+    wayland_text_composes(&window, false);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
+    composed("abc");
+    take_one(test, wayland_input_preedit);
+    committed("abc");
+    take_one(test, wayland_input_text);
+    wayland_text_composes(&window, false);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
+    text_string(zwp_text_input_v3_commit_string_event, "ab");
+    composed("cd");
+    take_one(test, wayland_input_text);
+    take_one(test, wayland_input_preedit);
+    wayland_text_composes(&window, true);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
+    wayland_text_composes(&window, false);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_normal);
+    close(reader);
+    close(window.wire.socket);
+}
+
+static void a_password_or_leave_during_a_composition_enables_at_most_once(ctest_t *test) {
+    uint32_t hints = UINT32_MAX;
+    int reader = entered_window(test, &hints);
+    composed("abc");
+    take_one(test, wayland_input_preedit);
+    wayland_text_secret_early(&window);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
+    uint32_t before = window.text.commits;
+    wayland_text_secret(&window, true);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_password);
+    wayland_text_composes(&window, false);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
+    CHECK_EQ_U64(test, window.text.commits, before + 1);
+    wayland_text_secret(&window, false);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_normal);
+    composed("abc");
+    take_one(test, wayland_input_preedit);
+    text_event(zwp_text_input_v3_leave_event);
+    before = window.text.commits;
+    wayland_text_composes(&window, false);
+    CHECK(test, wire_flush(&window.wire));
+    CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
+    CHECK_EQ_U64(test, window.text.commits, before);
+    text_event(zwp_text_input_v3_enter_event);
+    CHECK(test, wire_flush(&window.wire));
+    CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_normal);
+    wayland_text_composes(&window, false);
+    CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
     close(reader);
     close(window.wire.socket);
 }
@@ -392,4 +490,7 @@ CTEST_SUITE("linux_wayland",
             {"send_to_closed_reader_returns", send_to_closed_reader_returns},
             {"a_password_is_told_at_once_and_only_when_it_changes", a_password_is_told_at_once_and_only_when_it_changes},
             {"a_window_that_comes_back_tells_a_password_first", a_window_that_comes_back_tells_a_password_first},
-            {"a_composition_is_never_broken_off_by_the_early_word", a_composition_is_never_broken_off_by_the_early_word})
+            {"a_composition_is_never_broken_off_by_the_early_word", a_composition_is_never_broken_off_by_the_early_word},
+            {"a_dropped_composition_starts_the_input_method_anew", a_dropped_composition_starts_the_input_method_anew},
+            {"a_composition_that_ends_by_itself_sends_nothing", a_composition_that_ends_by_itself_sends_nothing},
+            {"a_password_or_leave_during_a_composition_enables_at_most_once", a_password_or_leave_during_a_composition_enables_at_most_once})
