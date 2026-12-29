@@ -37,6 +37,7 @@ bool transport_open(Transport *transport, const TransportConfig *config) {
     transport->owner = link_none;
     transport->random_used = transport_random_bytes;
     transport->reset_pending = false;
+    transport->act_lost = false;
     transport->pending_delete.state = transport_delete_state_none;
     transport->pending_delete.length = 0;
     protocol_open(&transport->protocol, &config->protocol);
@@ -65,6 +66,7 @@ void transport_close(Transport *transport) {
     transport->pending_delete.state = transport_delete_state_none;
     transport->pending_delete.length = 0;
     transport->reset_pending = false;
+    transport->act_lost = false;
     transport->status.state = transport_state_ended;
 }
 
@@ -213,6 +215,9 @@ void transport_step(Transport *transport, uint64_t now) {
     actions_step(transport, now);
     step_link(transport, &transport->stream, now);
     step_link(transport, &transport->action, now);
+    if (transport->act_lost && protocol_act_lost(&transport->protocol)) {
+        transport->act_lost = false;
+    }
 }
 
 static bool link_events(const Transport *transport, const TransportLink *link, struct pollfd *descriptor) {

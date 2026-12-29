@@ -126,6 +126,7 @@ It also says "Not sent: the page has just changed" when the data of an action ch
 
 The same line says "The last step may be lost" when the connection was cut between the act and the agent's answer
 ([transport.md](transport.md)); if the cut took the page away, it says so on the first page of the new session. The agent gets no error for it.
+The Linux window says it too, for a failed `POST` (including one cut before its answer begins), a line thrown away after the clean end of the stream, or a line waiting at a disconnect.
 A component of the core that has something to say there calls `jui_frame_say` with one of `JuiSaid` (`core/frame/loss.h`).
 
 The line goes, and the same loss is told again, only when new records came for the page and it fits at its full height. When the line has come a
