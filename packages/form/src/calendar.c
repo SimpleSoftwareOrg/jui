@@ -131,7 +131,7 @@ static uint32_t pressed_on(SdkNode node, SdkPoint where) {
     uint32_t keep = sdk_state(node) & form_serial_mask;
     if (hit == form_hit_previous || hit == form_hit_next) {
         sdk_set_state(node, keep | (hit == form_hit_previous ? held_previous : held_next));
-    } else if (hit != form_hit_none) {
+    } else if (hit != form_hit_none && form_allowed(&marks, hit)) {
         sdk_set_state(node, hit | held_day);
     }
     return 1;
