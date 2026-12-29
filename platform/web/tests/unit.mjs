@@ -119,10 +119,19 @@ console.log('ok   set_value: the a11y action carries the byte length, the text c
 
 assert.equal(actionForKey(23, 'ArrowUp'), a11yKind.increment);
 assert.equal(actionForKey(23, 'ArrowLeft'), a11yKind.decrement);
+assert.equal(actionForKey(23, 'ArrowUp', flag.focusable), a11yKind.increment);
+assert.equal(actionForKey(23, 'ArrowLeft', flag.focusable), a11yKind.decrement);
 assert.equal(actionForKey(2, 'ArrowUp'), 0);
 assert.equal(actionForKey(12, 'Escape'), a11yKind.dismiss);
+assert.equal(actionForKey(12, 'Escape', flag.focusable), a11yKind.dismiss);
 assert.equal(actionForKey(7, 'PageDown'), a11yKind.scroll_forward);
 assert.equal(actionForKey(7, 'PageUp'), a11yKind.scroll_backward);
+assert.equal(actionForKey(1, 'PageDown'), a11yKind.scroll_forward);
+assert.equal(actionForKey(8, 'PageUp'), a11yKind.scroll_backward);
+assert.equal(actionForKey(27, 'PageDown', flag.focusable), 0);
+assert.equal(actionForKey(27, 'PageUp', flag.focusable), 0);
+assert.equal(actionForKey(2, 'PageDown', flag.focusable), 0);
+assert.equal(actionForKey(2, 'PageUp', flag.focusable | flag.disabled), 0);
 console.log('ok   mirror keys to accessibility actions');
 
 const tolerated = [

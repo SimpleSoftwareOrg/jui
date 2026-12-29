@@ -26,7 +26,33 @@ const messages = [
 ];
 const less = [{ version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: ['last'] }] } }];
 const bareMessages = [messages[0], { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Text', text: 'Nothing to press' }] } }];
-const codes = { Tab: 9, Enter: 13, ' ': 32, End: 35 };
+const codes = { Tab: 9, Enter: 13, ' ': 32, End: 35, PageUp: 33, PageDown: 34, Escape: 27, ArrowUp: 38, ArrowDown: 40, ArrowRight: 39, ArrowLeft: 37 };
+const formCatalog = 'io.github.simplesoftwareorg.jui.form.v1';
+const overlayCatalog = 'io.github.simplesoftwareorg.jui.overlay.v1';
+const calendarLines = Array.from({ length: 40 }, (_, index) => `cal_line${index}`);
+const calendarMessages = [
+  { version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
+  { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: ['cal', 'btn', 'off', 'note', ...calendarLines] },
+    { id: 'cal', '@catalogId': formCatalog, component: 'Calendar', value: { '@path': '/day' }, month: { '@path': '/shown' }, action: { event: { name: 'turn', context: { month: { '@path': '/shown' } } } } },
+    { id: 'btn', component: 'Button', child: 'btn_words', action }, { id: 'btn_words', component: 'Text', text: 'Go' },
+    { id: 'off', component: 'TextField', label: 'Off', disabled: true, value: { '@path': '/off' } },
+    { id: 'note', component: 'TextField', label: 'Note', variant: 'longText', value: { '@path': '/note' } },
+    ...calendarLines.map((id) => ({ id, component: 'Text', text: id }))] } },
+  { version: '1.0', updateDataModel: { surfaceId: 'main', value: { day: '', shown: '2027-01', off: 'closed', note: 'one\ntwo\nthree' } } },
+];
+const dialogMessages = [
+  { version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
+  { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: ['open', 'dlg'] },
+    { id: 'open', component: 'Button', child: 'open_t', action: { event: { name: 'open' } } }, { id: 'open_t', component: 'Text', text: 'Open' },
+    { id: 'dlg', '@catalogId': overlayCatalog, component: 'Dialog', title: 'Ask', open: { '@path': '/open' }, children: ['inside_btn'] },
+    { id: 'inside_btn', component: 'Button', child: 'inside_t', action }, { id: 'inside_t', component: 'Text', text: 'Inside' }] } },
+  { version: '1.0', updateDataModel: { surfaceId: 'main', value: { open: true } } },
+];
+const listItemMessages = [
+  { version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
+  { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', '@catalogId': 'io.github.simplesoftwareorg.jui.log.v1', component: 'LogView', label: 'Build' }] } },
+  { version: '1.0', juiAppendLog: { surfaceId: 'main', componentId: 'root', lines: Array.from({ length: 60 }, (_, index) => `log line ${index}`) } },
+];
 const inside = (state) => state.where === 'mirror' || state.where === 'app';
 const cases = [
   ...['button', 'checkbox', 'slider', 'textbox'].map((role) => [role, 'Tab', 0, 'stays in the app', (before, after) => inside(after)]),
@@ -37,9 +63,9 @@ const cases = [
 ];
 let failures = 0;
 
-const press = async (session, key, modifiers = 0) => {
+const press = async (session, key, modifiers = 0, autoRepeat = false) => {
   const text = { Enter: '\r', ' ': ' ' }[key];
-  await session.send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: codes[key], modifiers, ...(text ? { text } : {}) });
+  await session.send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: codes[key], modifiers, autoRepeat, ...(text ? { text } : {}) });
   await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: codes[key], modifiers });
 };
 const read = `(() => {
@@ -244,14 +270,128 @@ async function busy(session, url) {
   await session.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
 }
 
+async function pageKeys(session, baseUrl) {
+  const calUrl = `${baseUrl}&stream=mirror_keys_calendar.jsonl`;
+  const openCal = async () => {
+    await session.send('Page.navigate', { url: calUrl });
+    await until(session, `document.querySelector('[data-jui-a11y] [role=grid]') && document.querySelector('[data-jui-a11y] [role=button][tabindex="-1"]') || null`, wait, 'the calendar page');
+  };
+  const label = (selector) => evaluate(session, `document.querySelector(${JSON.stringify(selector)})?.getAttribute('aria-label') ?? null`);
+  const topOf = (selector) => evaluate(session, `Math.round(document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect().top ?? -9999)`);
+  const sentCount = () => evaluate(session, `window.juiMessages.filter(({ type }) => type === 'action').length`);
+
+  await openCal();
+  await evaluate(session, `document.querySelector('[data-jui-a11y] [role=grid]').focus()`);
+  await sleep(400);
+  const startMonth = await label('[data-jui-a11y] [role=grid]');
+  await press(session, 'PageDown');
+  const nextOk = await until(session, `document.querySelector('[data-jui-a11y] [role=grid]')?.getAttribute('aria-label')?.startsWith('Feb 2027') || null`, answer, 'Feb 2027').then(() => true, () => false);
+  check('PageDown on the mirror element of a Calendar shows the next month', nextOk, `${startMonth} -> ${await label('[data-jui-a11y] [role=grid]')}`);
+
+  await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'PageDown', code: 'PageDown', windowsVirtualKeyCode: codes.PageDown });
+  await sleep(100);
+  await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'PageDown', code: 'PageDown', windowsVirtualKeyCode: codes.PageDown, autoRepeat: true });
+  await sleep(100);
+  await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'PageDown', code: 'PageDown', windowsVirtualKeyCode: codes.PageDown, autoRepeat: true });
+  await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'PageDown', code: 'PageDown', windowsVirtualKeyCode: codes.PageDown });
+  const repeatOk = await until(session, `document.querySelector('[data-jui-a11y] [role=grid]')?.getAttribute('aria-label')?.startsWith('May 2027') || null`, answer, 'May 2027').then(() => true, () => false);
+  await sleep(300);
+  const afterRepeat = await label('[data-jui-a11y] [role=grid]');
+  check('PageDown held down advances one month per event, nothing twice', repeatOk && afterRepeat?.startsWith('May 2027'), `Feb 2027 -> ${afterRepeat}`);
+
+  await press(session, 'PageUp');
+  const prevOk = await until(session, `document.querySelector('[data-jui-a11y] [role=grid]')?.getAttribute('aria-label')?.startsWith('Apr 2027') || null`, answer, 'Apr 2027').then(() => true, () => false);
+  check('PageUp on the mirror element of a Calendar shows the previous month', prevOk, `${afterRepeat} -> ${await label('[data-jui-a11y] [role=grid]')}`);
+
+  await openCal();
+  await evaluate(session, `document.querySelector('[data-jui-a11y] [role=button][tabindex="-1"]').focus()`);
+  await sleep(400);
+  const btnBefore = await topOf('[data-jui-a11y] [role=grid]');
+  await press(session, 'PageDown');
+  await sleep(500);
+  const btnAfter = await topOf('[data-jui-a11y] [role=grid]');
+  check('PageDown on the mirror element of a Button on a longer page scrolls the page', btnAfter < btnBefore, `${btnBefore} -> ${btnAfter}`);
+
+  await openCal();
+  const offBefore = await topOf('[data-jui-a11y] [role=grid]');
+  const offSentBefore = await sentCount();
+  await evaluate(session, `(() => { const el = document.querySelector('[data-jui-a11y] [aria-disabled="true"]'); el.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true })); })()`);
+  await sleep(500);
+  const offAfter = await topOf('[data-jui-a11y] [role=grid]');
+  const offSentAfter = await sentCount();
+  check('PageDown on a disabled control sends nothing to it and scrolls the page', offAfter < offBefore && offSentAfter === offSentBefore, `top ${offBefore} -> ${offAfter}, sent ${offSentBefore} -> ${offSentAfter}`);
+
+  await openCal();
+  const textBefore = await topOf('[data-jui-a11y] [role=grid]');
+  await evaluate(session, `(() => { const el = [...document.querySelectorAll('[data-jui-a11y] span')].find((node) => node.textContent === 'cal_line0'); el.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true, cancelable: true })); })()`);
+  await sleep(500);
+  const textAfter = await topOf('[data-jui-a11y] [role=grid]');
+  check('PageDown on a Text mirror element scrolls the page', textAfter < textBefore, `${textBefore} -> ${textAfter}`);
+
+  await openCal();
+  const noteSelector = `[...document.querySelectorAll('[data-jui-a11y] [role=textbox]')].find((el) => el.getAttribute('aria-label')?.startsWith('Note'))`;
+  const canvasBoxBefore = await topOf('[data-jui-a11y] [role=grid]');
+  await evaluate(session, `${noteSelector}.focus()`);
+  await sleep(400);
+  const mirrorBoxStart = await topOf('[data-jui-a11y] [role=grid]');
+  await press(session, 'PageDown');
+  await sleep(500);
+  const mirrorBoxAfter = await topOf('[data-jui-a11y] [role=grid]');
+  await openCal();
+  await session.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 200, y: 200, deltaX: 0, deltaY: 200 });
+  await sleep(400);
+  const canvasBoxStart = await topOf('[data-jui-a11y] [role=grid]');
+  await evaluate(session, `(() => { const box = ${noteSelector}.getBoundingClientRect(); return [box.x + 10, box.y + 10]; })()`).then(async ([x, y]) => {
+    await session.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+    await session.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+  });
+  await sleep(400);
+  await press(session, 'PageDown');
+  await sleep(500);
+  const canvasBoxAfter = await topOf('[data-jui-a11y] [role=grid]');
+  check('PageDown on a multiline TextField matches the canvas', mirrorBoxAfter < mirrorBoxStart && canvasBoxAfter < canvasBoxStart && mirrorBoxAfter - mirrorBoxStart === canvasBoxAfter - canvasBoxStart, `before ${canvasBoxBefore}, mirror ${mirrorBoxStart} -> ${mirrorBoxAfter}, canvas ${canvasBoxStart} -> ${canvasBoxAfter}`);
+
+  await session.send('Page.navigate', { url: `${baseUrl}&stream=mirror_keys_dialog.jsonl` });
+  await until(session, `document.querySelector('[data-jui-a11y] [role=dialog]') || null`, wait, 'the dialog');
+  await evaluate(session, `document.querySelector('[data-jui-a11y] [role=dialog] [role=button]').focus()`);
+  await sleep(400);
+  await press(session, 'Escape');
+  const closed = await until(session, `document.querySelector('[data-jui-a11y] [role=dialog]') ? null : true`, answer, 'closed dialog').then(() => true, () => false);
+  await sleep(200);
+  const openAgain = await evaluate(session, `Boolean(document.querySelector('[data-jui-a11y] [role=dialog]'))`);
+  check('Escape on a focused control in a Dialog closes it once', closed && !openAgain, `closed=${closed} openAgain=${openAgain}`);
+
+  await open(session, `${baseUrl}&stream=mirror_keys.jsonl`);
+  await evaluate(session, `document.querySelector('[data-jui-a11y] [role=slider]').focus()`);
+  await sleep(400);
+  const sliderBefore = await evaluate(session, `document.querySelector('[data-jui-a11y] [role=slider]')?.getAttribute('aria-valuetext')`);
+  await press(session, 'ArrowUp');
+  await sleep(400);
+  const sliderUp = await evaluate(session, `document.querySelector('[data-jui-a11y] [role=slider]')?.getAttribute('aria-valuetext')`);
+  await press(session, 'ArrowDown');
+  await sleep(400);
+  const sliderDown = await evaluate(session, `document.querySelector('[data-jui-a11y] [role=slider]')?.getAttribute('aria-valuetext')`);
+  check('Arrow keys on a Slider move one step', Number(sliderUp) === Number(sliderBefore) + 1 && Number(sliderDown) === Number(sliderBefore), `${sliderBefore} -> ${sliderUp} -> ${sliderDown}`);
+
+  await session.send('Page.navigate', { url: `${baseUrl}&stream=mirror_keys_log.jsonl` });
+  await until(session, `document.querySelector('[data-jui-a11y] [role=listitem]') || null`, wait, 'the log listitem');
+  const logBefore = await evaluate(session, `document.querySelector('[data-jui-a11y] [role=listitem]')?.textContent`);
+  await evaluate(session, `document.querySelector('[data-jui-a11y] [role=listitem]').dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true, cancelable: true }))`);
+  await sleep(500);
+  const logAfter = await evaluate(session, `document.querySelector('[data-jui-a11y] [role=listitem]')?.textContent`);
+  check('PageUp on a LogView listitem scrolls the log', logAfter !== logBefore, `${logBefore} -> ${logAfter}`);
+}
+
 async function main() {
-  for (const [name, lines] of [['mirror_keys.jsonl', messages], ['mirror_keys_less.jsonl', less], ['mirror_keys_bare.jsonl', bareMessages]]) writeFileSync(join(stage, name), lines.map((message) => `${JSON.stringify(message)}\n`).join(''));
+  for (const [name, lines] of [['mirror_keys.jsonl', messages], ['mirror_keys_less.jsonl', less], ['mirror_keys_bare.jsonl', bareMessages], ['mirror_keys_calendar.jsonl', calendarMessages], ['mirror_keys_dialog.jsonl', dialogMessages], ['mirror_keys_log.jsonl', listItemMessages]]) writeFileSync(join(stage, name), lines.map((message) => `${JSON.stringify(message)}\n`).join(''));
   const server = await serve(stage);
   const { chrome, session } = await launch(profile, icd);
   try {
     await session.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     await session.send('Emulation.setDeviceMetricsOverride', { width: 800, height: 400, deviceScaleFactor: 1, mobile: false });
-    const url = `http://127.0.0.1:${server.address().port}/plain/index.html?debug&protocol=protocol.wasm&stream=mirror_keys.jsonl&render=worker&adapter=${webgl ? 'webgl2' : 'swiftshader'}`;
+    const baseUrl = `http://127.0.0.1:${server.address().port}/plain/index.html?debug&protocol=protocol.wasm&render=worker&adapter=${webgl ? 'webgl2' : 'swiftshader'}`;
+    const url = `${baseUrl}&stream=mirror_keys.jsonl`;
+    await pageKeys(session, baseUrl);
     await judge(session, url, ['button', 'End', 0, 'scrolls the page', (before, after) => after.top < before.top], 'canvas');
     await open(session, url);
     await evaluate(session, `document.querySelector('[data-jui-a11y] [role=checkbox]').click()`);
