@@ -480,12 +480,13 @@ const pasteRequest = 2;
 function listenKeys(target, input, canvas) {
   const { ownBatch: batch, addRecord: add } = input;
   const plain = () => !('value' in target) || input.editor.textHelper.isLate; // nothing takes the letters
-  const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
   const chord = (event) => modifiersOf(event) & (modifier.control | modifier.meta);
+  const letter = (event) => (chord(event) && /^Key[A-Z]$/.test(event.code) && /^(?!\p{Script=Latin})\p{Letter}$/u.test(event.key) ? event.code[3] : event.key);
+  const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(letter(event)), modifiersOf(event), event.repeat ? 1 : 0));
   const typed = (event) => !chord(event) && [...event.key].length === 1;
   // The browser's own: clipboard, zoom and reload (#1396). On the mirror (#1630) also the menu keys, whose `contextmenu` it answers, and in a
   // text box everything but Tab, Page Up and Page Down.
-  const own = (event) => event.key === 'F5' || chord(event) && /^[cvxr0+=-]$/i.test(event.key)
+  const own = (event) => event.key === 'F5' || chord(event) && /^[cvxr0+=-]$/i.test(letter(event))
     || (event.target.isContentEditable ? !/^(Tab|PageUp|PageDown)$/.test(event.key) : event.target !== target && /^(ContextMenu|F10)$/.test(event.key));
   target.addEventListener('keydown', (event) => {
     const { editor } = input;
