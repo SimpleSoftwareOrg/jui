@@ -129,7 +129,7 @@ bool jui_frame_try(uint32_t node, uint32_t how) {
     if ((how != jui_try_held && (!form || !sends(engine, node))) || !walk_area(engine, area, reader, how)) {
         return false;
     }
-    engine->tried = (JuiTried){{frame->row[area], frame->item[area]}, reader, true};
+    engine->tried = (JuiTried){{frame->row[area], frame->item[area]}, reader, true, context_told_again(&engine->told)};
     return true;
 }
 
@@ -141,10 +141,12 @@ void jui_frame_keep_wrong(JuiEngine *engine, uint32_t node) {
     }
     uint32_t asks = frame->marks.asks[node] & (jui_asks_quiet | jui_asks_missing);
     bool wrong = (entry->flags & sdk_a11y_invalid) != 0 || asks == jui_asks_missing;
-    if (engine->tried.waits && (wrong || jui_frame_hinted_invalid(frame, node)) && read_by(engine, node, engine->tried.reader)) {
+    bool tried = engine->tried.waits && (wrong || jui_frame_hinted_invalid(frame, node)) && read_by(engine, node, engine->tried.reader);
+    if (tried) {
         frame->marks.asks[node] |= jui_asks_mending;
+        context_told_count(node, entry);
     }
     if (!context_in_hand(node)) {
-        context_wrong(node, entry, wrong);
+        context_wrong(node, entry, wrong, tried);
     }
 }
