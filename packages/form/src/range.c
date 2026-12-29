@@ -266,7 +266,8 @@ static bool outside_grid(SdkNode node, SdkPoint where) {
 }
 
 static uint32_t pressed(SdkNode node, SdkPoint where) {
-    uint32_t keep = sdk_state(node) & form_serial_mask;
+    uint32_t mouse = (uint32_t)form_pan_mouse << form_pan_shift;
+    uint32_t keep = (sdk_state(node) & form_serial_mask) | mouse;
     uint32_t hit = part_of(node, where);
     if (hit == field_held) {
         sdk_set_state(node, keep | field_held);
@@ -274,11 +275,11 @@ static uint32_t pressed(SdkNode node, SdkPoint where) {
         sdk_set_state(node, keep | (hit == form_hit_previous ? held_previous : held_next));
     } else if (hit != form_hit_none) {
         FormDayMarks marks = marks_of(node);
-        if (form_allowed(&marks, hit)) {
-            sdk_set_state(node, hit | held_day);
-        }
+        sdk_set_state(node, form_allowed(&marks, hit) ? (hit | mouse | held_day) : keep);
     } else if (opened(node) && outside_grid(node, where)) {
         sdk_set_state(node, keep | outside_held);
+    } else {
+        sdk_set_state(node, keep);
     }
     return 1;
 }
@@ -286,6 +287,15 @@ static uint32_t pressed(SdkNode node, SdkPoint where) {
 static void paged(SdkNode node, uint32_t state) {
     uint32_t serial = form_months_moved(cursor(node), (state & held_previous) != 0 ? -1 : 1);
     sdk_set_state(node, serial);
+}
+
+static uint32_t panned(SdkNode node, uint32_t argument) {
+    int32_t delta = 0;
+    uint32_t used = opened(node) ? form_month_pan(node, argument, &delta) : 0;
+    if (delta != 0) {
+        sdk_set_state(node, form_months_moved(cursor(node), delta) | ((uint32_t)form_pan_turned << form_pan_shift));
+    }
+    return used;
 }
 
 static uint32_t released(SdkNode node, uint32_t inside) {
@@ -315,6 +325,7 @@ static uint32_t closed_key(SdkNode node, uint32_t key) {
 }
 
 static uint32_t keyed(SdkNode node, uint32_t key) {
+    sdk_set_state(node, sdk_state(node) & form_serial_mask);
     if (!opened(node)) {
         return closed_key(node, key);
     }
@@ -346,6 +357,8 @@ uint32_t form_range_event(SdkNode node, uint32_t kind, uint32_t argument) {
     case sdk_event_parts: return word_of(node);
     case sdk_event_press: return pressed(node, argument);
     case sdk_event_release: return released(node, argument);
+    case sdk_event_scroll: return panned(node, argument);
+    case sdk_event_context: return form_month_context(node);
     case sdk_event_key: return keyed(node, argument);
     default: return 0;
     }
