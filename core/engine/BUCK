@@ -1330,3 +1330,16 @@ c_test(
         "//theme:theme",
     ],
 )
+
+c_test(
+    name = "select_drag_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/select_drag_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+    ],
+)
