@@ -81,9 +81,12 @@ static int64_t cell_number(SdkNode grid, uint32_t field, uint32_t type) {
     return type == table_data_column_type_boolean ? sdk_number(grid, field) : sdk_number_wide(grid, field);
 }
 
-static int64_t row_key(SdkNode grid, uint32_t row, SdkNode column) {
+static int64_t row_key(SdkNode grid, uint32_t row, SdkNode column, bool descending) {
     uint32_t type = table_type(column);
     uint32_t field = table_row_ref(grid, row, column);
+    if (type != table_data_column_type_boolean && !text_keyed(type) && sdk_text_length(grid, field) == 0) {
+        return descending ? INT64_MIN : INT64_MAX;
+    }
     if (numeric(type)) {
         return cell_number(grid, field, type);
     }
@@ -180,7 +183,7 @@ void table_view_sort(TableView *slot, SdkNode grid) {
         SdkNode column = columns[i - 1];
         bool descending = clauses[i - 1].mark == table_sort_down;
         for (uint32_t j = 0; j < slot->count; j++) {
-            keys[j] = row_key(grid, slot->order[j], column);
+            keys[j] = row_key(grid, slot->order[j], column, descending);
         }
         if (text_keyed(table_type(column))) {
             TableTextSort sort = {0, grid, column, cell_text, clause_text, table_cell_cap, descending};
