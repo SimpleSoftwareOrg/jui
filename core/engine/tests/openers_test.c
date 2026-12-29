@@ -395,6 +395,18 @@ static void a_scoped_menu_target_still_leaves_on_tab(ctest_t *test) {
     CHECK_EQ_U64(test, engine.frame.overlay_count, 0);
 }
 
+static void tab_walks_on_when_it_came_by_tab(ctest_t *test) {
+    picker_screen(picker_kind);
+    focus_slot(slot_last);
+    kit_key(&engine, key_tab, 0);
+    CHECK_EQ_U64(test, engine.focus.row, engine.frame.row[kit_node_of(&engine, slot_first)]);
+    CHECK(test, engine.focus.by_tab);
+    kit_key(&engine, key_tab, 0);
+    CHECK_EQ_U64(test, engine.focus.row, engine.frame.row[kit_node_of(&engine, slot_second)]);
+    kit_key(&engine, key_tab, 0);
+    CHECK_EQ_U64(test, engine.focus.row, engine.frame.row[kit_node_of(&engine, slot_one)]);
+}
+
 static void tab_wraps_past_lifted_options(ctest_t *test) {
     static const uint32_t root[] = {slot_menu, slot_last};
     static const uint32_t options[] = {slot_first, slot_second};
@@ -429,4 +441,5 @@ CTEST_SUITE("openers",
             {"a_gone_lifted_child_survives_a_snapshot", a_gone_lifted_child_survives_a_snapshot},
             {"tab_leaves_lifted_children_in_one_press", tab_leaves_lifted_children_in_one_press},
             {"a_scoped_menu_target_still_leaves_on_tab", a_scoped_menu_target_still_leaves_on_tab},
+            {"tab_walks_on_when_it_came_by_tab", tab_walks_on_when_it_came_by_tab},
             {"tab_wraps_past_lifted_options", tab_wraps_past_lifted_options})

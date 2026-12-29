@@ -322,6 +322,7 @@ static bool tab_step(JuiEngine *engine, uint32_t index, uint32_t skip, Leap *lea
     }
     if (next != jui_row_none) {
         input_focus_shown(engine, next);
+        engine->focus.by_tab = true;
     }
     return next != jui_row_none;
 }
@@ -366,7 +367,7 @@ static uint32_t tab_start(const JuiEngine *engine, uint32_t *skip) {
     uint32_t parent = index != jui_row_none ? frame->parent[frame->targets[index].node] : jui_row_none;
     bool lifted = parent < frame->nodes && jui_frame_overlay_of(frame, parent) < jui_overlay_cap;
     uint32_t owner = lifted ? parts_target_of(frame, frame->row[parent], frame->item[parent]) : jui_row_none;
-    if (owner == jui_row_none) {
+    if (owner == jui_row_none || engine->focus.by_tab) {
         return index;
     }
     *skip = parent;

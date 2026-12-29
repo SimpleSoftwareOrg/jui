@@ -530,7 +530,7 @@ wheel or a glide moves the content under a resting mouse, the engine tests the k
 comes under the pointer is hovered; a touch keeps no position. The mouse cursor follows the hovered target's role: a role is all a component
 gives for it unless it calls `sdk_hover_takes` for the part under the pointer, and a drag area (`sdk_drag_area`) on a `columnheader` gives the column resize cursor, on a `log` the pointer (the LogView's "Jump to end" bar).
 Tab and back-tab move the focus between the `sdk_focus` targets in reading order (top, then left); they never reach a package.
-From a target whose parent has lifted its children over the page (`sdk_overlay_children`) and is a target itself, Tab starts at that parent, so it leaves a Select or AutoComplete list in one press.
+From a target whose parent has lifted its children over the page (`sdk_overlay_children`) and is a target itself, Tab starts at that parent, so it leaves a Select or AutoComplete list in one press. When Tab itself brought the focus there, as into a list that always stays open, it goes on to the next child.
 After a Tab the engine scrolls the focused target's nearest scroll container so the target is in view, in whole target steps.
 Wheel input goes to the innermost scroll container under the pointer that can move, and what it cannot use goes to the containers
 around it; only then does `sdk_event_scroll` reach the packages. A finger reaches a component with rows of its own by `sdk_scroll_rows` and `sdk_event_rows`. A pointer that moves more than `jui_scroll_slop` pixels after a press

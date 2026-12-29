@@ -164,6 +164,7 @@ void sdk_focus_move(SdkNode node) {
     engine->focus.caret = 0;
     engine->focus.anchor = 0;
     engine->focus.keyboard = jui_focus_shown;
+    engine->focus.by_tab = false;
     engine->focus.was_shown = !jui_frame_hidden(&engine->frame, node);
 }
 

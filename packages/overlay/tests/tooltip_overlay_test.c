@@ -345,16 +345,6 @@ static void tooltip_select_in_dialog(ctest_t *test) {
     send_tab();
     CHECK_EQ_U64(test, focused_node(), frame_node_of(node_opt_a));
     send_tab();
-    CHECK_EQ_U64(test, focused_node(), frame_node_of(node_select));
-    RecordsWriter writer;
-    open_record(&writer);
-    RecordsKey *key = records_writer_start(&writer, records_kind_key, 0);
-    key->phase = records_key_down;
-    key->code = records_key_named_base + records_named_tab;
-    key->modifiers = records_modifier_shift;
-    key->time = (uint64_t)sequence * 1000000u;
-    apply_record(&writer);
-    jui_engine_frame(&engine);
     CHECK_EQ_U64(test, focused_node(), frame_node_of(node_opt_b));
     send_tab();
     CHECK_EQ_U64(test, focused_node(), frame_node_of(node_select));
