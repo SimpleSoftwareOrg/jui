@@ -130,7 +130,7 @@ static void equal_texts_are_kept_once(ctest_t *test) {
     records_program_emit(&writer, records_op_object, 1, 0);
     records_program_text(&writer, records_op_call, word, 5);
     records_program_emit(&writer, records_op_list, 2, 0);
-    uint32_t length = records_program_finish(&writer, program_bytes(), sizeof program_words);
+    uint32_t length = records_program_share(&writer, program_bytes(), sizeof program_words);
     CHECK_EQ_U64(test, length, records_program_header_bytes + 6 * records_size_op + 9);
     op_at(length, 0, &first);
     op_at(length, 2, &second);

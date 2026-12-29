@@ -418,7 +418,8 @@ A program is a self-contained blob: the core can copy it out of the record and k
 - `RecordsProgram {op_count, pool_bytes}`, two 16-bit numbers, 4 bytes;
 - `op_count` ops of 8 bytes each: the code and the catalog slot of a `call` (255: none) in a byte each, then three 16-bit numbers: `count` (of a
   `call` its function slot, of a `component` its slot; 65,535: none), `offset` and `length`;
-- a constant pool of `pool_bytes` bytes. Equal texts and numbers of one program stand in it once.
+- a constant pool of `pool_bytes` bytes. In the programs of the protocol (`records_program_share`) equal texts and numbers
+  stand in it once; the core, which writes few and short ones, keeps them as they come (`records_program_finish`).
 
 Op `offset`s count from the start of the blob and point into the pool. `records_program_op` reads an op into a `RecordsOp {code, count, index,
 offset, length}`, `records_op_pack` writes one; numbers are read with `memcpy`. The blob has no alignment. A program has at most

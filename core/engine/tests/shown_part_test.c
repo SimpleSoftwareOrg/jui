@@ -208,6 +208,14 @@ static bool waits(uint32_t slot) {
     return jui_component_dirty(&engine.tables, jui_component_row(&engine.tables, slot));
 }
 
+static uint32_t waiting(void) {
+    uint32_t count = 0;
+    for (uint32_t slot = slot_root; slot <= slot_last; slot++) {
+        count += waits(slot) ? 1 : 0;
+    }
+    return count;
+}
+
 static bool shows(uint32_t slot, const char *words) {
     for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
         const JuiDraw *draw = &engine.frame.draws[i];
@@ -227,13 +235,15 @@ static void only_what_reads_a_value_is_worked_out_again(ctest_t *test) {
     kit_data_number(&engine, "/rows/1/cents", 12050);
     kit_data_number(&engine, "/other", 1);
     jui_engine_frame(&engine);
-    CHECK(test, !waits(slot_first) && !waits(slot_last));
+    CHECK_EQ_U64(test, waiting(), 0);
     kit_data_number(&engine, "/rows/1/cents", 50);
-    CHECK(test, waits(slot_first) && !waits(slot_last) && !waits(slot_words));
+    CHECK_EQ_U64(test, waiting(), 1);
+    CHECK(test, waits(slot_first));
     jui_engine_frame(&engine);
     CHECK(test, shows(slot_first, "31050"));
     kit_data_number(&engine, "/other", 2);
-    CHECK(test, !waits(slot_first) && waits(slot_last));
+    CHECK_EQ_U64(test, waiting(), 1);
+    CHECK(test, waits(slot_last));
     kit_data_delete(&engine, "/rows/1/cents");
     CHECK(test, waits(slot_first));
     jui_engine_frame(&engine);

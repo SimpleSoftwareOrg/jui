@@ -107,22 +107,29 @@ static void move_point(JuiNumber *number, uint32_t places) {
     }
 }
 
-static JuiExprStatus emit_amount(const EvalCall *call, AmountForm form, JuiNumber number, JuiValue *result) {
+static bool decimals_given(const EvalCall *call) {
     JuiValue decimals;
     eval_argument(call, "decimals", &decimals);
-    JuiNumberStyle style = {form.decimals, eval_grouping(call), !form.currency && eval_missing_raw(&decimals), form.typeset};
+    return !eval_missing_raw(&decimals);
+}
+
+static bool put_after(const EvalCall *call, bool wanted) {
+    return !wanted || put_unit(call);
+}
+
+static JuiExprStatus emit_amount(const EvalCall *call, AmountForm form, JuiNumber number, JuiValue *result) {
+    JuiNumberStyle style = {form.decimals, eval_grouping(call), !form.currency && !decimals_given(call), form.typeset};
     if (!eval_decimals(call, form.decimals, &style.decimals)) {
         return eval_fail("decimals must be a number", (JuiBytes){0, 0});
     }
     uint32_t start = call->expr->scratch_used;
     bool leads = form.currency && !form.typeset;
-    bool follows = form.currency && form.typeset;
     if (leads && !put_currency(call, &number)) {
         return jui_expr_full;
     }
     JuiBytes text = {0, 0};
     JuiExprStatus status = jui_expr_format(call->expr, number, style, &text);
-    if (status == jui_expr_ok && follows && !put_unit(call)) {
+    if (status == jui_expr_ok && !put_after(call, form.currency && !leads)) {
         return jui_expr_full;
     }
     eval_since(call->expr, start, result);

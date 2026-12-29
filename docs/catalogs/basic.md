@@ -232,7 +232,8 @@ are listed under `functions` in the capability `org_simplesoftware_jui_basic`. A
   4,611,686,018,427,387,904 (2^62) or more in its digits give null, never 0 and never a wrong number. So does every calculation with such a value in it,
   and a sum in which one entry lacks the field. `juiMoney` and `juiNumber` write nothing for it: put `juiKnown` around them with the words that stand there instead.
 - **Rounding** happens once, at the end, to the nearest; exactly half goes away from zero.
-- `where` keeps the entries whose field of that name equals `is`; without `is`, those whose field is true.
+- `where` keeps the entries whose field of that name equals `is`; without `is`, those whose field is true. It knows no less or greater, and it does not know
+  which rows a page hides: rows hidden where `cents` is 0 are left out of a count by taking `juiCount` with `where: 'cents', is: 0` off the count of all.
 - `not` makes true out of not known, as in the specification. Take the opposite comparison instead.
 - A value is worked out again only when a record writes a path it reads.
 - A text that `juiChoose`, `juiPick` or `juiKnown` picks is drawn where it stands and takes no frame text ([limits.md](../limits.md#frame-text)).

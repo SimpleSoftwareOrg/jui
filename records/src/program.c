@@ -254,6 +254,24 @@ static bool pooled(const RecordsOp *instruction) {
     return operand == records_operand_number || (operand != records_operand_none && operand != records_operand_component && instruction->length > 0);
 }
 
+uint32_t records_program_finish(const RecordsProgramWriter *writer, uint8_t *out, uint32_t capacity) {
+    uint32_t pool_start = records_program_header_bytes + writer->op_count * records_size_op;
+    if (writer->failed || writer->op_count == 0 || capacity < pool_start || writer->pool_used > capacity - pool_start) {
+        return 0;
+    }
+    RecordsProgram head = {writer->op_count & UINT16_MAX, writer->pool_used & UINT16_MAX};
+    memcpy(out, &head, sizeof head);
+    for (uint32_t i = 0; i < writer->op_count; i++) {
+        RecordsOp instruction = writer->ops[i];
+        instruction.offset = (instruction.offset + (pooled(&instruction) ? pool_start : 0)) & UINT16_MAX;
+        records_op_pack(&instruction, out + records_program_header_bytes + i * records_size_op);
+    }
+    if (writer->pool_used > 0) {
+        memcpy(out + pool_start, writer->pool, writer->pool_used);
+    }
+    return pool_start + writer->pool_used;
+}
+
 static uint32_t placed_before(const RecordsProgramWriter *writer, uint32_t position, const uint8_t *out) {
     const RecordsOp *wanted = &writer->ops[position];
     for (uint32_t i = 0; i < position; i++) {
@@ -292,7 +310,7 @@ static bool place(const RecordsProgramWriter *writer, uint32_t position, Placing
     return true;
 }
 
-uint32_t records_program_finish(const RecordsProgramWriter *writer, uint8_t *out, uint32_t capacity) {
+uint32_t records_program_share(const RecordsProgramWriter *writer, uint8_t *out, uint32_t capacity) {
     uint32_t pool_start = records_program_header_bytes + writer->op_count * records_size_op;
     Placing placing = {out, pool_start, capacity};
     bool fits = !writer->failed && writer->op_count > 0 && capacity >= pool_start;
