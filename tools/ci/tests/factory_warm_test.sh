@@ -17,6 +17,12 @@ fail() { echo "factory_warm_test: $1" >&2; cat "$work/calls" buck-out/warm/log >
 cat > "$BUCK2" <<'STAND_IN'
 #!/usr/bin/env bash
 if [ "$1" = targets ]; then printf 'jui//core:a\njui//core:a_test\njui//core:a_test_results\n'; exit; fi
+if [ "$1" = cquery ]; then # source.c belongs to a, on which nothing depends; a BUCK file half written makes the question fail
+  [ ! -e half ] || exit 3
+  [[ " $* " != *" source.c "* ]] || echo 'jui//core:a (toolchains//:linux_release#0123456789abcdef)'
+  exit
+fi
+[ "$1" != build ] || paste -sd ' ' "${!##@}" >> "$SAID/built"
 echo "$*" >> "$SAID/calls"
 [ "$1" != clean ] || { [ ! -e "$SAID/stuck" ]; exit; }
 [ ! -e "$SAID/hold" ] || { echo "$$" > "$SAID/building"; exec sleep 60; }
@@ -32,39 +38,50 @@ comes() { # comes COMMAND...: true within ten seconds
 }
 done_line() { [ "$(tail -n 1 buck-out/warm/log)" = "warm.sh: done" ]; }
 platforms() { sed -E 's/.*toolchains\/\/:([a-z_]+) .*/\1/' "$work/calls" | paste -sd ' '; }
+begin() { rm -f buck-out/warm/log; .github/factory/warm.sh > "$work/said"; } # the last line of an earlier log is no end of this one
+flags() { sed -E 's/ @.*//;s/linux_(release|san)/P/' "$work/calls" | sort -u; }
 touch "$work/preempt"
-.github/factory/warm.sh > "$work/said"
+begin
 comes done_line || fail "it does not come to its end"
 [ "$(platforms)" = "linux_release linux_release linux_san" ] || fail "a build that was ended is not begun again, once"
-[ "$(grep -c -- '--preemptible always --exit-when notidle' "$work/calls")" = 3 ] || fail "a build does not make way for other commands"
+[ "$(flags)" = "build --config-file .github/ci/local.buckconfig -j 6 --console simple --preemptible always --exit-when notidle --keep-going --skip-incompatible-targets --target-platforms toolchains//:P" ] ||
+  fail "a build has other flags: $(flags)"
 [ "$(paste -sd ' ' buck-out/warm/targets)" = "jui//core:a jui//core:a_test" ] || fail "it does not build all but the results of the tests"
 # a red build is no reason to stop, nor to try it for ever
 echo 1 > "$work/code" && : > "$work/calls"
-.github/factory/warm.sh > /dev/null
+begin
 comes done_line || fail "it does not end after a red build"
 [ "$(platforms)" = "linux_release linux_san" ] || fail "a red build is tried again"
 # while another command is at work it waits
 rm "$work/code" && touch "$work/busy" && : > "$work/calls"
-.github/factory/warm.sh > /dev/null
+begin
 comes done_line || fail "it does not come to its end after another command was at work"
 [ "$(platforms)" = "linux_release linux_release linux_san" ] || fail "it does not come back when Buck2 is idle again"
-# a file that is changed during a build and put back: the compiler may have read the other text
-during() { # during WHAT AFTER: WHAT happens during the first build, AFTER when all has ended; says whether Buck2 forgets what it built
-  echo old > source.c && : > "$work/calls"
+# a file that is changed during a build and put back: the compiler may have read the other text, and Buck2 would keep the object
+during() { # during WHAT AFTER: WHAT happens in the first build, AFTER when all has ended; says what Buck2 does with all it built
+  echo old > source.c && : > "$work/calls" && : > "$work/built"
   echo "$1" > "$work/during"
-  .github/factory/warm.sh > /dev/null
+  begin
   comes done_line || fail "it does not come to its end after: $1"
   eval "$2"
   .github/factory/warm.sh end > "$work/said" || fail "its end is no success after: $1"
   if grep -qx clean "$work/calls"; then echo forgets; else echo keeps; fi
 }
+all="jui//core:a jui//core:a_test"
+built() { paste -sd '|' "$work/built"; }
 [ "$(during 'echo new > source.c; echo old > source.c' :)" = forgets ] || fail "a file put back during a build is not seen"
 [ "$(during 'echo new > source.c' 'echo old > source.c')" = forgets ] || fail "a file put back after the build is not seen"
 [ "$(during 'rm source.c' 'echo old > source.c')" = forgets ] || fail "a file that was away for a while is not seen"
-[ "$(during 'echo new > source.c' :)" = keeps ] || fail "a file that stays changed throws the build away"
+[ "$(during 'echo new > source.c; touch "$SAID/preempt"' 'echo old > source.c')" = forgets ] || fail "another command does not heal what was built of the other text"
 [ "$(during : 'echo new > source.c; echo old > source.c')" = keeps ] || fail "a file put back when nothing was built throws the build away"
-[ "$(during 'echo new > source.c; touch "$SAID/preempt"' 'echo old > source.c')" = keeps ] || fail "a change that another command has seen throws the build away"
-[ "$(during 'echo new > source.c; echo old > source.c; touch "$SAID/preempt"' :)" = forgets ] || fail "a file put back before another command came is not seen"
+[ "$(during 'echo new > source.c' :)" = keeps ] || fail "a file that stays changed throws the build away"
+[ "$(built)" = "$all|jui//core:a_test" ] || fail "a build does not leave out what depends on a changed file: $(built)"
+# the way coders work: a change, then a line broken and put back to see the test red, in a later build
+later='echo broken > source.c; echo new > source.c'
+[ "$(during "echo new > source.c; touch \"\$SAID/preempt\"; echo '$later' > \"\$SAID/during\"" :)" = keeps ] || fail "a line broken and put back in a file that is left out throws the build away"
+[ "$(built)" = "$all|jui//core:a_test|jui//core:a_test" ] || fail "a later build does not leave out what depends on a changed file: $(built)"
+[ "$(during 'echo new > source.c; touch half "$SAID/preempt"; (sleep 1; rm half) > /dev/null 2>&1 &' :)" = keeps ] || fail "it does not wait for a BUCK file half written"
+[ "$(built)" = "$all|jui//core:a_test|jui//core:a_test" ] || fail "it builds while nobody knows what depends on a changed file: $(built)"
 # one at a time, and closing.sh ends it first
 touch "$work/hold" && : > "$work/calls"
 .github/factory/warm.sh > /dev/null
@@ -85,7 +102,7 @@ stand_in "$build" "result files 2, tests 3, passed 2" 1
 .github/factory/warm.sh end || fail "an end without a build is no success"
 stand_in "$build" "result files 2, tests 3, passed 3" 0
 rm "$work/hold" && echo old > source.c && echo 'echo new > source.c; echo old > source.c' > "$work/during"
-.github/factory/warm.sh > /dev/null
+begin
 comes done_line || fail "it does not come to its end once more"
 touch "$work/stuck"
 ! .github/factory/closing.sh > "$work/said" 2>&1 && grep -q '^CHECKS RED: the build in the background' "$work/said" || fail "closing.sh goes on with what Buck2 could not forget"

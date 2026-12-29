@@ -6,8 +6,9 @@
 #     has processors. With three it is not ready when the closing checks begin.
 #   - No C test runs here: Buck2 keeps the result of a test, a time limit reached beside other work too. closing.sh runs them all.
 #   - Buck2 takes the hash of a file when a build begins, and the compiler reads the file later. A file that is changed in between and put back
-#     would leave an object made of the other text. So the hashes are noted before each build, and when a file that changed during one has its
-#     old content again at the end, Buck2 forgets all it built.
+#     would leave an object made of the other text, and Buck2 would keep it. So a build leaves out whatever depends on a file that was touched since
+#     the start of the run, and the content that any other file had before the build is noted when it is touched during it: when such a
+#     file has that content again at the end, which is that of the commit, Buck2 forgets all it built.
 #   - closing.sh calls `warm.sh end` before it begins: it ends a build that runs and looks for such files. Where nothing ran it does nothing.
 # Its log is buck-out/warm/log. Exit 0; a build that fails here is told by closing.sh.
 set -uo pipefail
@@ -20,14 +21,28 @@ sources() { # sources ACTION...: find with ACTION on every file of the repositor
   find . \( "${none[@]}" \) -prune -o -type f "$@"
 }
 times() { sources -printf '%C@ %p\n' | LC_ALL=C sort; } # when each was last written or put in its place, which no program can set back
-old() { cut -c 67- "$1" | sort -u | xargs -r -d '\n' sha256sum 2> /dev/null | grep -xFf - "$1"; } # old LIST: the lines of it, "HASH  FILE", that are true now
-note() { # note [seen]: after a build, keeps the content that each file had before it and which was touched during it; with `seen` another command
-  # has begun since and has seen what is no longer as it was: then only the files count that were put back before
+names() { cut -d ' ' -f 2-; } # of the lines of `times`
+touched() { times | LC_ALL=C comm -13 "$place/start" - | names; } # the files that were written since the start of the run, new ones too
+note() { # after a build: the content that each file had before it which was touched during it, but not of those that the build left out
   [ -s "$place/times" ] || return 0
-  times | LC_ALL=C comm -23 "$place/times" - | cut -d ' ' -f 2- > "$place/touched"
-  LC_ALL=C grep -Ff "$place/touched" "$place/sums" > "$place/before"
-  if [ "${1:-}" = seen ]; then old "$place/before"; else cat "$place/before"; fi >> "$place/moved"
+  times | LC_ALL=C comm -23 "$place/times" - | names | grep -vxFf "$place/left" > "$place/during"
+  LC_ALL=C grep -Ff "$place/during" "$place/sums" >> "$place/moved"
   rm -f "$place/times"
+}
+came_back() { # a noted file has the noted content now
+  [ -s "$place/moved" ] && cut -c 67- "$place/moved" | sort -u | xargs -d '\n' sha256sum 2> /dev/null | grep -qxFf - "$place/moved"
+}
+choose() { # choose PLATFORM: the targets of the next build. Fails when Buck2 cannot say what depends on a touched file, as with a BUCK file half written
+  local files
+  touched > "$place/left"
+  : > "$place/without"
+  if [ -s "$place/left" ]; then
+    mapfile -t files < <(sed 's/^\.\///' "$place/left")
+    gate/tools/buck2 cquery --config-file "$config" --target-platforms "toolchains//:$1" 'rdeps(//..., owner("%s"))' "${files[@]}" \
+      > "$place/found" 2> "$place/said" 8>&- || { echo "$1: Buck2 cannot say what depends on the touched files"; return 1; }
+    sed 's/ (.*//' "$place/found" | sort -u > "$place/without" # without the configuration behind the name
+  fi
+  grep -vxFf "$place/without" "$place/targets" > "$place/chosen"
 }
 case "${1:-}" in
   end)
@@ -37,7 +52,7 @@ case "${1:-}" in
       [ "$signal" != KILL ] || { echo "warm.sh: the build in the background does not end" >&2; exit 1; }
     done
     note
-    if [ -s "$place/moved" ] && [ -n "$(old "$place/moved")" ]; then
+    if came_back; then
       echo "warm.sh: a file was changed and put back while it was built: Buck2 builds everything again"
       "${BUCK2:-gate/tools/buck2}" clean > "$place/said" 2>&1 8>&- || { echo "warm.sh: Buck2 cannot forget what it built" >&2; exit 1; }
     fi
@@ -55,19 +70,17 @@ case "${1:-}" in
   *) echo "usage: warm.sh [end]" >&2; exit 2 ;;
 esac
 # BUCK2 starts the daemon as for every other command. The builds do without it: it may be a wrapper with its own number of jobs, and Buck2 refuses two.
+times > "$place/start"
 "${BUCK2:-gate/tools/buck2}" targets --config-file "$config" //... 2> "$place/said" 8>&- | grep -v '_results$' > "$place/targets"
 for platform in linux_release linux_san; do
   while :; do
     began=$SECONDS code=0
-    times > "$place/times" && sources -print0 | xargs -0 -r sha256sum > "$place/sums"
-    gate/tools/buck2 build --config-file "$config" -j 6 --console simple --preemptible always --exit-when notidle --keep-going --skip-incompatible-targets \
-      --target-platforms "toolchains//:$platform" "@$place/targets" > "$place/said" 2>&1 8>&- || code=$?
-    echo "$platform: exit $code after $((SECONDS - began)) s"
-    if grep -q 'preempted this command' "$place/said"; then
-      note seen
-    else
+    if choose "$platform" && times > "$place/times" && sources -print0 | xargs -0 -r sha256sum > "$place/sums"; then
+      gate/tools/buck2 build --config-file "$config" -j 6 --console simple --preemptible always --exit-when notidle --keep-going \
+        --skip-incompatible-targets --target-platforms "toolchains//:$platform" "@$place/chosen" > "$place/said" 2>&1 8>&- || code=$?
       note
-      grep -q 'daemon is not idle' "$place/said" || break
+      echo "$platform: exit $code after $((SECONDS - began)) s, left out $(wc -l < "$place/without")"
+      grep -qE 'preempted this command|daemon is not idle' "$place/said" || break
     fi
     sleep "${WARM_PAUSE:-10}"
   done
