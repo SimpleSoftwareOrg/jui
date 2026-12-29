@@ -230,6 +230,7 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_FIELD(tag_focus, JuiFocus, select_all, LAYOUT_NAME_12("select_all")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, caret_reveal, LAYOUT_NAME_12("caret_reveal")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, tab_pending, LAYOUT_NAME_12("tab_pending")) +
+    LAYOUT_FIELD(tag_focus, JuiFocus, caret_column, LAYOUT_NAME_12("caret_column")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, order, LAYOUT_NAME_08("order")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, place, LAYOUT_NAME_08("place")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, axis, LAYOUT_NAME_04("axis")) +
