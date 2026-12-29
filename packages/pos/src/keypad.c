@@ -20,6 +20,10 @@ static uint32_t limit(SdkNode node) {
     return max > 0 ? (uint32_t)max : default_max;
 }
 
+static uint32_t base_amount(int32_t raw) {
+    return raw > 0 ? (uint32_t)raw : 0;
+}
+
 static uint32_t readout_height(void) {
     return sdk_token(sdk_token_control_height) + sdk_token(sdk_token_gap);
 }
@@ -164,7 +168,7 @@ static void hold_delete(SdkNode node) {
         }
         return;
     }
-    uint32_t value = (uint32_t)sdk_number(node, pos_keypad_value);
+    uint32_t value = base_amount(sdk_number(node, pos_keypad_value));
     if (value != 0 && sdk_writes(node, pos_keypad_value) != 0) {
         tick_delete(node, value, sdk_now_ms() + 1);
     }
@@ -185,8 +189,8 @@ void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y_state(node, 0, pos_readout(node));
 }
 
-static void store(SdkNode node, uint32_t value, uint32_t next) {
-    if (next != value || sdk_text_length(node, pos_keypad_value) == 0) {
+static void store(SdkNode node, int32_t raw, uint32_t next) {
+    if ((int32_t)next != raw || sdk_text_length(node, pos_keypad_value) == 0) {
         sdk_write_number(node, pos_keypad_value, (int32_t)next);
     }
 }
@@ -196,8 +200,8 @@ static uint32_t press_key(SdkNode node, uint32_t key) {
         (void)sdk_action(node, pos_keypad_action);
         return 1;
     }
-    uint32_t value = (uint32_t)sdk_number(node, pos_keypad_value);
-    store(node, value, pos_keypad_apply(value, key, limit(node)));
+    int32_t raw = sdk_number(node, pos_keypad_value);
+    store(node, raw, pos_keypad_apply(base_amount(raw), key, limit(node)));
     return 1;
 }
 
@@ -205,8 +209,8 @@ static uint32_t typed(SdkNode node, uint32_t code) {
     if (code < code_zero || code > code_nine) {
         return 0;
     }
-    uint32_t value = (uint32_t)sdk_number(node, pos_keypad_value);
-    store(node, value, pos_keypad_digit(value, code - code_zero, limit(node)));
+    int32_t raw = sdk_number(node, pos_keypad_value);
+    store(node, raw, pos_keypad_digit(base_amount(raw), code - code_zero, limit(node)));
     return 1;
 }
 
