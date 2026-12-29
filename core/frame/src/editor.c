@@ -75,6 +75,13 @@ static void compose_check(JuiFocus *focus, JuiBytes text) {
     }
 }
 
+static void caret_to(uint32_t caret, uint32_t anchor) {
+    JuiFocus *focus = &context_engine()->focus;
+    focus->caret = caret;
+    focus->anchor = anchor;
+    focus->caret_column = 0;
+}
+
 void edit_register(uint32_t node, uint32_t slot) {
     JuiEngine *engine = context_engine();
     if (sdk_focused(node) == 0) {
@@ -89,8 +96,7 @@ void edit_register(uint32_t node, uint32_t slot) {
     compose_check(&engine->focus, context_text(node, slot));
     if (engine->focus.select_all) {
         engine->focus.select_all = false;
-        engine->focus.caret = jui_bytes_points(context_text(node, slot));
-        engine->focus.anchor = 0;
+        caret_to(jui_bytes_points(context_text(node, slot)), 0);
     }
 }
 
@@ -284,16 +290,13 @@ bool edit_store(const Edit *edit) {
     if (engine->focus.slot != sdk_ref_local || !engine->frame.editor_changed) {
         history_hint(jui_change_other, history_none);
     }
-    engine->focus.caret = edit->caret;
-    engine->focus.anchor = edit->anchor;
+    caret_to(edit->caret, edit->anchor);
     return true;
 }
 
 void edit_select(uint32_t caret, uint32_t anchor) {
-    JuiFocus *focus = &context_engine()->focus;
     if ((edit_flags() & sdk_editor_disabled) == 0) {
-        focus->caret = caret;
-        focus->anchor = anchor;
+        caret_to(caret, anchor);
     }
 }
 
@@ -382,8 +385,7 @@ void edit_follow(const Edit *old) {
     if (replaced_part(edit_text(old), now, &part)) {
         uint32_t caret = jui_bytes_points_before(now, part.now_end);
         engine->frame.editor_changed = true;
-        engine->focus.caret = caret;
-        engine->focus.anchor = caret;
+        caret_to(caret, caret);
     }
 }
 

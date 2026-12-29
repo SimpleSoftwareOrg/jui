@@ -1,4 +1,4 @@
-{"scenario": {"title": "Enter starts a line in a longText TextField (#1383): the caret stands on the new line at once and the field grows; Home and End stay on the line; Undo takes the break back; a one-line field keeps its text; the action carries the break", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Enter starts a line in a longText TextField (#1383): the caret stands on the new line at once and the field grows; Home and End stay on the line; Undo takes the break back; a one-line field keeps its text; the action carries the break", "matrix": ["ant-light-comfortable"], "variants": {"script": "Up keeps the pixel column, and Cyrillic \"рице\" is wider than Latin \"rice\", so Shift+Up twice lands after \"2 бре\" instead of \"2 br\""}}}
 {"viewport": [240, 320]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "", "note": ""}}}
@@ -24,7 +24,7 @@
 {"key": ["ArrowUp", "shift"]}
 {"key": ["ArrowUp", "shift"]}
 {"key": "Backspace"}
-{"expect": {"data": {"/note": "milk\n"}}}
+{"expect": {"data": {"/note": "milk\n2 br"}}}
 {"key": ["z", "control"]}
 {"expect": {"data": {"/note": "milk\n2 bread and tea\n\nrice"}}}
 {"tap": "send"}

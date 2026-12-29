@@ -346,7 +346,7 @@ typedef struct {
     bool selecting;
     bool select_all;
     uint8_t caret_reveal;
-    uint32_t tab_pending;
+    uint16_t tab_pending, caret_column;
     uint64_t order;
 } JuiFocus;
 
