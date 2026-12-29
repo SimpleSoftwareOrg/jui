@@ -410,7 +410,7 @@ cause), fixed fields, text tail by span (offset from the record start), length a
 table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of `event.timeStamp`.
 
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
-  `devicePixelRatio` times 64), `buttons` (plus 256 for `pointerType` `touch`) and modifiers as DOM, the pointer is captured while pressed. `pointerleave` of a mouse or pen
+  `devicePixelRatio` times 64), `buttons` (plus 256 for `pointerType` `touch`) and modifiers as DOM, the pointer is captured while pressed; a `pointerdown` of the middle, Back or Forward button (`event.button` 1, 3 or 4) is dropped before capture or sending. `pointerleave` of a mouse or pen
   goes in as `cancel`, so its hover ends when it leaves the canvas (#867); that of a touch is dropped, a lifted finger leaves too.
   A busy page gets many of a finger's moves as one `pointermove`. The driver sends each of them (`getCoalescedEvents`) with its own time,
   since the core takes the speed of a flick from them (#1207, `tests/busy_page_test.mjs`). An event without merged moves goes once itself.
