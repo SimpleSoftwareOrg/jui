@@ -32,6 +32,23 @@ typedef enum {
     eval_and,
     eval_or,
     eval_not,
+    eval_add,
+    eval_subtract,
+    eval_multiply,
+    eval_divide,
+    eval_share,
+    eval_equal,
+    eval_less,
+    eval_greater,
+    eval_at_least,
+    eval_at_most,
+    eval_sum,
+    eval_smallest,
+    eval_largest,
+    eval_count,
+    eval_choose,
+    eval_pick,
+    eval_known,
     eval_function_count
 } EvalFunction;
 
@@ -67,6 +84,7 @@ JuiExprStatus eval_length_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_numeric_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_email_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_logic(const EvalCall *call, EvalFunction function, JuiValue *result);
+JuiExprStatus eval_compute(const EvalCall *call, EvalFunction function, JuiValue *result);
 JuiExprStatus eval_format_number_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_currency_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_format_minor_units_call(const EvalCall *call, JuiValue *result);

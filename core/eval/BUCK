@@ -4,6 +4,7 @@ c_library(
     name = "eval",
     srcs = [
         "src/checks.c",
+        "src/compute.c",
         "src/date.c",
         "src/dispatch.c",
         "src/format.c",
@@ -11,6 +12,7 @@ c_library(
         "src/logic.c",
         "src/numbers.c",
         "src/open_url.c",
+        "src/order.c",
         "src/pattern.c",
         "src/reason.c",
         "src/route.c",
@@ -24,6 +26,7 @@ c_library(
     ],
     headers = [
         "eval.h",
+        "src/compute.h",
         "src/internal.h",
         "src/route.h",
     ],
@@ -39,3 +42,5 @@ c_test(name = "eval_test", srcs = ["tests/eval_test.c"], deps = [":eval"])
 c_test(name = "route_test", srcs = ["tests/route_test.c"], deps = [":eval"])
 
 c_test(name = "format_currency_test", srcs = ["tests/format_currency_test.c"], deps = [":eval"])
+
+c_test(name = "compute_test", srcs = ["tests/compute_test.c"], deps = [":eval"])

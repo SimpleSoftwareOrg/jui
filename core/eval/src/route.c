@@ -119,7 +119,7 @@ static bool local_here(const RouteCall *call, const JuiExpr *expr, EvalFunction 
     const JuiRoute *route = call->route;
     uint32_t slot = called_slot(expr, route);
     uint32_t mask = route->local != NULL && slot < records_cap_catalog ? route->local[slot] : jui_route_all_local;
-    return function != eval_function_count && (mask >> function & 1u) != 0;
+    return function != eval_function_count && (mask >> eval_place_of(function) & 1u) != 0;
 }
 
 static JuiExprStatus soft(RouteCall *call, JuiExpr *expr, JuiExprStatus status) {

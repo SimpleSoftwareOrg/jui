@@ -200,7 +200,8 @@ static uint32_t bit_of(const char *name) {
 
 static void every_function_is_local_by_default(ctest_t *test) {
     CHECK_EQ_U64(test, bit_of("required"), 1);
-    CHECK_EQ_U64(test, (uint64_t)bit_of("not") * 2 - 1, jui_route_all_local);
+    CHECK_EQ_U64(test, (uint64_t)bit_of("juiAdd") * 2 - 1, jui_route_all_local);
+    CHECK_EQ_U64(test, bit_of("juiKnown"), bit_of("juiAdd"));
 }
 
 static int format_is(double number, int32_t decimals, int grouping, const char *expected) {
