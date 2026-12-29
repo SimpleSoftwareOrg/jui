@@ -83,6 +83,9 @@ static void to_top(JuiEngine *engine, uint32_t node) {
 
 static void add_line(JuiEngine *engine, const JuiOverlay *lifted) {
     to_top(engine, lifted->node);
+    if (lifted->layer != sdk_overlay_anchored) {
+        sdk_set_mark(lifted->node, 0);
+    }
     engine->open_sequence++;
     uint32_t component = jui_component_slot_id(&engine->tables, engine->frame.row[lifted->caller]);
     uint32_t since = jui_motion_start(engine->clock & UINT32_MAX, 0, JUI_THEME_WAY_OPENS);
