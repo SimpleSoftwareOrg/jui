@@ -1,4 +1,4 @@
-{"scenario": {"title": "A person with a keyboard in an open Menu (#1179): nobody has chosen yet, so ArrowDown goes to the first item (#1473), then to the next and ArrowUp back, and Tab from the first closes the Menu and goes to what opened it, then on over the page; Tab from the second item closes it too (#1340)", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "A person with a keyboard in an open Menu (#1179): nobody has chosen yet, so ArrowDown goes to the first item (#1473), then to the next and ArrowUp back, and Tab from the first closes the Menu and goes past its anchor, then back to the anchor; Tab from the second item closes it too (#1340)", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [320, 300]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"menu": true}}}
@@ -11,9 +11,9 @@
 {"key": "ArrowUp"}
 {"expect": {"focus": "edit"}}
 {"key": "Tab"}
-{"expect": {"focus": "anchor", "data": {"/menu": false}, "actions": []}}
+{"expect": {"focus": "pay", "data": {"/menu": false}, "actions": []}}
 {"key": "Tab"}
-{"expect": {"focus": "pay"}}
+{"expect": {"focus": "anchor"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/menu", "value": true}}
 {"expect": {"focus": "edit"}}
 {"key": "ArrowDown"}

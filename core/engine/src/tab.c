@@ -328,8 +328,8 @@ static bool tab_step(JuiEngine *engine, uint32_t index, uint32_t skip, Leap *lea
 
 static uint32_t opener_of(const JuiEngine *engine, const JuiLeft *left) {
     const JuiFrame *frame = &engine->frame;
-    bool own = left->opener != jui_row_none && jui_frame_within(frame, frame->targets[left->opener].node, left->caller);
-    return left->items || own ? left->opener : input_first_within(engine, left->caller, false);
+    bool keep = left->opener != jui_row_none && (left->items || jui_frame_within(frame, frame->targets[left->opener].node, left->caller));
+    return keep ? left->opener : input_first_within(engine, left->caller, false);
 }
 
 static bool tab_leaves(JuiEngine *engine, const JuiLeft *left, uint32_t *index, bool backward) {
