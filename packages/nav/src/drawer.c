@@ -1,11 +1,24 @@
 #include "parts.h"
 
+enum {
+    nav_drawer_font_base = 16,
+    nav_drawer_peek = 48
+};
+
 static bool drawer_modal(SdkNode node) {
     return sdk_number(node, nav_drawer_variant) == nav_drawer_variant_modal;
 }
 
 static bool drawer_shown(SdkNode node) {
     return !drawer_modal(node) || sdk_number(node, nav_drawer_open) != 0;
+}
+
+static uint32_t drawer_width(SdkNode node, uint32_t room) {
+    if (!drawer_modal(node)) {
+        return nav_drawer_width;
+    }
+    uint32_t grown = nav_drawer_width * sdk_token(sdk_token_font_size_body) / nav_drawer_font_base;
+    return nav_more(nav_less(grown, nav_minus(room, nav_drawer_peek)), nav_drawer_width);
 }
 
 static uint32_t drawer_flags(SdkNode node) {
@@ -16,9 +29,9 @@ SdkSize nav_drawer_measure(SdkNode node, SdkSize max) {
     if (!drawer_shown(node)) {
         return 0;
     }
-    (void)max;
+    uint32_t width = drawer_width(node, sdk_width(max));
     uint32_t flags = drawer_flags(node);
-    return sdk_size(nav_drawer_width, nav_side_place(node, 0, 0, flags) + sdk_token(sdk_token_padding) * nav_halves);
+    return sdk_size(width, nav_side_place(node, 0, 0, flags) + sdk_token(sdk_token_padding) * nav_halves);
 }
 
 void nav_drawer_constrain(SdkNode node, SdkSize max) {
@@ -30,10 +43,11 @@ void nav_drawer_constrain(SdkNode node, SdkSize max) {
     if (shown) {
         nav_mark_items(node, nav_drawer_route, drawer_flags(node));
     }
+    uint32_t width = drawer_width(node, sdk_width(max));
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         if (shown) {
             uint32_t aside = sdk_token(sdk_token_gap) + nav_child_inset(sdk_child(node, i));
-            sdk_constrain(sdk_child(node, i), sdk_size(nav_drawer_width - aside * nav_halves, sdk_height(max)));
+            sdk_constrain(sdk_child(node, i), sdk_size(width - aside * nav_halves, sdk_height(max)));
         } else {
             sdk_hide(sdk_child(node, i));
         }
@@ -45,7 +59,7 @@ void nav_drawer_paint(SdkNode node, SdkPoint point, SdkSize size) {
         return;
     }
     bool modal = drawer_modal(node);
-    uint32_t width = modal ? nav_less(sdk_width(size), nav_drawer_width) : sdk_width(size);
+    uint32_t width = modal ? nav_less(sdk_width(size), drawer_width(node, sdk_width(size))) : sdk_width(size);
     uint32_t side = sdk_token(sdk_token_gap);
     uint32_t inset = sdk_token(sdk_token_padding);
     uint32_t flags = drawer_flags(node);

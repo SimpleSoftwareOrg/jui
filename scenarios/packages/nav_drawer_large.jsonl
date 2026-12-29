@@ -1,0 +1,25 @@
+{"scenario": {"title": "Modal Drawer at large text: grows with the text up to window less 48 and at most 512 so long labels can be read, keeps 256 at 100 % and when permanent, lets a press on the strip beside it close it at 320 px, lays out heading and note without overlap, and follows text size changes while open", "pointer": "touch", "matrix": ["ant-light-touch", "material-light-touch"]}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"nav": {"route": "reservations"}, "drawer": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["menu", "side"]}, {"id": "menu", "component": "Button", "child": "menu_t", "action": {"event": {"name": "menu"}}}, {"id": "menu_t", "component": "Text", "text": "Menu"}, {"id": "side", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "Drawer", "variant": "modal", "open": {"@path": "/drawer"}, "route": {"@path": "/nav/route"}, "note": "Signed in as shift manager at the main lantern room downtown", "children": ["heading", "d_res", "d_notif"]}, {"id": "heading", "component": "Text", "text": "Evening dining room and terrace service heading"}, {"id": "d_res", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Reservations of the evening", "icon": "event", "route": "reservations", "badge": "12"}, {"id": "d_notif", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "NavItem", "label": "Notifications", "icon": "notifications", "route": "notifications", "badge": "3"}]}}
+{"expect": {"data": {"/drawer": false}}}
+{"key": "Tab"}
+{"preferences": {"textScale": 200}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/drawer", "value": true}}
+{"expect": {"a11y": {"side": {"role": "dialog", "name": "Navigation"}, "d_res": {"role": "link", "name": "Reservations of the evening", "description": "12"}, "d_notif": {"role": "link", "name": "Notifications", "description": "3"}}}}
+{"preferences": {"textScale": 100}}
+{"expect": {"data": {"/drawer": true}}}
+{"preferences": {"textScale": 200}}
+{"viewport": [320, 640]}
+{"expect": {"data": {"/drawer": true}}}
+{"pointer": ["down", 296, 320]}
+{"pointer": ["up", 296, 320]}
+{"expect": {"data": {"/drawer": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/drawer", "value": true}}
+{"viewport": [1200, 800]}
+{"expect": {"data": {"/drawer": true}, "a11y": {"side": {"role": "dialog", "name": "Navigation"}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/drawer": false}, "focus": "menu"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "side", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "Drawer", "variant": "permanent", "open": {"@path": "/drawer"}, "route": {"@path": "/nav/route"}, "note": "Signed in as shift manager at the main lantern room downtown", "children": ["heading", "d_res", "d_notif"]}]}}
+{"expect": {"a11y": {"side": {"role": "navigation"}}}}
