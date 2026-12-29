@@ -3,16 +3,8 @@
 #include "core/components/basic/basic.h"
 #include "core/frame/panels.h"
 
-typedef struct {
-    uint64_t key;
-    uint32_t index;
-} Order;
-
-enum {
-    rank_bits = JUI_ORDER_RANK_BITS,
-    index_bits = JUI_ORDER_INDEX_BITS,
-    place_bits = sdk_pack_shift + sdk_pack_shift + index_bits
-};
+typedef struct { uint64_t key; uint32_t index; } Order;
+enum { rank_bits = JUI_ORDER_RANK_BITS, index_bits = JUI_ORDER_INDEX_BITS, place_bits = sdk_pack_shift + sdk_pack_shift + index_bits };
 
 static uint32_t preorder[jui_frame_node_cap];
 
@@ -126,13 +118,7 @@ typedef struct {
     uint32_t side;
 } Spot;
 
-enum {
-    side_before = 0,
-    side_at = 1,
-    side_after = 2,
-    tab_ahead = 1,
-    tab_back = 2
-};
+enum { side_before = 0, side_at = 1, side_after = 2, tab_ahead = 1, tab_back = 2 };
 
 typedef struct {
     Spot from;
@@ -416,6 +402,7 @@ uint32_t input_first_within(const JuiEngine *engine, uint32_t node, bool wrong) 
 static void focus_clear(JuiEngine *engine) {
     engine->focus.row = jui_row_none;
     engine->focus.item = jui_row_none;
+    engine->focus.list = jui_row_none;
     engine->focus.caret = 0;
     engine->focus.anchor = 0;
     engine->focus.was_shown = false;
@@ -456,6 +443,22 @@ static uint32_t within_target(const JuiEngine *engine) {
     return open ? parts_target_of(frame, engine->focus.within_row, engine->focus.within_item) : jui_row_none;
 }
 
+static uint64_t place_left(const JuiEngine *engine, const uint32_t *layer_rank) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t list = frame->gone_from;
+    if (list == jui_row_none) {
+        return engine->focus.order & ~(((uint64_t)1 << place_bits) - 1);
+    }
+    uint32_t end = frame->first[list] + frame->count[list];
+    uint32_t node = frame->first[list];
+    while (node < end && frame->index[node] < frame->gone_index) {
+        node++;
+    }
+    node = node < end ? node : next_outside(frame, list);
+    uint64_t rank = node != jui_row_none ? preorder[node] + 1 : frame->nodes + 1;
+    return ((uint64_t)layer_of(frame, layer_rank, list) << rank_bits | rank) << place_bits;
+}
+
 static void focus_lost(JuiEngine *engine, const uint32_t *layer_rank) {
     uint32_t there = still_there(engine);
     uint32_t around = there != jui_row_none ? hidden_parent_target(engine, there) : within_target(engine);
@@ -469,7 +472,7 @@ static void focus_lost(JuiEngine *engine, const uint32_t *layer_rank) {
         return;
     }
     openers_leave(engine);
-    engine->focus.order = there != jui_row_none ? 0 : engine->focus.order & ~(((uint64_t)1 << place_bits) - 1);
+    engine->focus.order = there != jui_row_none ? 0 : place_left(engine, layer_rank);
     focus_clear(engine);
 }
 

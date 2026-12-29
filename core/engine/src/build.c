@@ -435,6 +435,7 @@ void build_reset(JuiFrame *frame) {
     frame->refused = 0;
     frame->crowded = false;
     frame->current = 0;
+    frame->gone_from = jui_row_none;
     reset_inputs(frame);
 }
 
