@@ -302,7 +302,7 @@ typedef struct {
     JuiHeading heading;
     uint32_t own_node;
     SdkSize own_box;
-    uint32_t own_height; uint32_t target_floor;
+    uint32_t own_height; uint32_t target_floor; uint32_t gone_from, gone_index;
 } JuiFrame;
 
 typedef struct {
