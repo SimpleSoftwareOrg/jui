@@ -123,6 +123,9 @@ static uint32_t keyed(SdkNode node, uint32_t key) {
 }
 
 static uint32_t changed(SdkNode node) {
+    if (sdk_mark(node) != 0) {
+        sdk_set_mark(node, 0);
+    }
     if (sdk_composing(node) != 0) {
         return 1;
     }
