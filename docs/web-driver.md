@@ -495,7 +495,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
 - **hello**: the layout hash handshake, role platform (the hash is a placeholder until the generated header lands).
 - The browser's own (#1396): a wheel with Ctrl (the zoom, a touchpad's pinch), Ctrl/Cmd with `+`, `-`, `=`, `0` or `r`, and F5 are
   not cancelled and never reach the core, so a `juiShortcut` on them does nothing on the web. A letter typed with AltGr (Windows says
-  Ctrl+Alt) is a typed letter.
+  Ctrl+Alt) is a typed letter. With Ctrl or Cmd (not AltGr), a single letter of another alphabet counts as the Latin letter of its key
+  (`event.code`, such as `KeyC`), so both the browser's chords and the core's shortcuts work without switching the keyboard.
 - Clipboard (#290): the browser's own `copy`, `cut` and `paste` events do the work, so Ctrl/Cmd + C, X, V (a hardware keyboard, an
   iPad's too) and a phone's edit menu take the same path, and those chords never reach the core as keys. While the textarea edits, the browser
   itself copies, cuts and pastes there, and the `input` event tells the core the piece that differs, as for a typed letter (#1199): a key
