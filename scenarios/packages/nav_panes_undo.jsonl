@@ -1,0 +1,60 @@
+{"scenario": {"title": "ListDetail on a phone: Escape closing the detail writes no undo step, so Ctrl+Z leaves chosen empty and undoes typed text, Ctrl+Y keeps redo intact, focus returns to the row, agent reopen and Escape still work, and wide view leaves Escape alone (#2255)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [390, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "picked": [], "items": [{"id": "b1", "name": "Row 1"}, {"id": "b2", "name": "Row 2"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["field", "panes"]}, {"id": "field", "component": "TextField", "label": "Text", "value": {"@path": "/t"}}, {"id": "panes", "@catalogId": "io.github.simplesoftwareorg.jui.nav.v1", "component": "ListDetail", "chosen": {"@path": "/picked/0"}, "children": ["list", "detail", "empty"]}, {"id": "list", "component": "List", "juiSelection": {"@path": "/picked"}, "juiSelectionMode": "single", "children": {"path": "/items", "componentId": "row"}}, {"id": "row", "component": "Text", "text": {"@path": "name"}}, {"id": "detail", "component": "Column", "children": ["d_text", "d_btn"]}, {"id": "d_text", "component": "Text", "text": {"@path": "/picked/0"}}, {"id": "d_btn", "component": "Button", "child": "d_btn_t", "action": {"event": {"name": "ok"}}}, {"id": "d_btn_t", "component": "Text", "text": "Done"}, {"id": "empty", "component": "Text", "text": "None"}]}}
+{"tap": "field"}
+{"expect": {"focus": "field"}}
+{"type": "ab"}
+{"expect": {"data": {"/t": "ab", "/picked": {"$count": 0}}}}
+{"tap": ["main", "row", 0]}
+{"expect": {"data": {"/picked/0": "b1"}, "focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "field"}}
+{"key": "Tab"}
+{"expect": {"focus": "d_btn"}}
+{"key": "Escape"}
+{"expect": {"data": {"/picked/0": ""}, "focus": ["row", 0]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/picked/0": "", "/t": ""}}}
+{"tap": ["main", "row", 1]}
+{"expect": {"data": {"/picked/0": "b2"}, "focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "field"}}
+{"key": "Tab"}
+{"expect": {"focus": "d_btn"}}
+{"key": "Escape"}
+{"expect": {"data": {"/picked/0": ""}, "focus": ["row", 1]}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/picked/0": "", "/t": "ab"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": ["b1"]}}
+{"expect": {"data": {"/picked/0": "b1"}}}
+{"key": "Tab"}
+{"expect": {"focus": "field"}}
+{"key": "Tab"}
+{"expect": {"focus": "d_btn"}}
+{"key": "Escape"}
+{"expect": {"data": {"/picked/0": ""}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/picked/0": ""}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/picked", "value": ["b2"]}}
+{"expect": {"data": {"/picked/0": "b2"}}}
+{"key": "Tab"}
+{"expect": {"focus": "field"}}
+{"key": "Tab"}
+{"expect": {"focus": "d_btn"}}
+{"key": "Escape"}
+{"expect": {"data": {"/picked/0": ""}}}
+{"viewport": [1000, 500]}
+{"tap": "field"}
+{"expect": {"focus": "field"}}
+{"type": "cd"}
+{"expect": {"data": {"/t": "abcd"}}}
+{"tap": ["main", "row", 0]}
+{"expect": {"data": {"/picked/0": "b1"}}}
+{"key": "Tab"}
+{"expect": {"focus": "d_btn"}}
+{"key": "Escape"}
+{"expect": {"data": {"/picked/0": "b1"}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/picked/0": "b1", "/t": "ab"}}}

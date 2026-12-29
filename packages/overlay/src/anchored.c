@@ -275,6 +275,9 @@ uint32_t overlay_tooltip_event(SdkNode node, uint32_t kind, uint32_t argument) {
         sdk_set_state(node, tip_put_away);
         return 1;
     }
+    if (kind == sdk_event_key && argument == sdk_key_escape && sdk_focus_visible(sdk_child(node, 0)) != 0) {
+        sdk_set_state(node, tip_put_away);
+    }
     return 0;
 }
 

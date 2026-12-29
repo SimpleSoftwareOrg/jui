@@ -232,6 +232,8 @@ static LayoutField layout_fields[] = {
     {ENTRY(JuiScope, trap)},
     {ENTRY(JuiScope, list)},
     {ENTRY(JuiScope, index)},
+    {ENTRY(JuiScope, caret)},
+    {ENTRY(JuiScope, anchor)},
     {ENTRY(JuiOpenOverlay, component)},
     {ENTRY(JuiOpenOverlay, item)},
     {ENTRY(JuiOpenOverlay, layer)},

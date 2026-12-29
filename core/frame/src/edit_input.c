@@ -193,12 +193,19 @@ static uint32_t index_at(SdkPoint point) {
     return jui_host_text_index(shown, edit_plain(frame->editor_style), (left > origin ? left - origin : 0) + shift);
 }
 
-static void pick_word(const Edit *edit, uint32_t index) {
-    JuiBytes text = edit_text(edit);
-    bool whole = (edit_flags() & sdk_editor_masked) != 0;
-    uint32_t start = whole ? 0 : jui_host_text_move(text, index, jui_motion_word_start);
-    uint32_t end = whole ? jui_bytes_points(text) : jui_host_text_move(text, index, jui_motion_word_end);
-    edit_select(end, start);
+static uint32_t word_anchor(JuiBytes text, const Edit *edit) {
+    return edit->caret < edit->anchor ? jui_host_text_move(text, edit->anchor, jui_motion_cluster_previous) : edit->anchor;
+}
+
+static void pick_words(JuiBytes text, uint32_t first, uint32_t index) {
+    if ((edit_flags() & sdk_editor_masked) != 0) {
+        edit_select(jui_bytes_points(text), 0);
+        return;
+    }
+    uint32_t start = jui_host_text_move(text, index, jui_motion_word_start);
+    uint32_t from = jui_host_text_move(text, first, jui_motion_word_start);
+    uint32_t end = jui_host_text_move(text, start < from ? first : index, jui_motion_word_end);
+    edit_select(start < from ? start : end, start < from ? end : from);
 }
 
 void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick) {
@@ -207,14 +214,17 @@ void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick) {
     if (!edit_open(&edit)) {
         return;
     }
+    JuiBytes text = edit_text(&edit);
     uint32_t index = index_at(point);
-    switch (pick) {
-    case jui_pick_caret: edit_select(index, index); break;
-    case jui_pick_extend: edit_select(index, edit.anchor); break;
-    case jui_pick_word: pick_word(&edit, index); break;
-    default: edit_select(jui_bytes_points(edit_text(&edit)), 0); break;
+    bool words = pick == jui_pick_word || (pick == jui_pick_extend && !engine->focus.finger && engine->focus.clicks > 1);
+    if (words) {
+        pick_words(text, pick == jui_pick_word ? index : word_anchor(text, &edit), index);
+    } else if (pick == jui_pick_all) {
+        edit_select(jui_bytes_points(text), 0);
+    } else {
+        edit_select(index, pick == jui_pick_caret ? index : edit.anchor);
     }
-    compose(0, 0, edit_text(&edit));
+    compose(0, 0, text);
 }
 
 static uint32_t lessened(uint32_t value, int32_t amount) {

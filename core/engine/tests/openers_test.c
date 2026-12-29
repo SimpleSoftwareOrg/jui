@@ -56,7 +56,7 @@ static JuiScope left_from_second(void) {
     engine.focus.item = frame->item[frame->first[0] + second];
     jui_engine_frame(&engine);
     JuiFocus *focus = &engine.focus;
-    JuiScope scope = {frame->row[0], frame->item[0], focus->row, focus->item, trap_page, focus->list, focus->index};
+    JuiScope scope = {frame->row[0], frame->item[0], focus->row, focus->item, trap_page, focus->list, focus->index, focus->caret, focus->anchor};
     focus->row = jui_row_none;
     focus->item = jui_row_none;
     focus->list = jui_row_none;
@@ -117,7 +117,7 @@ static void a_foreign_entry_is_harmless(ctest_t *test) {
     lost_item.opener_item = foreign;
     lost_item.index = UINT32_MAX;
     holds_nothing_foreign(test, lost_item);
-    JuiScope nowhere = {foreign, foreign, foreign, foreign, trap_page, foreign, foreign};
+    JuiScope nowhere = {foreign, foreign, foreign, foreign, trap_page, foreign, foreign, 0, 0};
     holds_nothing_foreign(test, nowhere);
     nowhere.trap = trap_back;
     holds_nothing_foreign(test, nowhere);

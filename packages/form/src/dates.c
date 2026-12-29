@@ -182,13 +182,19 @@ static void write_range(SdkNode node, uint32_t slots, uint32_t next_start, uint3
     }
 }
 
-bool form_range_pick(SdkNode node, uint32_t serial, uint32_t slots, uint32_t pick_bit) {
-    uint32_t first = form_serial_in(node, slots & UINT8_MAX);
-    if ((sdk_state(node) & pick_bit) == 0 || first == 0) {
+bool form_range_picking(SdkNode node, uint32_t slot) {
+    uint32_t picked = sdk_anchor(node);
+    return picked != 0 && stands(node, slot, picked);
+}
+
+bool form_range_pick(SdkNode node, uint32_t serial, uint32_t slots) {
+    if (!form_range_picking(node, slots & UINT8_MAX)) {
         write_range(node, slots, serial, serial);
-        sdk_set_state(node, serial | pick_bit);
+        sdk_set_anchor(node, serial);
         return false;
     }
+    uint32_t first = sdk_anchor(node);
+    sdk_set_anchor(node, 0);
     write_range(node, slots, form_less(first, serial), form_more(first, serial));
     return true;
 }

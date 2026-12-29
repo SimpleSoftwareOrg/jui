@@ -1,0 +1,50 @@
+{"scenario": {"title": "DateRangePicker without dates opens near today kept between min and max (#2250)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [600, 700]}
+{"frame": 1786795200000}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"p1s": "", "p1e": "", "p1o": false, "p2s": "", "p2e": "", "p2o": false, "p3s": "", "p3e": "", "p3o": false, "p4s": "2026-05-03", "p4e": "", "p4o": false, "p5s": "2020-01-01", "p5e": "", "p5o": false, "p6s": "", "p6e": "", "p6o": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["r1", "r2", "r3"]}, {"id": "r1", "component": "Row", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["p1", "p2"]}, {"id": "r2", "component": "Row", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["p3", "p4"]}, {"id": "r3", "component": "Row", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["p5", "p6"]}, {"id": "p1", "component": "DateRangePicker", "label": "Since opening", "min": "2020-01-01", "start": {"@path": "/p1s"}, "end": {"@path": "/p1e"}, "open": {"@path": "/p1o"}}, {"id": "p2", "component": "DateRangePicker", "label": "Future only", "min": "2026-09-10", "start": {"@path": "/p2s"}, "end": {"@path": "/p2e"}, "open": {"@path": "/p2o"}}, {"id": "p3", "component": "DateRangePicker", "label": "Past only", "max": "2025-01-20", "start": {"@path": "/p3s"}, "end": {"@path": "/p3e"}, "open": {"@path": "/p3o"}}, {"id": "p4", "component": "DateRangePicker", "label": "Start only", "start": {"@path": "/p4s"}, "end": {"@path": "/p4e"}, "open": {"@path": "/p4o"}}, {"id": "p5", "component": "DateRangePicker", "label": "Before min", "min": "2026-08-10", "start": {"@path": "/p5s"}, "end": {"@path": "/p5e"}, "open": {"@path": "/p5o"}}, {"id": "p6", "component": "DateRangePicker", "label": "No limits", "start": {"@path": "/p6s"}, "end": {"@path": "/p6e"}, "open": {"@path": "/p6o"}}]}}
+{"expect": {"data": {"/p1s": "", "/p1e": "", "/p1o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/p1o": true}, "a11y": {"p1": {"role": "grid", "value": "2026-08-15"}}}}
+{"key": "Enter"}
+{"key": "ArrowRight"}
+{"key": "Enter"}
+{"expect": {"data": {"/p1s": "2026-08-15", "/p1e": "2026-08-16", "/p1o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/p2o": true}, "a11y": {"p2": {"role": "grid", "value": "2026-09-10"}}}}
+{"key": "Enter"}
+{"key": "Enter"}
+{"expect": {"data": {"/p2s": "2026-09-10", "/p2e": "2026-09-10", "/p2o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/p3o": true}, "a11y": {"p3": {"role": "grid", "value": "2025-01-20"}}}}
+{"key": "Enter"}
+{"key": "Enter"}
+{"expect": {"data": {"/p3s": "2025-01-20", "/p3e": "2025-01-20", "/p3o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/p4o": true}, "a11y": {"p4": {"role": "grid", "value": "2026-05-03"}}}}
+{"key": "Enter"}
+{"key": "Enter"}
+{"expect": {"data": {"/p4s": "2026-05-03", "/p4e": "2026-05-03", "/p4o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/p5o": true}, "a11y": {"p5": {"role": "grid", "value": "2020-01-01"}}}}
+{"key": "Enter"}
+{"expect": {"data": {"/p5o": true, "/p5s": "2020-01-01", "/p5e": ""}, "a11y": {"p5": {"role": "grid", "value": "2020-01-01", "description": ""}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/p5o": false, "/p5s": "2020-01-01", "/p5e": ""}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/p6o": true}, "a11y": {"p6": {"role": "grid", "value": "2026-08-15"}}}}
+{"key": "ArrowRight"}
+{"expect": {"a11y": {"p6": {"role": "grid", "value": "2026-08-16"}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/p6o": false}}}
+{"key": "Enter"}
+{"expect": {"data": {"/p6o": true}, "a11y": {"p6": {"role": "grid", "value": "2026-08-15"}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/p6o": false}}}

@@ -61,10 +61,8 @@ bool select_drag(JuiEngine *engine, SdkPoint point) {
         return false;
     }
     bool near = select_near(held->point, point);
-    if (near && !held->finger && engine->focus.clicks > 1) {
-        pick_clicked(engine, held->point);
-    } else if (!held->finger || !near) {
-        jui_frame_editor_pick(engine, point, jui_pick_extend);
+    if (held->finger ? !near : engine->focus.clicks < jui_click_limit) {
+        jui_frame_editor_pick(engine, near && engine->focus.clicks > 1 ? held->point : point, jui_pick_extend);
     }
     return true;
 }

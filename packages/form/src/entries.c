@@ -144,14 +144,9 @@ static uint32_t day_list_step(SdkNode node, const FormDayCell *cell, const FormE
     return entries == 0 ? day_empty_step(node, &next, metrics, draw) : day_rows_step(node, &next, metrics, entries);
 }
 
-static uint32_t shown_month(SdkNode node, uint32_t chosen) {
+static uint32_t shown_month(SdkNode node) {
     uint32_t moved = sdk_state(node) & form_serial_mask;
-    uint32_t month = form_serial_in(node, form_calendar_month);
-    uint32_t fallback = chosen != 0 ? chosen : form_serial_in(node, form_calendar_today);
-    if (moved != 0) {
-        return form_month_start(moved);
-    }
-    return month != 0 && (chosen == 0 || form_month_start(chosen) != month) ? month : form_month_start(fallback != 0 ? fallback : form_serial(form_today()));
+    return form_month_start(moved != 0 ? moved : form_calendar_resting(node));
 }
 
 static void prepare_metrics(SdkNode node, uint32_t width, uint32_t shown, FormEntriesMetrics *metrics) {
@@ -178,7 +173,7 @@ static uint32_t walk_day_list(SdkNode node, const FormDayCell *start, const Form
 
 SdkSize form_entries_measure(SdkNode node, SdkSize max) {
     uint32_t width = form_fill(max, sdk_pack_mask);
-    uint32_t shown = shown_month(node, form_serial_in(node, form_calendar_value));
+    uint32_t shown = shown_month(node);
     FormEntriesMetrics metrics;
     prepare_metrics(node, width, shown, &metrics);
     uint32_t grid_h = metrics.title_height + week_h(&metrics) + (uint32_t)metrics.weeks * metrics.day_height;

@@ -119,10 +119,11 @@ export class LiveInput {
       return undefined;
     }
     const key = mirrorKeys[name] ?? null;
+    // no bubbles: in a browser only the focused element gets a key, so one that this node does not answer must not reach the core's focus (#2257)
     return this.mirror(node, `(element) => {
       const key = ${JSON.stringify(key)};
       for (let count = 0; count < ${key ? Math.max(1, argument) : 1}; count++) {
-        if (key) element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+        if (key) element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: false, cancelable: true }));
         else if (${JSON.stringify(name)} === 'long_press') element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
         else element[${JSON.stringify(name)} === 'focus' ? 'focus' : 'click']();
       }

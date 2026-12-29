@@ -1,0 +1,55 @@
+{"scenario": {"title": "Home and End move the Dock mark to the first and last tab without opening until Enter or Space; they stay without effect on a bar, on the ends, and in a TextField inside a panel; they work across groups and in a narrow stack", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [900, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"c": "", "layout": "tabs(one,two,three)", "note": "alpha beta", "rev": 7}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["Dock"]}, {"id": "Dock", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "Dock", "weight": 1, "@accessibility": {"label": "Panels"}, "layout": {"@path": "/layout"}, "tabs": [{"value": "one", "title": "One"}, {"value": "two", "title": "Two"}, {"value": "three", "title": "Three"}], "children": ["Mark", "oneC", "twoC", "threeC"], "change": {"@path": "/c"}, "revision": {"@path": "/rev"}, "action": {"event": {"name": "layout.change", "context": {"change": {"@path": "/c"}}}}}, {"id": "Mark", "@catalogId": "io.github.simplesoftwareorg.jui.dock.v1", "component": "DockMark"}, {"id": "oneC", "component": "Column", "children": ["Field"]}, {"id": "Field", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}, {"id": "twoC", "component": "Text", "text": "Two body"}, {"id": "threeC", "component": "Text", "text": "Three body"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {"focus": "Dock", "data": {"/c": ""}, "a11yRows": {"Dock": {"count": 3, "entries": [{"row": 0, "role": "tab", "name": "One", "flags": {"selected": true, "hasSelected": true}, "active": true}, {"row": 1, "role": "tab", "name": "Two", "flags": {"selected": false, "hasSelected": true}, "active": false}, {"row": 2, "role": "tab", "name": "Three", "flags": {"selected": false, "hasSelected": true}, "active": false}]}}}}
+{"key": "End"}
+{"expect": {"actions": [], "data": {"/c": ""}, "a11yRows": {"Dock": {"count": 3, "entries": [{"row": 0, "role": "tab", "name": "One", "flags": {"selected": true, "hasSelected": true}, "active": false}, {"row": 1, "role": "tab", "name": "Two", "flags": {"selected": false, "hasSelected": true}, "active": false}, {"row": 2, "role": "tab", "name": "Three", "flags": {"selected": false, "hasSelected": true}, "active": true}]}}}}
+{"key": "End"}
+{"expect": {"actions": [], "data": {"/c": ""}, "a11yRows": {"Dock": {"count": 3, "entries": [{"row": 0, "role": "tab", "name": "One", "flags": {"selected": true, "hasSelected": true}, "active": false}, {"row": 2, "role": "tab", "name": "Three", "flags": {"selected": false, "hasSelected": true}, "active": true}]}}}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "open three"}}], "data": {"/c": "open three"}, "a11yRows": {"Dock": {"count": 3, "entries": [{"row": 0, "role": "tab", "name": "One", "flags": {"selected": false, "hasSelected": true}, "active": false}, {"row": 2, "role": "tab", "name": "Three", "flags": {"selected": true, "hasSelected": true}, "active": true}]}}}}
+{"key": "Home"}
+{"expect": {"actions": [], "data": {"/c": "open three"}, "a11yRows": {"Dock": {"count": 3, "entries": [{"row": 0, "role": "tab", "name": "One", "flags": {"selected": false, "hasSelected": true}, "active": true}, {"row": 2, "role": "tab", "name": "Three", "flags": {"selected": true, "hasSelected": true}, "active": false}]}}}}
+{"key": "Home"}
+{"expect": {"actions": [], "data": {"/c": "open three"}, "a11yRows": {"Dock": {"count": 3, "entries": [{"row": 0, "role": "tab", "name": "One", "flags": {"selected": false, "hasSelected": true}, "active": true}, {"row": 2, "role": "tab", "name": "Three", "flags": {"selected": true, "hasSelected": true}, "active": false}]}}}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "open one"}}], "data": {"/c": "open one"}, "a11yRows": {"Dock": {"count": 3, "entries": [{"row": 0, "role": "tab", "name": "One", "flags": {"selected": true, "hasSelected": true}, "active": true}, {"row": 2, "role": "tab", "name": "Three", "flags": {"selected": false, "hasSelected": true}, "active": false}]}}}}
+{"key": "Tab"}
+{"key": "End"}
+{"expect": {"focus": "Field", "actions": [], "edit": {"selection": [10, 10]}}}
+{"key": "Home"}
+{"expect": {"focus": "Field", "actions": [], "edit": {"selection": [0, 0]}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "Dock"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/layout", "value": "row(500:tabs(one,two),500:tabs(three))"}}
+{"expect": {"a11yRows": {"Dock": {"count": 4, "entries": [{"row": 0, "role": "tab", "name": "One", "flags": {"selected": true, "hasSelected": true}, "active": true}, {"row": 1, "role": "tab", "name": "Two", "flags": {"selected": false, "hasSelected": true}, "active": false}, {"row": 2, "role": "tab", "name": "Three", "flags": {"selected": true, "hasSelected": true}, "active": false}, {"row": 18, "role": "separator", "name": "One, Three 50 %", "active": false}]}}}}
+{"key": "End"}
+{"expect": {"actions": [], "a11yRows": {"Dock": {"count": 4, "entries": [{"row": 0, "role": "tab", "name": "One", "flags": {"selected": true, "hasSelected": true}, "active": false}, {"row": 2, "role": "tab", "name": "Three", "flags": {"selected": true, "hasSelected": true}, "active": true}]}}}}
+{"key": "Home"}
+{"expect": {"actions": [], "a11yRows": {"Dock": {"count": 4, "entries": [{"row": 0, "role": "tab", "name": "One", "flags": {"selected": true, "hasSelected": true}, "active": true}, {"row": 2, "role": "tab", "name": "Three", "flags": {"selected": true, "hasSelected": true}, "active": false}]}}}}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"key": "ArrowRight"}
+{"expect": {"actions": [], "a11yRows": {"Dock": {"count": 4, "entries": [{"row": 2, "role": "tab", "name": "Three", "active": true}]}}}}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"key": "ArrowLeft"}
+{"expect": {"actions": [], "a11yRows": {"Dock": {"count": 4, "entries": [{"row": 0, "role": "tab", "name": "One", "active": true}]}}}}
+{"key": "PageDown"}
+{"expect": {"actions": [], "a11yRows": {"Dock": {"count": 4, "entries": [{"row": 18, "role": "separator", "name": "One, Three 50 %", "active": true}]}}}}
+{"key": "End"}
+{"key": "Home"}
+{"expect": {"actions": [], "a11yRows": {"Dock": {"count": 4, "entries": [{"row": 18, "role": "separator", "name": "One, Three 50 %", "active": true}]}}}}
+{"key": "ArrowRight"}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 1 550 at 7"}}], "data": {"/c": "share 1 550 at 7"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rev", "value": 8}}
+{"viewport": [400, 500]}
+{"key": "Home"}
+{"expect": {"actions": [], "a11yRows": {"Dock": {"count": 3, "entries": [{"row": 0, "role": "tab", "name": "One", "flags": {"selected": true, "hasSelected": true}, "active": true}, {"row": 2, "role": "tab", "name": "Three", "flags": {"selected": false, "hasSelected": true}, "active": false}]}}}}
+{"key": "End"}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "open three"}}], "data": {"/c": "open three"}, "a11yRows": {"Dock": {"count": 3, "entries": [{"row": 0, "role": "tab", "name": "One", "flags": {"selected": false, "hasSelected": true}, "active": false}, {"row": 2, "role": "tab", "name": "Three", "flags": {"selected": true, "hasSelected": true}, "active": true}]}}}}
