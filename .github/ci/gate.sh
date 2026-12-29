@@ -13,6 +13,8 @@ programs="$RUNNER_TEMP/gate-programs"
 tree() { awk -v label="toolchains//:$1" '$1 == label { print $2 }' "$RUNNER_TEMP/trees"; }
 mapfile -t graded < <(.github/ci/graded.sh)
 echo "gate: structure of ${graded[*]}"
+findings=() # every finding with its line, for the record of the run (gate-record), when the pinned gate can write them
+grep -q -e '--findings)' gate/tools/debt.sh && findings=(--findings "$RUNNER_TEMP/gate-findings.jsonl")
 RIGOR_GATE_DIR="$PWD/gate" RIGOR_PROGRAMS="$programs" RIGOR_CLANG="$(tree llvm)/bin/clang-19" RIGOR_SYSROOT="$(tree sysroot)" \
-  bash gate/tools/debt.sh --cell jui --policy .github/ci/policy.toml --jobs "$(nproc)" "${graded[@]}"
+  bash gate/tools/debt.sh --cell jui --policy .github/ci/policy.toml --jobs "$(nproc)" "${findings[@]}" "${graded[@]}"
 echo "gate: no finding"

@@ -85,6 +85,8 @@ jobs:
       - name: Build and test ${{ matrix.target }}
         env:
           TARGET: ${{ matrix.target }}
+          GATE_RECORD: ${{ vars.GATE_RECORD }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
           start=$SECONDS
           mkdir -p "$RUNNER_TEMP/out"
@@ -93,7 +95,22 @@ jobs:
           grep -E 'build |Commands:|Network:' "$RUNNER_TEMP/out/$TARGET.err" || true
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/out/$TARGET.err" | head -n 200 || true; fi
           echo "::notice title=metrics::target=$TARGET build=$((SECONDS - start))s exit=$code"
+          # what ran and what failed, for a statistic of the checks; it judges and prints nothing (repository variable GATE_RECORD=0: off)
+          for listing in "$RUNNER_TEMP/out/$TARGET".*.listing; do
+            platform="${listing%.listing}" platform="${platform##*.}"
+            { GATE_RECORD_SPOOL="$RUNNER_TEMP/gate-spool" GATE_RECORD_MIN_FREE_GB=1 GATE_RECORD_SECONDS=90 GATE_RECORD_LEG="$TARGET-$platform" timeout -k 2 120 .github/ci/gate-record --wait \
+              --tool ci-test --source ci --exit "$code" --platform "$platform" --scope "$TARGET" --base "$BASE" --command ".github/ci/build.sh $TARGET" \
+              --listing "$listing" --actions "${listing%.listing}.actions" --console "$RUNNER_TEMP/out/$TARGET.err" < /dev/null > /dev/null 2>&1 || true; } 2> /dev/null
+          done
           exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        continue-on-error: true
+        with:
+          name: gate-spool-${{ matrix.target }}
+          path: ${{ runner.temp }}/gate-spool
+          retention-days: 30
+          if-no-files-found: ignore
       - name: The render core and the packages read binary records only (core/tests/records_only.sh, #95)
         if: matrix.target != 'android'
         env:
@@ -439,12 +456,27 @@ jobs:
         run: .github/ci/setup.sh
       - uses: ./.github/actions/llvm-tree
       - name: Every c_fuzz target as the gate runs it, corpus replay then 200,000 runs under ASan + UBSan, hang guard 600 s each (.github/ci/fuzz.sh)
+        env:
+          GATE_RECORD: ${{ vars.GATE_RECORD }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: |
           start=$SECONDS
           code=0
           .github/ci/fuzz.sh "$RUNNER_TEMP/fuzz" || code=$?
           echo "::notice title=fuzz::$((SECONDS - start))s exit=$code"
+          { GATE_RECORD_LEG=fuzz GATE_RECORD_SPOOL="$RUNNER_TEMP/gate-spool" GATE_RECORD_MIN_FREE_GB=1 GATE_RECORD_SECONDS=60 timeout -k 2 90 .github/ci/gate-record --wait \
+            --tool ci-test --source ci --exit "$code" --platform linux_fuzz --base "$BASE" --command .github/ci/fuzz.sh --listing "$RUNNER_TEMP/fuzz/fuzz.listing" \
+            --console "$RUNNER_TEMP/fuzz/fuzz.err" < /dev/null > /dev/null 2>&1 || true; } 2> /dev/null
           exit "$code"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 5
+        with:
+          name: gate-spool-fuzz
+          path: ${{ runner.temp }}/gate-spool
+          retention-days: 30
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -472,10 +504,24 @@ jobs:
       - name: Every check of the gate job, as a local run does (.github/ci/gate_job.sh)
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          GATE_RECORD: ${{ vars.GATE_RECORD }}
         run: |
           start=$SECONDS
-          .github/ci/gate_job.sh
+          code=0
+          .github/ci/gate_job.sh || code=$?
+          { GATE_RECORD_SPOOL="$RUNNER_TEMP/gate-spool" GATE_RECORD_MIN_FREE_GB=1 GATE_RECORD_SECONDS=90 GATE_RECORD_LEG=gate timeout -k 2 120 .github/ci/gate-record --wait \
+            --tool gate-job --source ci --exit "$code" --base "$BASE" --command .github/ci/gate_job.sh --debt-text "$RUNNER_TEMP/gate-check.log" --findings "$RUNNER_TEMP/gate-findings.jsonl" \
+            < /dev/null > /dev/null 2>&1 || true; } 2> /dev/null
+          [ "$code" = 0 ] || exit "$code"
           echo "gate job in $((SECONDS - start)) s"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        continue-on-error: true
+        with:
+          name: gate-spool-gate
+          path: ${{ runner.temp }}/gate-spool
+          retention-days: 30
+          if-no-files-found: ignore
       - name: naga 31.0.1
         if: success() || failure()
         run: cargo install naga-cli@31.0.1 --locked --root "$RUNNER_TEMP/naga" -j 4 --quiet
