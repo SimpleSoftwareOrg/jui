@@ -129,8 +129,8 @@ static bool read_byte(const MoneyRead *read, uint32_t place, int64_t *minor) {
     if (digit(byte)) {
         return accumulate(minor, byte);
     }
-    bool groups = (separates(byte) || byte == '\'') && place < read->decimal && digits_after(read, place) == group_digits;
-    return place == read->decimal || groups || (byte == ' ' && place < read->decimal);
+    bool groups = (separates(byte) || byte == '\'' || byte == ' ') && place < read->decimal && digits_after(read, place) == group_digits;
+    return place == read->decimal || groups;
 }
 
 static bool scale(int64_t *minor, uint32_t fraction, uint32_t digits) {
