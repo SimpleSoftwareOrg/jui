@@ -24,16 +24,16 @@
 {"expect": {"data": {"/v": -500}, "a11y": {"price": {"value": "-5,00", "flags": {"invalid": false}}}}}
 {"key": ["a", "control"]}
 {"type": "5,00 лв."}
-{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "5,00.", "flags": {"invalid": false}}}}}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "5,00 лв.", "flags": {"invalid": false}}}}}
 {"key": ["a", "control"]}
 {"type": "€ 5,00"}
-{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "5,00", "flags": {"invalid": false}}}}}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "€ 5,00", "flags": {"invalid": false}}}}}
 {"key": ["a", "control"]}
 {"type": "BGN 5,00"}
-{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "5,00", "flags": {"invalid": false}}}}}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "BGN 5,00", "flags": {"invalid": false}}}}}
 {"key": ["a", "control"]}
 {"type": "5,00 (с ДДС)"}
-{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "5,00()", "flags": {"invalid": false}}}}}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "5,00 (с ДДС)", "flags": {"invalid": false}}}}}
 {"key": ["a", "control"]}
 {"type": "5,00)"}
 {"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "5,00)", "flags": {"invalid": true}, "description": "Not an amount"}}}}

@@ -6,12 +6,12 @@
 {"expect": {}}
 {"key": "Tab"}
 {"type": "12,50 лв."}
-{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"value": "12,50.", "flags": {"invalid": false}}}}}
+{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"value": "12,50 лв.", "flags": {"invalid": false}}}}}
 {"key": "Tab"}
 {"expect": {"data": {"/v": 1250}, "a11y": {"price": {"value": "12,50 BGN", "flags": {"invalid": false}}}}}
 {"key": ["Tab", "shift"]}
 {"type": "лв. 12,50"}
-{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"value": ".12,50", "flags": {"invalid": false}}}}}
+{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"value": "лв. 12,50", "flags": {"invalid": false}}}}}
 {"key": "Tab"}
 {"expect": {"data": {"/v": 1250}, "a11y": {"price": {"value": "12,50 BGN", "flags": {"invalid": false}}}}}
 {"key": ["Tab", "shift"]}
@@ -71,7 +71,7 @@
 {"type": "0"}
 {"key": ["a", "control"]}
 {"type": "Fr. 12.50"}
-{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"value": ".12.50", "flags": {"invalid": false}}}}}
+{"expect": {"data": {"/v": 1250}, "a11y": {"price": {"value": "Fr. 12.50", "flags": {"invalid": false}}}}}
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "price", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "INR", "locale": "en-IN"}]}}
 {"key": ["a", "control"]}
 {"type": "0"}

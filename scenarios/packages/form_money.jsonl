@@ -1,4 +1,4 @@
-{"scenario": {"title": "MoneyInput (#65, #1471): integer minor units only; the locale sets the separators and the currency's place (bg-BG and de-DE after, en-US and ja before); the currency sets the minor digits (EUR 2, JPY 0, KWD 3); focused it is a text editor over the amount without the currency: Tab selects it, select all and type replaces it, comma and point both work, letters are left out, a tap puts the caret at the digit it points at; an amount past max or below min stays and says why, a text that is no amount says so and gives way to the last amount when the focus leaves; Up and Down step one major unit within min and max", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"scenario": {"title": "MoneyInput (#65, #1471): integer minor units only; the locale sets the separators and the currency's place (bg-BG and de-DE after, en-US and ja before); the currency sets the minor digits (EUR 2, JPY 0, KWD 3); focused it is a text editor over the amount without the currency: Tab selects it, select all and type replaces it, comma and point both work, letters are left out, a tap puts the caret at the digit it points at; an amount past max or below min stays and says why, a text that is no amount says so and gives way to the last amount when the focus leaves; Up and Down step one major unit within min and max", "matrix": ["ant-light-comfortable", "material-light-comfortable"], "variants": {"coalescing.characters": "pasted whole, 12a34 is refused and keeps -100050; typed one character per frame, 12 commits 1200 before the letter arrives", "coalescing.ime": "pasted whole, 12a34 is refused and keeps -100050; preedit one character per frame, 12 commits 1200 before the letter arrives"}}}
 {"viewport": [400, 900]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"lev": 0, "euro": 123456, "dollar": 0, "yen": 1500, "dinar": 1234, "deposit": 100}}}
@@ -13,12 +13,15 @@
 {"expect": {"data": {"/lev": 12345}, "a11y": {"lev": {"flags": {"invalid": false}}}}}
 {"key": ["a", "control"]}
 {"type": "1 234,50 €"}
-{"expect": {"data": {"/lev": 123450}, "a11y": {"lev": {"value": "1234,50"}}}}
+{"expect": {"data": {"/lev": 123450}, "a11y": {"lev": {"value": "1 234,50 €"}}}}
 {"key": ["a", "control"]}
 {"type": "−1 000,5"}
-{"expect": {"data": {"/lev": -100050}, "a11y": {"lev": {"value": "-1000,5"}}}}
+{"expect": {"data": {"/lev": -100050}, "a11y": {"lev": {"value": "-1 000,5"}}}}
 {"key": ["a", "control"]}
 {"type": "12a34"}
+{"expect": {"data": {"/lev": -100050}, "a11y": {"lev": {"flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"key": ["a", "control"]}
+{"type": "1234"}
 {"expect": {"data": {"/lev": 123400}, "a11y": {"lev": {"flags": {"invalid": false}}}}}
 {"key": "Tab"}
 {"expect": {"data": {"/lev": 123400}, "a11y": {"lev": {"flags": {"invalid": true}, "description": "At most 999,99 €"}}}}
