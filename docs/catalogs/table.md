@@ -147,8 +147,8 @@ The package builds for the web and natively, registers with the core and runs in
   one "No rows for this filter" while a filter is on and "No rows" without one. When both are shown, the accessible description says
   "No rows for this filter, Hidden by the filter: N chosen".
 - **More than 256 rows without an `action` (#1148).** The grid cannot order or filter them, so its header shows no mark, whatever `sort`
-  says. When a header is pressed, or `sort` or `filter` is set, a line at the lower edge says "More than 256 rows: not sorted or filtered"
-  (also the grid's accessible description), and the agent is told once: "At most 256 rows without `action` are sorted or filtered". A press
+  says. When a header is pressed, or `sort` or `filter` is set, a line at the lower edge says "More than 256 rows: not sorted or filtered",
+  taking a second line when it needs one (also the grid's accessible description), and the agent is told once: "At most 256 rows without `action` are sorted or filtered". A press
   then writes no `sort`. The line stays until the grid has an `action` or 256 rows or fewer; when no header was pressed, also until `sort`
   and `filter` are empty.
 - **Columns with `weight`, `minWidth` or `priority` (#1698)** take their widths from their properties and the grid's width, never from the
