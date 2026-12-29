@@ -57,8 +57,10 @@ __attribute__((minsize)) void input_text(JuiEngine *engine, uint32_t code_point)
     jui_frame_enter(engine);
     uint32_t index = parts_focused_target(engine);
     if (index != jui_row_none) {
-        uint32_t handled = parts_event(engine, engine->frame.targets[index].node, sdk_event_text, code_point);
-        (void)handled;
+        uint32_t from = engine->frame.targets[index].node;
+        if (parts_event(engine, from, sdk_event_text, code_point) != 0) {
+            input_reveal_moved(engine, from);
+        }
     }
 }
 
