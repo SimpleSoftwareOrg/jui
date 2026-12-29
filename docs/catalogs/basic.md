@@ -239,8 +239,10 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
   of its own inside the picker, with the picker's label.
   Enter takes the first option that is left. ArrowDown goes into the options, where the arrows and Space act on them; ArrowUp from the
   first one, a letter or Backspace goes back to the field. The filter stays when the focus leaves, but the core keeps two such texts in
-  all: when a third component wants to edit one, a filter without the focus is emptied: nothing chosen is lost. `scenarios/basic/choice_filter.jsonl`,
-  `choice_editor.jsonl`.
+  all: when a third component wants to edit one, a filter without the focus is emptied: nothing chosen is lost.
+  It works without a path in `value` too (#1552): the picker stays read-only and chooses nothing, while its filter takes input and opens the
+  keyboard, and the agent is told nothing until a person tries to choose an option. A disabled picker stays closed, its filter too.
+  `scenarios/basic/choice_filter.jsonl`, `choice_editor.jsonl`, `choice_filter_fixed.jsonl`.
 - The option that the arrow keys stand on is kept by its `value`. When options arrive in front or go between two keys, Enter and Space
   take the same option as before. When that option is gone, the one now in its place takes over (#1317). `scenarios/basic/choice_kept.jsonl`.
 - A `Modal` whose trigger is a Button opens when the Button activates (tap, Enter or Space), after the Button sends its own action.

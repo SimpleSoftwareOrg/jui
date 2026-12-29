@@ -105,7 +105,9 @@ static void keep_flags(uint32_t node, uint32_t slot, uint32_t flags) {
         note_masked(node, slot);
     }
     if (sdk_focused(node) != 0) {
-        context_engine()->frame.editor_flags = flags | (context_engine()->call_fixed ? sdk_editor_read_only : 0);
+        JuiEngine *engine = context_engine();
+        bool fixed = engine->call_fixed && (slot != sdk_ref_local || engine->call_catalog != jui_catalog_basic);
+        engine->frame.editor_flags = flags | (fixed ? sdk_editor_read_only : 0);
     }
 }
 
