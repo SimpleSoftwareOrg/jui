@@ -80,7 +80,7 @@ export const bases = {
   Dialog: { x: { open: bound('/open'), title: 'Sure?', children: ['c'] }, also: words.slice(0, 1), data: { open: true } },
   Sheet: { x: { open: bound('/open'), title: 'More', children: ['c'] }, also: words.slice(0, 1), data: { open: true } },
   Popover: { x: { open: true, children: ['c', 'd'] }, also: words, room: middle },
-  Tooltip: { x: { text: 'Help', child: 'b' }, also: [...words.slice(0, 1), { id: 'b', component: 'Button', child: 'c', action: act }] },
+  Tooltip: { x: { text: 'Help', child: 'b' }, also: [...words.slice(0, 1), { id: 'b', component: 'Button', child: 'c', action: act }], room: middle },
   Toast: { x: { open: true, message: 'Saved', actionLabel: 'Undo' } },
   Menu: { x: { open: true, children: ['t', 'm'] }, also: [text('t', 'Actions'), { id: 'm', component: 'MenuItem', label: 'Delete', action: act }], room: middle },
   MenuItem: { x: { label: 'Delete', action: act }, also: words.slice(0, 1), under: { component: 'Menu', open: true, children: ['c', 'x'] } },

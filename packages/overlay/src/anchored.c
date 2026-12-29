@@ -236,16 +236,31 @@ uint32_t overlay_context_event(SdkNode node, uint32_t kind, uint32_t argument) {
     return 0;
 }
 
+static uint32_t window_width(SdkNode node) {
+    SdkNode parent = sdk_parent(node);
+    while (parent != sdk_node_none) {
+        node = parent;
+        parent = sdk_parent(node);
+    }
+    return sdk_width(sdk_child_size(node));
+}
+
 static SdkPoint tip_corner(SdkNode node, SdkPoint point, SdkSize anchor, SdkSize tip) {
     uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t left = sdk_left(point) + overlay_centered(sdk_width(anchor), sdk_width(tip));
+    uint32_t room = window_width(node);
+    uint32_t left = overlay_less(sdk_left(point) + overlay_centered(sdk_width(anchor), sdk_width(tip)), back_off(room, sdk_width(tip)));
     uint32_t middle = sdk_top(point) + overlay_centered(sdk_height(anchor), sdk_height(tip));
-    switch (sdk_number(node, overlay_tooltip_placement)) {
-    case overlay_tooltip_placement_above: return sdk_point(left, back_off(sdk_top(point), sdk_height(tip) + gap));
-    case overlay_tooltip_placement_start: return sdk_point(back_off(sdk_left(point), sdk_width(tip) + gap), middle);
-    case overlay_tooltip_placement_end: return sdk_point(sdk_left(point) + sdk_width(anchor) + gap, middle);
-    default: return sdk_point(left, sdk_top(point) + sdk_height(anchor) + gap);
+    int32_t side = sdk_number(node, overlay_tooltip_placement);
+    if (side == overlay_tooltip_placement_above && sdk_top(point) >= sdk_height(tip) + gap) {
+        return sdk_point(left, sdk_top(point) - sdk_height(tip) - gap);
     }
+    if (side == overlay_tooltip_placement_start && sdk_left(point) >= sdk_width(tip) + gap) {
+        return sdk_point(sdk_left(point) - sdk_width(tip) - gap, middle);
+    }
+    if (side == overlay_tooltip_placement_end && sdk_left(point) + sdk_width(anchor) + gap + sdk_width(tip) <= room) {
+        return sdk_point(sdk_left(point) + sdk_width(anchor) + gap, middle);
+    }
+    return sdk_point(left, sdk_top(point) + sdk_height(anchor) + gap);
 }
 
 enum {
