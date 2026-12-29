@@ -110,12 +110,13 @@ static bool ended(Reading *reading) {
     return reading->sign != ',' || reading->group != 0 || !fits;
 }
 
-JuiBytes number_read(JuiBytes text) {
+JuiBytes number_read(JuiBytes text, bool *money) {
     Reading reading = {0};
     bool good = true;
     for (uint32_t offset = 0; good && offset < text.length;) {
         good = reading.used < number_bytes - 1 && taken(&reading, next_sign(text, &offset));
     }
     good = good && ended(&reading);
+    *money = good && (reading.gap & sign_money) != 0;
     return (JuiBytes){good ? number_text : 0, good ? reading.used : 0};
 }
