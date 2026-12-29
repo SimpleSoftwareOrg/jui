@@ -512,7 +512,10 @@ step_finger() {
     || broken "finger_reaches passes a Slider that does nothing at Page Down (exit $code)"
   JUI_PAGE_KEY='ArrowLeft End' finger "$root/scenarios/basic/slider_large_range.jsonl" && grep -q 'slider_large_range.jsonl: finger_reaches: s0: page_down: ' "$report" \
     || broken "finger_reaches passes a Slider at its lowest value that Page Down does not bring back there (exit $code)"
-  ! JUI_PAGE_KEY='Home End' finger "$root"/scenarios/basic/{finger_way,slider_large_range}.jsonl && [ "$code" = 0 ] \
+  JUI_PAGE_KEY='Home End' finger "$root/scenarios/basic/finger_way.jsonl" \
+    && grep -q 'finger_way.jsonl: finger_reaches: level: page_down: .* level takes Page Down, and without the focus on it ' "$report" \
+    || broken "finger_reaches passes a place that no key moves, since the Slider there takes Page Down (exit $code)"
+  ! JUI_PAGE_KEY='Home End PageDown' finger "$root"/scenarios/basic/{finger_way,slider_large_range}.jsonl && [ "$code" = 0 ] \
     && grep -q ', 4 of them judged by the value that Page Down changes, ' "$report" \
     || broken "finger_reaches fails a Slider that takes the key itself, or does not count it (exit $code)"
 }

@@ -2,15 +2,15 @@
 // phone's window at touch density, as swipe.mjs shows it, 480 and 240 high (the low one makes short lists and grids scroll). At points over
 // every component a wheel step down and one across are tried. Where the text on the screen moves, a finger that swipes from the same point the
 // same way must move it too, Page Down with the focus there must move it or change the value of the focused control (a Slider takes the key
-// itself, #2257), and what the wheel shows at the end must come by swipes alone.
+// itself, #2257; Page Down without the focus on it must then move the place), and what the wheel shows at the end must come by swipes alone.
 //
 // RUNNER=... node finger.mjs [--matrix ant-light-touch] [--jobs N] [--out DIR] [SCENARIO.jsonl ...]
 //   (default: every scenario, one per distinct opening)
 // Writes OUT/finger.json and exits 1 on a finding. The known ones stand in `known` below, per component and rule with their issue: rows and
 // columns (the wheel moves them, a finger does not), end (swipes never show what the wheel shows at its end) and page_down. A line that
 // excuses nothing in its scenario fails too: the change that cures it takes it out. JUI_FINGER_STILL (a finger that lifts where it came
-// down) and JUI_PAGE_KEY (a key in place of Page Down, or two, 'Home End', in place of Page Down and Page Up) break what is judged, for the
-// self test.
+// down) and JUI_PAGE_KEY (keys in place of Page Down, of Page Up and of Page Down without the focus on the control: 'Home End PageDown'; the
+// last one is the first when it is left out) break what is judged, for the self test.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +38,7 @@ const tabs = 24;
 const wheelSteps = 30;
 const swipeSteps = 120;
 const ways = [{ name: 'down', rule: 'rows', wheel: [1, 0], finger: [0, -1] }, { name: 'across', rule: 'columns', wheel: [0, 1], finger: [-1, 0] }];
-const [pageKey, backKey = 'PageUp'] = (process.env.JUI_PAGE_KEY ?? 'PageDown').split(' ');
+const [pageKey, backKey = 'PageUp', freeKey = pageKey] = (process.env.JUI_PAGE_KEY ?? 'PageDown').split(' ');
 const known = [];
 // "packages/table grid" for the component grid of scenarios/packages/table.jsonl
 const placeOf = (name, id) => `${name.replace(/^scenarios\/|\.jsonl$/g, '')} ${id}`;
@@ -214,6 +214,13 @@ class Finger extends Sweep {
     return [up, down].every(({ focus }) => String(focus) === String(before.focus)) && valueOf(up) !== value && valueOf(down) === value;
   }
 
+  // On a fresh page, where no Tab has led the focus to the control, Page Down moves what the wheel moved.
+  async movesFree(region) {
+    await this.start();
+    const after = written((await this.play([this.at({ key: freeKey }), this.check]))[0]);
+    return region.lost.some((entry) => !after.has(entry));
+  }
+
   // Page Down with the focus at the place: Tab until the focused box holds one of the region's points, or is part of what the wheel moved.
   async byKeys(region) {
     let result = await this.start();
@@ -230,8 +237,9 @@ class Finger extends Sweep {
       if (!region.points.some(([x, y]) => x >= left && x < left + boxWidth && y >= top && y < top + boxHeight)) continue;
       const after = (await this.play([this.at({ key: pageKey }), this.check]))[0];
       if (!same(written(after), written(result))) return;
-      if (await this.taken(result, after)) this.byValue += 1;
-      else this.report(region.id, 'page_down', `the wheel moves it down, Page Down with the focus on ${this.idOf(slot)} does not, nor does it change its value`);
+      if (!await this.taken(result, after)) this.report(region.id, 'page_down', `the wheel moves it down, Page Down with the focus on ${this.idOf(slot)} does not, nor does it change its value`);
+      else if (!await this.movesFree(region)) this.report(region.id, 'page_down', `the wheel moves it down, ${this.idOf(slot)} takes Page Down, and without the focus on it the key does not move the place either`);
+      else this.byValue += 1;
       return;
     }
     // no focus came to the place
