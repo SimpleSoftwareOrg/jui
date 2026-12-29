@@ -1,0 +1,81 @@
+{"scenario": {"title": "A press beside an open Select, Menu or Popover in a Sheet or Dialog closes only the list; the second press closes the Sheet or Dialog unless persistent (#2292)", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [390, 600]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"sheet": false, "dlg": false, "pdlg": false, "note": "", "pick": false, "drink": [], "dlg_pick": false, "dlg_drink": [], "pdlg_pick": false, "pdlg_drink": [], "menu": false, "pop": false, "page_pick": false, "page_drink": []}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["bg", "page_drink", "sheet", "dlg", "pdlg"]}, {"id": "bg", "component": "Button", "child": "bg_t", "action": {"event": {"name": "bg"}}}, {"id": "bg_t", "component": "Text", "text": "Page button"}, {"id": "page_drink", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Page drink", "placeholder": "Choose", "value": {"@path": "/page_drink"}, "open": {"@path": "/page_pick"}, "children": ["p_tea", "p_coffee"]}, {"id": "p_tea", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Tea", "value": "tea"}, {"id": "p_coffee", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Coffee", "value": "coffee"}, {"id": "sheet", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Sheet", "title": "Order", "open": {"@path": "/sheet"}, "children": ["note", "drink", "menu", "pop", "save"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}, {"id": "drink", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Drink", "placeholder": "Choose", "value": {"@path": "/drink"}, "open": {"@path": "/pick"}, "children": ["tea", "coffee"]}, {"id": "tea", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Tea", "value": "tea"}, {"id": "coffee", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Coffee", "value": "coffee"}, {"id": "menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/menu"}, "children": ["menu_anchor", "m_edit"]}, {"id": "menu_anchor", "component": "Button", "child": "menu_anchor_t", "action": {"event": {"name": "menu_anchor"}}}, {"id": "menu_anchor_t", "component": "Text", "text": "More"}, {"id": "m_edit", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Edit", "action": {"event": {"name": "edit"}}}, {"id": "pop", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Popover", "open": {"@path": "/pop"}, "children": ["pop_anchor", "pop_text"]}, {"id": "pop_anchor", "component": "Button", "child": "pop_anchor_t", "action": {"event": {"name": "pop_anchor"}}}, {"id": "pop_anchor_t", "component": "Text", "text": "Info"}, {"id": "pop_text", "component": "Text", "text": "Details"}, {"id": "save", "component": "Button", "child": "save_t", "action": {"event": {"name": "save"}}}, {"id": "save_t", "component": "Text", "text": "Save"}, {"id": "dlg", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Choose", "open": {"@path": "/dlg"}, "children": ["dlg_drink"]}, {"id": "dlg_drink", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Drink", "placeholder": "Choose", "value": {"@path": "/dlg_drink"}, "open": {"@path": "/dlg_pick"}, "children": ["d_tea", "d_coffee"]}, {"id": "d_tea", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Tea", "value": "tea"}, {"id": "d_coffee", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Coffee", "value": "coffee"}, {"id": "pdlg", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Required", "persistent": true, "open": {"@path": "/pdlg"}, "children": ["pdlg_drink"]}, {"id": "pdlg_drink", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Drink", "placeholder": "Choose", "value": {"@path": "/pdlg_drink"}, "open": {"@path": "/pdlg_pick"}, "children": ["pd_tea", "pd_coffee"]}, {"id": "pd_tea", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Tea", "value": "tea"}, {"id": "pd_coffee", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Coffee", "value": "coffee"}]}}
+{"expect": {"data": {"/sheet": false}}}
+{"tap": "page_drink"}
+{"expect": {"data": {"/page_pick": true}, "a11y": {"page_drink": {"flags": {"expanded": true}}}}}
+{"pointer": ["down", 200, 500]}
+{"pointer": ["up", 200, 500]}
+{"expect": {"actions": [], "data": {"/page_pick": false}, "a11y": {"page_drink": {"flags": {"expanded": false}}}}}
+{"tap": "page_drink"}
+{"expect": {"data": {"/page_pick": true}, "a11y": {"page_drink": {"flags": {"expanded": true}}}}}
+{"tap": "bg"}
+{"expect": {"actions": [{"name": "bg"}], "data": {"/page_pick": false}, "a11y": {"page_drink": {"flags": {"expanded": false}}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/pdlg", "value": true}}
+{"expect": {"data": {"/pdlg": true}}}
+{"tap": "pdlg_drink"}
+{"expect": {"data": {"/pdlg": true, "/pdlg_pick": true}, "a11y": {"pdlg_drink": {"flags": {"expanded": true}}}}}
+{"pointer": ["down", 200, 30]}
+{"pointer": ["up", 200, 30]}
+{"expect": {"actions": [], "data": {"/pdlg": true, "/pdlg_pick": false}, "a11y": {"pdlg_drink": {"flags": {"expanded": false}}}}}
+{"pointer": ["down", 200, 30]}
+{"pointer": ["up", 200, 30]}
+{"expect": {"actions": [], "data": {"/pdlg": true}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/pdlg", "value": false}}
+{"expect": {"data": {"/pdlg": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sheet", "value": true}}
+{"expect": {"data": {"/sheet": true}, "a11y": {"drink": {"flags": {"expanded": false}}}}}
+{"tap": "drink"}
+{"expect": {"data": {"/sheet": true, "/pick": true}, "a11y": {"drink": {"flags": {"expanded": true}}}}}
+{"pointer": ["down", 200, 30]}
+{"pointer": ["up", 200, 30]}
+{"expect": {"actions": [], "data": {"/sheet": true, "/pick": false}, "a11y": {"drink": {"flags": {"expanded": false}}}}}
+{"pointer": ["down", 200, 30]}
+{"pointer": ["up", 200, 30]}
+{"expect": {"actions": [], "data": {"/sheet": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sheet", "value": true}}
+{"expect": {"data": {"/sheet": true}}}
+{"pointer": ["down", 200, 30]}
+{"pointer": ["up", 200, 30]}
+{"expect": {"actions": [], "data": {"/sheet": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sheet", "value": true}}
+{"expect": {"data": {"/sheet": true}}}
+{"tap": "drink"}
+{"expect": {"data": {"/sheet": true, "/pick": true}, "a11y": {"drink": {"flags": {"expanded": true}}}}}
+{"tap": "note"}
+{"expect": {"actions": [], "data": {"/sheet": true, "/pick": false}, "a11y": {"drink": {"flags": {"expanded": false}}}}}
+{"pointer": ["down", 200, 30]}
+{"pointer": ["up", 200, 30]}
+{"expect": {"actions": [], "data": {"/sheet": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sheet", "value": true}}
+{"expect": {"data": {"/sheet": true}}}
+{"tap": "menu"}
+{"expect": {"data": {"/sheet": true, "/menu": true}}}
+{"pointer": ["down", 200, 30]}
+{"pointer": ["up", 200, 30]}
+{"expect": {"actions": [], "data": {"/sheet": true, "/menu": false}}}
+{"pointer": ["down", 200, 30]}
+{"pointer": ["up", 200, 30]}
+{"expect": {"actions": [], "data": {"/sheet": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/sheet", "value": true}}
+{"expect": {"data": {"/sheet": true}}}
+{"tap": "pop"}
+{"expect": {"data": {"/sheet": true, "/pop": true}}}
+{"pointer": ["down", 200, 30]}
+{"pointer": ["up", 200, 30]}
+{"expect": {"actions": [], "data": {"/sheet": true, "/pop": false}}}
+{"pointer": ["down", 200, 30]}
+{"pointer": ["up", 200, 30]}
+{"expect": {"actions": [], "data": {"/sheet": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dlg", "value": true}}
+{"expect": {"data": {"/dlg": true}}}
+{"tap": "dlg_drink"}
+{"expect": {"data": {"/dlg": true, "/dlg_pick": true}, "a11y": {"dlg_drink": {"flags": {"expanded": true}}}}}
+{"pointer": ["down", 200, 30]}
+{"pointer": ["up", 200, 30]}
+{"expect": {"actions": [], "data": {"/dlg": true, "/dlg_pick": false}, "a11y": {"dlg_drink": {"flags": {"expanded": false}}}}}
+{"pointer": ["down", 200, 30]}
+{"pointer": ["up", 200, 30]}
+{"expect": {"actions": [], "data": {"/dlg": false}}}
