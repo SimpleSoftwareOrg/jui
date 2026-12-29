@@ -142,13 +142,29 @@ static uint32_t part_of(SdkNode node, SdkPoint where) {
     return grid_hit(node, &marks, where);
 }
 
+static uint32_t week_moved(SdkNode node, uint32_t cur, int32_t step) {
+    FormDate date = form_date_of(cur);
+    uint32_t start = form_week_start(node, form_calendar_first_day_of_week);
+    uint32_t col = (form_weekday(date) + form_week_days - start) % form_week_days;
+    uint32_t days = form_days_in_month(date.year, date.month);
+    if (step < 0) {
+        return date.day > col + 1 ? cur - form_less(form_week_days, date.day - 1) : cur - date.day;
+    }
+    return date.day + form_week_days - 1 - col < days ? cur + form_less(form_week_days, days - date.day) : cur + days - date.day + 1;
+}
+
 static uint32_t released_on(SdkNode node, uint32_t inside) {
     uint32_t state = sdk_state(node);
     sdk_set_state(node, state & form_serial_mask);
     if (inside != 0 && (state & held_day) != 0) {
         choose(node, state & form_serial_mask);
     } else if (inside != 0 && (state & (held_previous | held_next)) != 0) {
-        moved_to(node, form_months_moved(cursor(node), (state & held_previous) != 0 ? -1 : 1));
+        uint32_t cur = cursor(node);
+        int32_t step = (state & held_previous) != 0 ? -1 : 1;
+        uint32_t next = weekly(node) ? week_moved(node, cur, step) : form_months_moved(cur, step);
+        if (next != 0 && next <= form_serial_mask) {
+            moved_to(node, next);
+        }
     }
     return 1;
 }

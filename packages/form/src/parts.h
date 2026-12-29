@@ -212,7 +212,7 @@ void form_entry_put_today(void);
 void form_entry_put_nothing(void);
 void form_entry_put_more(uint32_t count);
 void form_entry_put_month(uint32_t month);
-void form_entry_put_month_turn(bool previous);
+void form_entry_put_month_turn(bool previous, bool weekly);
 void form_entry_heading(uint32_t serial);
 SdkSize form_entry_measure(SdkNode node, SdkSize max);
 void form_entry_paint(SdkNode node, SdkPoint point, SdkSize size);

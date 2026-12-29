@@ -329,21 +329,28 @@ static void limits_do_not_stop_arrows(ctest_t *test) {
     check_limited_press(test, saved, saved_length);
 }
 
-static void week_view_arrows_move_months(ctest_t *test) {
+static void press_named_arrow(ctest_t *test, const char *name) {
+    const JuiA11yRow *button = named_button(name);
+    CHECK(test, button != 0);
+    if (button != 0) {
+        month_activate(button);
+    }
+}
+
+static void week_view_arrows_move_weeks(ctest_t *test) {
     month_start_calendar(390, 100);
-    month_setup_root("2026-12-31", "2026-12", 0);
+    month_setup_root("2026-12-29", "2026-12", 0);
     month_prop_number(3, 2);
     jui_engine_frame(&month_engine);
-    expect_arrows(test, "Previous month", "Next month");
-    const JuiA11yRow *after = named_button("Next month");
-    CHECK(test, after != 0);
-    if (after == 0) {
-        return;
-    }
-    month_activate(after);
+    expect_arrows(test, "Previous week", "Next week");
+    press_named_arrow(test, "Next week");
     CHECK(test, data_is("/month", "2027-01"));
     CHECK_EQ_U64(test, month_engine.action_count, 1);
-    CHECK(test, named_role("2027-01-31", sdk_role_cell) != 0);
+    CHECK(test, named_role("2027-01-01", sdk_role_cell) != 0 && named_role("2026-12-29", sdk_role_cell) == 0);
+    press_named_arrow(test, "Previous week");
+    CHECK(test, data_is("/month", "2026-12"));
+    CHECK_EQ_U64(test, month_engine.action_count, 2);
+    CHECK(test, named_role("2026-12-31", sdk_role_cell) != 0 && named_role("2027-01-01", sdk_role_cell) == 0);
 }
 
 CTEST_SUITE("month_arrows",
@@ -355,4 +362,4 @@ CTEST_SUITE("month_arrows",
             { "reader_press_turns_next_month_and_writes_month", reader_press_turns_next_month_and_writes_month },
             { "read_only_calendar_arrows_still_turn", read_only_calendar_arrows_still_turn },
             { "limits_do_not_stop_arrows", limits_do_not_stop_arrows },
-            { "week_view_arrows_move_months", week_view_arrows_move_months })
+            { "week_view_arrows_move_weeks", week_view_arrows_move_weeks })
