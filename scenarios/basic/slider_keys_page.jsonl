@@ -1,0 +1,59 @@
+{"scenario": {"title": "Slider: ArrowUp, ArrowDown, PageUp and PageDown step by one or a tenth of the range, keep undo clean, leave fixed values alone, and hold the scroll (#2257)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [400, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 50, "edge": 95, "small": 3, "neg": 0, "stepped": 0}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": ["top", "t1", "t2", "t3", "t4", "main", "edge", "small", "neg", "fixed", "stepped", "t5", "t6", "t7", "t8", "t9", "t10", "t11"]}, {"id": "top", "component": "Button", "child": "top_t", "action": {"event": {"name": "top"}}}, {"id": "top_t", "component": "Text", "text": "Top"}, {"id": "t1", "component": "Text", "text": "Line 1"}, {"id": "t2", "component": "Text", "text": "Line 2"}, {"id": "t3", "component": "Text", "text": "Line 3"}, {"id": "t4", "component": "Text", "text": "Line 4"}, {"id": "main", "component": "Slider", "label": "Value", "min": 0, "max": 100, "value": {"@path": "/v"}}, {"id": "edge", "component": "Slider", "label": "Edge", "min": 0, "max": 100, "value": {"@path": "/edge"}}, {"id": "small", "component": "Slider", "label": "Small", "min": 0, "max": 5, "value": {"@path": "/small"}}, {"id": "neg", "component": "Slider", "label": "Signed", "min": -20, "max": 20, "value": {"@path": "/neg"}}, {"id": "fixed", "component": "Slider", "label": "Fixed", "min": 0, "max": 100, "value": 50}, {"id": "stepped", "component": "Slider", "label": "Stepped", "min": 0, "max": 100, "steps": 25, "value": {"@path": "/stepped"}}, {"id": "t5", "component": "Text", "text": "Line 5"}, {"id": "t6", "component": "Text", "text": "Line 6"}, {"id": "t7", "component": "Text", "text": "Line 7"}, {"id": "t8", "component": "Text", "text": "Line 8"}, {"id": "t9", "component": "Text", "text": "Line 9"}, {"id": "t10", "component": "Text", "text": "Line 10"}, {"id": "t11", "component": "Text", "text": "Line 11"}]}}
+{"expect": {"data": {"/v": 50, "/edge": 95, "/small": 3, "/neg": 0, "/stepped": 0}, "a11y": {"main": {"box": [0, 160, 400, 60]}}}}
+{"key": "PageDown"}
+{"expect": {"data": {"/v": 50}, "a11y": {"edge": {"box": [0, 0, 400, 28]}}}}
+{"key": "Home"}
+{"expect": {"a11y": {"main": {"box": [0, 160, 400, 60]}}}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/v": 50}, "a11y": {"main": {"box": [0, 120, 400, 60]}}}}
+{"key": "Home"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"focus": "main", "a11y": {"main": {"box": [0, 160, 400, 60]}}}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/v": 51}, "a11y": {"main": {"box": [0, 160, 400, 60]}}}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/v": 50}, "a11y": {"main": {"box": [0, 160, 400, 60]}}}}
+{"key": "PageUp"}
+{"expect": {"data": {"/v": 60}, "a11y": {"main": {"box": [0, 160, 400, 60]}}}}
+{"key": "PageDown"}
+{"expect": {"data": {"/v": 50}, "a11y": {"main": {"box": [0, 160, 400, 60]}}}}
+{"key": "PageUp"}
+{"expect": {"data": {"/v": 60}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 50}}}
+{"key": "Tab"}
+{"expect": {"focus": "edge"}}
+{"key": "PageUp"}
+{"expect": {"data": {"/edge": 100}}}
+{"key": "PageUp"}
+{"expect": {"data": {"/edge": 100}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/edge": 95}}}
+{"key": "Tab"}
+{"expect": {"focus": "small"}}
+{"key": "PageUp"}
+{"expect": {"data": {"/small": 4}}}
+{"key": "Tab"}
+{"expect": {"focus": "neg"}}
+{"key": "PageDown"}
+{"expect": {"data": {"/neg": -4}}}
+{"key": "Home"}
+{"expect": {"data": {"/neg": -20}}}
+{"key": "Tab"}
+{"expect": {"focus": "fixed"}}
+{"key": "ArrowUp"}
+{"key": "ArrowDown"}
+{"key": "PageUp"}
+{"key": "PageDown"}
+{"expect": {"a11y": {"fixed": {"value": "50", "flags": {"readOnly": true}}}}}
+{"key": "Tab"}
+{"expect": {"focus": "stepped"}}
+{"key": "PageUp"}
+{"expect": {"data": {"/stepped": 12}}}
+{"key": "PageDown"}
+{"expect": {"data": {"/stepped": 0}}}
