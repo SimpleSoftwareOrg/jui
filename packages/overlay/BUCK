@@ -52,3 +52,30 @@ c_test(
         "//theme:theme",
     ],
 )
+
+c_test(
+    name = "tooltip_icon_test",
+    srcs = ["tests/tooltip_icon_test.c"],
+    deps = [
+        ":overlay",
+        "//core/engine:engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//records:records",
+        "//theme:theme",
+    ],
+)
+
+c_test(
+    name = "tooltip_overlay_test",
+    srcs = ["tests/tooltip_overlay_test.c"],
+    deps = [
+        ":overlay",
+        "//core/engine:engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//packages/form:form",
+        "//records:records",
+        "//theme:theme",
+    ],
+)
