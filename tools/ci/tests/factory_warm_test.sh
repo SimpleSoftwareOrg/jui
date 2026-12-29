@@ -50,6 +50,8 @@ stand_in() { printf '#!/usr/bin/env bash\n! kill -0 "$(cat "$SAID/building")" 2>
 stand_in .github/ci/gate_job.sh "gate_job: every check passed" 0
 stand_in "$build" "result files 2, tests 3, passed 3" 0
 stand_in .github/factory/check.sh "CHECKS GREEN: 4" 0
+stand_in .github/factory/counts.sh "counts: nothing to count" 0
+stand_in .github/factory/conformance.sh "conformance: nothing to judge" 0
 .github/factory/closing.sh > "$work/said" 2>&1 || { cat "$work/said" >&2; fail "closing.sh is not green after it"; }
 [ ! -e "$work/beside" ] || fail "the build in the background still runs beside the closing checks"
 [ "$(tail -n 1 "$work/said")" = "CHECKS GREEN: 4" ] || fail "closing.sh ends with another line"
