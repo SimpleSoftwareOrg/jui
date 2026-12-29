@@ -312,6 +312,8 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_FIELD(tag_scope, JuiScope, trap, LAYOUT_NAME_04("trap")) +
     LAYOUT_FIELD(tag_scope, JuiScope, list, LAYOUT_NAME_04("list")) +
     LAYOUT_FIELD(tag_scope, JuiScope, index, LAYOUT_NAME_08("index")) +
+    LAYOUT_FIELD(tag_scope, JuiScope, caret, LAYOUT_NAME_08("caret")) +
+    LAYOUT_FIELD(tag_scope, JuiScope, anchor, LAYOUT_NAME_08("anchor")) +
     LAYOUT_FIELD(tag_open_overlay, JuiOpenOverlay, component, LAYOUT_NAME_12("component")) +
     LAYOUT_FIELD(tag_open_overlay, JuiOpenOverlay, item, LAYOUT_NAME_04("item")) +
     LAYOUT_FIELD(tag_open_overlay, JuiOpenOverlay, layer, LAYOUT_NAME_08("layer")) +
