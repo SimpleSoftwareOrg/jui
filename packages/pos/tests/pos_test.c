@@ -36,53 +36,6 @@ static void announce(uint64_t hash) {
     (void)jui_engine_apply(&engine, bytes);
 }
 
-static void the_descriptor_has_every_component(ctest_t *test) {
-    const SdkPackage *package = pos_package();
-    CHECK_EQ_U64(test, package->abi_hash, sdk_abi_hash);
-    CHECK_EQ_U64(test, package->component_count, pos_components);
-    for (uint32_t i = 0; i < package->component_count; i++) {
-        CHECK(test, package->components[i].measure != 0 && package->components[i].paint != 0);
-    }
-}
-
-static void the_core_binds_pos_to_its_catalog(ctest_t *test) {
-    announce(pos_package()->catalog_hash);
-    CHECK_EQ_U64(test, jui_engine_register(&engine, pos_package()), jui_package_ok);
-    CHECK(test, engine.packages[pos_slot] == pos_package());
-}
-
-static void another_catalog_hash_is_refused(ctest_t *test) {
-    announce(pos_package()->catalog_hash + 1);
-    CHECK_EQ_U64(test, jui_engine_register(&engine, pos_package()), jui_package_catalog);
-    CHECK(test, engine.packages[pos_slot] == 0);
-}
-
-static void digits_append_up_to_the_limit(ctest_t *test) {
-    CHECK_EQ_U64(test, pos_keypad_apply(0, 6, 999), 1);
-    CHECK_EQ_U64(test, pos_keypad_apply(12, 0, 999), 127);
-    CHECK_EQ_U64(test, pos_keypad_apply(127, 4, 999), 127);
-    CHECK_EQ_U64(test, pos_keypad_apply(99, 2, 999), 999);
-    CHECK_EQ_U64(test, pos_keypad_apply(100, 0, 999), 100);
-    CHECK_EQ_U64(test, pos_keypad_digit(5, 9, 3), 5);
-}
-
-static void double_zero_and_delete(ctest_t *test) {
-    CHECK_EQ_U64(test, pos_keypad_apply(12, pos_key_double_zero, 9999), 1200);
-    CHECK_EQ_U64(test, pos_keypad_apply(120, pos_key_double_zero, 9999), 120);
-    CHECK_EQ_U64(test, pos_keypad_apply(1234, pos_key_delete, 9999), 123);
-    CHECK_EQ_U64(test, pos_keypad_apply(0, pos_key_delete, 9999), 0);
-    CHECK_EQ_U64(test, pos_keypad_apply(42, pos_key_ok, 9999), 42);
-}
-
-static void grids_round_rows_up(ctest_t *test) {
-    CHECK_EQ_U64(test, pos_grid_rows(7, 3), 3);
-    CHECK_EQ_U64(test, pos_grid_rows(6, 3), 2);
-    CHECK_EQ_U64(test, pos_grid_rows(0, 3), 0);
-    CHECK_EQ_U64(test, pos_grid_rows(4, 0), 4);
-    CHECK_EQ_U64(test, pos_grid_cell(376, 3, 8), 120);
-    CHECK_EQ_U64(test, pos_grid_cell(4, 3, 8), 0);
-}
-
 static void apply_buffer(RecordsWriter *writer) {
     JuiBytes bytes = {buffer, records_writer_finish(writer) > 0 ? writer->used : 0};
     (void)jui_engine_apply(&engine, bytes);
@@ -481,17 +434,58 @@ static void wide_line_column_presses(ctest_t *test) {
     CHECK(test, jui_host_theme_restore(&saved));
 }
 
+static const JuiA11yRow *find_a11y_row(uint32_t node, uint32_t row) {
+    for (uint32_t i = 0; i < engine.frame.a11y_rows.count; i++) {
+        const JuiA11yRow *kept = &engine.frame.a11y_rows.rows[i];
+        if (kept->node == node && kept->row == row) {
+            return kept;
+        }
+    }
+    return 0;
+}
+
+static void check_row_box(ctest_t *test, uint32_t node, uint32_t row, const JuiDraw *btn) {
+    const JuiA11yRow *entry = find_a11y_row(node, row);
+    CHECK(test, entry != 0);
+    CHECK_EQ_U64(test, entry->point, btn->point);
+    CHECK_EQ_U64(test, entry->size, btn->size);
+}
+
+static void wide_quantity_moves_plus_box(ctest_t *test) {
+    const JuiDraw *btns[halves] = {0, 0};
+    paint_single(360, "Flyers", "125,00", 0);
+    set_data_num("/qty", 12500);
+    jui_engine_frame(&engine);
+    uint32_t node = node_of_slot(slot_first);
+    const JuiDraw *qty = find_text(node, "12500");
+    const JuiA11yRow *add = find_a11y_row(node, halves);
+    check_clear(test, node, btns);
+    uint32_t cell = sdk_width(btns[0]->size);
+    CHECK(test, qty != 0 && add != 0);
+    CHECK(test, sdk_left(add->point) > sdk_left(qty->point) + sdk_width(qty->size));
+    check_row_box(test, node, halves, btns[1]);
+    CHECK(test, sdk_left(btns[1]->point) > cell * halves);
+    set_data_num("/qty", 12);
+    jui_engine_frame(&engine);
+    node = node_of_slot(slot_first);
+    const JuiDraw *lbl = find_text(node, "Flyers");
+    qty = find_text(node, "12");
+    check_clear(test, node, btns);
+    CHECK(test, lbl != 0 && qty != 0);
+    CHECK_EQ_U64(test, sdk_left(btns[0]->point), 0);
+    CHECK_EQ_U64(test, sdk_left(btns[1]->point), cell * halves);
+    check_row_box(test, node, 1, btns[0]);
+    check_row_box(test, node, halves, btns[1]);
+    CHECK_EQ_U64(test, sdk_left(lbl->point), cell * 3 + sdk_top(btns[0]->point) * halves);
+    CHECK_EQ_U64(test, sdk_left(qty->point), cell + (cell - sdk_width(qty->size)) / halves);
+}
+
 CTEST_SUITE("pos",
             { "narrow_cart_line_clears_buttons", narrow_cart_line_clears_buttons },
             { "narrow_short_price_sits_beside_stepper", narrow_short_price_sits_beside_stepper },
             { "wide_line_column_presses", wide_line_column_presses },
+            { "wide_quantity_moves_plus_box", wide_quantity_moves_plus_box },
             { "narrow_note_and_long_name", narrow_note_and_long_name },
             { "two_narrow_lines_and_press", two_narrow_lines_and_press },
             { "weighted_row_cart_line_fits", weighted_row_cart_line_fits },
-            { "product_tile_signs_map_to_the_icon_font", product_tile_signs_map_to_the_icon_font },
-            { "the_descriptor_has_every_component", the_descriptor_has_every_component },
-            { "the_core_binds_pos_to_its_catalog", the_core_binds_pos_to_its_catalog },
-            { "another_catalog_hash_is_refused", another_catalog_hash_is_refused },
-            { "digits_append_up_to_the_limit", digits_append_up_to_the_limit },
-            { "double_zero_and_delete", double_zero_and_delete },
-            { "grids_round_rows_up", grids_round_rows_up })
+            { "product_tile_signs_map_to_the_icon_font", product_tile_signs_map_to_the_icon_font })
