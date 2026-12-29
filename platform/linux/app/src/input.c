@@ -36,7 +36,9 @@ void app_cursor(struct app_state *app) {
 void app_secret(struct app_state *app) {
     JuiEditState state;
     uint32_t field = 0;
-    wayland_text_secret(app->window, driver_edit_state(&state, &field) && (state.flags & sdk_editor_masked) != 0);
+    bool edits = driver_edit_state(&state, &field);
+    wayland_text_secret(app->window, edits && (state.flags & sdk_editor_masked) != 0);
+    wayland_text_composes(app->window, edits && state.compose_end > state.compose_start);
 }
 
 static void press_chrome(struct app_state *app, uint32_t edges, uint32_t hit) {
