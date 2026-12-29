@@ -737,8 +737,8 @@ selected NavItem or step) and `multiline` (`sdk_a11y_multiline`, aria-multiline:
 position words follow, see above) and `protected` (`sdk_a11y_protected`: an obscured TextField; the value is empty; the mirror sets
 `aria-roledescription="protected text"`, Android `setPassword`, Linux the AT-SPI role `password text`). `drawn_order` (`sdk_a11y_drawn_order`) is the core's own: the `order` words of the node's children already follow their drawn positions, so the hosts ignore it. `shortened` (`sdk_a11y_shortened`) is set by the core when a node's name, value, description or row text did not fit the frame's text store or one accessibility update, dropped or cut; the Linux host marks such a node as clipped and refuses `InsertText` and `DeleteText` on it, the web mirror does not make such a textbox editable (its text would be written back as the whole value) and hands its focus to the canvas, where the hidden textarea edits the whole value, Android ignores it. A read-only TextField carries
 `read-only` (`aria-readonly`, the AT-SPI `read-only` state without `editable`, Android not editable). A row entry's parent is its row (a cell) or the node that drew it (a row).
-The mirror maps the positions to ARIA: a `row`, `cell` or `columnheader` gets `aria-rowindex` and `aria-colindex` and its grid
-`aria-rowcount` and `aria-colcount` (so a windowed grid announces its full size), any other row entry (an `option`, a `treeitem`)
+The mirror maps the positions to ARIA: a `row`, `cell` or `columnheader` gets `aria-rowindex` and `aria-colindex` as given and its grid
+`aria-colcount` and, from the entry of a row, `aria-rowcount` (so a windowed grid announces its full size), any other row entry (an `option`, a `treeitem`)
 `aria-posinset` and `aria-setsize`, and every one `aria-level` when given; the nearest focusable ancestor of an `active` entry points at it
 with `aria-activedescendant`, which is removed when that entry stops being active. Android maps the same words to `CollectionInfo`
 (rows and columns on the nearest grid, list, listbox or tree) and `CollectionItemInfo` (0-based row and column, column headers as headings),

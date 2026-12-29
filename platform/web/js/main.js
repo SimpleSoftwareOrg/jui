@@ -551,6 +551,7 @@ const groupRole = 3;
 const itemRole = 8;
 const dialogRole = 12;
 const sliderRole = 23;
+const rowRole = 28;
 const stepKeys = { ArrowUp: 4, ArrowRight: 4, ArrowDown: 5, ArrowLeft: 5 };
 const keyActions = { Escape: 6, PageDown: 7, PageUp: 8 };
 
@@ -629,7 +630,8 @@ function applyPosition(element, { flags, role, position: [row, rows, column, col
   const owner = element.parentElement.closest('[tabindex]');
   const grid = role > 27 && role < 31 && element.parentElement.closest('[role=grid]');
   set(element, grid ? { rowindex: row, colindex: column, level } : { posinset: row, setsize: rows, level });
-  if (grid) set(grid, { rowcount: rows, colcount: columns });
+  // A cell knows its column only: the rows are counted by the entry of a row.
+  if (grid) set(grid, { ...(role === rowRole && { rowcount: rows }), colcount: columns });
   if (owner && (flags & flag.active || owner.getAttribute('aria-activedescendant') === element.id)) set(owner, { activedescendant: flags & flag.active && element.id });
 }
 
