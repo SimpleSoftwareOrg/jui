@@ -53,6 +53,9 @@ const plays = [
   { what: 'Tab out at the last field, the obscured one is the first', names: ['secret', 'before', 'after'], out: true, from: 2, first: 'ab', keys: [0], shown: '||ab', takes: 'CANVAS', astray: true },
   { what: 'a press beside the fields and Tab, the obscured one is the first', names: ['secret', 'before', 'after'], from: 1, beside: true, keys: [0], shown: '3xy||', takes: 'password' },
   { what: 'Tab three times, the third between the answers to the first and the second', names: ['first', 'before', 'after', 'secret'], from: 0, keys: [0, 0, 0], gaps: [0, 150, 130], shown: '|||3xy', takes: 'password' },
+  { what: 'a press on the field before the obscured one and Tab before its answer', press: 1, keys: [0], shown: '||3xy|', takes: 'password' },
+  { what: 'a press on the field after the obscured one and Shift and Tab before its answer', press: 3, keys: [8], shown: '||3xy|', takes: 'password' },
+  { what: 'a press on the first field and Tab twice before its answer', press: 0, keys: [0, 0], shown: '||3xy|', takes: 'password' },
 ];
 
 class Page {
@@ -109,18 +112,23 @@ class Page {
   }
 }
 
-async function play(page, check, { what, names = four, out, from, first = '', keys, gaps, beside, shown, takes, unsure, astray }) {
+async function play(page, check, { what, names = four, out, from, press, first = '', keys, gaps, beside, shown, takes, unsure, astray }) {
   await page.open(names, out);
-  if (from === undefined) await evaluate(page.session, `document.querySelector('canvas').focus()`);
-  else await page.tap(page.fields[from]);
-  const [ready, begun] = await page.becomes({ takes: from === undefined ? 'CANVAS' : names[from] === 'secret' ? 'password' : 'textarea' });
-  if (!ready) return check(`${what}: begins`, false, begun);
-  if (beside) {
-    await page.tap(await evaluate(page.session, '[innerWidth - 5, innerHeight - 5]'));
-    await sleep(500);
+  if (press !== undefined) {
+    await evaluate(page.session, `window.late = ${late}`);
+    await page.tap(page.fields[press]);
+  } else {
+    if (from === undefined) await evaluate(page.session, `document.querySelector('canvas').focus()`);
+    else await page.tap(page.fields[from]);
+    const [ready, begun] = await page.becomes({ takes: from === undefined ? 'CANVAS' : names[from] === 'secret' ? 'password' : 'textarea' });
+    if (!ready) return check(`${what}: begins`, false, begun);
+    if (beside) {
+      await page.tap(await evaluate(page.session, '[innerWidth - 5, innerHeight - 5]'));
+      await sleep(500);
+    }
+    if (unsure) await evaluate(page.session, `document.querySelector('[aria-roledescription]').removeAttribute('aria-roledescription')`);
+    await evaluate(page.session, `window.late = ${late}`);
   }
-  if (unsure) await evaluate(page.session, `document.querySelector('[aria-roledescription]').removeAttribute('aria-roledescription')`);
-  await evaluate(page.session, `window.late = ${late}`);
   await page.type(first, keys, '3xy', gaps);
   const secret = shown.split('|')[names.indexOf('secret')] === '3xy';
   const [right, now] = await page.becomes({ shown, takes, input: '' });
