@@ -212,6 +212,17 @@ c_test(
 )
 
 c_test(
+    name = "suggest_space_test",
+    srcs = ["tests/suggest_space_test.c"],
+    deps = [
+        ":form",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
     name = "when_test",
     srcs = ["tests/when_test.c"],
     deps = [

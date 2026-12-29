@@ -1,5 +1,19 @@
 #include "parts.h"
 
+enum {
+    hash_mask = 0x3FFFFFFF,
+    drop_space = 0x40000000
+};
+
+static bool take_drop(SdkNode node) {
+    uint32_t state = sdk_state(node);
+    if ((state & drop_space) == 0) {
+        return false;
+    }
+    sdk_set_state(node, state & hash_mask);
+    return true;
+}
+
 static bool showing(SdkNode node) {
     bool within = sdk_focused(node) != 0;
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
@@ -46,6 +60,8 @@ void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_text_draw(node, slot, text, (length > 0 ? sdk_style_body : sdk_style_placeholder) | sdk_text_one_line);
     if (sdk_focused(node) != 0) {
         form_editor_caret(node, form_auto_complete_value, text, form_auto_complete_value);
+    } else {
+        (void)take_drop(node);
     }
     if (showing(node)) {
         place_suggestions(node, sdk_point(sdk_left(point), sdk_top(point) + field), sdk_width(size));
@@ -55,7 +71,7 @@ void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size) {
     expose(node);
 }
 
-void form_suggest_take(SdkNode option) {
+void form_suggest_take(SdkNode option, bool by_space) {
     SdkNode field = sdk_parent(option);
     if (sdk_text_length(option, form_select_option_value) == 0) {
         return;
@@ -63,7 +79,7 @@ void form_suggest_take(SdkNode option) {
     sdk_scratch_clear();
     form_scratch_text(option, form_select_option_value);
     sdk_write_text(field, form_auto_complete_value, sdk_ref_scratch);
-    sdk_set_state(field, sdk_text_hash(option, form_select_option_value));
+    sdk_set_state(field, (sdk_text_hash(option, form_select_option_value) & hash_mask) | (by_space ? drop_space : 0));
     (void)sdk_action(field, form_auto_complete_action);
     sdk_focus_move(field);
     uint32_t caret = sdk_text_edit(field, form_auto_complete_value, sdk_edit_caret_to, sdk_text_length(option, form_select_option_value));
@@ -94,7 +110,7 @@ static uint32_t changed(SdkNode node) {
     if (sdk_composing(node) != 0) {
         return 1;
     }
-    uint32_t hash = sdk_text_hash(node, form_auto_complete_value);
+    uint32_t hash = sdk_text_hash(node, form_auto_complete_value) & hash_mask;
     if (hash != sdk_state(node) && sdk_text_length(node, form_auto_complete_value) > 0) {
         sdk_set_state(node, hash);
         (void)sdk_action(node, form_auto_complete_action);
@@ -109,7 +125,15 @@ static uint32_t pressed(SdkNode node, SdkPoint where) {
     return 1;
 }
 
+static bool drops_space(SdkNode node, uint32_t kind, uint32_t argument) {
+    bool user = kind == sdk_event_change || kind == sdk_event_text || kind == sdk_event_key || kind == sdk_event_press;
+    return user && take_drop(node) && kind == sdk_event_text && argument == ' ';
+}
+
 uint32_t form_suggest_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (drops_space(node, kind, argument)) {
+        return 1;
+    }
     switch (kind) {
     case sdk_event_change: return changed(node);
     case sdk_event_text: return sdk_text_edit(node, form_auto_complete_value, sdk_edit_insert, argument) != sdk_node_none ? 1 : 0;

@@ -80,7 +80,7 @@ uint32_t form_option_event(SdkNode node, uint32_t kind, uint32_t argument) {
         return form_held(kind);
     }
     if (sdk_kind(sdk_parent(node)) == form_auto_complete) {
-        form_suggest_take(node);
+        form_suggest_take(node, kind == sdk_event_key && argument == sdk_key_space);
     } else {
         form_choose(node);
     }
