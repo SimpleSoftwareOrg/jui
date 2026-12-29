@@ -16,7 +16,6 @@ enum {
 static const char form_id[] = "io.github.simplesoftwareorg.jui.form.v1";
 static JuiEngine engine;
 static uint8_t buffer[buffer_bytes];
-
 static void announce(uint64_t hash) {
     RecordsWriter writer;
     jui_engine_init(&engine);
@@ -28,7 +27,6 @@ static void announce(uint64_t hash) {
     JuiBytes bytes = {buffer, records_writer_finish(&writer) > 0 ? writer.used : 0};
     (void)jui_engine_apply(&engine, bytes);
 }
-
 static void the_descriptor_has_every_component(ctest_t *test) {
     const SdkPackage *package = form_package();
     CHECK_EQ_U64(test, package->abi_hash, sdk_abi_hash);
@@ -37,19 +35,16 @@ static void the_descriptor_has_every_component(ctest_t *test) {
         CHECK(test, package->components[i].measure != 0 && package->components[i].paint != 0);
     }
 }
-
 static void the_core_binds_form_to_its_catalog(ctest_t *test) {
     announce(form_package()->catalog_hash);
     CHECK_EQ_U64(test, jui_engine_register(&engine, form_package()), jui_package_ok);
     CHECK(test, engine.packages[form_slot] == form_package());
 }
-
 static void another_catalog_hash_is_refused(ctest_t *test) {
     announce(form_package()->catalog_hash + 1);
     CHECK_EQ_U64(test, jui_engine_register(&engine, form_package()), jui_package_catalog);
     CHECK(test, engine.packages[form_slot] == 0);
 }
-
 static void money_formats_in_minor_units(ctest_t *test) {
     uint8_t text[form_money_bytes];
     FormMoneyStyle euro = {',', ' ', 2, false, {'E', 'U', 'R'}};
@@ -62,7 +57,6 @@ static void money_formats_in_minor_units(ctest_t *test) {
     CHECK_EQ_MEM(test, text, length, "1,500", 5);
     CHECK_EQ_U64(test, form_money_format(1000000, euro, text, 4), 0);
 }
-
 static FormMoneyStyle money_in(const char *tag, const char *code) {
     FormMoneyStyle style = form_money_locale((const uint8_t *)tag, (uint32_t)strlen(tag));
     memcpy(style.code, code, sizeof style.code);
@@ -125,13 +119,27 @@ static void money_refuses_what_is_no_amount(ctest_t *test) {
 }
 static void money_leaves_outer_currency_points(ctest_t *test) {
     struct { const char *text, *tag, *code; int64_t wanted; bool valid; } cases[] = {
-        {"12,50.", "bg-BG", "BGN", 1250, 1}, {".12,50", "bg-BG", "BGN", 1250, 1}, {"12,50", "bg-BG", "BGN", 1250, 1}, {"12,50.", "da-DK", "DKK", 1250, 1},
-        {".12.50", "de-CH", "CHF", 1250, 1}, {".12.50", "en-IN", "INR", 1250, 1}, {"12,5", "bg-BG", "EUR", 1250, 1}, {"1.250,50.", "bg-BG", "BGN", 125050, 1},
-        {"1 250,50.", "bg-BG", "BGN", 125050, 1}, {"1250,50.", "bg-BG", "BGN", 125050, 1}, {"5,", "bg-BG", "BGN", 500, 1}, {",5", "bg-BG", "BGN", 50, 1},
-        {"5.", "bg-BG", "BGN", 500, 1}, {"-3", "bg-BG", "BGN", -300, 1}, {"-12,50.", "bg-BG", "BGN", -1250, 1}, {"-.12,50", "bg-BG", "BGN", -1250, 1},
-        {".12,50.", "bg-BG", "BGN", 1250, 1}, {"1.250.", "de-DE", "EUR", 125000, 1}, {"1.250", "de-DE", "EUR", 125000, 1}, {"1,250", "ja", "JPY", 1250, 1},
-        {"1,250.", "ja", "JPY", 1250, 1}, {"12.5.2026", "bg-BG", "BGN", 0, 0}, {"1,2,3", "bg-BG", "BGN", 0, 0}, {".5.", "bg-BG", "BGN", 0, 0},
-        {"1.250.", "bg-BG", "BGN", 0, 0}, {"1.250", "bg-BG", "BGN", 0, 0}, {"12,50.-", "bg-BG", "BGN", 0, 0}, {".-12,50", "bg-BG", "BGN", 0, 0}};
+        {"12,50.", "bg-BG", "BGN", 1250, 1}, {".12,50", "bg-BG", "BGN", 1250, 1}, {"12,50", "bg-BG", "BGN", 1250, 1},
+        {"12,50.", "da-DK", "DKK", 1250, 1}, {".12.50", "de-CH", "CHF", 1250, 1}, {".12.50", "en-IN", "INR", 1250, 1},
+        {"12,5", "bg-BG", "EUR", 1250, 1}, {"1.250,50.", "bg-BG", "BGN", 125050, 1}, {"1 250,50.", "bg-BG", "BGN", 125050, 1},
+        {"1250,50.", "bg-BG", "BGN", 125050, 1}, {"5,", "bg-BG", "BGN", 500, 1}, {",5", "bg-BG", "BGN", 50, 1},
+        {".5", "bg-BG", "BGN", 50, 1}, {"5.", "bg-BG", "BGN", 500, 1}, {"-3", "bg-BG", "BGN", -300, 1},
+        {"-12,50.", "bg-BG", "BGN", -1250, 1}, {"-.12,50", "bg-BG", "BGN", -1250, 1}, {".12,50.", "bg-BG", "BGN", 1250, 1},
+        {"1.250.", "de-DE", "EUR", 125000, 1}, {"1.250", "de-DE", "EUR", 125000, 1}, {"1,250", "ja", "JPY", 1250, 1},
+        {"1,250.", "ja", "JPY", 1250, 1}, {"12.5.2026", "bg-BG", "BGN", 0, 0}, {"1,2,3", "bg-BG", "BGN", 0, 0},
+        {".5.", "bg-BG", "BGN", 0, 0}, {"1.250.", "bg-BG", "BGN", 0, 0}, {"1.250", "bg-BG", "BGN", 0, 0},
+        {"12,50.-", "bg-BG", "BGN", 0, 0}, {".-12,50", "bg-BG", "BGN", 0, 0}, {"12 лв. 5 ст", "bg-BG", "BGN", 0, 0},
+        {"12€50", "bg-BG", "BGN", 0, 0}, {"лв. 12", "bg-BG", "BGN", 1200, 1}, {"Fr. -12.50", "bg-BG", "BGN", -1250, 1},
+        {"лв. -12,50", "bg-BG", "BGN", -1250, 1}, {"12.50 лв.", "bg-BG", "BGN", 1250, 1}, {"лв. 12,50", "bg-BG", "BGN", 1250, 1},
+        {"BGN 1 250,50", "bg-BG", "BGN", 125050, 1}, {"12 kr. 5 øre", "da-DK", "DKK", 0, 0}, {"1'250.50", "de-CH", "CHF", 125050, 1},
+        {"BGN 12,50 лв.", "bg-BG", "BGN", 1250, 1}, {"12,50 лв.\n3,00 лв.", "bg-BG", "BGN", 0, 0}, {"12a5", "bg-BG", "BGN", 0, 0},
+        {"Fr. -12.50", "de-CH", "CHF", -1250, 1}, {"1/2", "bg-BG", "BGN", 0, 0}, {"5,00 (20 ДДС)", "bg-BG", "BGN", 0, 0},
+        {"--5", "bg-BG", "BGN", 0, 0}, {"5-", "bg-BG", "BGN", 0, 0}, {"лв.", "bg-BG", "BGN", 0, 0},
+        {"лв.5", "bg-BG", "BGN", 500, 1}, {"лв. .5", "bg-BG", "BGN", 50, 1}, {"5,00 (с ДДС)", "bg-BG", "BGN", 500, 1},
+        {"-$1,234.56", "en-US", "USD", -123456, 1}, {"-Fr. -12.50", "de-CH", "CHF", 0, 0},
+        {"$.50", "en-US", "USD", 50, 1}, {"-$.50", "en-US", "USD", -50, 1}, {"US$.50", "en-US", "USD", 50, 1},
+        {"€.50", "en-IE", "EUR", 50, 1}, {"£.99", "en-GB", "GBP", 99, 1}, {"$1.50", "en-US", "USD", 150, 1},
+        {"kr.5", "da-DK", "DKK", 500, 1}, {"Fr.12.50", "de-CH", "CHF", 1250, 1}};
     for (uint32_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
         FormMoneyStyle style = money_in(cases[i].tag, cases[i].code);
         CHECK(test, cases[i].valid ? reads(cases[i].text, style, cases[i].wanted) : refuses(cases[i].text, style));
@@ -231,7 +239,6 @@ static void text_property(uint32_t component, uint32_t key, const char *text) {
     record->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
     apply(&writer);
 }
-
 static void open_surface(void) {
     RecordsWriter writer;
     announce(form_package()->catalog_hash);
@@ -243,7 +250,6 @@ static void open_surface(void) {
     surface->surface_id = records_writer_tail(&writer, "main", 4);
     apply(&writer);
 }
-
 static void open_component(uint32_t type) {
     RecordsWriter writer;
     open_surface();
@@ -261,7 +267,6 @@ static void open_component(uint32_t type) {
     component->component_id = records_writer_tail(&writer, "root", 4);
     apply(&writer);
 }
-
 static void open_money_input(const char *locale, const char *currency) {
     open_component(5);
     text_property(0, 3, locale);
@@ -269,21 +274,18 @@ static void open_money_input(const char *locale, const char *currency) {
     jui_engine_frame(&engine);
     jui_frame_enter(&engine);
 }
-
 static uint32_t measure_money_input_evals(const char *locale) {
     open_money_input(locale, "USD");
     uint32_t before = engine.frame.text_evals;
     form_package()->components[5].paint(0, sdk_point(0, 0), sdk_size(240, 40));
     return engine.frame.text_evals - before;
 }
-
 static void money_input_locale_evals_do_not_grow_with_length(ctest_t *test) {
     uint32_t short_evals = measure_money_input_evals("en");
     uint32_t long_evals = measure_money_input_evals("en-US-0123456789");
     CHECK(test, engine.frame.nodes > 0);
     CHECK_EQ_U64(test, long_evals, short_evals);
 }
-
 static void number_property(uint32_t key, double amount) {
     RecordsWriter writer;
     records_writer_open(&writer, buffer, buffer_bytes, 4);
@@ -293,11 +295,9 @@ static void number_property(uint32_t key, double amount) {
     record->number = amount;
     apply(&writer);
 }
-
 static void amount_property(double amount) {
     number_property(1, amount);
 }
-
 static void keep_locals_of_others(void) {
     for (uint32_t i = 0; i < jui_local_text_cap; i++) {
         engine.local_texts.texts[i].row = 100 + i;
@@ -306,11 +306,9 @@ static void keep_locals_of_others(void) {
     }
     engine.local_texts.count = jui_local_text_cap;
 }
-
 static uint32_t money_event(uint32_t kind, uint32_t argument) {
     return form_package()->components[5].event(0, kind, argument);
 }
-
 static void a_money_input_without_room_for_its_text_changes_nothing(ctest_t *test) {
     open_money_input("en", "USD");
     amount_property(5000);

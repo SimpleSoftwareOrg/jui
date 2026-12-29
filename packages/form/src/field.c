@@ -5,6 +5,9 @@ enum {
     locale_bytes = 16,
     shown_bytes = 40,
     minus_sign = 0x2212,
+    nbsp_sign = 0x00A0,
+    nnbsp_sign = 0x202F,
+    read_bytes = 64,
     decimal_base = 10,
     state_editing = 1,
     state_shift = 31,
@@ -90,10 +93,11 @@ static void draft_drop(SdkNode node) {
 }
 
 static bool draft_read(SdkNode node, int64_t *minor) {
-    uint8_t text[form_money_bytes];
-    uint32_t length = form_read_text(node, sdk_ref_local, text, form_money_bytes);
+    uint8_t text[read_bytes];
+    SdkTextSpan span = {text, read_bytes, 0};
+    uint32_t length = sdk_text_copy(node, sdk_ref_local, &span);
     *minor = 0;
-    return length == 0 || form_money_parse(text, length, money_style(node), minor);
+    return length == 0 || (length <= read_bytes && form_money_parse(text, length, money_style(node), minor));
 }
 
 static bool drafted(SdkNode node) {
@@ -260,7 +264,7 @@ void form_money_paint(SdkNode node, SdkPoint point, SdkSize size) {
     MoneyFault fault = fault_of(node);
     bool wrong = fault != fault_none;
     SdkPoint inside = form_field_box_marked(node, form_money_input_label, (FormBox){point, size}, wrong ? sdk_variant_error : 0);
-    sdk_text_editor(node, sdk_ref_local, sdk_editor_number | (uint32_t)draft_points << sdk_editor_limit_shift);
+    sdk_text_editor(node, sdk_ref_local, sdk_editor_number);
     if (editing(node)) {
         paint_draft(node, inside);
     } else {
@@ -296,13 +300,9 @@ static uint32_t pressed(SdkNode node, SdkPoint where) {
     return 1;
 }
 
-static bool money_part(uint32_t sign) {
-    return (sign >= '0' && sign <= '9') || sign == '-' || sign == ',' || sign == '.' || sign == '(' || sign == ')';
-}
-
 static uint32_t typed(SdkNode node, uint32_t code_point) {
-    uint32_t sign = code_point == minus_sign ? '-' : code_point;
-    return money_part(sign) && drafted(node) && sdk_text_edit(node, sdk_ref_local, sdk_edit_insert, sign) != sdk_node_none ? 1 : 0;
+    uint32_t sign = code_point == minus_sign ? '-' : code_point == nbsp_sign || code_point == nnbsp_sign ? ' ' : code_point;
+    return drafted(node) && sdk_text_edit(node, sdk_ref_local, sdk_edit_insert, sign) != sdk_node_none ? 1 : 0;
 }
 
 static uint32_t changed(SdkNode node) {

@@ -129,7 +129,7 @@ static bool read_byte(const MoneyRead *read, uint32_t place, int64_t *minor) {
     if (digit(byte)) {
         return accumulate(minor, byte);
     }
-    bool groups = separates(byte) && place < read->decimal && digits_after(read, place) == group_digits;
+    bool groups = (separates(byte) || byte == '\'') && place < read->decimal && digits_after(read, place) == group_digits;
     return place == read->decimal || groups || (byte == ' ' && place < read->decimal);
 }
 
@@ -142,54 +142,119 @@ static bool scale(int64_t *minor, uint32_t fraction, uint32_t digits) {
     return fraction <= digits;
 }
 
-static bool has_inner(const MoneyRead *read, uint32_t first, uint32_t last) {
-    bool found = false;
-    for (uint32_t i = first + 1; i < last; i++) {
-        found = found || separates(read->bytes[i]);
+enum {
+    utf8_mask = 0xC0,
+    utf8_cont = 0x80,
+    letter_lead_low = 0xC3,
+    letter_lead_high = 0xE0
+};
+
+static bool letter(const uint8_t *text, uint32_t place) {
+    while (place > 0 && (text[place] & utf8_mask) == utf8_cont) {
+        place--;
     }
-    return found;
+    uint8_t byte = text[place];
+    return (byte >= letter_lead_low && byte < letter_lead_high) || (byte >= 'a' && byte <= 'z') || (byte >= 'A' && byte <= 'Z');
 }
 
-static void strip_ends(MoneyRead *read, uint32_t first, uint32_t last) {
-    uint32_t start = 0;
-    uint32_t end = read->length;
-    if (has_inner(read, first, last)) {
-        while (start < first && separates(read->bytes[start])) {
-            start++;
-        }
-        while (end > last + 1 && separates(read->bytes[end - 1])) {
-            end--;
-        }
-    }
-    if (end - 1 > last + 1 && read->bytes[last + 1] == '(' && read->bytes[end - 1] == ')') {
-        end = last + 1;
-    }
-    read->bytes += start;
-    read->length = end - start;
+static bool skip_sep(const uint8_t *text, uint32_t place) {
+    return place > 0 && text[place] == '.' && letter(text, place - 1);
 }
 
-static bool trim_outer(MoneyRead *read) {
-    uint32_t first = read->length;
-    uint32_t last = 0;
-    for (uint32_t i = 0; i < read->length; i++) {
-        first = digit(read->bytes[i]) && first == read->length ? i : first;
-        last = digit(read->bytes[i]) ? i : last;
-    }
-    if (first == read->length) {
+typedef struct {
+    uint32_t first;
+    uint32_t last;
+    bool inner;
+} MoneySpan;
+
+typedef struct {
+    uint32_t open;
+    uint32_t start;
+    bool negative;
+} OuterState;
+
+static bool step_minus(OuterState *state, const MoneySpan *span, bool pre) {
+    if (!pre || state->negative || state->start < span->first) {
         return false;
     }
-    strip_ends(read, first, last);
+    state->negative = true;
+    return true;
+}
+
+static bool step_bracket(OuterState *state, uint8_t byte, bool pre) {
+    if (pre || (byte == ')' && state->open == 0)) {
+        return false;
+    }
+    state->open = byte == '(' ? state->open + 1 : state->open - 1;
+    return true;
+}
+
+static bool step_outer(OuterState *state, const MoneySpan *span, uint8_t byte, uint32_t place) {
+    bool pre = place < span->first;
+    if (byte == '-') {
+        return step_minus(state, span, pre);
+    }
+    if (byte == '(' || byte == ')') {
+        return step_bracket(state, byte, pre);
+    }
+    return true;
+}
+
+static bool step_sep(OuterState *state, const MoneySpan *span, const uint8_t *text, uint32_t place) {
+    if (!separates(text[place]) || skip_sep(text, place)) {
+        return true;
+    }
+    if (place < span->first) {
+        state->start = state->start == span->first ? place : state->start;
+        return true;
+    }
+    return span->inner || state->open > 0 || place == span->last + 1;
+}
+
+static bool read_outer(const uint8_t *text, uint32_t limit, MoneySpan *span, bool *negative) {
+    OuterState state = {0, span->first, false};
+    for (uint32_t i = 0; i < limit; i++) {
+        if (i >= span->first && i <= span->last) {
+            continue;
+        }
+        if (!step_outer(&state, span, text[i], i) || !step_sep(&state, span, text, i)) {
+            return false;
+        }
+    }
+    *negative = state.negative;
+    span->first = span->inner ? span->first : state.start;
+    return state.open == 0;
+}
+
+static void find_digits(const MoneyRead *read, MoneySpan *span) {
+    uint32_t sep = 0;
+    for (uint32_t i = 0; i < read->length; i++) {
+        if (digit(read->bytes[i])) {
+            span->inner = span->inner || sep > span->first;
+            span->first = span->first == read->length ? i : span->first;
+            span->last = i;
+        } else if (separates(read->bytes[i])) {
+            sep = i;
+        }
+    }
+}
+
+static bool trim_outer(MoneyRead *read, bool *negative) {
+    MoneySpan span = {read->length, 0, false};
+    find_digits(read, &span);
+    if (span.first == read->length || !read_outer(read->bytes, read->length, &span, negative)) {
+        return false;
+    }
+    uint32_t tail = !span.inner && span.last + 1 < read->length && separates(read->bytes[span.last + 1]) ? 1 : 0;
+    read->bytes += span.first;
+    read->length = span.last + 1 + tail - span.first;
     return true;
 }
 
 bool form_money_parse(const uint8_t *text, uint32_t length, FormMoneyStyle style, int64_t *minor) {
-    bool negative = length > 0 && text[0] == '-';
+    bool negative = false;
     MoneyRead read = {text, length, length};
-    if (negative) {
-        read.bytes++;
-        read.length--;
-    }
-    bool valid = trim_outer(&read);
+    bool valid = trim_outer(&read, &negative);
     read.decimal = valid ? decimal_of(&read, style) : read.length;
     int64_t total = 0;
     for (uint32_t i = 0; i < read.length && valid; i++) {
