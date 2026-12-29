@@ -204,4 +204,5 @@ first `add` after N, which `platform/linux/skeleton.sh` uses in CI.
 - Starting the input method anew when the core ends a composition (`wayland_text_composes`, tested on the bytes): what a real compositor and input method do with the repeated `enable` and `commit` was not seen.
 - Bulgarian and dead-key input by hand: the xkbcommon compose path and text-input-v3 are built, and committed Cyrillic text is tested,
   but a real keyboard layout and IME need a person.
+  With Control or Super held, a key beyond Latin (above U+00FF) that is not a named key maps to the Latin letter at its physical key position (`platform/linux/input/src/keys.c`).
 - Real GPUs: frames go through shm (right for lavapipe); `VK_KHR_wayland_surface` or dmabuf needs hardware.

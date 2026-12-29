@@ -26,3 +26,13 @@ c_test(
         "//records:records",
     ],
 )
+
+c_test(
+    name = "keys_test",
+    srcs = ["tests/keys_test.c"],
+    deps = [
+        ":input",
+        "//platform/native/keys:keys",
+        "//records:records",
+    ],
+)
