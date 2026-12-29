@@ -1,0 +1,69 @@
+{"scenario": {"title": "Toast: a finger wipe of 48 px or more to either side closes it without sending its action or touching undo (#2311)", "matrix": ["ant-light-touch", "material-light-touch"], "pointer": "touch"}}
+{"viewport": [390, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"first": true, "second": false, "third": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "first", "second", "third"]}, {"id": "note", "component": "Text", "text": "Orders"}, {"id": "first", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Saved the order", "variant": "success", "open": {"@path": "/first"}, "duration": 0}, {"id": "second", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Saved the order", "variant": "info", "open": {"@path": "/second"}, "duration": 0}, {"id": "third", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Card declined", "variant": "error", "open": {"@path": "/third"}, "duration": 0, "actionLabel": "Retry", "action": {"event": {"name": "retry"}}}]}}
+{"frame": 1766000000000, "time": 0}
+{"expect": {"data": {"/first": true, "/second": false, "/third": false}}}
+{"pointer": ["down", 120, 452], "time": 50000}
+{"pointer": ["move", 150, 452], "time": 90000}
+{"pointer": ["up", 150, 452], "time": 100000}
+{"expect": {"actions": [], "data": {"/first": true}}}
+{"pointer": ["down", 195, 452], "time": 200000}
+{"pointer": ["move", 217, 452], "time": 216000}
+{"pointer": ["move", 240, 452], "time": 232000}
+{"pointer": ["move", 262, 452], "time": 248000}
+{"pointer": ["move", 285, 452], "time": 264000}
+{"pointer": ["move", 307, 452], "time": 280000}
+{"pointer": ["move", 330, 452], "time": 296000}
+{"pointer": ["move", 352, 452], "time": 312000}
+{"pointer": ["move", 375, 452], "time": 330000}
+{"pointer": ["up", 375, 452], "time": 330000}
+{"expect": {"actions": [], "data": {"/first": false}}}
+{"key": ["z", "control"], "time": 400000}
+{"expect": {"actions": [], "data": {"/first": false}}}
+{"frame": 1766000001000, "time": 1000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/second", "value": true}}
+{"expect": {"data": {"/second": true}}}
+{"frame": 1766000001500, "time": 1500000}
+{"pointer": ["down", 195, 452], "time": 1500000}
+{"pointer": ["move", 173, 452], "time": 1516000}
+{"pointer": ["move", 150, 452], "time": 1532000}
+{"pointer": ["move", 128, 452], "time": 1548000}
+{"pointer": ["move", 105, 452], "time": 1564000}
+{"pointer": ["move", 83, 452], "time": 1580000}
+{"pointer": ["move", 60, 452], "time": 1596000}
+{"pointer": ["move", 38, 452], "time": 1612000}
+{"pointer": ["move", 15, 452], "time": 1630000}
+{"pointer": ["up", 15, 452], "time": 1630000}
+{"expect": {"actions": [], "data": {"/second": false}}}
+{"frame": 1766000002200, "time": 2200000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/third", "value": true}}
+{"expect": {"data": {"/third": true}}}
+{"frame": 1766000002700, "time": 2700000}
+{"pointer": ["down", 295, 452], "time": 2700000}
+{"pointer": ["move", 272, 452], "time": 2716000}
+{"pointer": ["move", 250, 452], "time": 2732000}
+{"pointer": ["move", 227, 452], "time": 2748000}
+{"pointer": ["move", 205, 452], "time": 2764000}
+{"pointer": ["move", 182, 452], "time": 2780000}
+{"pointer": ["move", 160, 452], "time": 2796000}
+{"pointer": ["move", 137, 452], "time": 2812000}
+{"pointer": ["move", 115, 452], "time": 2830000}
+{"pointer": ["up", 115, 452], "time": 2830000}
+{"expect": {"actions": [], "data": {"/third": false}}}
+{"frame": 1766000003400, "time": 3400000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"first": true, "second": true, "third": false}}}
+{"expect": {"data": {"/first": true, "/second": true}}}
+{"frame": 1766000003900, "time": 3900000}
+{"pointer": ["down", 120, 452], "time": 3900000}
+{"pointer": ["move", 142, 452], "time": 3916000}
+{"pointer": ["move", 165, 452], "time": 3932000}
+{"pointer": ["move", 187, 452], "time": 3948000}
+{"pointer": ["move", 210, 452], "time": 3964000}
+{"pointer": ["move", 232, 452], "time": 3980000}
+{"pointer": ["move", 255, 452], "time": 3996000}
+{"pointer": ["move", 277, 452], "time": 4012000}
+{"pointer": ["move", 300, 452], "time": 4030000}
+{"pointer": ["up", 300, 452], "time": 4030000}
+{"expect": {"actions": [], "data": {"/first": true, "/second": false}}}

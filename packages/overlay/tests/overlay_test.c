@@ -16,6 +16,8 @@ enum {
     overlay_menu_item_label_slot = 0,
     overlay_menu_item_icon_slot = 1,
     overlay_menu_item_shortcut_slot = 2,
+    overlay_toast_kind = 4,
+    overlay_toast_open_slot = 2,
     icon_account_index = 0,
     icon_warning_index = 58,
     icon_local_bar_index = 62,
@@ -152,7 +154,7 @@ static void add_menu_part(uint32_t seq, uint32_t slot, uint32_t type, const char
     apply_buffer(&writer);
 }
 
-static void bind_open_path(uint32_t seq) {
+static void bind_flag_path(uint32_t seq, uint32_t slot, uint32_t key) {
     static const uint8_t path[] = "/o";
     static RecordsProgramWriter writer_program;
     uint8_t program[program_bytes];
@@ -163,11 +165,15 @@ static void bind_open_path(uint32_t seq) {
     records_writer_open(&writer, buffer, buffer_bytes, seq);
     RecordsProperty *property = records_writer_start(&writer, records_kind_property, 0);
     property->surface = 0;
-    property->component = 0;
-    property->key = overlay_menu_open_slot;
+    property->component = slot;
+    property->key = key;
     property->value = records_value_program;
     property->text = records_writer_tail(&writer, program, length);
     apply_buffer(&writer);
+}
+
+static void bind_open_path(uint32_t seq) {
+    bind_flag_path(seq, 0, overlay_menu_open_slot);
 }
 
 static void set_menu_children(uint32_t seq) {
@@ -259,10 +265,100 @@ static void menu_item_shortcut_description_skips_empty(ctest_t *test) {
     CHECK(test, memcmp(engine.frame.text + note->offset, "Ctrl+C", note->length) == 0);
 }
 
+static void mouse_drag_keeps_toast_open(ctest_t *test) {
+    start_surface();
+    add_menu_part(4, 0, overlay_toast_kind, "root");
+    bind_flag_path(5, 0, overlay_toast_open_slot);
+    write_open_flag(6, true);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 1);
+    const SdkComponent *toast = &overlay_package()->components[overlay_toast_kind];
+    engine.focus.hover_row = engine.frame.row[0];
+    engine.focus.hover_item = engine.frame.item[0];
+    (void)toast->event(0, sdk_event_press, sdk_point(100, 20));
+    (void)toast->event(0, sdk_event_drag, sdk_point(280, 20));
+    (void)toast->event(0, sdk_event_release, sdk_point(280, 20) | 1);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 1);
+    engine.focus.hover_row = jui_row_none;
+    (void)toast->event(0, sdk_event_press, sdk_point(100, 20));
+    (void)toast->event(0, sdk_event_drag, sdk_point(280, 20));
+    (void)toast->event(0, sdk_event_release, 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 0);
+}
+
+static void set_menu_open(uint32_t seq) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, seq);
+    RecordsProperty *open = records_writer_start(&writer, records_kind_property, 0);
+    open->surface = 0;
+    open->component = 0;
+    open->key = overlay_menu_open_slot;
+    open->value = records_value_boolean;
+    open->number = 1;
+    apply_buffer(&writer);
+}
+
+static uint32_t node_of(uint32_t slot) {
+    uint32_t row = jui_component_row(&engine.tables, slot);
+    for (uint32_t node = 0; node < engine.frame.nodes; node++) {
+        if (engine.frame.row[node] == row) {
+            return node;
+        }
+    }
+    return sdk_node_none;
+}
+
+static void start_menu_with_toast(void) {
+    static const uint32_t kids[] = {1, 2, 3, 4, 5};
+    static const char *const names[] = {"a", "b", "c", "d"};
+    RecordsWriter writer;
+    start_surface();
+    add_menu_part(4, 0, overlay_menu_kind, "root");
+    for (uint32_t i = 0; i < jui_kept_cap; i++) {
+        add_menu_part(5 + i, 1 + i, overlay_menu_item_kind, names[i]);
+    }
+    add_menu_part(9, 5, overlay_toast_kind, "toast");
+    records_writer_open(&writer, buffer, buffer_bytes, 10);
+    RecordsChildren *children = records_writer_start(&writer, records_kind_children, 0);
+    children->list = records_writer_tail(&writer, kids, (uint32_t)sizeof kids);
+    children->template = RECORDS_NONE;
+    apply_buffer(&writer);
+    set_menu_open(11);
+    bind_flag_path(12, 5, overlay_toast_open_slot);
+    write_open_flag(13, true);
+}
+
+static void kept_words_full_keeps_toast_open_on_small_drag(ctest_t *test) {
+    start_menu_with_toast();
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    for (uint32_t i = 0; i < jui_kept_cap; i++) {
+        uint32_t node = node_of(i + 1);
+        CHECK(test, node != sdk_node_none);
+        CHECK_EQ_U64(test, sdk_set_word(node, 0, i + 1), 1);
+    }
+    uint32_t toast_node = node_of(5);
+    CHECK(test, toast_node != sdk_node_none);
+    uint32_t overlays = engine.frame.overlay_count;
+    engine.focus.hover_row = jui_row_none;
+    const SdkComponent *toast = &overlay_package()->components[overlay_toast_kind];
+    (void)toast->event(toast_node, sdk_event_press, sdk_point(100, 20));
+    (void)toast->event(toast_node, sdk_event_drag, sdk_point(101, 20));
+    (void)toast->event(toast_node, sdk_event_release, 0);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, overlays);
+    CHECK_EQ_U64(test, sdk_number(node_of(5), overlay_toast_open_slot), 1);
+}
+
 CTEST_SUITE("overlay",
             { "menu_item_signs_map_to_the_icon_font", menu_item_signs_map_to_the_icon_font },
             { "menu_item_shortcut_description_skips_empty", menu_item_shortcut_description_skips_empty },
             { "menu_losing_focus_leaves_history_alone", menu_losing_focus_leaves_history_alone },
+            { "mouse_drag_keeps_toast_open", mouse_drag_keeps_toast_open },
+            { "kept_words_full_keeps_toast_open_on_small_drag", kept_words_full_keeps_toast_open_on_small_drag },
             { "the_descriptor_has_every_component", the_descriptor_has_every_component },
             { "the_core_binds_overlay_to_its_catalog", the_core_binds_overlay_to_its_catalog },
             { "another_catalog_hash_is_refused", another_catalog_hash_is_refused })
