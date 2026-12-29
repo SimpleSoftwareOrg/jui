@@ -274,7 +274,7 @@ static void put_kpi(SdkNode node) {
 }
 
 void chart_expose_kpi(SdkNode node) {
-    uint32_t length = sdk_text_length(node, chart_kpi_label);
+    uint32_t length = sdk_text_copy(node, chart_kpi_label, 0);
     clear();
     if (length > kpi_label_most) {
         put_kpi(node);

@@ -150,15 +150,15 @@ static void paint_texts(SdkNode node, SdkPoint point, uint32_t width) {
 }
 
 static void say_slot(SdkNode node, uint32_t slot) {
-    uint32_t length = sdk_text_length(node, slot);
+    uint32_t length = sdk_text_copy(node, slot, 0);
     for (uint32_t place = 0; place < length; place++) {
         sdk_scratch_put(sdk_text_byte(node, slot, place));
     }
 }
 
 static void say_event(SdkNode node) {
-    uint32_t time = sdk_text_length(node, display_timeline_item_time);
-    uint32_t title = sdk_text_length(node, display_timeline_item_title);
+    uint32_t time = sdk_text_copy(node, display_timeline_item_time, 0);
+    uint32_t title = sdk_text_copy(node, display_timeline_item_title, 0);
     if (time == 0 || title + time > said_most) {
         sdk_a11y(node, sdk_role_listitem, display_timeline_item_title);
         if (time > 0) {
