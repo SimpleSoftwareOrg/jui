@@ -147,6 +147,9 @@ bool bar_press(JuiEngine *engine, const PointerInput *pointer) {
     JuiDrag *drag = &engine->drag;
     drag->bar_hold = false;
     drag->thumb = false;
+    if (by_finger(engine, pointer)) {
+        drag->bar = parts_nowhere;
+    }
     JuiThumb thumb;
     uint32_t index = bar_at(engine, pointer, &thumb);
     return index != jui_row_none && press_on(engine, jui_frame_bar(&engine->frame, index), &thumb, pointer);
@@ -227,6 +230,9 @@ static void decide(JuiEngine *engine, const PointerInput *pointer) {
         bar_hand_back(engine, pointer->time);
     } else if (moved >= still_slop || moved <= -still_slop) {
         take_thumb(engine, drag->bar);
+        if (!drag->thumb) {
+            return;
+        }
         drag->last = UINT32_MAX;
         drag->grab += moved < 0 ? 1 - still_slop : still_slop - 1;
         drag_thumb(engine, point);
