@@ -135,26 +135,33 @@ static void place_start(SdkNode node, uint32_t width, BasicPlace *place) {
     };
 }
 
+static bool fills(SdkNode node) {
+    return filtering(node) || sdk_option_count(node, jui_basic_choice_checks) != 0;
+}
+
+static SdkSize grown(SdkSize size, SdkPoint corner, uint32_t span) {
+    uint32_t right = sdk_left(corner) + span;
+    return sdk_size(right > sdk_width(size) ? right : sdk_width(size), sdk_top(corner) + sdk_token(sdk_token_control_height));
+}
+
+static uint32_t hugged(SdkNode node, const BasicPlace *place, uint32_t width) {
+    bool rows = place->chips && place->top > sdk_label_space(node) + filter_height(node);
+    return rows || width > place->width ? place->width : width;
+}
+
 static SdkSize content_size(SdkNode node, uint32_t limit) {
     uint32_t count = sdk_option_count(node, jui_basic_choice_options);
-    uint32_t control = sdk_token(sdk_token_control_height);
-    bool fits = !filtering(node) && sdk_option_count(node, jui_basic_choice_checks) == 0;
-    uint32_t width = fits ? sdk_width(sdk_text_size(node, jui_basic_choice_label, sdk_style_caption, 0)) : limit;
     BasicPlace place;
     place_start(node, limit, &place);
-    uint32_t first = place.top;
-    uint32_t height = first;
+    SdkSize size = sdk_size(fills(node) ? limit : sdk_width(sdk_text_size(node, jui_basic_choice_label, sdk_style_caption, 0)), place.top);
     for (uint32_t i = 0; i < count; i++) {
         if (!shown(node, i, place.query)) {
             continue;
         }
-        uint32_t span = place.chips || width < limit ? option_width(node, i, limit) : 0;
-        SdkPoint corner = basic_place_next(&place, place.chips ? span : 0);
-        uint32_t right = place.chips && sdk_top(corner) > first ? limit : sdk_left(corner) + span;
-        width = right > width ? right : width;
-        height = sdk_top(corner) + control;
+        uint32_t span = place.chips || sdk_width(size) < limit ? option_width(node, i, limit) : 0;
+        size = grown(size, basic_place_next(&place, place.chips ? span : 0), span);
     }
-    return sdk_size(width < limit ? width : limit, height);
+    return sdk_size(hugged(node, &place, sdk_width(size)), sdk_height(size));
 }
 
 static uint32_t message_index(SdkNode node) {
