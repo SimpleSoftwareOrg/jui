@@ -210,7 +210,10 @@ JuiExprStatus jui_expr_start_raw(JuiExpr *expr, const JuiExprInput *input) {
 static JuiExprStatus steps(JuiExpr *expr, const JuiExprInput *input) {
     Step step = {expr, input, {0, 0, 0, 0, 0}};
     JuiExprStatus status = jui_expr_ok;
-    while (status == jui_expr_ok && records_program_op(input->program.bytes, input->program.length, expr->position, &step.instruction)) {
+    RecordsProgram head;
+    memcpy(&head, input->program.bytes, sizeof head);
+    while (status == jui_expr_ok && expr->position < head.op_count) {
+        records_op_read(input->program.bytes, expr->position, &step.instruction);
         expr->position++;
         status = run(&step);
     }

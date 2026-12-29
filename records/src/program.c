@@ -47,7 +47,7 @@ void records_op_pack(const RecordsOp *instruction, uint8_t *out) {
     memcpy(out, &packed, sizeof packed);
 }
 
-static void op_unpack(const uint8_t *program, uint32_t position, RecordsOp *instruction) {
+void records_op_read(const uint8_t *program, uint32_t position, RecordsOp *instruction) {
     PackedOp packed;
     memcpy(&packed, program + records_program_header_bytes + position * records_size_op, sizeof packed);
     *instruction = (RecordsOp){packed.code, packed.wide, 0, packed.offset, packed.length};
@@ -130,7 +130,7 @@ static bool stack_steps(const uint8_t *program, uint32_t length, const RecordsPr
     uint64_t depth = 0;
     for (uint32_t i = 0; i < head->op_count; i++) {
         RecordsOp instruction;
-        op_unpack(program, i, &instruction);
+        records_op_read(program, i, &instruction);
         if (!op_fits(&instruction, pool_start, length, constant_only)) {
             return false;
         }
@@ -153,7 +153,7 @@ bool records_program_op(const uint8_t *program, uint32_t length, uint32_t positi
     if (!head_fits(program, length, &head) || position >= head.op_count) {
         return false;
     }
-    op_unpack(program, position, instruction);
+    records_op_read(program, position, instruction);
     return true;
 }
 
@@ -278,7 +278,7 @@ static uint32_t placed_before(const RecordsProgramWriter *writer, uint32_t posit
         bool same = earlier->length == wanted->length && pooled(earlier);
         if (same && memcmp(writer->pool + earlier->offset, writer->pool + wanted->offset, wanted->length) == 0) {
             RecordsOp found;
-            op_unpack(out, i, &found);
+            records_op_read(out, i, &found);
             return found.offset;
         }
     }
