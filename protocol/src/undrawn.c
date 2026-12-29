@@ -34,7 +34,7 @@ static const UndrawnType undrawn_types[] = {
     {MARK, "Compare"},
 };
 
-bool type_is_undrawn(const char *catalog, const char *type) {
+__attribute__((minsize)) bool type_is_undrawn(const char *catalog, const char *type) {
     for (uint32_t i = 0; i < sizeof undrawn_types / sizeof undrawn_types[0]; i++) {
         if (strcmp(undrawn_types[i].type, type) == 0 && strcmp(undrawn_types[i].catalog, catalog) == 0) {
             return true;

@@ -41,7 +41,7 @@ __attribute__((noinline, minsize)) static void put(Message *message, const char 
     }
 }
 
-static void put_number(Message *message, const char *before, uint32_t number, uint32_t least) {
+__attribute__((noinline, minsize)) static void put_number(Message *message, const char *before, uint32_t number, uint32_t least) {
     uint32_t base = least == 1 ? decimal : sign_base;
     static const uint8_t digits[] = "0123456789ABCDEF";
     put(message, before);
@@ -83,7 +83,7 @@ static bool send_loss(JuiEngine *engine, uint32_t limit) {
     return send(engine, loss->row, &message);
 }
 
-static void tell(JuiEngine *engine, JuiNotice *notice) {
+__attribute__((minsize)) static void tell(JuiEngine *engine, JuiNotice *notice) {
     for (uint32_t limit = 0; limit < jui_limit_count; limit++) {
         uint32_t bit = 1u << limit;
         if ((engine->frame.losses & ~notice->told & bit) != 0 && send_loss(engine, limit)) {
@@ -113,7 +113,7 @@ void jui_engine_pictures_left(JuiEngine *engine, uint32_t draw, uint32_t shown) 
     }
 }
 
-JuiBytes notice_words(uint32_t said) {
+__attribute__((noinline)) JuiBytes notice_words(uint32_t said) {
     uint32_t length = 0;
     while (words[said][length] != 0) {
         length++;

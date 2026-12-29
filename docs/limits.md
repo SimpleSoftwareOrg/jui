@@ -126,6 +126,7 @@ It also says "Not sent: the page has just changed" when the data of an action ch
 
 The same line says "The last step may be lost" when the connection was cut between the act and the agent's answer
 ([transport.md](transport.md)); if the cut took the page away, it says so on the first page of the new session. The agent gets no error for it.
+The Linux window says it too, for a failed `POST` (including one cut before its answer begins), a line thrown away after the clean end of the stream, or a line waiting at a disconnect.
 A component of the core that has something to say there calls `jui_frame_say` with one of `JuiSaid` (`core/frame/loss.h`).
 
 The line goes, and the same loss is told again, only when new records came for the page and it fits at its full height. When the line has come a
@@ -229,6 +230,7 @@ package; the shipped files stay as they are. The same modules give the same numb
   else the newest record). The merge queue, where several changes come together, holds it only to the ceiling in `budgets.json`:
   min(main's number + 25 %, one frame of 20) on the day it was set (24 December 2026). Two numbers are
   the exception, those of the first picture (below).
+- **Before the push,** `.github/factory/counts.sh [COMMIT]` holds the tree to both limits, with the numbers of the commit it began from in the place of main's.
 - **Over a frame on purpose:** `work_answers_turn` (22.3), 60 texts of 20 to 750 letters that all get new lines when the phone is turned. Its ceiling
   is its number plus 5 %, 23.4.
 - **Texts are measured once** (#1616): `jui_host_text_size` keeps the sizes of the last texts it measured (256 places, 3 KB, `core/host/src/text.c`), found by a hash
@@ -251,10 +253,12 @@ package; the shipped files stay as they are. The same modules give the same numb
 - **Share of a frame.** The budget table shows each number as a part of one 60 Hz frame on a slow phone. We assume 20 million there: such a
   phone does 35 to 55 million native instructions in 16.7 ms, and the count is 54 to 58 % of the native instructions (measured on eight frames).
 - **Not counted:** the JavaScript driver, the browser and the GPU.
-- **Built for size** (#2093): a function of `core/` or `protocol/` that runs seldom may carry `__attribute__((minsize))`, which makes room in Android's
-  library. Never one that runs in every frame, or for each line or letter of data that streams in (a log, an answer): count its instructions
-  before and after. Never in `render/`: gcc builds it too and refuses the attribute. This count hardly sees the cost, because most of the web core is
-  built for size already.
+- **Built for size** (#2093): a function of `core/`, `protocol/`, `platform/native/` or `platform/android/` that runs seldom may carry
+  `__attribute__((minsize))`, which makes room in Android's library. Never one that runs in every frame, or for each line or letter of data
+  that streams in (a log, an answer): count its instructions before and after. Never in `render/`: gcc builds it too and refuses the
+  attribute. This count hardly sees the cost, because most of the web core is built for size already. Measure the stripped library each time:
+  the compiler may cut such a function into shared pieces, each with about 50 bytes of unwind tables, so the library can also grow.
+  `noinline` beside it keeps the compiler from copying a loop into its callers.
 - **When a number is over its limit,** find the cause first. A raise needs its reason in the file; a higher ceiling in the pull request.
 - **Layouts.** Each layout of the page costs as much as a frame. The rule `layouts_per_frame` ([scenarios.md](scenarios.md)) allows two
   for one frame, in every scenario, and four in a single frame after a jump to items nobody has seen.

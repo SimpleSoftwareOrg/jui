@@ -50,7 +50,7 @@ static JuiApplyStatus surface_metadata(JuiEngine *engine, const RecordsSurfaceMe
     return from_tables(jui_surface_set_metadata(&engine->tables, record->surface, jui_span_bytes(&record->header, record->metadata)));
 }
 
-static uint32_t any_surface(const JuiTables *tables) {
+__attribute__((noinline, minsize)) static uint32_t any_surface(const JuiTables *tables) {
     for (uint32_t surface = 0; surface < jui_surface_cap; surface++) {
         if (jui_surface_live(tables, surface)) {
             return surface;

@@ -141,6 +141,7 @@ typedef struct {
     uint32_t owner;
     uint32_t random_used;
     bool reset_pending;
+    bool act_lost;
     uint8_t random[transport_random_bytes];
     TransportDelete pending_delete;
     Protocol protocol;

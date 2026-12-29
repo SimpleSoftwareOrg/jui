@@ -20,6 +20,7 @@ typedef struct {
     uint32_t gap;
     uint32_t mark;
     uint32_t side;
+    uint32_t label_width;
     bool badged;
     bool icon_only;
 } ItemPlan;
@@ -206,6 +207,7 @@ static void prepare_item(SdkNode node, ItemPlan *plan, SdkPoint point, SdkSize s
     uint32_t height = sdk_token(sdk_token_font_size_caption) + plan->gap / nav_halves;
     plan->pill = sdk_size(nav_more(sdk_width(plan->text) + plan->gap, height), height);
     SdkSize label = plan->icon_only ? 0 : sdk_text_size(node, nav_nav_item_label, nav_item_words(plan->state), 0);
+    plan->label_width = sdk_width(label);
     if (is_row(plan->state)) {
         place_row(plan, point, size, label);
     } else {
@@ -213,19 +215,26 @@ static void prepare_item(SdkNode node, ItemPlan *plan, SdkPoint point, SdkSize s
     }
 }
 
+static uint32_t row_label_room(const ItemPlan *plan, SdkPoint point, SdkSize size) {
+    uint32_t edge = sdk_left(point) + sdk_width(size);
+    if (plan->mark != 0) {
+        edge = nav_minus(sdk_left(mark_spot(plan, plan->icon, point, size)), plan->gap);
+    }
+    if (plan->badged && plan->mark != 1) {
+        edge = nav_less(edge, nav_minus(sdk_left(plan->badge), plan->gap));
+    }
+    uint32_t room = nav_minus(edge, sdk_left(plan->label));
+    bool trailing = plan->badged || plan->mark != 0;
+    return trailing && room > 0 && plan->label_width <= room + plan->gap / nav_halves ? nav_more(room, plan->label_width) : room;
+}
+
 static void paint_label(SdkNode node, const ItemPlan *plan, SdkPoint point, SdkSize size) {
     if (plan->icon_only) {
         return;
     }
     uint32_t inset = (plan->state & nav_item_bar) != 0 ? plan->gap / nav_halves : 0;
-    uint32_t edge = sdk_left(point) + nav_minus(sdk_width(size), inset);
-    if (is_row(plan->state) && plan->mark != 0) {
-        edge = nav_minus(sdk_left(mark_spot(plan, plan->icon, point, size)), plan->gap);
-    }
-    if (is_row(plan->state) && plan->badged && plan->mark != 1) {
-        edge = nav_less(edge, nav_minus(sdk_left(plan->badge), plan->gap));
-    }
-    uint32_t room = nav_minus(edge, sdk_left(plan->label));
+    uint32_t stacked = nav_minus(sdk_left(point) + nav_minus(sdk_width(size), inset), sdk_left(plan->label));
+    uint32_t room = is_row(plan->state) ? row_label_room(plan, point, size) : stacked;
     sdk_text_draw_width(node, nav_nav_item_label, plan->label, nav_item_words(plan->state) | sdk_text_one_line | room << sdk_text_width_shift);
 }
 

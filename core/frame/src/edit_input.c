@@ -7,7 +7,7 @@
 #include "core/host/host.h"
 #include "core/tables/tables.h"
 
-static void compose(uint32_t start, uint32_t end, JuiBytes over) {
+__attribute__((noinline, minsize)) static void compose(uint32_t start, uint32_t end, JuiBytes over) {
     JuiFocus *focus = &context_engine()->focus;
     focus->compose_over = jui_bytes_hash(over);
     focus->compose_start = start < end ? start : 0;
@@ -175,7 +175,7 @@ uint32_t jui_frame_editor_text(JuiEngine *engine, JuiTextInput *input) {
     return 0;
 }
 
-void jui_frame_editor_cut(JuiEngine *engine) {
+__attribute__((minsize)) void jui_frame_editor_cut(JuiEngine *engine) {
     jui_frame_enter(engine);
     if (jui_frame_editor_at(engine, engine->frame.editor_node)) {
         edit_cut();

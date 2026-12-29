@@ -1,0 +1,19 @@
+{"scenario": {"title": "A Tooltip around an Icon opens when a finger holds on the Icon or a few pixels beside it in touch themes of both families, and closes on a tap on the label or Escape", "pointer": "touch", "matrix": ["ant-light-touch", "material-light-touch"]}}
+{"viewport": [360, 240]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["head"]}, {"id": "head", "component": "Row", "children": ["label", "tip_i"]}, {"id": "label", "component": "Text", "text": "Deposit"}, {"id": "tip_i", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "You get it back at the door", "child": "info_i"}, {"id": "info_i", "component": "Icon", "name": "info"}]}}
+{"expect": {"a11y": {"tip_i": {"role": "tooltip", "description": "You get it back at the door", "flags": {"expanded": false}}}}}
+{"pointer": ["down", 70, 10], "time": 2000000}
+{"pointer": ["move", 70, 10], "time": 2600000}
+{"frame": 1766000000600, "time": 2600000}
+{"pointer": ["up", 70, 10], "time": 2616000}
+{"expect": {"a11y": {"tip_i": {"flags": {"expanded": true}}}}}
+{"tap": "label"}
+{"expect": {"a11y": {"tip_i": {"flags": {"expanded": false}}}}}
+{"pointer": ["down", 70, 20], "time": 4000000}
+{"pointer": ["move", 70, 20], "time": 4600000}
+{"frame": 1766000002600, "time": 4600000}
+{"pointer": ["up", 70, 20], "time": 4616000}
+{"expect": {"a11y": {"tip_i": {"flags": {"expanded": true}}}}}
+{"key": "Escape"}
+{"expect": {"a11y": {"tip_i": {"flags": {"expanded": false}}}}}

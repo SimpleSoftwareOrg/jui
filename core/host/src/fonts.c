@@ -28,7 +28,7 @@ static uint32_t atlas_face[jui_font_file_count];
 static struct text_font fonts[font_count];
 static struct text_atlas *bound;
 
-static void add_faces(struct text_font *target, FontPart part) {
+__attribute__((noinline, minsize)) static void add_faces(struct text_font *target, FontPart part) {
     for (uint32_t file = part.first; file < part.first + part.count; file++) {
         if (present[file] && target->count < text_face_capacity) {
             target->faces[target->count] = &faces[file];

@@ -1,0 +1,81 @@
+{"scenario": {"title": "MoneyInput (#2359): after Ctrl+Z on a different amount typed over the old one, the caret goes to the end including trailing zeros", "matrix": ["ant-light-comfortable"], "variants": {"coalescing.characters": "pasted 8,50, 4.5 and 1.5 replace the selection in one step; typed one character per frame, the first digit replaces the selection and is a step of its own, as in a TextField"}}}
+{"viewport": [390, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 1230}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "EUR", "min": -100000}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {"edit": {"selection": [0, 5]}}}
+{"type": "4"}
+{"expect": {"data": {"/v": 400}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 1230}, "a11y": {"root": {"value": "12,30"}}, "edit": {"selection": [5, 5]}}}
+{"type": "9"}
+{"expect": {"data": {"/v": 1230}, "a11y": {"root": {"value": "12,309", "flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 500}}}
+{"expect": {"data": {"/v": 500}, "a11y": {"root": {"value": "5,00"}}}}
+{"key": ["a", "control"]}
+{"type": "4"}
+{"expect": {"data": {"/v": 400}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 500}, "a11y": {"root": {"value": "5,00"}}, "edit": {"selection": [4, 4]}}}
+{"type": "9"}
+{"expect": {"data": {"/v": 500}, "a11y": {"root": {"value": "5,009", "flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": -725}}}
+{"expect": {"data": {"/v": -725}, "a11y": {"root": {"value": "-7,25"}}}}
+{"key": ["a", "control"]}
+{"type": "4"}
+{"expect": {"data": {"/v": 400}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": -725}, "a11y": {"root": {"value": "-7,25"}}, "edit": {"selection": [5, 5]}}}
+{"type": "9"}
+{"expect": {"data": {"/v": -725}, "a11y": {"root": {"value": "-7,259", "flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": -720}}}
+{"expect": {"data": {"/v": -720}, "a11y": {"root": {"value": "-7,20"}}}}
+{"key": ["a", "control"]}
+{"type": "4"}
+{"expect": {"data": {"/v": 400}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": -720}, "a11y": {"root": {"value": "-7,20"}}, "edit": {"selection": [5, 5]}}}
+{"type": "9"}
+{"expect": {"data": {"/v": -720}, "a11y": {"root": {"value": "-7,209", "flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 600}}}
+{"expect": {"data": {"/v": 600}, "a11y": {"root": {"value": "6,00"}}}}
+{"key": ["a", "control"]}
+{"type": "-7"}
+{"expect": {"data": {"/v": -700}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 600}, "a11y": {"root": {"value": "6,00"}}, "edit": {"selection": [4, 4]}}}
+{"type": "9"}
+{"expect": {"data": {"/v": 600}, "a11y": {"root": {"value": "6,009", "flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"key": ["a", "control"]}
+{"type": "1"}
+{"type": "2"}
+{"expect": {"data": {"/v": 1200}, "a11y": {"root": {"value": "12"}}}}
+{"key": ["a", "control"]}
+{"type": "8,50"}
+{"expect": {"data": {"/v": 850}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 1200}, "a11y": {"root": {"value": "12,00"}}, "edit": {"selection": [5, 5]}}}
+{"key": ["a", "control"]}
+{"type": "4"}
+{"expect": {"data": {"/v": 400}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 700}}}
+{"expect": {"data": {"/v": 700}, "a11y": {"root": {"value": "7,00"}}, "edit": {"selection": [4, 4]}}}
+{"type": "9"}
+{"expect": {"data": {"/v": 700}, "a11y": {"root": {"value": "7,009", "flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "EUR", "locale": "bg-BG", "min": -100000}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 1330}}}
+{"expect": {"data": {"/v": 1330}, "a11y": {"root": {"value": "13,30"}}}}
+{"key": ["a", "control"]}
+{"type": "4.5"}
+{"expect": {"data": {"/v": 450}, "a11y": {"root": {"value": "4.5"}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 1330}, "a11y": {"root": {"value": "13,30"}}, "edit": {"selection": [5, 5]}}}
+{"key": ["a", "control"]}
+{"type": "1.5"}
+{"expect": {"data": {"/v": 150}, "a11y": {"root": {"value": "1.5"}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 1330}, "a11y": {"root": {"value": "13,30"}}, "edit": {"selection": [4, 4]}}}
+{"type": "9"}
+{"expect": {"data": {"/v": 1330}, "a11y": {"root": {"value": "13,390", "flags": {"invalid": true}, "description": "Not an amount"}}}}

@@ -1,4 +1,5 @@
 #include "context.h"
+#include <string.h>
 
 #include "core/frame/panels.h"
 #include "core/frame/refuse.h"
@@ -65,22 +66,43 @@ uint32_t sdk_token(uint32_t token) {
     return jui_host_token(token);
 }
 
-void sdk_focus(SdkNode node, SdkPoint point, SdkSize size) {
-    if (!context_node(node) || jui_frame_disabled(&context_engine()->frame, node)) {
+__attribute__((minsize)) static bool tooltip_allows(JuiFrame *frame, uint32_t node, bool tip) {
+    for (uint32_t i = frame->target_count; i > frame->target_floor; i--) {
+        uint32_t owner = frame->targets[i - 1].node;
+        if (owner == node || !jui_frame_within(frame, node, owner)) {
+            continue;
+        }
+        if (tip) {
+            return false;
+        }
+        const JuiA11y *entry = context_a11y_entry(frame, owner, false);
+        if (entry != 0 && entry->role == sdk_role_tooltip) {
+            frame->target_count--;
+            memmove(&frame->targets[i - 1], &frame->targets[i], (frame->target_count - (i - 1)) * sizeof frame->targets[0]);
+        }
+    }
+    return true;
+}
+
+__attribute__((minsize)) void sdk_focus(SdkNode node, SdkPoint point, SdkSize size) {
+    JuiFrame *frame = &context_engine()->frame;
+    if (!context_node(node) || jui_frame_disabled(frame, node)) {
         return;
     }
-    JuiFrame *frame = &context_engine()->frame;
+    bool tip = frame->a11y_count > 0 && frame->a11y[frame->a11y_count - 1].node == node && frame->a11y[frame->a11y_count - 1].role == sdk_role_tooltip;
+    if ((tip || frame->tooltip_seen) && !tooltip_allows(frame, node, tip)) {
+        return;
+    }
     if (frame->target_count >= jui_target_cap) {
         jui_frame_refuse(frame, jui_limit_controls, jui_target_cap, node);
         return;
     }
-    JuiTarget *target = &frame->targets[frame->target_count];
+    JuiTarget *target = &frame->targets[frame->target_count++];
     target->node = node;
     target->row = frame->row[node];
     target->item = frame->item[node];
-    target->rect.point = point;
-    target->rect.size = size;
-    frame->target_count++;
+    target->rect = (JuiRect){point, size};
+    frame->tooltip_seen |= tip;
 }
 
 void sdk_drag_area(SdkNode node, SdkPoint point, SdkSize size) {

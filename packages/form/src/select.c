@@ -126,11 +126,24 @@ typedef struct {
     uint32_t limit;
     uint32_t shown;
     uint32_t hidden;
+    uint32_t total;
+    bool overflow;
 } Tags;
 
 static uint32_t tag_width(SdkNode option) {
     uint32_t text = sdk_width(sdk_text_size(option, form_select_option_label, sdk_style_body, 0));
     return text + sdk_token(sdk_token_control_padding) * form_halves;
+}
+
+static void put_more(uint32_t hidden) {
+    sdk_scratch_clear();
+    (void)sdk_scratch_put('+');
+    form_entry_put_decimal(hidden);
+}
+
+static uint32_t more_width(SdkNode node, uint32_t hidden) {
+    put_more(hidden);
+    return sdk_width(sdk_text_size(node, sdk_ref_scratch, sdk_style_caption, 0));
 }
 
 static void paint_tag(SdkNode option, Tags *tags, uint32_t span) {
@@ -145,10 +158,10 @@ static void paint_tag(SdkNode option, Tags *tags, uint32_t span) {
 }
 
 static void paint_more(SdkNode node, Tags *tags, uint32_t hidden) {
-    sdk_scratch_clear();
-    (void)sdk_scratch_put('+');
-    form_entry_put_decimal(hidden);
-    uint32_t style = sdk_style_caption | sdk_text_one_line | form_more_width << sdk_text_width_shift;
+    put_more(hidden);
+    uint32_t edge = tags->limit + sdk_token(sdk_token_control_padding);
+    uint32_t room = edge > tags->left ? edge - tags->left : 0;
+    uint32_t style = sdk_style_caption | sdk_text_one_line | room << sdk_text_width_shift;
     sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(tags->left, tags->top), style);
 }
 
@@ -164,11 +177,26 @@ static bool draw_plain(SdkNode node, SdkPoint text, uint32_t limit) {
     return false;
 }
 
-static void place_tag(SdkNode option, Tags *tags) {
-    uint32_t room = tags->limit > tags->left ? tags->limit - tags->left : 0;
-    uint32_t span = form_less(tag_width(option), room);
-    bool whole = tag_width(option) <= room;
-    if (tags->hidden == 0 && (whole || tags->shown == 0) && span > 0) {
+static uint32_t tag_room(SdkNode node, const Tags *tags) {
+    uint32_t limit = tags->limit;
+    uint32_t after = tags->total - tags->shown - 1;
+    if (tags->overflow && after > 0) {
+        uint32_t edge = limit + sdk_token(sdk_token_control_padding);
+        uint32_t need = sdk_token(sdk_token_gap) + more_width(node, after);
+        limit = form_less(limit, edge > need ? edge - need : 0);
+    }
+    return limit > tags->left ? limit - tags->left : 0;
+}
+
+static void place_tag(SdkNode node, SdkNode option, Tags *tags) {
+    if (tags->hidden > 0) {
+        tags->hidden++;
+        return;
+    }
+    uint32_t room = tag_room(node, tags);
+    uint32_t width = tag_width(option);
+    uint32_t span = form_less(width, room);
+    if ((width <= room || tags->shown == 0) && span > 0) {
         paint_tag(option, tags, span);
         tags->shown++;
     } else {
@@ -176,21 +204,37 @@ static void place_tag(SdkNode option, Tags *tags) {
     }
 }
 
+static uint32_t chosen_count(SdkNode node, uint32_t *total_width) {
+    uint32_t count = 0;
+    uint32_t gap = sdk_token(sdk_token_gap);
+    for (uint32_t i = 0; i < sdk_child_count(node); i++) {
+        SdkNode option = sdk_child(node, i);
+        if (form_chosen(option)) {
+            *total_width += (count > 0 ? gap : 0) + tag_width(option);
+            count++;
+        }
+    }
+    return count;
+}
+
 static bool draw_chosen(SdkNode node, SdkPoint text, uint32_t limit) {
     if (!multiple(node)) {
         return draw_plain(node, text, limit);
     }
-    Tags tags = {sdk_left(text), sdk_top(text), limit, 0, 0};
+    uint32_t total_width = 0;
+    uint32_t total = chosen_count(node, &total_width);
+    uint32_t room = limit > sdk_left(text) ? limit - sdk_left(text) : 0;
+    Tags tags = {sdk_left(text), sdk_top(text), limit, 0, 0, total, total_width > room};
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         SdkNode option = sdk_child(node, i);
         if (form_chosen(option)) {
-            place_tag(option, &tags);
+            place_tag(node, option, &tags);
         }
     }
     if (tags.hidden > 0) {
         paint_more(node, &tags, tags.hidden);
     }
-    return tags.shown + tags.hidden > 0;
+    return total > 0;
 }
 
 void form_scratch_text(SdkNode node, uint32_t slot) {

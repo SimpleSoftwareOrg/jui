@@ -96,11 +96,22 @@ static void put_figure(int64_t value, uint32_t decimals, uint32_t suffix) {
     }
 }
 
-static void put_name(SdkNode node, uint32_t name) {
+static uint32_t name_length(SdkNode node, uint32_t name) {
+    uint32_t length = 0;
     uint32_t byte = sdk_text_byte(node, name, 0);
-    for (uint32_t place = 1; byte != sdk_byte_end && (place <= label_limit || (byte & lead_mask) == lead_inner); place++) {
-        put(byte);
-        byte = sdk_text_byte(node, name, place);
+    while (byte != sdk_byte_end && (length < label_limit || (byte & lead_mask) == lead_inner)) {
+        length++;
+        byte = sdk_text_byte(node, name, length);
+    }
+    return length;
+}
+
+static void put_name(SdkNode node, uint32_t name) {
+    uint32_t length = name_length(node, name);
+    if (room_for(length)) {
+        for (uint32_t place = 0; place < length; place++) {
+            put(sdk_text_byte(node, name, place));
+        }
     }
 }
 
@@ -132,18 +143,27 @@ static void expose(SdkNode node, uint32_t role) {
     sdk_a11y(node, role, sdk_slot_count);
 }
 
+static void put_series(SdkNode node, uint32_t series) {
+    put_text(series > 0 ? ", " : "");
+    SdkNode child = sdk_child(node, series);
+    if (sdk_child_count(node) > 1 && sdk_text_byte(child, chart_series_label, 0) != sdk_byte_end) {
+        put_name(child, chart_series_label);
+        put_text(" ");
+    }
+}
+
 static void selected_values(SdkNode node, uint32_t chosen, uint32_t decimals) {
-    put_figure((int32_t)chosen, 0, 0);
+    put_label(node, chart_frame_of(node, 0, 0).labels, chosen - 1);
     put_text(": ");
     for (uint32_t series = 0; series < sdk_child_count(node); series++) {
-        put_text(series > 0 ? ", " : "");
+        put_series(node, series);
         put_item(sdk_child(node, series), chart_series_values, chosen - 1, decimals);
     }
 }
 
 static void series_ranges(SdkNode node, uint32_t decimals) {
     for (uint32_t series = 0; series < sdk_child_count(node); series++) {
-        put_text(series > 0 ? ", " : "");
+        put_series(node, series);
         put_range(sdk_child(node, series), chart_series_values, decimals);
     }
 }

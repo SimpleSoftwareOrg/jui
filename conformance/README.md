@@ -2,7 +2,7 @@
 
 `conformance/run.sh A2UI_DIR` runs the A2UI v1.0 conformance suites of an a2ui checkout (at the commit of `a2ui.version`) against
 `//protocol:protocol` and holds the result to the shrink-only `baseline.txt`; the header of `run.sh` says how, the CI job
-`conformance` runs it on every pull request. `tools/gen_cases.py` turns each case into C tables, `tests/runner` runs them and
+`conformance` runs it on every pull request, and `.github/factory/conformance.sh` where the files of a2ui are at hand. `tools/gen_cases.py` turns each case into C tables, `tests/runner` runs them and
 `tests/model` folds the records into a reference model the runner compares with the case's expectations.
 
 Each case ends in one of four columns: **pass**; **fail (baseline)**, which only `baseline.txt` may hold; **not implemented**,

@@ -3,7 +3,7 @@
 
 #include "protocol/src/internal.h"
 
-void response_error(ProtocolWriter *writer, uint32_t code, const ProtocolText *message) {
+__attribute__((noinline, minsize)) void response_error(ProtocolWriter *writer, uint32_t code, const ProtocolText *message) {
     writer_text(writer, ",\"error\":{\"code\":");
     writer_string(writer, (const uint8_t *)records_code_names[code], text_size(records_code_names[code]));
     writer_member(writer, "message", false);
@@ -34,7 +34,7 @@ static void write_result(ProtocolWriter *writer, const uint8_t *record, const Re
     writer_text(writer, "}}");
 }
 
-bool result_json(Protocol *protocol, const uint8_t *record, bool *valid) {
+__attribute__((minsize)) bool result_json(Protocol *protocol, const uint8_t *record, bool *valid) {
     RecordsFunctionResult result;
     ConstantTree tree;
     memcpy(&result, record, sizeof result);

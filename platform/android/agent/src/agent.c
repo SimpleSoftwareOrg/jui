@@ -33,13 +33,13 @@ struct agent_state {
 
 static struct agent_state agent = {.lock = PTHREAD_MUTEX_INITIALIZER};
 
-static void lock(void) {
+__attribute__((noinline)) static void lock(void) {
     if (pthread_mutex_lock(&agent.lock) != 0) {
         agent.report.faults++;
     }
 }
 
-static void unlock(void) {
+__attribute__((noinline, minsize)) static void unlock(void) {
     if (pthread_mutex_unlock(&agent.lock) != 0) {
         agent.report.faults++;
     }
@@ -77,7 +77,7 @@ static bool copy_name(char *target, const char *source) {
     return true;
 }
 
-static bool make_path(const char *head, const char *tail) {
+__attribute__((noinline, minsize)) static bool make_path(const char *head, const char *tail) {
     size_t first = strlen(head);
     size_t second = strlen(tail);
     size_t screen = strlen(agent.screen);

@@ -18,7 +18,7 @@ static const char *entry_id(const PackagesEntry *entry) {
     return entry->catalog_id != NULL ? entry->catalog_id : entry->catalog != NULL ? entry->catalog->catalog_id : "";
 }
 
-const PackagesEntry *packages_find(const PackagesList *list, JuiBytes name) {
+__attribute__((noinline, minsize)) const PackagesEntry *packages_find(const PackagesList *list, JuiBytes name) {
     for (uint32_t i = 0; i < list->count; i++) {
         if (same_name(entry_id(&list->entries[i]), name)) {
             return &list->entries[i];
@@ -72,7 +72,7 @@ static const ProtocolCatalog *link_catalog(const PackagesEntry *entry, ProtocolC
     return known != NULL ? known : open;
 }
 
-bool packages_protocol(const PackagesList *list, PackagesProtocol *out) {
+__attribute__((minsize)) bool packages_protocol(const PackagesList *list, PackagesProtocol *out) {
     uint32_t used = 0;
     uint32_t count = 0;
     bool fits = list->count <= records_cap_catalog;

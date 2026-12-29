@@ -17,7 +17,7 @@ static JuiPress press_of(const PointerInput *pointer) {
     return (JuiPress){.down = pointer->time, .place = parts_nowhere, .point = pointer->point, .armed = true, .unseen = true, .finger = finger};
 }
 
-static uint32_t part_at(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
+__attribute__((noinline, minsize)) static uint32_t part_at(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
     return target != 0 ? parts_event(engine, target->node, sdk_event_part, input_relative(&engine->frame, target, point)) : 0;
 }
 
@@ -42,7 +42,7 @@ static uint32_t kept_anchor(const JuiEngine *engine, const JuiTarget *target) {
     return same ? engine->focus.anchor : jui_row_none;
 }
 
-static void press_target(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer) {
+__attribute__((minsize)) static void press_target(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer) {
     uint32_t kept = kept_anchor(engine, target);
     input_focus_on(engine, target);
     uint32_t anchor = engine->focus.anchor;
@@ -122,7 +122,7 @@ static JuiShownTarget seen_of(JuiEngine *engine, const JuiTarget *target, SdkPoi
     return seen;
 }
 
-static void refuse_unseen(JuiEngine *engine) {
+__attribute__((noinline, minsize)) static void refuse_unseen(JuiEngine *engine) {
     const JuiTarget *target = target_at(engine, engine->press.point);
     if (target != 0 && engine->meant.parts != jui_act_never) {
         engine->meant.told = (JuiPlace){target->row, target->item};
@@ -132,7 +132,7 @@ static void refuse_unseen(JuiEngine *engine) {
     jui_frame_say(engine, jui_row_none, jui_said_changed);
 }
 
-static bool as_seen(JuiEngine *engine, const JuiPress *press, const JuiTarget *target) {
+__attribute__((noinline)) static bool as_seen(JuiEngine *engine, const JuiPress *press, const JuiTarget *target) {
     JuiShownTarget now = seen_of(engine, target, press->point);
     bool same = target == 0 ? press->place.row == jui_row_none : press->place.row == target->row && press->place.item == target->item;
     engine->press.origin = now.origin;
@@ -322,7 +322,7 @@ static bool cancel_unseen(JuiEngine *engine, SdkPoint point) {
     return true;
 }
 
-void press_end(JuiEngine *engine, const PointerInput *pointer) {
+__attribute__((minsize)) void press_end(JuiEngine *engine, const PointerInput *pointer) {
     engine->focus.selecting = false;
     hold_unseen(engine);
     if (cancel_unseen(engine, pointer->point)) {
@@ -338,7 +338,7 @@ void press_end(JuiEngine *engine, const PointerInput *pointer) {
     }
 }
 
-void parts_cancel_press(JuiEngine *engine) {
+__attribute__((noinline, minsize)) void parts_cancel_press(JuiEngine *engine) {
     uint32_t index = let_go(engine);
     jui_effect_end(engine, false);
     if (index != jui_row_none) {

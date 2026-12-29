@@ -392,6 +392,8 @@ static void reset_inputs(JuiFrame *frame) {
 }
 
 static void reset_marks(JuiFrame *frame) {
+    frame->target_floor = 0;
+    frame->tooltip_seen = false;
     frame->losses = 0;
     memset(frame->hidden, 0, sizeof frame->hidden);
     memset(frame->unmounted, 0, sizeof frame->unmounted);
