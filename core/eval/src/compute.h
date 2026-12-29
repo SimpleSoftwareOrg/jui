@@ -14,6 +14,6 @@ bool compute_aligned(JuiNumber *left, JuiNumber *right);
 bool compute_amount(const JuiValue *value, JuiNumber *number);
 bool compute_added(JuiNumber *total, JuiNumber *other);
 uint32_t compute_order(const JuiValue *left, const JuiValue *right, bool same_only);
-void compute_list(const EvalCall *call, EvalFunction function, JuiValue *result);
+void compute_list(const EvalCall *call, EvalFunction function, JuiValue *given, JuiValue *result);
 
 #endif

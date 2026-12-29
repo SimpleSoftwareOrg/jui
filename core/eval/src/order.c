@@ -2,17 +2,17 @@
 
 #include <string.h>
 
-static int64_t text_distance(const JuiBytes *left, const JuiBytes *right) {
+__attribute__((minsize)) static int64_t text_distance(const JuiBytes *left, const JuiBytes *right) {
     uint32_t length = left->length < right->length ? left->length : right->length;
     int found = length > 0 ? memcmp(left->bytes, right->bytes, length) : 0;
     return found != 0 ? found : (int64_t)left->length - right->length;
 }
 
-static bool plain(const JuiValue *value) {
+__attribute__((minsize)) static bool plain(const JuiValue *value) {
     return value->type >= jui_type_bool && value->type <= jui_type_string;
 }
 
-uint32_t compute_order(const JuiValue *left, const JuiValue *right, bool same_only) {
+__attribute__((minsize)) uint32_t compute_order(const JuiValue *left, const JuiValue *right, bool same_only) {
     JuiNumber first = {0, 0};
     JuiNumber second = {1, 0};
     bool texts = left->type == jui_type_string && right->type == jui_type_string;
@@ -39,31 +39,15 @@ typedef struct {
     const EvalCall *call;
     EvalFunction function;
     uint32_t taken;
-    uint32_t total;
-    JuiValue field;
-    JuiValue where;
-    JuiValue wanted;
+    JuiValue *given;
 } Listing;
 
-static bool joined(const Listing *listing, const JuiValue *value) {
-    const EvalCall *call = listing->call;
-    JuiValue between;
-    JuiBytes text;
-    eval_argument(call, listing->taken + 1 == listing->total ? "last" : "separator", &between);
-    if (eval_missing_raw(&between)) {
-        eval_argument(call, "separator", &between);
-    }
-    bool fine = plain(value) && (listing->taken == 0 || eval_put(call->expr, between.text.bytes, between.text.length));
-    return fine && eval_text_raw(call, value, &text) && (value->type == jui_type_number || eval_put(call->expr, text.bytes, text.length));
-}
+enum { given_values, given_field, given_where, given_wanted };
 
-static bool counted(const Listing *listing, const JuiValue *value, JuiValue *best) {
+__attribute__((minsize)) static bool counted(const Listing *listing, const JuiValue *value, JuiValue *best) {
     JuiNumber number;
     if (listing->function == eval_count) {
         return true;
-    }
-    if (listing->function == eval_join) {
-        return joined(listing, value);
     }
     if (listing->function == eval_sum) {
         return compute_amount(value, &number) && compute_added(&best->number, &number);
@@ -76,7 +60,7 @@ static bool counted(const Listing *listing, const JuiValue *value, JuiValue *bes
     return found != compute_unknown;
 }
 
-static void item_of(const EvalCall *call, const JuiValue *values, uint32_t index, JuiValue *item) {
+__attribute__((minsize)) static void item_of(const EvalCall *call, const JuiValue *values, uint32_t index, JuiValue *item) {
     const JuiData *data = call->data;
     JuiExprStore store = {call->expr, data};
     if (index == 0 || values->type != jui_type_node) {
@@ -87,25 +71,26 @@ static void item_of(const EvalCall *call, const JuiValue *values, uint32_t index
     jui_expr_at(data, next != jui_data_none && data->slot[next] == index ? next : jui_data_none, item);
 }
 
-static bool taken(Listing *listing, const JuiValue *item, JuiValue *best) {
+__attribute__((minsize)) static bool taken(Listing *listing, const JuiValue *item, JuiValue *best) {
     JuiExprStore store = {listing->call->expr, listing->call->data};
     JuiValue value;
-    if (listing->where.type != jui_type_absent) {
-        jui_expr_key_raw(&store, item, &listing->where.text, &value);
-        uint32_t found = compute_order(&value, &listing->wanted, true);
+    if (listing->given[given_where].type != jui_type_absent) {
+        jui_expr_key_raw(&store, item, &listing->given[given_where].text, &value);
+        uint32_t found = compute_order(&value, &listing->given[given_wanted], true);
         if (found != compute_same) {
             return found != compute_unknown;
         }
     }
-    if (listing->field.type != jui_type_absent) {
-        jui_expr_key_raw(&store, item, &listing->field.text, &value);
+    if (listing->given[given_field].type != jui_type_absent) {
+        jui_expr_key_raw(&store, item, &listing->given[given_field].text, &value);
     }
-    bool known = counted(listing, listing->field.type != jui_type_absent ? &value : item, best);
+    bool known = counted(listing, listing->given[given_field].type != jui_type_absent ? &value : item, best);
     listing->taken++;
     return known;
 }
 
-static bool walked(Listing *listing, const JuiValue *values, JuiValue *result) {
+__attribute__((minsize)) static bool walked(Listing *listing, JuiValue *result) {
+    const JuiValue *values = &listing->given[given_values];
     uint32_t count = jui_expr_length_raw(listing->call->data, values);
     bool known = eval_listed_raw(listing->call, values);
     JuiValue item;
@@ -116,29 +101,14 @@ static bool walked(Listing *listing, const JuiValue *values, JuiValue *result) {
     return known;
 }
 
-void compute_list(const EvalCall *call, EvalFunction function, JuiValue *result) {
-    Listing listing = {.call = call, .function = function};
-    JuiValue values;
-    eval_argument(call, "values", &values);
-    eval_argument(call, "field", &listing.field);
-    eval_argument(call, "where", &listing.where);
-    eval_argument(call, "is", &listing.wanted);
-    if (listing.wanted.type == jui_type_absent) {
-        eval_flag(true, &listing.wanted);
+__attribute__((minsize)) void compute_list(const EvalCall *call, EvalFunction function, JuiValue *given, JuiValue *result) {
+    Listing listing = {call, function, 0, given};
+    if (given[given_wanted].type == jui_type_absent) {
+        eval_flag(true, &given[given_wanted]);
     }
-    eval_blank(function <= eval_count ? jui_type_number : jui_type_null, result);
-    uint32_t start = call->expr->scratch_used;
-    if (function == eval_join) {
-        listing.function = eval_count;
-        (void)walked(&listing, &values, result);
-        listing.function = function;
-        listing.total = listing.taken;
-        listing.taken = 0;
-    }
-    if (!walked(&listing, &values, result)) {
+    result->type = function <= eval_count ? jui_type_number : jui_type_null;
+    if (!walked(&listing, result)) {
         eval_blank(jui_type_null, result);
-    } else if (function == eval_join) {
-        eval_since(call->expr, start, result);
     } else if (function == eval_count) {
         result->number.mantissa = listing.taken;
     }
