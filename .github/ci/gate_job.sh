@@ -36,6 +36,7 @@ check "Tests of the budget tools (tools/budget/tests)" 'tools/budget/tests/check
 check "The meter of the check work counts right (tools/work/tests)" 'node tools/work/tests/meter_test.mjs'
 check "Main reuses only a green merge group run (tools/ci/tests)" 'tools/ci/tests/reuse_test.sh'
 check "ci green is green only when every job succeeded (tools/ci/tests)" 'tools/ci/tests/green_test.sh'
+check "A results file that is cut short and a fuzz target that nobody read are red (tools/ci/tests)" 'tools/ci/tests/results_test.sh'
 check "The factory's own checks name what is red (tools/ci/tests)" 'tools/ci/tests/factory_check_test.sh'
 check "A stalled apt-get is retried and ends (tools/ci/tests)" 'tools/ci/tests/apt_test.sh'
 check "What the night keeps is what the jobs read, and a wrong wasm-opt is thrown away (tools/ci/tests)" 'tools/ci/tests/kept_test.sh'
