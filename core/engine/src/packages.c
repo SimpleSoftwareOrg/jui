@@ -124,11 +124,15 @@ bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size)
     return true;
 }
 
+static bool is_choice(const JuiEngine *engine, uint32_t node) {
+    return page_basic_kind(engine, node) == jui_basic_choice_picker;
+}
+
 static bool refused_input(const JuiEngine *engine, uint32_t node, uint32_t kind) {
     uint32_t inputs = 1u << sdk_event_press | 1u << sdk_event_release | 1u << sdk_event_key | 1u << sdk_event_text | 1u << sdk_event_context |
                       1u << sdk_event_change;
     const JuiFrame *frame = &engine->frame;
-    bool typed_into = kind == sdk_event_press && parts_edits_text(frame, node);
+    bool typed_into = parts_edits_text(frame, node) && (kind == sdk_event_press || is_choice(engine, node));
     bool closed = (engine->call_fixed && !typed_into) || jui_frame_disabled(frame, node);
     return closed && (inputs >> kind & 1) != 0;
 }
@@ -138,10 +142,13 @@ static bool activates(uint32_t kind, uint32_t argument) {
     return keyed || (kind == sdk_event_release && argument != 0);
 }
 
+static bool tried_input(const JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
+    bool release_pick = kind == sdk_event_release && engine->press.part != 0 && is_choice(engine, node);
+    return kind == sdk_event_press || kind == sdk_event_text || ((kind == sdk_event_key || release_pick) && activates(kind, argument));
+}
+
 static uint32_t refuse_input(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
-    bool pressed = kind == sdk_event_key && activates(kind, argument);
-    bool tried = pressed || kind == sdk_event_press || kind == sdk_event_text;
-    if (tried && engine->call_fixed && !engine->call_unheld && !jui_frame_disabled(&engine->frame, node)) {
+    if (tried_input(engine, node, kind, argument) && engine->call_fixed && !engine->call_unheld && !jui_frame_disabled(&engine->frame, node)) {
         diagnose_fixed(engine, node);
     }
     return 0;
@@ -183,7 +190,7 @@ uint32_t parts_word(JuiEngine *engine, uint32_t node, bool held) {
     return word;
 }
 
-bool parts_moved(JuiEngine *engine, uint32_t node, bool held) {
+__attribute__((noinline, minsize)) bool parts_moved(JuiEngine *engine, uint32_t node, bool held) {
     const JuiMeant *meant = &engine->meant;
     uint32_t word = jui_frame_stands(&engine->frame, node, meant->place) ? parts_word(engine, node, held) : 0;
     return word != 0 && word != meant->parts;

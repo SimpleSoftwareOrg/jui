@@ -424,6 +424,69 @@ static void grid_with_rows_draws_focus_ring_only_on_cursor_row(ctest_t *test) {
     check_row_ring(test);
 }
 
+static void head_grid_scene(const uint32_t *widths, const uint32_t *pins, const uint32_t *priorities) {
+    static const uint32_t children[] = {1, 2, 3, 4, 5};
+    static const char *const names[] = {"c1", "c2", "c3", "c4", "c5"};
+    scene_open(); scene_rows(); scene_window(390); scene_grid(0, "root", "");
+    for (uint32_t i = 0; i < 5; i++) {
+        scene_column(i + 1, names[i]);
+        scene_property_number(i + 1, table_data_column_width, widths[i]);
+        if (pins != 0 && pins[i] != 0) { scene_property_number(i + 1, table_data_column_pinned, pins[i]); }
+        if (priorities != 0 && priorities[i] != 0) { scene_property_number(i + 1, table_data_column_priority, priorities[i]); }
+    }
+    scene_children(0, children, 5);
+}
+static uint32_t head_step(uint32_t key) {
+    jui_frame_enter(&engine);
+    (void)table_grid_event(0, sdk_event_key, key);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    for (uint32_t i = 1; i <= 5; i++) { if (sdk_focused(i) != 0) { return i; } }
+    return 0;
+}
+static void head_keys_pinned_order(ctest_t *test) {
+    static const uint32_t widths[] = {100, 140, 140, 140, 100};
+    static const uint32_t pins[] = {table_data_column_pinned_end, 0, table_data_column_pinned_start, 0, 0};
+    head_grid_scene(widths, pins, 0);
+    jui_engine_frame(&engine); jui_frame_enter(&engine); sdk_focus_move(3);
+    CHECK_EQ_U64(test, sdk_left(engine.frame.point[3]), 0);
+    CHECK_EQ_U64(test, sdk_left(engine.frame.point[1]), 290);
+    CHECK_EQ_U64(test, head_step(sdk_key_right), 2);
+    CHECK_EQ_U64(test, head_step(sdk_key_right), 4);
+    CHECK_EQ_U64(test, head_step(sdk_key_right), 5);
+    CHECK_EQ_U64(test, head_step(sdk_key_right), 1);
+    CHECK_EQ_U64(test, sdk_left(engine.frame.point[3]), 0);
+    CHECK_EQ_U64(test, sdk_left(engine.frame.point[1]), 290);
+    CHECK_EQ_U64(test, head_step(sdk_key_left), 5);
+    CHECK_EQ_U64(test, head_step(sdk_key_left), 4);
+    CHECK_EQ_U64(test, head_step(sdk_key_left), 2);
+    CHECK_EQ_U64(test, head_step(sdk_key_left), 3);
+}
+static void head_keys_priority_and_wide(ctest_t *test) {
+    static const uint32_t pri_w[] = {120, 120, 120, 120, 120}, pri[] = {0, 0, 2, 3, 4};
+    head_grid_scene(pri_w, 0, pri);
+    jui_engine_frame(&engine); jui_frame_enter(&engine); sdk_focus_move(2);
+    CHECK_EQ_U64(test, head_step(sdk_key_right), 2);
+    CHECK_EQ_U64(test, sdk_word(0, 0), 1);
+    CHECK_EQ_U64(test, head_step(sdk_key_right), 3);
+    static const uint32_t wide_w[] = {100, 450, 100, 100, 100};
+    head_grid_scene(wide_w, 0, 0);
+    jui_engine_frame(&engine); jui_frame_enter(&engine); sdk_focus_move(1);
+    CHECK_EQ_U64(test, head_step(sdk_key_right), 2);
+    CHECK_EQ_U64(test, sdk_left(engine.frame.point[2]), 0);
+    CHECK_EQ_U64(test, head_step(sdk_key_right), 3);
+}
+
+static void head_down_moves_focus_to_rows(ctest_t *test) {
+    static const uint32_t widths[] = {120, 120, 120, 120, 120}; head_grid_scene(widths, 0, 0);
+    jui_engine_frame(&engine); jui_frame_enter(&engine); sdk_focus_move(2);
+    CHECK_EQ_U64(test, head_step(sdk_key_down), 0); CHECK(test, sdk_focused(0) != 0 && table_cursor_row(0) == 1);
+    sdk_focus_move(2); CHECK_EQ_U64(test, table_grid_event(0, sdk_event_key, sdk_key_up), 0);
+    CHECK_EQ_U64(test, head_step(sdk_key_up), 2); CHECK_EQ_U64(test, table_cursor_row(0), 1);
+    CHECK_EQ_U64(test, head_step(sdk_key_end), 0); CHECK(test, sdk_focused(0) != 0 && table_cursor_row(0) == scene_count - 1);
+    sdk_focus_move(2); CHECK_EQ_U64(test, head_step(sdk_key_home), 0); CHECK(test, sdk_focused(0) != 0 && table_cursor_row(0) == 0);
+    empty_grid_scene(true); jui_engine_frame(&engine); jui_frame_enter(&engine); sdk_focus_move(1);
+    CHECK(test, table_grid_event(0, sdk_event_key, sdk_key_down) == 1 && sdk_focused(0) != 0 && table_grid_event(0, sdk_event_key, sdk_key_enter) == 0); }
 CTEST_SUITE("table_header",
             { "two_word_number_title_stays_on_one_line", two_word_number_title_stays_on_one_line },
             { "narrow_number_title_clips_with_ellipsis", narrow_number_title_clips_with_ellipsis },
@@ -431,4 +494,7 @@ CTEST_SUITE("table_header",
             { "hidden_column_draws_nothing", hidden_column_draws_nothing },
             { "triangle_stops_when_point_buffer_is_full", triangle_stops_when_point_buffer_is_full },
             { "empty_grid_draws_focus_ring_when_focus_visible", empty_grid_draws_focus_ring_when_focus_visible },
-            { "grid_with_rows_draws_focus_ring_only_on_cursor_row", grid_with_rows_draws_focus_ring_only_on_cursor_row })
+            { "grid_with_rows_draws_focus_ring_only_on_cursor_row", grid_with_rows_draws_focus_ring_only_on_cursor_row },
+            { "head_keys_pinned_order", head_keys_pinned_order },
+            { "head_keys_priority_and_wide", head_keys_priority_and_wide },
+            { "head_down_moves_focus_to_rows", head_down_moves_focus_to_rows })

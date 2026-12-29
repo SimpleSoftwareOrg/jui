@@ -1,0 +1,20 @@
+{"scenario": {"title": "MoneyInput (#2332): Ctrl+Z after a refused digit restores the last written amount instead of clearing it", "matrix": ["ant-light-comfortable"], "variants": {"coalescing.ime": "undo steps differ by design: one commit is one step, typed characters group by word, each IME commit is its own step"}}}
+{"viewport": [390, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 0}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "EUR"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"type": "1"}
+{"type": "2"}
+{"type": "."}
+{"type": "3"}
+{"type": "4"}
+{"type": "5"}
+{"expect": {"data": {"/v": 1234}, "a11y": {"root": {"value": "12.345", "flags": {"invalid": true}}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 1234}, "a11y": {"root": {"value": "12,34"}}, "edit": {"selection": [5, 5]}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 0}, "a11y": {"root": {"value": ""}}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/v": 1234}, "a11y": {"root": {"value": "12,34"}}}}

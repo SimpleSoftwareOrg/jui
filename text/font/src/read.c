@@ -13,7 +13,7 @@ enum {
 static const uint32_t sign_bit = 0x8000u;
 static const int32_t word_span = 0x10000;
 
-uint32_t font_read16(const struct font_face *face, uint32_t offset) {
+__attribute__((noinline)) uint32_t font_read16(const struct font_face *face, uint32_t offset) {
     if (offset > face->size || face->size - offset < word_bytes) {
         return 0;
     }

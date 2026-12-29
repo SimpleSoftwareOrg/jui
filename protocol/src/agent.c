@@ -21,7 +21,7 @@ typedef struct {
     const char *middle;
 } AgentRefusal;
 
-uint32_t calls_find(const Protocol *protocol, const ProtocolText *ident) {
+__attribute__((noinline, minsize)) uint32_t calls_find(const Protocol *protocol, const ProtocolText *ident) {
     const ProtocolCalls *calls = &protocol->calls;
     for (uint32_t entry = 0; entry < protocol_pending_call_cap; entry++) {
         bool same = calls->id_lengths[entry] == ident->length && memcmp(calls->ids[entry], ident->bytes, ident->length) == 0;
@@ -32,7 +32,7 @@ uint32_t calls_find(const Protocol *protocol, const ProtocolText *ident) {
     return RECORDS_NONE;
 }
 
-static void calls_keep(Protocol *protocol, const AgentRequest *request) {
+__attribute__((noinline, minsize)) static void calls_keep(Protocol *protocol, const AgentRequest *request) {
     ProtocolCalls *calls = &protocol->calls;
     for (uint32_t entry = 0; entry < protocol_pending_call_cap; entry++) {
         if (calls->id_lengths[entry] == 0) {

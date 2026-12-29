@@ -1,0 +1,31 @@
+{"scenario": {"title": "A Tooltip around an Icon shows on hover and keyboard focus, yields inside a Button or around Buttons so each control is one Tab stop, and Enter or a tap on the inner Icon presses its Button", "matrix": ["ant-light-comfortable", "material-light-comfortable"]}}
+{"viewport": [600, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["head", "tip_btn", "btn_wrap", "tip_row"]}, {"id": "head", "component": "Row", "children": ["label", "tip_i"]}, {"id": "label", "component": "Text", "text": "Deposit"}, {"id": "tip_i", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "You get it back at the door", "child": "info_i"}, {"id": "info_i", "component": "Icon", "name": "info"}, {"id": "tip_btn", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "Saves the draft", "child": "btn_save"}, {"id": "btn_save", "component": "Button", "child": "btn_save_t", "action": {"event": {"name": "save"}}}, {"id": "btn_save_t", "component": "Text", "text": "Save"}, {"id": "btn_wrap", "component": "Button", "child": "tip_in", "action": {"event": {"name": "help"}}, "accessibility": {"label": "Help"}}, {"id": "tip_in", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "Opens help", "child": "icon_in"}, {"id": "icon_in", "component": "Icon", "name": "help"}, {"id": "tip_row", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Tooltip", "text": "Two choices", "child": "pair"}, {"id": "pair", "component": "Row", "children": ["btn_one", "btn_two"]}, {"id": "btn_one", "component": "Button", "child": "btn_one_t", "action": {"event": {"name": "one"}}}, {"id": "btn_one_t", "component": "Text", "text": "One"}, {"id": "btn_two", "component": "Button", "child": "btn_two_t", "action": {"event": {"name": "two"}}}, {"id": "btn_two_t", "component": "Text", "text": "Two"}]}}
+{"expect": {}}
+{"hover": [66, 10], "time": 2000000}
+{"expect": {"a11y": {"tip_i": {"role": "tooltip", "description": "You get it back at the door"}}}}
+{"hover": [400, 300], "time": 3000000}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {"focus": "tip_i", "a11y": {"tip_i": {"role": "tooltip", "description": "You get it back at the door"}}}}
+{"key": "Escape"}
+{"expect": {"focus": "tip_i", "a11y": {"tip_i": {"role": "tooltip", "description": "You get it back at the door"}}}}
+{"key": "Tab"}
+{"expect": {"focus": "btn_save"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "tip_i"}}
+{"key": "Tab"}
+{"expect": {"focus": "btn_save"}}
+{"key": "Tab"}
+{"expect": {"focus": "btn_wrap"}}
+{"key": "Enter"}
+{"expect": {"focus": "btn_wrap", "actions": [{"name": "help"}]}}
+{"tap": "icon_in"}
+{"expect": {"actions": [{"name": "help"}]}}
+{"key": "Tab"}
+{"expect": {"focus": "btn_one"}}
+{"key": "Tab"}
+{"expect": {"focus": "btn_two"}}
+{"key": "Tab"}
+{"expect": {"focus": "tip_i"}}

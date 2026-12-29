@@ -161,7 +161,7 @@ static const struct round rounds[round_count] = {
     {round_cool, class_other},   {round_count + channel_red, class_cyan},
 };
 
-void msdf_probe_open(struct msdf_probe *probe, const struct msdf_shape *shape, const struct msdf_tile *tile) {
+__attribute__((noinline)) void msdf_probe_open(struct msdf_probe *probe, const struct msdf_shape *shape, const struct msdf_tile *tile) {
     probe->shape = shape;
     probe->tile = tile;
     for (int32_t index = 0; index < msdf_colour_classes; index++) {

@@ -12,6 +12,7 @@ enum {
     slot_keep,
     slot_drop,
     slot_label,
+    slot_table,
     line_total = 30,
     window_width = 400,
     window_height = 300,
@@ -30,7 +31,13 @@ enum {
     end_cancel,
     end_deleted,
     end_resized,
-    end_total
+    end_total,
+    table_catalog = 1,
+    table_hash = 0x8007f,
+    table_height = 200,
+    table_shown = 10,
+    table_count = 10000,
+    table_start = 5000
 };
 
 static const uint32_t profiles[profile_total] = {records_scroll_ios, records_scroll_android};
@@ -38,6 +45,28 @@ static const uint64_t changes[change_total] = {60000, 130000, 250000, 380000};
 static JuiEngine engine;
 static uint32_t rows[line_total];
 static uint64_t clock_now;
+static uint32_t table_first;
+
+static SdkSize table_measure(SdkNode node, SdkSize max) {
+    return node != sdk_node_none && max > 0 ? sdk_size(window_width, table_height) : 0;
+}
+
+static void table_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    SdkRows table = {table_first, table_shown, table_count};
+    sdk_scroll_rows(node, point, size, &table);
+}
+
+static uint32_t table_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    (void)node;
+    if (kind != sdk_event_rows) {
+        return 0;
+    }
+    table_first = argument;
+    return 1;
+}
+
+static const SdkComponent table_components[] = {{0, table_measure, table_paint, table_event, 0}};
+static const SdkPackage table_package = {.abi_hash = sdk_abi_hash, .catalog_hash = table_hash, .component_count = 1, .components = table_components};
 
 static void tick(uint64_t elapsed) {
     clock_now += elapsed;
@@ -316,6 +345,51 @@ static void the_host_gives_the_bar_its_own_way_only(ctest_t *test) {
     CHECK_EQ_U64(test, jui_engine_ways(&engine), jui_ways_all);
 }
 
+static void a_lost_lift_thins_the_bar_on_the_next_tap(ctest_t *test) {
+    for (uint32_t i = 0; i < profile_total; i++) {
+        page_screen(profiles[i], slot_note);
+        show_page_bar();
+        uint32_t top = thumb_of(slot_root).start + 20;
+        finger(records_pointer_down, bar_x, top);
+        tick(rest_time);
+        CHECK_EQ_U64(test, engine.drag.bar_wide_share, jui_motion_full);
+        finger(records_pointer_down, 100, 150);
+        finger(records_pointer_up, 100, 150);
+        check_bar_thins(test);
+    }
+}
+
+static void table_in_page(uint32_t profile) {
+    table_first = table_start;
+    page_screen(profile, slot_note);
+    kit_catalog(&engine, table_catalog, "https://example.org/table.json", table_hash);
+    kit_typed(&engine, slot_table, table_catalog, 0);
+    rows[0] = slot_table;
+    kit_children(&engine, slot_root, rows, line_total);
+    uint32_t registered = jui_engine_register(&engine, &table_package);
+    (void)registered;
+    jui_engine_frame(&engine);
+    drag_and_rest(200, 250, 0, first_way);
+}
+
+static void a_table_below_a_gone_bar_does_not_jump(ctest_t *test) {
+    for (uint32_t i = 0; i < profile_total; i++) {
+        table_in_page(profiles[i]);
+        uint32_t top = thumb_of(slot_root).start + 20;
+        finger(records_pointer_down, bar_x, top);
+        CHECK(test, engine.drag.thumb && engine.drag.undecided && engine.drag.pressed);
+        CHECK_EQ_U64(test, engine.drag.bar.row, engine.frame.row[kit_node_of(&engine, slot_root)]);
+        CHECK_EQ_U64(test, engine.drag.place.row, engine.frame.row[kit_node_of(&engine, slot_table)]);
+        kit_component(&engine, slot_root, "root", "Column");
+        kit_children(&engine, slot_root, rows, 1);
+        jui_engine_frame(&engine);
+        finger(records_pointer_move, bar_x, top - 9);
+        CHECK_EQ_U64(test, table_first, table_start);
+        CHECK(test, engine.drag.last != UINT32_MAX);
+        finger(records_pointer_up, bar_x, top - 9);
+    }
+}
+
 CTEST_SUITE("bar_across",
             { "a_swipe_across_the_bar_scrolls_the_list_below", a_swipe_across_the_bar_scrolls_the_list_below },
             { "a_swipe_across_the_bar_in_one_step_scrolls_the_list_below", a_swipe_across_the_bar_in_one_step_scrolls_the_list_below },
@@ -325,4 +399,6 @@ CTEST_SUITE("bar_across",
             { "a_swipe_across_the_bar_takes_the_slider_below", a_swipe_across_the_bar_takes_the_slider_below },
             { "nothing_is_held_when_the_finger_has_gone", nothing_is_held_when_the_finger_has_gone },
             { "a_tap_acts_on_what_the_finger_came_down_on", a_tap_acts_on_what_the_finger_came_down_on },
-            { "the_host_gives_the_bar_its_own_way_only", the_host_gives_the_bar_its_own_way_only })
+            { "the_host_gives_the_bar_its_own_way_only", the_host_gives_the_bar_its_own_way_only },
+            { "a_lost_lift_thins_the_bar_on_the_next_tap", a_lost_lift_thins_the_bar_on_the_next_tap },
+            { "a_table_below_a_gone_bar_does_not_jump", a_table_below_a_gone_bar_does_not_jump })

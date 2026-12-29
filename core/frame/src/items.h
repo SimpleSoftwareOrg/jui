@@ -25,6 +25,7 @@ void items_value(SdkNode node, uint32_t slot, uint32_t index, JuiValue *item);
 bool items_open(ItemPath *path, JuiBytes base);
 JuiBytes items_array(const ItemPath *path);
 JuiBytes items_path(ItemPath *path, uint32_t index);
+uint32_t items_count(const JuiValue *list);
 bool items_text(const JuiValue *list, uint32_t index, JuiBytes *text);
 uint32_t items_find(const JuiValue *list, JuiBytes wanted);
 bool items_keep(SdkNode node, uint32_t option, ItemText *chosen);

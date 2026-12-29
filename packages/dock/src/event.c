@@ -28,12 +28,18 @@ static uint32_t open_tab(SdkNode node, uint32_t tab) {
     return 1;
 }
 
-static uint32_t move_mark(SdkNode node, uint32_t mark, bool back) {
-    uint32_t next = dock_beside(dock_drawn(node), mark, back);
-    if (next != dock_nothing) {
-        sdk_set_mark(node, dock_part_of(node, next));
+static uint32_t move_mark(SdkNode node, uint32_t mark, bool back, bool far) {
+    const DockLayout *layout = dock_drawn(node);
+    uint32_t next = dock_beside(layout, mark, back);
+    uint32_t last = next;
+    while (far && next != dock_nothing) {
+        last = next;
+        next = dock_beside(layout, next, back);
     }
-    return 1;
+    if (last != dock_nothing) {
+        sdk_set_mark(node, dock_part_of(node, last));
+    }
+    return dock_is_bar(mark) ? 0 : 1;
 }
 
 static uint32_t turn(SdkNode node, uint32_t mark, bool back) {
@@ -48,7 +54,7 @@ static uint32_t turn(SdkNode node, uint32_t mark, bool back) {
 
 static uint32_t arrow(SdkNode node, uint32_t mark, uint32_t key) {
     if (key == sdk_key_left || key == sdk_key_right) {
-        return dock_is_bar(mark) ? dock_step(node, mark, key == sdk_key_left) : move_mark(node, mark, key == sdk_key_left);
+        return dock_is_bar(mark) ? dock_step(node, mark, key == sdk_key_left) : move_mark(node, mark, key == sdk_key_left, false);
     }
     bool upright = key == sdk_key_up || key == sdk_key_down;
     return upright && dock_is_bar(mark) ? dock_step(node, mark, key == sdk_key_up) : 0;
@@ -64,6 +70,8 @@ static uint32_t key_pressed(SdkNode node, uint32_t key) {
     case sdk_key_escape: return layout->phase == dock_drags ? dock_drop(node, false) : 0;
     case sdk_key_page_up:
     case sdk_key_page_down: return turn(node, mark, key == sdk_key_page_up);
+    case sdk_key_home:
+    case sdk_key_end: return move_mark(node, mark, key == sdk_key_home, true);
     case sdk_key_enter:
     case sdk_key_space: return open_tab(node, mark);
     default: return arrow(node, mark, key);

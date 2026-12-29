@@ -92,3 +92,71 @@
 {"pointer": ["up", 62, 44]}
 {"type": "R"}
 {"expect": {"data": {"/name": "alpha R gamma"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "-"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
+{"pointer": ["down", 60, 44], "time": 20000000}
+{"pointer": ["up", 60, 44]}
+{"pointer": ["down", 60, 44]}
+{"pointer": ["move", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"type": "V"}
+{"expect": {"data": {"/name": "alpha V"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "-"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
+{"pointer": ["down", 60, 44], "time": 22000000}
+{"pointer": ["up", 60, 44]}
+{"pointer": ["down", 60, 44]}
+{"pointer": ["move", 25, 44]}
+{"pointer": ["up", 25, 44]}
+{"type": "V"}
+{"expect": {"data": {"/name": "V gamma"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "-"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
+{"pointer": ["down", 30, 44], "time": 24000000}
+{"pointer": ["up", 30, 44]}
+{"pointer": ["down", 30, 44]}
+{"pointer": ["up", 30, 44]}
+{"pointer": ["down", 30, 44]}
+{"pointer": ["move", 100, 44]}
+{"pointer": ["up", 100, 44]}
+{"type": "V"}
+{"expect": {"data": {"/name": "V"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "-"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
+{"pointer": ["down", 60, 44], "time": 26000000}
+{"pointer": ["up", 60, 44]}
+{"pointer": ["down", 60, 44]}
+{"pointer": ["move", 100, 44]}
+{"pointer": ["move", 60, 44]}
+{"pointer": ["up", 60, 44]}
+{"type": "V"}
+{"expect": {"data": {"/name": "alpha V gamma"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "-"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
+{"pointer": ["down", 60, 44], "time": 28000000}
+{"pointer": ["up", 60, 44]}
+{"pointer": ["down", 60, 44]}
+{"pointer": ["move", 100, 44]}
+{"pointer": ["move", 25, 44]}
+{"pointer": ["up", 25, 44]}
+{"type": "V"}
+{"expect": {"data": {"/name": "V gamma"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note"]}, {"id": "note", "component": "TextField", "label": "Note", "variant": "longText", "value": {"@path": "/note"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/note", "value": "Hello there.\nNext line"}}
+{"tap": "note"}
+{"pointer": ["down", 30, 44], "time": 30000000}
+{"pointer": ["up", 30, 44]}
+{"pointer": ["down", 30, 44]}
+{"pointer": ["move", 120, 44]}
+{"pointer": ["up", 120, 44]}
+{"type": "V"}
+{"expect": {"data": {"/note": "V\nNext line"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/note", "value": "-"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/note", "value": "Hello there.\nNext line"}}
+{"pointer": ["down", 120, 44], "time": 32000000}
+{"pointer": ["up", 120, 44]}
+{"pointer": ["down", 120, 44]}
+{"pointer": ["up", 120, 44]}
+{"expect": {"edit": {"selection": [11, 12]}}}
+{"type": "V"}
+{"expect": {"data": {"/note": "Hello thereV\nNext line"}}}

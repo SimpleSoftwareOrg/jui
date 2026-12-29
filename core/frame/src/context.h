@@ -89,7 +89,9 @@ JuiBytes context_figure(void);
 bool context_target_path(uint32_t node, uint32_t target, JuiBytes *path);
 bool context_call(uint32_t node, uint32_t slot);
 uint32_t context_min(uint32_t first, uint32_t second);
-void context_wrong(uint32_t node, const JuiA11y *entry, bool wrong);
+bool context_told_again(const JuiTold *told);
+void context_told_count(uint32_t node, const JuiA11y *entry);
+void context_wrong(uint32_t node, const JuiA11y *entry, bool wrong, bool tried);
 
 #ifdef JUI_FRAME_COST
 extern uint32_t jui_frame_coordinate_overflows;

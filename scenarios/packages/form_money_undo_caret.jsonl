@@ -1,0 +1,61 @@
+{"scenario": {"title": "MoneyInput (#2212): after Ctrl+Z the caret keeps its place from the end of the whole part so the next digit lands where the change was; Tab still selects the whole amount", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [390, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 5000}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "EUR"}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"expect": {"edit": {"selection": [0, 5]}}}
+{"type": "1"}
+{"type": "2"}
+{"type": "3"}
+{"type": "4"}
+{"expect": {"data": {"/v": 123400}}}
+{"key": "ArrowLeft"}
+{"key": "Backspace"}
+{"key": "Backspace"}
+{"expect": {"data": {"/v": 1400}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 123400}, "edit": {"selection": [3, 3]}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/v": 1400}, "edit": {"selection": [1, 1]}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 123400}, "edit": {"selection": [3, 3]}}}
+{"type": "9"}
+{"expect": {"data": {"/v": 1239400}, "edit": {"selection": [4, 4]}}}
+{"key": ["a", "control"]}
+{"type": "1"}
+{"type": "2"}
+{"type": "3"}
+{"type": "4"}
+{"key": "Backspace"}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 123400}, "edit": {"selection": [4, 4]}}}
+{"type": "9"}
+{"expect": {"data": {"/v": 1234900}, "edit": {"selection": [5, 5]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "EUR", "locale": "bg-BG"}]}}
+{"key": ["a", "control"]}
+{"type": "1"}
+{"type": "2"}
+{"type": "3"}
+{"type": "4"}
+{"key": "ArrowLeft"}
+{"key": "Backspace"}
+{"key": "Backspace"}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 123400}, "edit": {"selection": [3, 3]}}}
+{"type": "9"}
+{"expect": {"data": {"/v": 1239400}, "edit": {"selection": [4, 4]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "EUR", "locale": "en-US"}]}}
+{"key": ["a", "control"]}
+{"type": "1"}
+{"type": "2"}
+{"type": "."}
+{"type": "3"}
+{"type": "4"}
+{"key": "ArrowLeft"}
+{"key": "Backspace"}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 1234}, "edit": {"selection": [4, 4]}}}
+{"type": "9"}
+{"expect": {"data": {"/v": 1234}, "a11y": {"root": {"value": "12.394", "flags": {"invalid": true}}}}}

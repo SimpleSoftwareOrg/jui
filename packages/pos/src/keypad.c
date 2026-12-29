@@ -6,7 +6,9 @@ enum {
     code_zero = 48,
     code_nine = 57,
     pad_width = 240,
-    key_rows_total = 5
+    key_rows_total = 5,
+    hold_wait_ms = 500,
+    hold_step_ms = 150
 };
 
 static uint32_t key_height(void) {
@@ -16,6 +18,10 @@ static uint32_t key_height(void) {
 static uint32_t limit(SdkNode node) {
     int32_t max = sdk_number(node, pos_keypad_max);
     return max > 0 ? (uint32_t)max : default_max;
+}
+
+static uint32_t base_amount(int32_t raw) {
+    return raw > 0 ? (uint32_t)raw : 0;
 }
 
 static uint32_t readout_height(void) {
@@ -111,7 +117,65 @@ static void paint_keys(SdkNode node, SdkPoint point, SdkSize size) {
     ok_key(key_corner(point, cell, pos_key_ok), sdk_width(size), pointed, pressed);
 }
 
+static bool finish_hold(SdkNode node) {
+    uint32_t mark = sdk_mark(node);
+    if (mark != 0) {
+        uint32_t current = (uint32_t)sdk_number(node, pos_keypad_value);
+        sdk_history_quiet(node);
+        sdk_write_number(node, pos_keypad_value, (int32_t)(mark - 1));
+        sdk_write_number(node, pos_keypad_value, (int32_t)current);
+        sdk_set_mark(node, 0);
+    }
+    sdk_set_anchor(node, 0);
+    return mark != 0;
+}
+
+static void step_delete(SdkNode node, uint32_t value, uint32_t now) {
+    uint32_t next = pos_keypad_apply(value, pos_key_delete, limit(node));
+    sdk_history_quiet(node);
+    sdk_write_number(node, pos_keypad_value, (int32_t)next);
+    uint32_t after = (uint32_t)sdk_number(node, pos_keypad_value);
+    if (after != value) {
+        if (sdk_mark(node) == 0) {
+            sdk_set_mark(node, value + 1);
+        }
+        sdk_set_anchor(node, now);
+    }
+    if (next != 0 && after == next) {
+        sdk_wake_after(node, hold_step_ms);
+    }
+}
+
+static void tick_delete(SdkNode node, uint32_t value, uint32_t now) {
+    uint32_t anchor = sdk_anchor(node);
+    if (anchor == 0) {
+        sdk_set_anchor(node, now);
+        anchor = now;
+    }
+    uint32_t wait = sdk_mark(node) != 0 ? hold_step_ms : hold_wait_ms;
+    uint32_t elapsed = now - anchor;
+    if (elapsed >= wait) {
+        step_delete(node, value, now);
+    } else {
+        sdk_wake_after(node, wait - elapsed);
+    }
+}
+
+static void hold_delete(SdkNode node) {
+    if (pressed_part(node) != pos_key_delete + 1) {
+        if (sdk_anchor(node) != 0) {
+            (void)finish_hold(node);
+        }
+        return;
+    }
+    uint32_t value = base_amount(sdk_number(node, pos_keypad_value));
+    if (value != 0 && sdk_writes(node, pos_keypad_value) != 0) {
+        tick_delete(node, value, sdk_now_ms() + 1);
+    }
+}
+
 void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    hold_delete(node);
     readout(node, point, sdk_width(size));
     paint_keys(node, sdk_point(sdk_left(point), sdk_top(point) + readout_height()), size);
     if (sdk_focus_visible(node) != 0) {
@@ -125,8 +189,8 @@ void pos_keypad_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y_state(node, 0, pos_readout(node));
 }
 
-static void store(SdkNode node, uint32_t value, uint32_t next) {
-    if (next != value || sdk_text_length(node, pos_keypad_value) == 0) {
+static void store(SdkNode node, int32_t raw, uint32_t next) {
+    if ((int32_t)next != raw || sdk_text_length(node, pos_keypad_value) == 0) {
         sdk_write_number(node, pos_keypad_value, (int32_t)next);
     }
 }
@@ -136,8 +200,8 @@ static uint32_t press_key(SdkNode node, uint32_t key) {
         (void)sdk_action(node, pos_keypad_action);
         return 1;
     }
-    uint32_t value = (uint32_t)sdk_number(node, pos_keypad_value);
-    store(node, value, pos_keypad_apply(value, key, limit(node)));
+    int32_t raw = sdk_number(node, pos_keypad_value);
+    store(node, raw, pos_keypad_apply(base_amount(raw), key, limit(node)));
     return 1;
 }
 
@@ -145,14 +209,17 @@ static uint32_t typed(SdkNode node, uint32_t code) {
     if (code < code_zero || code > code_nine) {
         return 0;
     }
-    uint32_t value = (uint32_t)sdk_number(node, pos_keypad_value);
-    store(node, value, pos_keypad_digit(value, code - code_zero, limit(node)));
+    int32_t raw = sdk_number(node, pos_keypad_value);
+    store(node, raw, pos_keypad_digit(base_amount(raw), code - code_zero, limit(node)));
     return 1;
 }
 
 static uint32_t released(SdkNode node, uint32_t inside) {
     uint32_t key = sdk_state(node) - 1;
     sdk_set_state(node, 0);
+    if (finish_hold(node)) {
+        return 1;
+    }
     return inside != 0 && key < pos_key_none ? press_key(node, key) : 1;
 }
 

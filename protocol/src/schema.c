@@ -154,7 +154,7 @@ static void check_envelope(Protocol *protocol, const ProtocolText *key, const Ca
     }
 }
 
-bool already_told(Protocol *protocol, uint32_t hash) {
+__attribute__((noinline, minsize)) bool already_told(Protocol *protocol, uint32_t hash) {
     uint32_t bit = hash % (protocol_told_bytes * told_bits);
     uint32_t mask = 1U << bit % told_bits;
     uint8_t *told = &protocol->told[bit / told_bits];

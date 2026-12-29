@@ -43,6 +43,11 @@ bool wayland_next_input(struct wayland_window *window, struct wayland_input *inp
     *input = window->queue[window->queue_first];
     window->queue_first = (window->queue_first + 1) % wayland_input_capacity;
     window->queue_count--;
+    if (input->kind == wayland_input_text) {
+        window->text.taken_composing = false;
+    } else if (input->kind == wayland_input_preedit) {
+        window->text.taken_composing = input->length > 0;
+    }
     return true;
 }
 

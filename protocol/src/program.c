@@ -12,7 +12,7 @@ uint32_t program_begin(Protocol *protocol, const JsonEvent *event) {
     return 0;
 }
 
-void program_scalar(Protocol *protocol, const JsonEvent *event) {
+__attribute__((minsize)) void program_scalar(Protocol *protocol, const JsonEvent *event) {
     RecordsProgramWriter *program = &protocol->program;
     if (event->kind == json_event_string) {
         records_program_text(program, records_op_string, event->text, event->length);
@@ -40,7 +40,7 @@ static void count_entry(Protocol *protocol, const ProtocolFrame *frame) {
     }
 }
 
-uint32_t program_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
+__attribute__((minsize)) uint32_t program_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event) {
     count_entry(protocol, frame);
     if (protocol->message.component.listing && list_keeps(protocol, event)) {
         return list_item(protocol, event);
@@ -144,7 +144,7 @@ static uint32_t reduce_object(Protocol *protocol, ProtocolFrame *frame) {
     return has_path ? reduce_path(protocol, frame) : program_reduce_call(protocol, frame);
 }
 
-static uint32_t value_finished(Protocol *protocol) {
+__attribute__((noinline, minsize)) static uint32_t value_finished(Protocol *protocol) {
     ProtocolFrame *parent = frame_top(protocol);
     if (parent->context == context_component) {
         return property_finish(protocol);

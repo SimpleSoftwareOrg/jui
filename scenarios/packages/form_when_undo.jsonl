@@ -53,7 +53,7 @@
 {"key": "Enter"}
 {"expect": {"data": {"/v": "2027-01-09", "/o": false}, "actions": [{"name": "picked"}]}}
 {"key": ["z", "control"]}
-{"expect": {"data": {"/t": "abc", "/v": "2027-01-09", "/o": false}, "actions": []}}
+{"expect": {"data": {"/t": "", "/v": "2027-01-09", "/o": false}, "actions": []}}
 {"key": ["z", "control"]}
 {"expect": {"data": {"/t": "", "/v": "2027-01-09", "/o": false}, "actions": []}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "vt": "2027-01-09T20:00", "ot": false}}}

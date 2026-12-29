@@ -9,7 +9,7 @@ _Static_assert(jui_frame_node_cap <= UINT16_MAX, "a row holds every node");
 _Static_assert(records_cap_component < UINT16_MAX, "a row holds the place and the number of every column");
 _Static_assert(sdk_role_log <= UINT8_MAX, "a row holds every role");
 
-static JuiA11yRow *row_entry(uint32_t entry) {
+__attribute__((noinline)) static JuiA11yRow *row_entry(uint32_t entry) {
     JuiEngine *engine = context_engine();
     if (engine == 0 || entry >= engine->frame.a11y_rows.count) {
         return 0;
@@ -25,7 +25,7 @@ uint32_t sdk_a11y_row_from(SdkNode node) {
     return jui_frame_stands(&engine->frame, node, engine->drag.moved) ? engine->drag.told : 0;
 }
 
-static bool row_unseen(const JuiFrame *frame, const JuiA11yRow *entry) {
+__attribute__((noinline)) static bool row_unseen(const JuiFrame *frame, const JuiA11yRow *entry) {
     return entry->size != 0 && jui_frame_unseen(frame, entry->node, (JuiRect){entry->point, entry->size});
 }
 
@@ -51,7 +51,7 @@ static uint32_t row_to_leave(const JuiEngine *engine, uint32_t node) {
     return index >= jui_a11y_row_cap && focused ? row_of_others(&engine->frame, node) : index;
 }
 
-static bool row_room(JuiEngine *engine, uint32_t node) {
+__attribute__((noinline)) static bool row_room(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     JuiA11yRows *kept = &frame->a11y_rows;
     if (kept->count < jui_a11y_row_cap) {

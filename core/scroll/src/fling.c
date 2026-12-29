@@ -54,7 +54,7 @@ static int64_t log2_fixed(uint64_t value) {
     return result;
 }
 
-uint64_t jui_square_root(uint64_t value) {
+__attribute__((noinline)) uint64_t jui_square_root(uint64_t value) {
     uint64_t result = 0;
     for (uint64_t bit = (uint64_t)1 << root_top; bit > 0; bit >>= halves) {
         bool fits = value >= result + bit;

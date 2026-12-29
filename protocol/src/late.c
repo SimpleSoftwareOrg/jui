@@ -55,7 +55,7 @@ static uint32_t late_records(Protocol *protocol) {
     return 0;
 }
 
-uint32_t late_calls(Protocol *protocol) {
+__attribute__((minsize)) uint32_t late_calls(Protocol *protocol) {
     ProtocolMessage *message = &protocol->message;
     if (!message->late_catalog || protocol->catalogs.configured_count == 0) {
         return 0;

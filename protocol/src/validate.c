@@ -57,7 +57,7 @@ static uint32_t check_identity(Protocol *protocol, uint32_t place, const Records
     return 0;
 }
 
-void name_component(Protocol *protocol, uint32_t place) {
+__attribute__((noinline, minsize)) void name_component(Protocol *protocol, uint32_t place) {
     ProtocolComponent *component = &protocol->message.component;
     RecordsComponent record = read_component(protocol, place);
     ProtocolText ident = span_text(protocol, place, record.component_id);

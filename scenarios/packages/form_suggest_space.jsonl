@@ -1,0 +1,48 @@
+{"scenario": {"title": "AutoComplete: choosing a suggestion with Space leaves no trailing space; a second Space writes one; Enter chooses; typing on a suggestion goes to the field; Select options write no text; TextField keeps Space first and in the middle (#2262)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "", "sel": [], "selOpen": false, "msel": [], "mselOpen": false, "tf": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["ac", "sel", "msel", "tf"]}, {"id": "ac", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "City", "value": {"@path": "/v"}, "action": {"event": {"name": "suggest", "context": {"v": {"@path": "/v"}}}}, "children": ["s1"]}, {"id": "s1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "вода", "value": "вода"}, {"id": "sel", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Drink", "value": {"@path": "/sel"}, "open": {"@path": "/selOpen"}, "children": ["opt1"]}, {"id": "opt1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Tea", "value": "tea"}, {"id": "msel", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Extras", "mode": "multiple", "value": {"@path": "/msel"}, "open": {"@path": "/mselOpen"}, "children": ["mopt1"]}, {"id": "mopt1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Ice", "value": "ice"}, {"id": "tf", "component": "TextField", "label": "Note", "value": {"@path": "/tf"}}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"type": "в"}
+{"expect": {"data": {"/v": "в"}, "edit": {"selection": [2, 2], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "в"}}]}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "s1"}}
+{"key": "Space"}
+{"expect": {"data": {"/v": "вода"}, "edit": {"selection": [8, 8], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "вода"}}]}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "s1"}}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "вода"}, "edit": {"selection": [8, 8], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "вода"}}]}}
+{"type": " "}
+{"expect": {"data": {"/v": "вода "}, "edit": {"selection": [9, 9], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "вода "}}]}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "s1"}}
+{"type": "о"}
+{"expect": {"data": {"/v": "вода о"}, "edit": {"selection": [11, 11], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "вода о"}}]}}
+{"key": "Tab"}
+{"expect": {"focus": "sel"}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"expect": {"focus": "opt1", "data": {"/selOpen": true}}}
+{"key": "Space"}
+{"expect": {"focus": "sel", "data": {"/selOpen": false, "/sel/0": "tea", "/v": "вода о", "/tf": ""}}}
+{"key": "Tab"}
+{"expect": {"focus": "msel"}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"expect": {"focus": "mopt1", "data": {"/mselOpen": true}}}
+{"key": "Space"}
+{"expect": {"focus": "mopt1", "data": {"/mselOpen": true, "/msel/0": "ice", "/v": "вода о", "/tf": ""}}}
+{"key": "Escape"}
+{"expect": {"focus": "msel", "data": {"/mselOpen": false}}}
+{"key": "Tab"}
+{"expect": {"focus": "tf"}}
+{"type": " "}
+{"expect": {"focus": "tf", "data": {"/tf": " "}, "edit": {"selection": [1, 1], "compose": [0, 0]}}}
+{"type": "a"}
+{"type": "b"}
+{"key": "ArrowLeft"}
+{"type": " "}
+{"expect": {"focus": "tf", "data": {"/tf": " a b"}, "edit": {"selection": [3, 3], "compose": [0, 0]}}}

@@ -34,7 +34,9 @@ All of them side by side. Keep twenty minutes of yours for it: it takes about te
 It has every check of the hosted gate job, builds and tests everything in release and san, and judges what you changed: the scenarios, their relations,
 the self test of the scenario tools, the sizes of core and packages, the hosted sweeps that take scenario files, and `limits.mjs` (a page that is too
 large says so) and `fixed.mjs` (an input without a path is read-only) over all their pages; for each red one it prints
-the command that plays it again, with `RUNNER` as below. Other sweeps, sizes and the browser tests are hosted only. When a sweep was NOT PLAYED, play
+the command that plays it again, with `RUNNER` as below. When the core may have changed, it also counts its work (`counts.sh`: at most 2 % more than
+before your change, and within `budgets.json`; make the change cheaper, the limits are not yours to raise) and plays the A2UI suites (`conformance.sh`,
+or it says `NOT run here`). Other sweeps, sizes and the other browser tests are hosted only. When something was NOT PLAYED, play
 it by hand, or say so in your result.
 
 Repair your change when it is red. Change no file while it runs; run it again after your last edit. It must end with `CHECKS GREEN`; copy all its
@@ -42,6 +44,10 @@ lines into your result. Do not commit before it, or name the commit you began fr
 
     tools/scenario/run.sh scenarios/packages/NAME.jsonl
     tools/scenario/variants.sh scenarios/packages/NAME.jsonl
+
+and in a real Chrome, by mouse and by touch, as the hosted jobs `web live` play it (`check.sh` does it with all that you added or changed):
+
+    .github/factory/live.sh scenarios/packages/NAME.jsonl
 
 and through one sweep, `both` for example:
 

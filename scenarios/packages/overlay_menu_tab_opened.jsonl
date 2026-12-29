@@ -1,0 +1,41 @@
+{"scenario": {"title": "Tab or Shift+Tab out of a Menu that the agent opened with nothing focused (#1723) goes past or before the anchor, not to the edges of the page; when focus was on another control before it opened, it goes on from there", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 300]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"menu": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["one", "menu", "last"]}, {"id": "one", "component": "Button", "child": "one_t", "action": {"event": {"name": "one"}}}, {"id": "one_t", "component": "Text", "text": "One"}, {"id": "menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/menu"}, "children": ["anchor", "edit", "void"]}, {"id": "anchor", "component": "Button", "child": "anchor_t", "action": {"event": {"name": "anchor"}}}, {"id": "anchor_t", "component": "Text", "text": "More"}, {"id": "edit", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Edit", "action": {"event": {"name": "edit"}}}, {"id": "void", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Void", "action": {"event": {"name": "void"}}}, {"id": "last", "component": "Button", "child": "last_t", "action": {"event": {"name": "last"}}}, {"id": "last_t", "component": "Text", "text": "Last"}]}}
+{"expect": {"focus": "edit"}}
+{"key": "Tab"}
+{"expect": {"focus": "edit"}}
+{"key": "Tab"}
+{"expect": {"focus": "last", "data": {"/menu": false}, "actions": []}}
+{"version": "1.0", "deleteSurface": {"surfaceId": "main"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"menu": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["one", "menu", "last"]}, {"id": "one", "component": "Button", "child": "one_t", "action": {"event": {"name": "one"}}}, {"id": "one_t", "component": "Text", "text": "One"}, {"id": "menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/menu"}, "children": ["anchor", "edit", "void"]}, {"id": "anchor", "component": "Button", "child": "anchor_t", "action": {"event": {"name": "anchor"}}}, {"id": "anchor_t", "component": "Text", "text": "More"}, {"id": "edit", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Edit", "action": {"event": {"name": "edit"}}}, {"id": "void", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Void", "action": {"event": {"name": "void"}}}, {"id": "last", "component": "Button", "child": "last_t", "action": {"event": {"name": "last"}}}, {"id": "last_t", "component": "Text", "text": "Last"}]}}
+{"expect": {"focus": "edit"}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "edit"}}
+{"key": "Tab"}
+{"expect": {"focus": "last", "data": {"/menu": false}, "actions": []}}
+{"version": "1.0", "deleteSurface": {"surfaceId": "main"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"menu": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["one", "menu", "last"]}, {"id": "one", "component": "Button", "child": "one_t", "action": {"event": {"name": "one"}}}, {"id": "one_t", "component": "Text", "text": "One"}, {"id": "menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/menu"}, "children": ["anchor", "edit", "void"]}, {"id": "anchor", "component": "Button", "child": "anchor_t", "action": {"event": {"name": "anchor"}}}, {"id": "anchor_t", "component": "Text", "text": "More"}, {"id": "edit", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Edit", "action": {"event": {"name": "edit"}}}, {"id": "void", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Void", "action": {"event": {"name": "void"}}}, {"id": "last", "component": "Button", "child": "last_t", "action": {"event": {"name": "last"}}}, {"id": "last_t", "component": "Text", "text": "Last"}]}}
+{"expect": {"focus": "edit"}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "edit"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "one", "data": {"/menu": false}, "actions": []}}
+{"expect": {"focus": "one"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/menu", "value": true}}
+{"expect": {"focus": "edit"}}
+{"key": "Tab"}
+{"expect": {"focus": "anchor", "data": {"/menu": false}, "actions": []}}
+{"tap": "one"}
+{"expect": {"focus": "one", "actions": [{"name": "one"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/menu", "value": true}}
+{"expect": {"focus": "edit"}}
+{"key": "Tab"}
+{"expect": {"focus": "edit"}}
+{"key": "Tab"}
+{"expect": {"focus": "anchor", "data": {"/menu": false}, "actions": []}}

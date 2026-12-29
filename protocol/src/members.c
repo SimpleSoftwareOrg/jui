@@ -71,7 +71,7 @@ static void check_present(const MemberWalk *walk, uint32_t object) {
     }
 }
 
-static void check_object(const MemberWalk *walk, uint32_t object) {
+__attribute__((minsize)) static void check_object(const MemberWalk *walk, uint32_t object) {
     static const ProtocolText whole = {NULL, 0};
     uint32_t shape = shape_of_op(walk->ops[object].code);
     if (shape == shape_dynamic || shape == shape_path) {
@@ -111,7 +111,7 @@ static void check_root(MemberWalk *walk, uint32_t root) {
     }
 }
 
-void constraint_members(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t row) {
+__attribute__((minsize)) void constraint_members(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t row) {
     const CatalogProperty *owner = &catalog->properties[row];
     if ((owner->flags & catalog_property_members) == 0 || outbox_record_kind(&protocol->outbox, place) != records_kind_property) {
         return;

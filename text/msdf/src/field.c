@@ -93,7 +93,7 @@ static bool is_filled(const struct msdf_tile *tile, double column) {
     return total != 0;
 }
 
-static void invert_texel(float *texel) {
+__attribute__((noinline)) static void invert_texel(float *texel) {
     for (int32_t channel = 0; channel < msdf_channels; channel++) {
         texel[channel] = 1.0f - texel[channel];
     }

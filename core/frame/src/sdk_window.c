@@ -143,7 +143,7 @@ void jui_frame_missing(JuiFrame *frame, uint32_t node) {
     }
 }
 
-void jui_frame_wake(JuiEngine *engine, uint64_t due) {
+__attribute__((noinline)) void jui_frame_wake(JuiEngine *engine, uint64_t due) {
     engine->wake_at = engine->wake_at == 0 || due < engine->wake_at ? due : engine->wake_at;
 }
 

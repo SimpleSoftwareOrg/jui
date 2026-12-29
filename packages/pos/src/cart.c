@@ -5,8 +5,14 @@ enum {
     part_plus = 2,
     stepper_cells = 3,
     minus_parts = 3,
-    narrow_room = 96
+    narrow_room = 96,
+    hold_delay_ms = 600,
+    hold_step_ms = 200,
+    part_mask = 3,
+    hold_repeated = 4
 };
+
+static const uint32_t half_clock = 2147483648u;
 
 static uint32_t text_start(void) {
     return sdk_token(sdk_token_control_height) * stepper_cells + sdk_token(sdk_token_gap) * pos_halves;
@@ -111,8 +117,9 @@ static void stepper(SdkNode node, SdkPoint point, uint32_t part) {
     uint32_t cell = sdk_token(sdk_token_control_height);
     uint32_t icon = sdk_token(sdk_token_icon_size);
     uint32_t pressed = pressed_part(node);
+    bool holding = pressed == part && (sdk_state(node) & hold_repeated) != 0;
     uint32_t states = pressed == part ? sdk_variant_pressed : 0;
-    states = part_off(node, part) ? sdk_variant_disabled : states | (pointed_part(node, pressed) == part ? sdk_variant_hover : 0);
+    states = part_off(node, part) && !holding ? sdk_variant_disabled : states | (pointed_part(node, pressed) == part ? sdk_variant_hover : 0);
     SdkPoint corner = sdk_point(sdk_left(point) + (part == part_plus ? cell * pos_halves : 0), sdk_top(point));
     sdk_rect(corner, sdk_size(cell, cell), sdk_box_button | states << sdk_variant_shift);
     SdkPoint middle = sdk_point(sdk_left(corner) + pos_centered(cell, icon), sdk_top(corner) + pos_centered(cell, icon));
@@ -180,7 +187,86 @@ static void texts(SdkNode node, SdkPoint point, SdkSize size) {
     draw_line(node, pos_cart_line_note, sdk_point(left, top + body), sdk_style_caption | room << sdk_text_width_shift);
 }
 
+static int32_t step_delta(uint32_t part) {
+    return part == part_plus ? 1 : -1;
+}
+
+static int32_t next_quantity(SdkNode node, int32_t now, int32_t delta) {
+    if ((delta > 0 && now == INT32_MAX) || (delta < 0 && now <= lowest(node))) {
+        return now;
+    }
+    int32_t next = now + delta;
+    return next < lowest(node) ? now : next;
+}
+
+static uint32_t time_ahead(uint32_t target, uint32_t now_ms) {
+    uint32_t diff = target - now_ms;
+    return diff > 0 && diff < half_clock ? diff : 0;
+}
+
+static void wake_due(SdkNode node, uint32_t next_time, uint32_t now_ms) {
+    uint32_t wait = time_ahead(next_time, now_ms);
+    sdk_set_anchor(node, next_time == 0 ? 1 : next_time);
+    sdk_wake_after(node, wait != 0 ? wait : hold_step_ms);
+}
+
+static void finish_hold(SdkNode node) {
+    uint32_t state = sdk_state(node);
+    if (sdk_anchor(node) != 0) {
+        sdk_set_anchor(node, 0);
+    }
+    if ((state & hold_repeated) == 0) {
+        return;
+    }
+    int32_t before = (int32_t)sdk_mark(node);
+    int32_t now = sdk_number(node, pos_cart_line_quantity);
+    sdk_set_state(node, 0);
+    sdk_set_mark(node, 0);
+    sdk_history_quiet(node);
+    sdk_write_number(node, pos_cart_line_quantity, before);
+    sdk_write_number(node, pos_cart_line_quantity, now);
+    (void)sdk_action(node, pos_cart_line_action);
+}
+
+static void step_hold(SdkNode node, uint32_t part, uint32_t now_ms, uint32_t due) {
+    int32_t now = sdk_number(node, pos_cart_line_quantity);
+    int32_t next = next_quantity(node, now, step_delta(part));
+    if (next == now) {
+        return;
+    }
+    uint32_t state = sdk_state(node);
+    if ((state & hold_repeated) == 0) {
+        sdk_set_mark(node, (uint32_t)now);
+        sdk_set_state(node, state | hold_repeated);
+    }
+    sdk_history_quiet(node);
+    sdk_write_number(node, pos_cart_line_quantity, next);
+    wake_due(node, due + hold_step_ms, now_ms);
+}
+
+static void update_hold(SdkNode node) {
+    uint32_t part = pressed_part(node);
+    bool active = (part == part_minus || part == part_plus) && sdk_writes(node, pos_cart_line_quantity) != 0;
+    if (!active) {
+        finish_hold(node);
+        return;
+    }
+    uint32_t now_ms = sdk_now_ms() + 1;
+    uint32_t due = sdk_anchor(node);
+    if (due == 0) {
+        wake_due(node, now_ms + hold_delay_ms, now_ms);
+        return;
+    }
+    uint32_t left = time_ahead(due, now_ms);
+    if (left != 0) {
+        sdk_wake_after(node, left);
+        return;
+    }
+    step_hold(node, part, now_ms, due);
+}
+
 void pos_line_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    update_hold(node);
     uint32_t gap = sdk_token(sdk_token_gap);
     SdkPoint inner = sdk_point(sdk_left(point), sdk_top(point) + gap);
     SdkPoint stepper_at = sdk_point(sdk_left(inner), sdk_top(inner) + stepper_top(node, sdk_width(size)));
@@ -200,8 +286,8 @@ void pos_line_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 static uint32_t step(SdkNode node, int32_t delta) {
     int32_t now = sdk_number(node, pos_cart_line_quantity);
-    int32_t next = delta > 0 && now == INT32_MAX ? now : now + delta;
-    if (next < lowest(node) || next == now || sdk_action(node, sdk_slot_count) == 0) {
+    int32_t next = next_quantity(node, now, delta);
+    if (next == now || sdk_action(node, sdk_slot_count) == 0) {
         return 1;
     }
     sdk_write_number(node, pos_cart_line_quantity, next);
@@ -210,9 +296,25 @@ static uint32_t step(SdkNode node, int32_t delta) {
 }
 
 static uint32_t released(SdkNode node, uint32_t inside) {
-    uint32_t part = sdk_state(node);
+    uint32_t state = sdk_state(node);
+    if ((state & hold_repeated) != 0) {
+        sdk_set_state(node, hold_repeated);
+        return 1;
+    }
     sdk_set_state(node, 0);
-    return inside != 0 && part != 0 ? step(node, part == part_plus ? 1 : -1) : 1;
+    sdk_set_anchor(node, 0);
+    uint32_t part = state & part_mask;
+    return inside != 0 && part != 0 ? step(node, step_delta(part)) : 1;
+}
+
+static uint32_t step_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_key && (argument == sdk_key_up || argument == sdk_key_down)) {
+        return step(node, argument == sdk_key_up ? 1 : -1);
+    }
+    if (kind == sdk_event_text && (argument == '+' || argument == '-')) {
+        return step(node, argument == '+' ? 1 : -1);
+    }
+    return 0;
 }
 
 uint32_t pos_line_event(SdkNode node, uint32_t kind, uint32_t argument) {
@@ -220,14 +322,12 @@ uint32_t pos_line_event(SdkNode node, uint32_t kind, uint32_t argument) {
         return part_at(node, argument);
     }
     if (kind == sdk_event_press) {
-        sdk_set_state(node, part_at(node, argument));
-        return sdk_state(node) != 0 ? 1 : 0;
+        uint32_t part = part_at(node, argument);
+        sdk_set_state(node, (sdk_state(node) & hold_repeated) | part);
+        return part != 0 ? 1 : 0;
     }
     if (kind == sdk_event_release) {
         return released(node, argument);
     }
-    if (kind == sdk_event_key && (argument == sdk_key_up || argument == sdk_key_down)) {
-        return step(node, argument == sdk_key_up ? 1 : -1);
-    }
-    return 0;
+    return step_event(node, kind, argument);
 }

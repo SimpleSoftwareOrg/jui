@@ -3,7 +3,7 @@
 
 enum { half = 2 };
 
-const struct paint_words *paint_words_of(uint32_t style) {
+__attribute__((noinline)) const struct paint_words *paint_words_of(uint32_t style) {
     uint32_t plain = style & (sdk_text_masked - 1);
     return &paint_styles[plain < sdk_style_count ? plain : sdk_style_body];
 }

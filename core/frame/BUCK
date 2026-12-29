@@ -83,6 +83,16 @@ c_test(
 )
 
 c_test(
+    name = "list_refused_test",
+    srcs = ["tests/list_refused_test.c"],
+    deps = [
+        "//core/components/basic:basic",
+        "//core/engine:engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "history_join_test",
     srcs = ["tests/history_join_test.c"],
     deps = [

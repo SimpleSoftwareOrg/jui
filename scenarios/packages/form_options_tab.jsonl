@@ -1,0 +1,52 @@
+{"scenario": {"title": "Tab and Shift+Tab from an option of an AutoComplete, a Select with a bound open, and a multiple Select leave the list in one press, close it, and keep the data unchanged (#2374)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"guest": "", "room": [], "roomOpen": false, "extras": [], "extrasOpen": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["before", "guest", "room", "extras", "after"]}, {"id": "before", "component": "Button", "child": "before_t", "action": {"event": {"name": "before"}}}, {"id": "before_t", "component": "Text", "text": "Before"}, {"id": "guest", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "Guest", "value": {"@path": "/guest"}, "action": {"event": {"name": "suggest", "context": {"text": {"@path": "/guest"}}}}, "children": ["anna", "ana", "anton"]}, {"id": "anna", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Anna", "value": "Anna"}, {"id": "ana", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Ana", "value": "Ana"}, {"id": "anton", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Anton", "value": "Anton"}, {"id": "room", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Room", "value": {"@path": "/room"}, "open": {"@path": "/roomOpen"}, "children": ["r1", "r2", "r3"]}, {"id": "r1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "One", "value": "1"}, {"id": "r2", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Two", "value": "2"}, {"id": "r3", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Three", "value": "3"}, {"id": "extras", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Extras", "mode": "multiple", "value": {"@path": "/extras"}, "open": {"@path": "/extrasOpen"}, "children": ["milk", "sugar", "ice"]}, {"id": "milk", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Milk", "value": "milk"}, {"id": "sugar", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Sugar", "value": "sugar"}, {"id": "ice", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Ice", "value": "ice"}, {"id": "after", "component": "Button", "child": "after_t", "action": {"event": {"name": "after"}}}, {"id": "after_t", "component": "Text", "text": "After"}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "before"}}
+{"key": "Tab"}
+{"type": "a"}
+{"expect": {"focus": "guest", "data": {"/guest": "a"}, "actions": [{"name": "suggest", "context": {"text": "a"}}], "a11y": {"guest": {"flags": {"expanded": true}}}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "anna"}}
+{"key": "Tab"}
+{"expect": {"focus": "room", "data": {"/guest": "a"}, "actions": [], "a11y": {"guest": {"flags": {"expanded": false}}}}}
+{"key": ["Tab", "shift"]}
+{"key": "ArrowDown"}
+{"expect": {"focus": "anna", "a11y": {"guest": {"flags": {"expanded": true}}}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "before", "data": {"/guest": "a"}, "actions": [], "a11y": {"guest": {"flags": {"expanded": false}}}}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"focus": "room"}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/roomOpen": true}, "a11y": {"room": {"flags": {"expanded": true}}}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "r1"}}
+{"key": "Tab"}
+{"expect": {"focus": "extras", "data": {"/roomOpen": false, "/room": {"$count": 0}, "/guest": "a"}, "actions": [], "a11y": {"room": {"flags": {"expanded": false}}}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "room"}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"expect": {"focus": "r1", "data": {"/roomOpen": true}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "guest", "data": {"/roomOpen": false, "/room": {"$count": 0}, "/guest": "a"}, "actions": [], "a11y": {"room": {"flags": {"expanded": false}}}}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"focus": "extras"}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/extrasOpen": true}, "a11y": {"extras": {"flags": {"expanded": true}}}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "milk"}}
+{"key": "Tab"}
+{"expect": {"focus": "after", "data": {"/extrasOpen": false, "/extras": {"$count": 0}, "/room": {"$count": 0}, "/guest": "a"}, "actions": [], "a11y": {"extras": {"flags": {"expanded": false}}}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "extras"}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"expect": {"focus": "milk", "data": {"/extrasOpen": true}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "room", "data": {"/extrasOpen": false, "/extras": {"$count": 0}, "/room": {"$count": 0}, "/guest": "a"}, "actions": [], "a11y": {"extras": {"flags": {"expanded": false}}}}}

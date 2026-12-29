@@ -26,7 +26,7 @@ static void set_texel(uint8_t *texel, uint8_t red, uint8_t green, uint8_t blue) 
     texel[alpha_byte] = opaque;
 }
 
-static void widen_row(uint8_t *row, int32_t width) {
+__attribute__((noinline)) static void widen_row(uint8_t *row, int32_t width) {
     set_texel(&row[width * text_atlas_texel_bytes], 0, 0, 0);
     for (int32_t column = width - 1; column >= 0; column--) {
         const uint8_t *packed = &row[column * msdf_channels];

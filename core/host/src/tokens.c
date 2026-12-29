@@ -106,7 +106,7 @@ static bool phone;
 
 static jui_theme_request current = {JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE, 0, 0, JUI_THEME_SCALE_PERCENT_MIN};
 
-static bool select_request(const jui_theme_request *request) {
+__attribute__((noinline, minsize)) static bool select_request(const jui_theme_request *request) {
     jui_theme_mode found;
     bool done = jui_theme_select(request, &found) != 0;
     selected = done ? found : selected;

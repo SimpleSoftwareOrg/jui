@@ -13,6 +13,8 @@ enum {
     slot_label = 0,
     slot_value = 1,
     slot_time = 2,
+    slot_min = 3,
+    slot_max = 4,
     slot_step = 5,
     slot_open = 9,
     buffer_bytes = 512,
@@ -355,10 +357,89 @@ static void tab_leaves_open_picker(ctest_t *test) {
     CHECK(test, engine.focus.row != first_row);
 }
 
+static bool active_in_list(const char *wanted) {
+    const JuiA11yRow *list = find_row_text("Times");
+    const JuiA11yRow *row = find_row_text(wanted);
+    if (list == 0 || row == 0 || (row->flags & sdk_a11y_active) == 0) {
+        return false;
+    }
+    return sdk_top(row->point) >= sdk_top(list->point) &&
+           sdk_top(row->point) + sdk_height(row->size) <= sdk_top(list->point) + sdk_height(list->size);
+}
+
+static void setup_bounded(void) {
+    start_surface(wide_width, wide_height);
+    add_component(0, form_slot, when_kind, "root");
+    prop_text(slot_label, "Start");
+    prop_path(slot_value, "/when");
+    prop_path(slot_open, "/open");
+    prop_path(slot_min, "/min");
+    prop_path(slot_max, "/max");
+    prop_bool(slot_time, true);
+    prop_num(slot_step, 60);
+    set_data_text("/when", "2027-01-09T19:00");
+    set_data_text("/min", "2027-01-09T18:00");
+    set_data_text("/max", "2027-01-09T22:00");
+    set_data_bool("/open", false);
+    jui_engine_frame(&engine);
+}
+
+static void set_when_and_key(const char *when, uint32_t named) {
+    set_data_text("/when", when);
+    jui_engine_frame(&engine);
+    send_named(named);
+}
+
+static void page_keys_bounded_and_out_of_range(ctest_t *test) {
+    setup_bounded();
+    send_named(records_named_tab);
+    send_named(records_named_enter);
+    send_named(records_named_enter);
+    CHECK(test, is_active("19:00"));
+    send_named(records_named_page_down);
+    CHECK(test, is_active("22:00"));
+    send_named(records_named_page_up);
+    CHECK(test, is_active("18:00"));
+    set_when_and_key("2027-01-09T09:00", records_named_arrow_down);
+    CHECK(test, is_active("19:00"));
+    set_when_and_key("2027-01-09T10:00", records_named_page_down);
+    CHECK(test, is_active("22:00"));
+    set_when_and_key("2027-01-09T11:00", records_named_arrow_up);
+    CHECK(test, is_active("18:00"));
+    set_when_and_key("2027-01-09T23:00", records_named_arrow_up);
+    CHECK(test, is_active("21:00"));
+    set_data_text("/max", "2027-01-09T20:00");
+    jui_engine_frame(&engine);
+    send_named(records_named_arrow_up);
+    CHECK(test, is_active("19:00"));
+}
+
+static void page_keys_phone_sheet_keeps_active_visible(ctest_t *test) {
+    setup_single(390, 700, false);
+    send_named(records_named_tab);
+    send_named(records_named_enter);
+    send_named(records_named_enter);
+    CHECK(test, active_in_list("20:00"));
+    send_named(records_named_page_down);
+    CHECK(test, active_in_list("21:15"));
+    send_named(records_named_page_up);
+    CHECK(test, active_in_list("20:00"));
+    send_named(records_named_end);
+    CHECK(test, active_in_list("23:45"));
+    send_named(records_named_home);
+    CHECK(test, active_in_list("00:00"));
+    send_named(records_named_page_down);
+    CHECK(test, active_in_list("01:15"));
+    send_named(records_named_enter);
+    CHECK(test, data_is("/when", "2027-01-09T01:15") && !data_flag("/open"));
+}
+
 CTEST_SUITE("when_keys",
             { "field_day_time_closed", field_day_time_closed },
             { "back_to_month_and_escape", back_to_month_and_escape },
             { "wide_time_pill_inset", wide_time_pill_inset },
             { "narrow_four_time_rows", narrow_four_time_rows },
             { "open_and_closed_announce_value_words", open_and_closed_announce_value_words },
-            { "tab_leaves_open_picker", tab_leaves_open_picker })
+            { "tab_leaves_open_picker", tab_leaves_open_picker },
+            { "page_keys_bounded_and_out_of_range", page_keys_bounded_and_out_of_range },
+            { "page_keys_phone_sheet_keeps_active_visible", page_keys_phone_sheet_keeps_active_visible })

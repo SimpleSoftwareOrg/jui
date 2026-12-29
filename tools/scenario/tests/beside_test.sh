@@ -151,6 +151,14 @@ os.execv(sys.argv[1], sys.argv[1:])' "$script" > "$work/told" 2>&1 &
   run=$!
   for try in {1..600}; do [ "$(cat "$SAID/pids" 2> /dev/null | wc -l)" != 6 ] || break; sleep 0.1; done
   [ "$(wc -l < "$SAID/pids")" = 6 ] || fail "the steps do not start"
+  # the fourth lane has played the other five: a step that it began after the move below would tell, behind the last line, that the folder is gone
+  others=0
+  for try in {1..600}; do
+    others="$(find "$SAID/out" -name 'code.*' ! -name '*.new' | wc -l)"
+    [ "$others" != 5 ] || break
+    sleep 0.1
+  done
+  [ "$others" = 5 ] || fail "$others of the other 5 steps end"
   while read -r pid; do of 2 "$pid"; done < "$SAID/pids" > "$SAID/parents"
   while read -r pid; do of 2 "$pid"; of 3 "$pid"; done < "$SAID/parents" | grep -vx "$$" | cat "$SAID/parents" - >> "$SAID/pids"
   [ "$signal" != KILL ] && [ "$signal" != HUP ] || mv "$SAID/out" "$SAID/moved" # and the folder is not there any more

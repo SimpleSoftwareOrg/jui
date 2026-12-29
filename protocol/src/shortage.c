@@ -3,7 +3,7 @@
 
 #include "protocol/src/internal.h"
 
-bool shortage_tell(Protocol *protocol, uint32_t code) {
+__attribute__((minsize)) bool shortage_tell(Protocol *protocol, uint32_t code) {
     RecordsError *record = outbox_start(&protocol->outbox, records_kind_error);
     if (record == NULL) {
         return false;
@@ -41,7 +41,7 @@ static bool covers(const ProtocolText *outer, const ProtocolText *inner) {
     return starts && (length == 0 || length == inner->length || inner->bytes[length] == '/');
 }
 
-bool shortage_over(const Protocol *protocol) {
+__attribute__((minsize)) bool shortage_over(const Protocol *protocol) {
     const ProtocolShortage *shortage = &protocol->shortage;
     const ProtocolMessage *message = &protocol->message;
     if (shortage->surface == RECORDS_NONE || shortage->surface != message->surface || shortage->kind != message->kind) {

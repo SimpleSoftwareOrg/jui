@@ -1,0 +1,6 @@
+{"scenario": {"title": "Calendar with today chosen (#2277): the number stays readable without a pale pill and assistive tools still report today and selected", "matrix": ["ant-light-comfortable", "ant-dark-comfortable", "material-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [600, 700]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "2026-12-28"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["cal"]}, {"id": "cal", "component": "Calendar", "value": {"@path": "/v"}, "today": "2026-12-28"}]}}
+{"expect": {"data": {"/v": "2026-12-28"}, "a11yRows": {"cal": {"entries": [{"row": 5, "column": 1, "role": "cell", "name": "Monday 28 December, today", "flags": {"selected": true, "disabled": false}}]}}}}

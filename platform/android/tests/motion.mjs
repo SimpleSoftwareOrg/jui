@@ -182,11 +182,11 @@ async function actions() {
   await sleep(1000);
   check('ACTION_CLICK presses it once', clicked === 'done' && presses() === before + 1, `${clicked}, ${presses() - before} presses`);
   check('the form shows', await open('scenario_form_select', 'Drink'));
-  const closed = ask('Drink', collapse);
+  const closed = ask("'Drink, Choose'", collapse);
   check('ACTION_COLLAPSE on a closed Select is refused and opens nothing', closed === 'refused' && !shows('Flat white'), closed);
-  const opened = ask('Drink', expand);
+  const opened = ask("'Drink, Choose'", expand);
   check('ACTION_EXPAND opens it', opened === 'done' && await until(() => shows('Flat white'), 5000), opened);
-  const again = ask('Drink', expand);
+  const again = ask("'Drink, Choose'", expand);
   check('ACTION_EXPAND on the open one is refused and closes nothing', again === 'refused' && shows('Flat white'), again);
   check('the picker dialog shows', await open('picker', 'Trip'));
   const expanded = ask("'Stay, 2026-12-24 - 2026-12-27'", expand);

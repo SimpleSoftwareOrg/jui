@@ -18,7 +18,7 @@ static bool plain_group(const RegexToken *token) {
     return token->kind == regex_kind_open && !regex_lookahead(token);
 }
 
-static bool single_term(const RegexSpace *space, uint32_t open) {
+__attribute__((noinline, minsize)) static bool single_term(const RegexSpace *space, uint32_t open) {
     uint32_t inner = open + 1;
     return !regex_ends_alternative(space, inner) && regex_term_end(space, inner) == space->tokens[open].link;
 }
@@ -77,7 +77,7 @@ static void first_alternative(RegexSpace *space, uint32_t start, uint64_t *set) 
     }
 }
 
-static void first_set(RegexSpace *space, uint32_t start, uint64_t *set) {
+__attribute__((minsize)) static void first_set(RegexSpace *space, uint32_t start, uint64_t *set) {
     set_clear(set);
     set_clear(space->analysis.pending);
     set_add(space->analysis.pending, start);
@@ -88,7 +88,7 @@ static void first_set(RegexSpace *space, uint32_t start, uint64_t *set) {
     }
 }
 
-static void chars_set(const RegexSpace *space, uint32_t repeat, uint64_t *set) {
+__attribute__((noinline, minsize)) static void chars_set(const RegexSpace *space, uint32_t repeat, uint64_t *set) {
     set_clear(set);
     const RegexToken *head = &space->tokens[repeat];
     uint32_t close = head->kind == regex_kind_open ? head->link : repeat + 1;

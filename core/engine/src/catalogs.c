@@ -10,7 +10,7 @@ enum {
     function_name_cap = 256
 };
 
-void catalogs_reset(JuiEngine *engine) {
+__attribute__((minsize)) void catalogs_reset(JuiEngine *engine) {
     for (uint32_t slot = 0; slot < records_cap_catalog; slot++) {
         engine->catalog_of[slot] = jui_catalog_count;
         engine->catalog_hash[slot] = 0;
@@ -55,7 +55,7 @@ static bool keep_hints(JuiEngine *engine, const RecordsCatalog *record) {
     if (record->size_hints.length % hint_bytes != 0 || types > record->type_count || types > records_cap_type) {
         return false;
     }
-    const uint8_t *bytes = records_span_bytes(&record->header, record->size_hints);
+    const uint8_t *bytes = jui_span_bytes(&record->header, record->size_hints).bytes;
     drop_hints(&engine->size_hints, record->catalog);
     for (uint32_t kind = 0; kind < types; kind++) {
         keep_hint(&engine->size_hints, record->catalog, kind, bytes + kind * hint_bytes);
@@ -74,12 +74,12 @@ SdkSize catalogs_hint(const JuiEngine *engine, uint32_t slot, uint32_t kind) {
 }
 
 static bool names_ended(const RecordsCatalog *record) {
-    const uint8_t *bytes = records_span_bytes(&record->header, record->functions);
+    const uint8_t *bytes = jui_span_bytes(&record->header, record->functions).bytes;
     return record->functions.length == 0 || bytes[record->functions.length - 1] == 0;
 }
 
 static void keep_names(JuiEngine *engine, const RecordsCatalog *record) {
-    const uint8_t *bytes = records_span_bytes(&record->header, record->functions);
+    const uint8_t *bytes = jui_span_bytes(&record->header, record->functions).bytes;
     uint32_t start = 0;
     jui_eval_names_drop(&engine->routing.names, record->catalog);
     for (uint32_t end = 0; end < record->functions.length; end++) {
@@ -91,8 +91,8 @@ static void keep_names(JuiEngine *engine, const RecordsCatalog *record) {
     }
 }
 
-JuiApplyStatus catalogs_announce(JuiEngine *engine, const RecordsCatalog *record) {
-    JuiBytes name = {records_span_bytes(&record->header, record->catalog_id), record->catalog_id.length};
+__attribute__((minsize)) JuiApplyStatus catalogs_announce(JuiEngine *engine, const RecordsCatalog *record) {
+    JuiBytes name = jui_span_bytes(&record->header, record->catalog_id);
     uint32_t slot = record->catalog;
     bool sound = slot < records_cap_catalog && name.length <= jui_catalog_name_bytes && names_ended(record);
     if (!sound || !keep_hints(engine, record)) {
@@ -181,7 +181,7 @@ static bool bound_anywhere(JuiEngine *engine, const SdkPackage *package) {
     return bound;
 }
 
-JuiPackageStatus jui_engine_register(JuiEngine *engine, const SdkPackage *package) {
+__attribute__((minsize)) JuiPackageStatus jui_engine_register(JuiEngine *engine, const SdkPackage *package) {
     if (package == 0) {
         return jui_package_bounds;
     }

@@ -163,11 +163,18 @@ static bool activates(uint32_t kind, uint32_t argument) {
     return released || (kind == sdk_event_key && (argument == sdk_key_enter || argument == sdk_key_space));
 }
 
+static uint32_t key_or_letter(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_key) {
+        return display_item_key(node, argument);
+    }
+    return kind == sdk_event_text ? display_item_letter(node, argument) : 0;
+}
+
 uint32_t display_item_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_part) {
         return sdk_left(argument) < display_indent ? part_arrow : part_name;
     }
-    if (kind == sdk_event_key && display_item_key(node, argument) != 0) {
+    if (key_or_letter(node, kind, argument) != 0) {
         return 1;
     }
     if (kind == sdk_event_press && sdk_left(argument) < display_indent) {

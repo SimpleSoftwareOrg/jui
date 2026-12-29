@@ -12,7 +12,7 @@ static struct driver_state driver;
 
 _Static_assert(driver_part_limit == jui_draw_batch_limit, "the driver draws as many parts as the core counts");
 
-bool driver_start(const PackagesList *list, DriverTheme theme) {
+__attribute__((minsize)) bool driver_start(const PackagesList *list, DriverTheme theme) {
     jui_engine_init(&driver.engine);
     jui_eval_regex_set(regex_package());
     jui_a11y_reset(&driver.mirror);

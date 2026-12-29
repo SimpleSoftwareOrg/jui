@@ -133,7 +133,7 @@ static bool in_round(const JuiFrame *frame, uint32_t node) {
 static bool hidden_now(JuiFrame *frame, uint32_t node) {
     uint32_t parent = frame->parent[node];
     if (parent != jui_row_none && jui_frame_hidden(frame, parent)) {
-        jui_frame_hide(frame, node);
+        jui_frame_hide_below(frame, node);
     }
     return jui_frame_hidden(frame, node);
 }
@@ -155,6 +155,7 @@ static uint32_t sure_gutter(const JuiEngine *engine, uint32_t node) {
 
 static void start_round(JuiEngine *engine) {
     JuiFrame *frame = &engine->frame;
+    frame->max[0] = engine->viewport;
     memset(frame->again, jui_round_inside, sizeof frame->again);
     memset(frame->flow, 0, sizeof frame->flow);
     if (jui_scroll_bar_room(engine) == 0) {
@@ -178,6 +179,7 @@ static void constrain_in(JuiEngine *engine, uint32_t node, uint32_t space) {
     default_constraints(frame, node, max);
     frame->current = node;
     if (!hidden_now(frame, node)) {
+        jui_frame_show_children(frame, node);
         parts_constrain(engine, node, max);
         page_free(engine, node, max);
         hide_unbound(engine, node);
@@ -465,8 +467,10 @@ static void paint_overlays(JuiEngine *engine) {
     uint32_t count = overlays_order(engine, order);
     for (uint32_t i = 0; i < count; i++) {
         overlays_enter(engine, order + i, count - i);
-        jui_frame_overlay_panel(engine, order[i]);
-        paint_layer(engine, order[i]);
+        if (!overlays_dismiss_unseen(engine, order[i])) {
+            jui_frame_overlay_panel(engine, order[i]);
+            paint_layer(engine, order[i]);
+        }
         engine->frame.draw_count -= engine->frame.draws[engine->frame.draw_count - 1].kind == jui_draw_way ? 1 : 0;
     }
     jui_told_line(engine);
@@ -474,13 +478,13 @@ static void paint_overlays(JuiEngine *engine) {
 
 void passes_run(JuiEngine *engine) {
     engine->builds++;
+    engine->told.count = engine->tried.waits ? 0 : engine->told.count;
     JuiFrame *frame = &engine->frame;
     notice_open(engine);
     if (frame->nodes == 0) {
         notice_draw(engine);
         return;
     }
-    frame->max[0] = engine->viewport;
     start_round(engine);
     constrain_pass(engine, 0);
     measure_pass(engine, 0);

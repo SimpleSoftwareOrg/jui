@@ -10,7 +10,12 @@ void atlas_insert(struct text_atlas *atlas, uint32_t slot);
 void atlas_rebuild_index(struct text_atlas *atlas);
 bool atlas_evict(struct text_atlas *atlas);
 void atlas_forget_signs(struct text_atlas *atlas);
-void atlas_open_shelves(struct text_atlas *atlas);
+
+static inline void atlas_open_shelves(struct text_atlas *atlas) {
+    atlas->shelves[0] = (struct text_atlas_shelf){atlas_gutter, atlas->side - atlas_gutter, 0, 0};
+    atlas->shelf_count = 1;
+}
+
 void atlas_empty_shelf(struct text_atlas *atlas, uint32_t index);
 struct glyph_job *atlas_job(void);
 bool atlas_tile_waits(void);

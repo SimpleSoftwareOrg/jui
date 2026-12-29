@@ -135,20 +135,33 @@ static void place_start(SdkNode node, uint32_t width, BasicPlace *place) {
     };
 }
 
-static uint32_t content_height(SdkNode node, uint32_t width) {
+static bool fills(SdkNode node) {
+    return filtering(node) || sdk_option_count(node, jui_basic_choice_checks) != 0;
+}
+
+static SdkSize grown(SdkSize size, SdkPoint corner, uint32_t span) {
+    uint32_t right = sdk_left(corner) + span;
+    return sdk_size(right > sdk_width(size) ? right : sdk_width(size), sdk_top(corner) + sdk_token(sdk_token_control_height));
+}
+
+static uint32_t hugged(SdkNode node, const BasicPlace *place, uint32_t width) {
+    bool rows = place->chips && place->top > sdk_label_space(node) + filter_height(node);
+    return rows || width > place->width ? place->width : width;
+}
+
+static SdkSize content_size(SdkNode node, uint32_t limit) {
     uint32_t count = sdk_option_count(node, jui_basic_choice_options);
-    uint32_t control = sdk_token(sdk_token_control_height);
     BasicPlace place;
-    place_start(node, width, &place);
-    uint32_t height = place.top;
+    place_start(node, limit, &place);
+    SdkSize size = sdk_size(fills(node) ? limit : sdk_width(sdk_text_size(node, jui_basic_choice_label, sdk_style_caption, 0)), place.top);
     for (uint32_t i = 0; i < count; i++) {
         if (!shown(node, i, place.query)) {
             continue;
         }
-        uint32_t span = place.chips ? option_width(node, i, width) : 0;
-        height = sdk_top(basic_place_next(&place, span)) + control;
+        uint32_t span = place.chips || sdk_width(size) < limit ? option_width(node, i, limit) : 0;
+        size = grown(size, basic_place_next(&place, place.chips ? span : 0), span);
     }
-    return height;
+    return sdk_size(hugged(node, &place, sdk_width(size)), sdk_height(size));
 }
 
 static uint32_t message_index(SdkNode node) {
@@ -166,9 +179,8 @@ static uint32_t message_height(SdkNode node, uint32_t width) {
 
 SdkSize basic_choice_measure(SdkNode node, SdkSize max) {
     basic_mark_disabled(node, jui_basic_choice_disabled);
-    uint32_t width = sdk_width(max) < sdk_pack_mask ? sdk_width(max) : choice_width;
-    uint32_t height = content_height(node, width);
-    return sdk_size(width, height + message_height(node, width));
+    SdkSize content = content_size(node, sdk_width(max) < sdk_pack_mask ? sdk_width(max) : choice_width);
+    return sdk_size(sdk_width(content), sdk_height(content) + message_height(node, sdk_width(content)));
 }
 
 static bool chosen(SdkNode node, uint32_t index) {

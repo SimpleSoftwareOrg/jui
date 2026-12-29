@@ -449,6 +449,7 @@ function listenPointer(target, input, canvas) {
     else setTimeout(stillDown, graceMs, press, now + graceMs, tries - 1, phase);
   };
   target.addEventListener('pointerdown', (event) => {
+    if (event.button === 1 || event.button === 3 || event.button === 4) return;
     target.setPointerCapture(event.pointerId);
     input.editor.caught = input.editor.word & 256;
     send(pointerPhase.down, event);
@@ -480,13 +481,14 @@ const pasteRequest = 2;
 function listenKeys(target, input, canvas) {
   const { ownBatch: batch, addRecord: add } = input;
   const plain = () => !('value' in target) || input.editor.textHelper.isLate; // nothing takes the letters
-  const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(event.key), modifiersOf(event), event.repeat ? 1 : 0));
   const chord = (event) => modifiersOf(event) & (modifier.control | modifier.meta);
+  const letter = (event) => (chord(event) && /^Key[A-Z]$/.test(event.code) && /^(?!\p{Script=Latin})\p{Letter}$/u.test(event.key) ? event.code[3] : event.key);
+  const send = (phase, event) => add(() => batch.key(microseconds(event), phase, keyCode(letter(event)), modifiersOf(event), event.repeat ? 1 : 0));
   const typed = (event) => !chord(event) && [...event.key].length === 1;
   // The browser's own: clipboard, zoom and reload (#1396). On the mirror (#1630) also the menu keys, whose `contextmenu` it answers, and in a
-  // text box everything but Tab.
-  const own = (event) => event.key === 'F5' || chord(event) && /^[cvxr0+=-]$/i.test(event.key)
-    || (event.target.isContentEditable ? event.key !== 'Tab' : event.target !== target && /^(ContextMenu|F10)$/.test(event.key));
+  // text box everything but Tab, Page Up and Page Down.
+  const own = (event) => event.key === 'F5' || chord(event) && /^[cvxr0+=-]$/i.test(letter(event))
+    || (event.target.isContentEditable ? !/^(Tab|PageUp|PageDown)$/.test(event.key) : event.target !== target && /^(ContextMenu|F10)$/.test(event.key));
   target.addEventListener('keydown', (event) => {
     const { editor } = input;
     if (event.isComposing || editor.textHelper.composing() || own(event)) return;
@@ -551,10 +553,11 @@ const groupRole = 3;
 const itemRole = 8;
 const dialogRole = 12;
 const sliderRole = 23;
+const rowRole = 28;
 const stepKeys = { ArrowUp: 4, ArrowRight: 4, ArrowDown: 5, ArrowLeft: 5 };
 const keyActions = { Escape: 6, PageDown: 7, PageUp: 8 };
 
-export const actionForKey = (role, key) => (role === sliderRole && stepKeys[key]) || keyActions[key] || 0;
+export const actionForKey = (role, key, flags = 0) => (role === sliderRole && stepKeys[key]) || ((key === 'Escape' || !(flags & flag.focusable)) && keyActions[key]) || 0;
 
 const nodeWords = 12;
 const positionWords = 5;
@@ -629,7 +632,8 @@ function applyPosition(element, { flags, role, position: [row, rows, column, col
   const owner = element.parentElement.closest('[tabindex]');
   const grid = role > 27 && role < 31 && element.parentElement.closest('[role=grid]');
   set(element, grid ? { rowindex: row, colindex: column, level } : { posinset: row, setsize: rows, level });
-  if (grid) set(grid, { rowcount: rows, colcount: columns });
+  // A cell knows its column only: the rows are counted by the entry of a row.
+  if (grid) set(grid, { ...(role === rowRole && { rowcount: rows }), colcount: columns });
   if (owner && (flags & flag.active || owner.getAttribute('aria-activedescendant') === element.id)) set(owner, { activedescendant: flags & flag.active && element.id });
 }
 
@@ -697,7 +701,11 @@ export function createA11y(canvas, send, editor, setValue, keys) {
     });
     element.addEventListener('contextmenu', (event) => answer(event, id, action.longPress));
     element.addEventListener('keydown', (event) => {
-      const kindOfAction = actionForKey(entries.get(id)?.a11yNode.role, event.key);
+      if (event.target !== element) return;
+      const node = entries.get(id)?.a11yNode;
+      // A grid that counts its rows and a log read on by the rows they tell (#1677); every other control gets Page Up and Page Down itself.
+      const readsOn = roles[node?.role] === 'log' || element.hasAttribute('aria-rowcount');
+      const kindOfAction = actionForKey(node?.role, event.key, readsOn ? 0 : node?.flags);
       if (kindOfAction) answer(event, id, kindOfAction);
     });
     element.addEventListener('input', (event) => { event.stopPropagation(); setValue?.(id, element.textContent); });
@@ -753,7 +761,7 @@ export function createA11y(canvas, send, editor, setValue, keys) {
     [entry.ownElement, ...entry.ownElement.querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entries.get(+element.dataset.id)));
     return parent;
   };
-  canvas.addEventListener('mousedown', ({ offsetX, offsetY }) => {
+  canvas.addEventListener('mousedown', ({ offsetX, offsetY, timeStamp }) => {
     const [column, row] = [offsetX * state.mirrorScale, offsetY * state.mirrorScale];
     for (const entry of entries.values()) {
       const { role, flags, rect: [x, y, width, height] } = entry.a11yNode;
@@ -762,6 +770,9 @@ export function createA11y(canvas, send, editor, setValue, keys) {
         editor.takeInput(flags & flag.protected);
         editor.element.readOnly = false;
         editor.element.focus(still);
+        // A Tab before the core answers counts from the pressed field, and waits for its answer (#1945).
+        state.nextStop = entry.ownElement;
+        editor.waitsUntil = timeStamp + answerMs;
       }
     }
   });

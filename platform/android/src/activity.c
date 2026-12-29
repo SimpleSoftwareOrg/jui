@@ -7,7 +7,7 @@ enum {
     phone_side_dp = 600
 };
 
-static void screen_of(ANativeActivity *activity) {
+__attribute__((minsize)) static void screen_of(ANativeActivity *activity) {
     AConfiguration *configuration = AConfiguration_new();
     if (configuration == NULL) {
         android_thread_set_screen(0, records_device_other);
@@ -25,7 +25,7 @@ static void post(uint32_t kind) {
     android_thread_post(kind, 0, 0);
 }
 
-static void on_start(ANativeActivity *activity) {
+__attribute__((minsize)) static void on_start(ANativeActivity *activity) {
     (void)activity;
     post(lifecycle_started);
     android_agent_show(true);
@@ -41,7 +41,7 @@ static void on_pause(ANativeActivity *activity) {
     post(lifecycle_paused);
 }
 
-static void on_stop(ANativeActivity *activity) {
+__attribute__((minsize)) static void on_stop(ANativeActivity *activity) {
     (void)activity;
     post(lifecycle_stopped);
     android_agent_show(false);
@@ -54,7 +54,7 @@ static void on_destroy(ANativeActivity *activity) {
     android_ime_stop();
 }
 
-static void on_content_rect(ANativeActivity *activity, const ARect *rect) {
+__attribute__((minsize)) static void on_content_rect(ANativeActivity *activity, const ARect *rect) {
     struct android_content margins = {0};
     if (!android_window_insets(activity, &margins)) {
         margins.top = rect->top > 0 ? (uint32_t)rect->top : 0u;
@@ -75,7 +75,7 @@ static void on_window_created(ANativeActivity *activity, ANativeWindow *window) 
     android_thread_post_window(window);
 }
 
-static void on_window_resized(ANativeActivity *activity, ANativeWindow *window) {
+__attribute__((minsize)) static void on_window_resized(ANativeActivity *activity, ANativeWindow *window) {
     (void)activity;
     int32_t width = ANativeWindow_getWidth(window);
     int32_t height = ANativeWindow_getHeight(window);
@@ -89,7 +89,7 @@ static void on_redraw_needed(ANativeActivity *activity, ANativeWindow *window) {
     android_thread_wait();
 }
 
-static void on_window_destroyed(ANativeActivity *activity, ANativeWindow *window) {
+__attribute__((minsize)) static void on_window_destroyed(ANativeActivity *activity, ANativeWindow *window) {
     (void)activity;
     (void)window;
     post(lifecycle_window_lost);
@@ -106,7 +106,7 @@ static void on_queue_destroyed(ANativeActivity *activity, AInputQueue *queue) {
     android_input_detach(queue);
 }
 
-static void on_configuration(ANativeActivity *activity) {
+__attribute__((minsize)) static void on_configuration(ANativeActivity *activity) {
     screen_of(activity);
     post(lifecycle_redraw);
 }

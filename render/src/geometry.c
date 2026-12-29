@@ -2,11 +2,6 @@
 
 enum geometry_quadrant { quadrant_second = 1, quadrant_third = 2, quadrant_fourth = 3 };
 
-struct list_vector list_point(const struct render_list *list, struct render_point point) {
-    struct list_vector vector = {list_pixels(point.left + list->shift_left), list_pixels(point.top + list->shift_top)};
-    return vector;
-}
-
 float list_length(struct list_vector vector) {
     return __builtin_sqrtf(vector.across * vector.across + vector.down * vector.down);
 }

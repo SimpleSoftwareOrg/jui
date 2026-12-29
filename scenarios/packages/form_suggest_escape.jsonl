@@ -1,0 +1,59 @@
+{"scenario": {"title": "AutoComplete: Escape closes suggestions without closing a Dialog, preserves the caret, returns focus from an option, stays closed on new suggestions and Tab away/back, reopens on typing or ArrowDown/ArrowUp; second Escape closes the Dialog; Select still closes its list (#2289)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [390, 600]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"open": true, "v": "", "sel": [], "selOpen": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["sel", "dlg"]}, {"id": "sel", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Ice", "value": {"@path": "/sel"}, "open": {"@path": "/selOpen"}, "children": ["s1"]}, {"id": "s1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Yes", "value": "yes"}, {"id": "dlg", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Order", "open": {"@path": "/open"}, "children": ["ac", "btn"]}, {"id": "ac", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "Drink", "value": {"@path": "/v"}, "action": {"event": {"name": "suggest", "context": {"v": {"@path": "/v"}}}}, "children": ["o1", "o2"]}, {"id": "o1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Gin", "value": "Gin"}, {"id": "o2", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Ginger ale", "value": "Ginger ale"}, {"id": "btn", "component": "Button", "child": "btn_t", "action": {"event": {"name": "ok"}}}, {"id": "btn_t", "component": "Text", "text": "OK"}]}}
+{"expect": {"data": {"/open": true}, "focus": "ac", "a11y": {"ac": {"flags": {"expanded": false}}}}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/open": true}, "focus": "ac", "a11y": {"ac": {"flags": {"expanded": false}}}}}
+{"type": "g"}
+{"type": "i"}
+{"expect": {"data": {"/open": true, "/v": "gi"}, "edit": {"selection": [2, 2], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "g"}}, {"name": "suggest", "context": {"v": "gi"}}], "a11y": {"ac": {"flags": {"expanded": true}}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": true, "/v": "gi"}, "edit": {"selection": [2, 2], "compose": [0, 0]}, "focus": "ac", "a11y": {"ac": {"flags": {"expanded": false}}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": false, "/v": "gi"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/open", "value": true}}
+{"expect": {"data": {"/open": true, "/v": "gi"}, "focus": "ac", "a11y": {"ac": {"flags": {"expanded": false}}}}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/open": true, "/v": "gi"}, "focus": "ac", "a11y": {"ac": {"flags": {"expanded": true}}}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "o1", "a11y": {"ac": {"flags": {"expanded": true}}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": true, "/v": "gi"}, "focus": "ac", "a11y": {"ac": {"flags": {"expanded": false}}}}}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/open": true, "/v": "gi"}, "focus": "ac", "a11y": {"ac": {"flags": {"expanded": true}}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": true, "/v": "gi"}, "focus": "ac", "a11y": {"ac": {"flags": {"expanded": false}}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "ac", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "Drink", "value": {"@path": "/v"}, "action": {"event": {"name": "suggest", "context": {"v": {"@path": "/v"}}}}, "children": ["o3", "o4"]}, {"id": "o3", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Gin fizz", "value": "Gin fizz"}, {"id": "o4", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Gin tonic", "value": "Gin tonic"}]}}
+{"expect": {"data": {"/open": true, "/v": "gi"}, "focus": "ac", "a11y": {"ac": {"flags": {"expanded": false}}}}}
+{"key": "Tab"}
+{"expect": {"focus": "btn"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "ac", "a11y": {"ac": {"flags": {"expanded": false}}}}}
+{"key": "ArrowRight"}
+{"type": "n"}
+{"expect": {"data": {"/open": true, "/v": "gin"}, "edit": {"selection": [3, 3], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "gin"}}], "a11y": {"ac": {"flags": {"expanded": true}}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": true, "/v": "gin"}, "edit": {"selection": [3, 3], "compose": [0, 0]}, "focus": "ac", "a11y": {"ac": {"flags": {"expanded": false}}}}}
+{"type": " "}
+{"expect": {"data": {"/open": true, "/v": "gin "}, "edit": {"selection": [4, 4], "compose": [0, 0]}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "gin "}}], "a11y": {"ac": {"flags": {"expanded": true}}}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "o3"}}
+{"key": "Enter"}
+{"expect": {"data": {"/open": true, "/v": "Gin fizz"}, "focus": "ac", "actions": [{"name": "suggest", "context": {"v": "Gin fizz"}}], "a11y": {"ac": {"flags": {"expanded": true}}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": true, "/v": "Gin fizz"}, "focus": "ac", "a11y": {"ac": {"flags": {"expanded": false}}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": false}}}
+{"key": "Tab"}
+{"expect": {"focus": "sel"}}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/open": false, "/selOpen": true}, "focus": "sel"}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": false, "/selOpen": false}, "focus": "sel"}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"expect": {"data": {"/open": false, "/selOpen": true}, "focus": "s1"}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": false, "/selOpen": false}, "focus": "sel"}}

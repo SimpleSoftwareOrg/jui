@@ -60,7 +60,7 @@ void basic_slider_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_a11y_state(node, error != 0 ? sdk_a11y_invalid : 0, jui_basic_slider_value);
 }
 
-static uint32_t number_length(int32_t value) {
+__attribute__((noinline, minsize)) static uint32_t number_length(int32_t value) {
     uint32_t length = value < 0 ? 1 : 0;
     uint32_t rest = value < 0 ? 0 - (uint32_t)value : (uint32_t)value;
     do {
@@ -105,16 +105,22 @@ static uint32_t pressed_at(SdkNode node, const BasicRange *range, uint32_t kind,
 
 static uint32_t key_value(SdkNode node, const BasicRange *range, uint32_t key) {
     int32_t value = basic_slider_snapped(node, range, sdk_number(node, jui_basic_slider_value));
+    int32_t tenth = (range->high - range->low) / decimal_base;
+    int32_t page = basic_slider_snapped(node, range, range->low + (tenth > range->step ? tenth : range->step)) - range->low;
     switch (key) {
-    case sdk_key_left: return set_value(node, range, value - range->step);
-    case sdk_key_right: return set_value(node, range, value + range->step);
+    case sdk_key_left:
+    case sdk_key_down: return set_value(node, range, value - range->step);
+    case sdk_key_right:
+    case sdk_key_up: return set_value(node, range, value + range->step);
+    case sdk_key_page_down: return set_value(node, range, value - page);
+    case sdk_key_page_up: return set_value(node, range, value + page);
     case sdk_key_home: return set_value(node, range, range->low);
     case sdk_key_end: return set_value(node, range, range->high);
     default: return 0;
     }
 }
 
-uint32_t basic_slider_event(SdkNode node, uint32_t kind, uint32_t argument) {
+__attribute__((minsize)) uint32_t basic_slider_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_release) {
         sdk_set_state(node, 0);
         return 1;

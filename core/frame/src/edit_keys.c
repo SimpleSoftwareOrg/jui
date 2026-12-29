@@ -90,18 +90,29 @@ static uint32_t line_height(uint32_t style) {
     return sdk_height(jui_host_text_size(empty, style, 0));
 }
 
+static uint32_t line_left(Reach where, SdkPoint caret) {
+    JuiFocus *focus = &context_engine()->focus;
+    if (where < to_line_up) {
+        return where == to_line_end ? sdk_pack_mask : 0;
+    }
+    if (focus->caret_column == 0) {
+        uint32_t left = sdk_left(caret);
+        focus->caret_column = (left < sdk_pack_mask ? left + 1 : sdk_pack_mask) & sdk_pack_mask;
+    }
+    return focus->caret_column - 1;
+}
+
 static uint32_t on_line(const Edit *edit, Reach where, uint32_t line) {
     const JuiEngine *engine = context_engine();
     uint32_t node = engine->frame.editor_node;
     uint32_t style = engine->frame.editor_style;
     SdkPoint caret = sdk_text_point(node, engine->focus.slot, style, edit->caret);
+    uint32_t left = line_left(where, caret);
     uint32_t top = sdk_top(caret) + (where == to_line_down ? line : 0);
     if (where == to_line_up && top < line) {
         return 0;
     }
     top -= where == to_line_up ? line : 0;
-    uint32_t edge = where == to_line_end ? sdk_pack_mask : 0;
-    uint32_t left = where < to_line_up ? edge : sdk_left(caret);
     uint32_t found = sdk_text_hit(node, engine->focus.slot, style, sdk_point(left, top + line / halves));
     bool stayed = where == to_line_down && sdk_top(sdk_text_point(node, engine->focus.slot, style, found)) == sdk_top(caret);
     return stayed ? edit->points : found;
@@ -129,14 +140,21 @@ static uint32_t reach(const Edit *edit, Reach where) {
     }
 }
 
+static void place(uint32_t caret, uint32_t anchor, Reach where) {
+    JuiFocus *focus = &context_engine()->focus;
+    uint16_t column = where >= to_line_up ? focus->caret_column : 0;
+    edit_select(caret, anchor);
+    focus->caret_column = column;
+}
+
 static void move(Edit *edit, Reach where) {
     bool stepping = where == to_cluster_previous || where == to_cluster_next;
     uint32_t edge = where == to_cluster_previous ? edit_low(edit) : edit_high(edit);
     uint32_t target = stepping && edit->caret != edit->anchor ? edge : reach(edit, where);
-    edit_select(target, target);
+    place(target, target, where);
 }
 
-static void erase(Edit *edit, Reach where) {
+__attribute__((noinline, minsize)) static void erase(Edit *edit, Reach where) {
     uint32_t target = edit->caret != edit->anchor ? edit->anchor : reach(edit, where);
     uint32_t low = context_min(target, edit->caret);
     uint32_t high = target > edit->caret ? target : edit->caret;
@@ -161,7 +179,7 @@ static void copy(Edit *edit, bool cut) {
 }
 
 static void select_to(Edit *edit, Reach where) {
-    edit_select(reach(edit, where), edit->anchor);
+    place(reach(edit, where), edit->anchor, where);
 }
 
 static void select_all(Edit *edit, Reach where) {

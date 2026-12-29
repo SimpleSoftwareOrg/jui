@@ -1,6 +1,6 @@
 #include "parts.h"
 
-bool parts_inside_raw(SdkPoint origin, SdkSize size, SdkPoint point) {
+__attribute__((noinline)) bool parts_inside_raw(SdkPoint origin, SdkSize size, SdkPoint point) {
     uint32_t left = sdk_left(point);
     uint32_t top = sdk_top(point);
     return left >= sdk_left(origin) && top >= sdk_top(origin) && left - sdk_left(origin) < sdk_width(size) && top - sdk_top(origin) < sdk_height(size);

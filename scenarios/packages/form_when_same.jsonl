@@ -1,0 +1,75 @@
+{"scenario": {"title": "WhenInput choosing the day already chosen adds no undo step, keeps redo, and writes another form canonically (#2222)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [800, 700]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "v": "2027-01-09", "o": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "when"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "when", "component": "WhenInput", "label": "Day", "time": false, "value": {"@path": "/v"}, "open": {"@path": "/o"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"tap": "note"}
+{"type": "abc"}
+{"expect": {"data": {"/t": "abc", "/v": "2027-01-09", "/o": false}}}
+{"key": "Tab"}
+{"expect": {"focus": "when", "data": {"/o": false}}}
+{"key": "Enter"}
+{"expect": {"data": {"/o": true}}}
+{"key": "Enter"}
+{"expect": {"data": {"/t": "abc", "/v": "2027-01-09", "/o": false}, "actions": [{"name": "picked"}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/v": "2027-01-09", "/o": false}, "actions": []}}
+{"tap": "when"}
+{"expect": {"data": {"/o": true}}}
+{"key": "Enter"}
+{"expect": {"data": {"/t": "", "/v": "2027-01-09", "/o": false}, "actions": [{"name": "picked"}]}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/t": "abc", "/v": "2027-01-09", "/o": false}, "actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "vt": "2027-01-09T20:00", "ot": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "whent"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "whent", "component": "WhenInput", "label": "Slot", "time": true, "value": {"@path": "/vt"}, "open": {"@path": "/ot"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"tap": "note"}
+{"type": "def"}
+{"key": "Tab"}
+{"expect": {"focus": "whent", "data": {"/t": "def", "/ot": false}}}
+{"key": "Enter"}
+{"expect": {"data": {"/ot": true}}}
+{"key": "Enter"}
+{"expect": {"data": {"/vt": "2027-01-09T20:00", "/ot": true}, "actions": [{"name": "picked"}]}}
+{"key": "Enter"}
+{"expect": {"data": {"/vt": "2027-01-09T20:00", "/ot": false}, "actions": [{"name": "picked"}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/vt": "2027-01-09T20:00", "/ot": false}, "actions": []}}
+{"tap": "note"}
+{"type": "ghi"}
+{"key": "Tab"}
+{"key": "Enter"}
+{"key": "Enter"}
+{"expect": {"data": {"/t": "ghi", "/vt": "2027-01-09T20:00", "/ot": true}, "actions": [{"name": "picked"}]}}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"data": {"/t": "ghi", "/vt": "2027-01-09T20:15", "/ot": false}, "actions": [{"name": "picked"}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "ghi", "/vt": "2027-01-09T20:00", "/ot": false}, "actions": []}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/vt": "2027-01-09T20:00", "/ot": false}, "actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "v": "2027-01-09T20:00:00", "o": false, "min": "2027-01-09T20:00", "max": "2027-01-09T20:00"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "whenf"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "whenf", "component": "WhenInput", "label": "Form", "time": true, "value": {"@path": "/v"}, "min": {"@path": "/min"}, "max": {"@path": "/max"}, "open": {"@path": "/o"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"tap": "note"}
+{"key": "Tab"}
+{"expect": {"focus": "whenf", "data": {"/o": false}}}
+{"key": "Enter"}
+{"expect": {"data": {"/o": true}}}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "2027-01-09T20:00", "/o": true}, "actions": [{"name": "picked"}]}}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "2027-01-09T20:00", "/o": false}, "actions": [{"name": "picked"}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": "2027-01-09T20:00:00", "/o": false}, "actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "v": "", "o": false, "min": "2027-01-09"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "whene"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "whene", "component": "WhenInput", "label": "Empty", "time": false, "value": {"@path": "/v"}, "min": {"@path": "/min"}, "open": {"@path": "/o"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"tap": "note"}
+{"type": "jkl"}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/t": "jkl", "/o": true}}}
+{"key": "Enter"}
+{"expect": {"data": {"/t": "jkl", "/v": "2027-01-09", "/o": false}, "actions": [{"name": "picked"}]}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "jkl", "/v": "", "/o": false}, "actions": []}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/t": "", "/v": "", "/o": false}, "actions": []}}

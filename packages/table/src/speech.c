@@ -61,6 +61,8 @@ static const char word_no_filter_rows[] = "No rows for this filter";
 static const char word_hidden_start[] = "Hidden by the filter: ";
 static const char word_hidden_end[] = " chosen";
 static const char word_join[] = ", ";
+static const char word_stuck[] = "More than 256 rows: not sorted or filtered";
+_Static_assert(table_sort_cap == 256, "word_stuck names table_sort_cap");
 enum {
     no_rows_length = 7
 };
@@ -98,13 +100,35 @@ uint32_t table_wrapped_height(SdkNode grid, uint32_t width, uint32_t style, uint
     return table_more(head, height + pad);
 }
 
+static bool speak_note(SdkNode grid) {
+    sdk_scratch_clear();
+    if (table_noted(grid)) {
+        table_speak_bytes(word_stuck, sizeof word_stuck - 1);
+        return true;
+    }
+    uint32_t hidden = table_hidden_chosen(grid);
+    if (hidden == 0) {
+        return false;
+    }
+    speak_hidden(hidden);
+    return true;
+}
+
+static uint32_t caption_height(SdkNode grid, uint32_t width) {
+    return table_wrapped_height(grid, width, sdk_style_caption, sdk_token(sdk_token_line_height_caption));
+}
+
+uint32_t table_note_height(SdkNode grid, uint32_t width) {
+    return speak_note(grid) ? caption_height(grid, width) : 0;
+}
+
 uint32_t table_hidden_height(SdkNode grid, uint32_t width, uint32_t hidden) {
     if (hidden == 0) {
         return 0;
     }
     sdk_scratch_clear();
     speak_hidden(hidden);
-    return table_wrapped_height(grid, width, sdk_style_caption, sdk_token(sdk_token_line_height_caption));
+    return caption_height(grid, width);
 }
 
 uint32_t table_empty_height(SdkNode grid, uint32_t width) {
@@ -115,17 +139,19 @@ uint32_t table_empty_height(SdkNode grid, uint32_t width) {
     return table_wrapped_height(grid, width, sdk_style_body, sdk_token(sdk_token_line_height_body));
 }
 
-void table_paint_hidden_note(SdkNode grid, SdkPoint point, SdkSize size, uint32_t hidden) {
+void table_draw_note(SdkNode grid, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
     uint32_t room = table_text_room(sdk_width(size));
     SdkPoint line = sdk_point(sdk_left(point), sdk_top(point) + table_rows_height(grid, size));
-    sdk_rect(line, sdk_size(sdk_width(size), sdk_token(sdk_token_divider_thickness)), sdk_box_divider);
-    sdk_scratch_clear();
-    speak_hidden(hidden);
-    uint32_t height = table_wrapped_height(grid, sdk_width(size), sdk_style_caption, sdk_token(sdk_token_line_height_caption));
+    uint32_t height = table_note_height(grid, sdk_width(size));
     uint32_t text_h = sdk_height(sdk_text_size(grid, sdk_ref_scratch, sdk_style_caption, room));
+    sdk_rect(line, sdk_size(sdk_width(size), sdk_token(sdk_token_divider_thickness)), sdk_box_divider);
     sdk_text_draw_width(grid, sdk_ref_scratch, sdk_point(sdk_left(line) + padding, sdk_top(line) + table_centered(height, text_h)),
                         sdk_style_caption | room << sdk_text_width_shift);
+}
+
+void table_paint_hidden_note(SdkNode grid, SdkPoint point, SdkSize size, uint32_t hidden) {
+    table_draw_note(grid, point, size);
     if (table_grid_empty(grid)) {
         table_speak_empty(true);
         table_speak_bytes(word_join, sizeof word_join - 1);

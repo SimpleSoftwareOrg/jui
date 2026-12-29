@@ -203,4 +203,8 @@ static inline uint32_t jui_expr_constant(JuiExpr *expr, const JuiData *data, Jui
     return jui_expr_constant_raw(expr, data, &value, &out);
 }
 
+static inline JuiBytes jui_span_bytes(const RecordsHeader *header, RecordsSpan span) {
+    return (JuiBytes){(const uint8_t *)header + span.offset, span.length};
+}
+
 #endif

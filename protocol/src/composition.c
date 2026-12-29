@@ -9,7 +9,7 @@ typedef struct {
     uint32_t count;
 } AllowedNames;
 
-static const ProtocolCatalog *known_catalog(const Protocol *protocol, uint32_t slot) {
+__attribute__((noinline)) static const ProtocolCatalog *known_catalog(const Protocol *protocol, uint32_t slot) {
     const ProtocolGraph *graph = &protocol->graph;
     if (slot >= records_cap_component || graph->member[slot] == 0) {
         return NULL;
@@ -154,7 +154,7 @@ typedef struct {
     uint32_t children;
 } DockFound;
 
-static bool is_dock(const Protocol *protocol, const RecordsComponent *record) {
+__attribute__((noinline, minsize)) static bool is_dock(const Protocol *protocol, const RecordsComponent *record) {
     const ProtocolCatalog *catalog = catalog_table(protocol, record->catalog);
     if (catalog == NULL || record->type >= catalog->type_count) {
         return false;
@@ -203,7 +203,7 @@ static void dock_dup_tell(Protocol *protocol, const DockFound *dock, uint32_t it
     tell_dock(protocol, &place, &member, &writer);
 }
 
-static ProtocolText tab_value(const RecordsProgramWriter *program, uint32_t object) {
+__attribute__((minsize)) static ProtocolText tab_value(const RecordsProgramWriter *program, uint32_t object) {
     ProtocolText empty = {NULL, 0};
     if (program->ops[object].code != records_op_object) {
         return empty;

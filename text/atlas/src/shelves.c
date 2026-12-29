@@ -2,11 +2,6 @@
 
 enum { shelf_waste_limit = 2 };
 
-void atlas_open_shelves(struct text_atlas *atlas) {
-    atlas->shelves[0] = (struct text_atlas_shelf){atlas_gutter, atlas->side - atlas_gutter, 0, 0};
-    atlas->shelf_count = 1;
-}
-
 static void shift_entries(struct text_atlas *atlas, uint32_t from, bool upward) {
     for (uint32_t slot = 0; slot < text_atlas_glyph_capacity; slot++) {
         struct text_atlas_glyph *entry = &atlas->glyphs[slot];

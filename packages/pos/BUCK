@@ -36,6 +36,17 @@ c_test(
 )
 
 c_test(
+    name = "hold_test",
+    srcs = ["tests/hold_test.c"],
+    deps = [
+        ":pos",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
     name = "press_test",
     srcs = ["tests/press_test.c"],
     deps = [
@@ -43,5 +54,18 @@ c_test(
         "//core/engine:engine",
         "//core/host:text",
         "//records:records",
+    ],
+)
+
+c_test(
+    name = "tiles_test",
+    srcs = ["tests/tiles_test.c"],
+    deps = [
+        ":pos",
+        "//core/engine:engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//records:records",
+        "//theme:theme",
     ],
 )
