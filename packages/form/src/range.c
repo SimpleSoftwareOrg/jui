@@ -204,6 +204,7 @@ static void describe_pending(SdkNode node, uint32_t chosen) {
 }
 
 void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    form_month_drop_pan(node);
     if (sdk_mark(node) != 0 && pending(node) == 0) {
         forget(node);
     }
@@ -325,7 +326,7 @@ static uint32_t closed_key(SdkNode node, uint32_t key) {
 }
 
 static uint32_t keyed(SdkNode node, uint32_t key) {
-    sdk_set_state(node, sdk_state(node) & form_serial_mask);
+    sdk_set_state(node, (sdk_state(node) & form_serial_mask) | form_month_mouse(node));
     if (!opened(node)) {
         return closed_key(node, key);
     }
@@ -341,7 +342,7 @@ static uint32_t keyed(SdkNode node, uint32_t key) {
     if (next == 0 || next > form_serial_mask) {
         return 0;
     }
-    sdk_set_state(node, next);
+    sdk_set_state(node, next | form_month_mouse(node));
     return 1;
 }
 

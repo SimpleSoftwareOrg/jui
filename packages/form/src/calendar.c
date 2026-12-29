@@ -76,6 +76,7 @@ SdkSize form_calendar_measure(SdkNode node, SdkSize max) {
 }
 
 void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    form_month_drop_pan(node);
     FormDayMarks marks = marks_of(node);
     SdkPoint where = sdk_hover_point(node);
     if (where != sdk_hover_none) {
@@ -119,7 +120,7 @@ static void choose(SdkNode node, uint32_t serial) {
 
 static void moved_to(SdkNode node, uint32_t serial) {
     uint32_t before = cursor(node);
-    sdk_set_state(node, serial);
+    sdk_set_state(node, serial | form_month_mouse(node));
     if (form_month_start(before) != form_month_start(serial)) {
         sdk_history_quiet(node);
         form_write_serial(node, form_calendar_month, serial, month_bytes);
@@ -171,6 +172,18 @@ uint32_t form_month_pan(SdkNode node, uint32_t argument, int32_t *delta) {
     return pan_step(node, argument, delta, code);
 }
 
+uint32_t form_month_mouse(SdkNode node) {
+    uint32_t mouse = (uint32_t)form_pan_mouse << form_pan_shift;
+    return sdk_held(node) != 0 && (sdk_state(node) >> form_pan_shift) == form_pan_mouse ? mouse : 0;
+}
+
+void form_month_drop_pan(SdkNode node) {
+    uint32_t state = sdk_state(node);
+    if (sdk_held(node) == 0 && (state >> form_pan_shift) != 0) {
+        sdk_set_state(node, state & ((1U << form_pan_shift) - 1U));
+    }
+}
+
 uint32_t form_month_context(SdkNode node) {
     uint32_t state = sdk_state(node);
     if ((state >> form_pan_shift) != form_pan_mouse) {
@@ -179,11 +192,30 @@ uint32_t form_month_context(SdkNode node) {
     return 0;
 }
 
+static uint32_t week_moved(SdkNode node, uint32_t cur, int32_t step) {
+    FormDate date = form_date_of(cur);
+    uint32_t start = form_week_start(node, form_calendar_first_day_of_week);
+    uint32_t col = (form_weekday(date) + form_week_days - start) % form_week_days;
+    uint32_t days = form_days_in_month(date.year, date.month);
+    if (step < 0) {
+        return date.day > col + 1 ? cur - form_less(form_week_days, date.day - 1) : cur - date.day;
+    }
+    return date.day + form_week_days - 1 - col < days ? cur + form_less(form_week_days, days - date.day) : cur + days - date.day + 1;
+}
+
+static void step_view(SdkNode node, int32_t step) {
+    uint32_t cur = cursor(node);
+    uint32_t next = weekly(node) ? week_moved(node, cur, step) : form_months_moved(cur, step);
+    if (next != 0 && next <= form_serial_mask) {
+        moved_to(node, next);
+    }
+}
+
 static uint32_t panned(SdkNode node, uint32_t argument) {
     int32_t delta = 0;
     uint32_t used = form_month_pan(node, argument, &delta);
     if (delta != 0) {
-        moved_to(node, form_months_moved(cursor(node), delta));
+        step_view(node, delta);
         set_pan(node, form_pan_turned);
     }
     return used;
@@ -209,35 +241,19 @@ static uint32_t part_of(SdkNode node, SdkPoint where) {
     return grid_hit(node, &marks, where);
 }
 
-static uint32_t week_moved(SdkNode node, uint32_t cur, int32_t step) {
-    FormDate date = form_date_of(cur);
-    uint32_t start = form_week_start(node, form_calendar_first_day_of_week);
-    uint32_t col = (form_weekday(date) + form_week_days - start) % form_week_days;
-    uint32_t days = form_days_in_month(date.year, date.month);
-    if (step < 0) {
-        return date.day > col + 1 ? cur - form_less(form_week_days, date.day - 1) : cur - date.day;
-    }
-    return date.day + form_week_days - 1 - col < days ? cur + form_less(form_week_days, days - date.day) : cur + days - date.day + 1;
-}
-
 static uint32_t released_on(SdkNode node, uint32_t inside) {
     uint32_t state = sdk_state(node);
     sdk_set_state(node, state & form_serial_mask);
     if (inside != 0 && (state & held_day) != 0) {
         choose(node, state & form_serial_mask);
     } else if (inside != 0 && (state & (held_previous | held_next)) != 0) {
-        uint32_t cur = cursor(node);
-        int32_t step = (state & held_previous) != 0 ? -1 : 1;
-        uint32_t next = weekly(node) ? week_moved(node, cur, step) : form_months_moved(cur, step);
-        if (next != 0 && next <= form_serial_mask) {
-            moved_to(node, next);
-        }
+        step_view(node, (state & held_previous) != 0 ? -1 : 1);
     }
     return 1;
 }
 
 static uint32_t keyed(SdkNode node, uint32_t key) {
-    sdk_set_state(node, sdk_state(node) & form_serial_mask);
+    sdk_set_state(node, (sdk_state(node) & form_serial_mask) | form_month_mouse(node));
     if (key == sdk_key_escape && ranged(node) && form_range_picking(node, form_calendar_value)) {
         sdk_set_anchor(node, 0);
         return 1;
