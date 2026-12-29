@@ -10,6 +10,7 @@
 enum {
     overlay_slot = 1,
     overlay_components = 8,
+    overlay_popover_kind = 2,
     overlay_menu_kind = 5,
     overlay_menu_open_slot = 0,
     overlay_menu_item_kind = 6,
@@ -259,7 +260,61 @@ static void menu_item_shortcut_description_skips_empty(ctest_t *test) {
     CHECK(test, memcmp(engine.frame.text + note->offset, "Ctrl+C", note->length) == 0);
 }
 
+static void popover_ignores_scrolled_dismiss_only(ctest_t *test) {
+    start_surface();
+    add_menu_part(4, 0, overlay_popover_kind, "root");
+    add_menu_part(5, 1, overlay_menu_item_kind, "anchor");
+    add_menu_part(6, 2, overlay_menu_item_kind, "body");
+    set_menu_children(7);
+    bind_open_path(8);
+    for (uint32_t reason = 0; reason <= 3; reason++) {
+        write_open_flag(9 + reason * 2, true);
+        jui_engine_frame(&engine);
+        uint32_t used = overlay_package()->components[overlay_popover_kind].event(0, sdk_event_dismiss, reason);
+        jui_engine_frame(&engine);
+        CHECK_EQ_U64(test, used, reason == 3 ? 0 : 1);
+        CHECK_EQ_U64(test, engine.frame.overlay_count, reason == 3 ? 1 : 0);
+    }
+}
+
+static void fix_open_true(uint32_t seq) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, seq);
+    RecordsProperty *property = records_writer_start(&writer, records_kind_property, 0);
+    property->key = overlay_menu_open_slot;
+    property->value = records_value_boolean;
+    property->number = 1;
+    apply_buffer(&writer);
+}
+
+static void check_scrolled_menu(ctest_t *test, bool fixed) {
+    start_surface();
+    add_menu_part(4, 0, overlay_menu_kind, "root");
+    add_menu_part(5, 1, overlay_menu_item_kind, "anchor");
+    add_menu_part(6, 2, overlay_menu_item_kind, "item");
+    set_menu_children(7);
+    if (fixed) {
+        fix_open_true(8);
+    } else {
+        bind_open_path(8);
+        write_open_flag(9, true);
+    }
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 1);
+    uint32_t used = overlay_package()->components[overlay_menu_kind].event(0, sdk_event_dismiss, 3);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, used, fixed ? 0 : 1);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, fixed ? 1 : 0);
+}
+
+static void menu_scrolled_away_closes_unless_fixed(ctest_t *test) {
+    check_scrolled_menu(test, true);
+    check_scrolled_menu(test, false);
+}
+
 CTEST_SUITE("overlay",
+            { "popover_ignores_scrolled_dismiss_only", popover_ignores_scrolled_dismiss_only },
+            { "menu_scrolled_away_closes_unless_fixed", menu_scrolled_away_closes_unless_fixed },
             { "menu_item_signs_map_to_the_icon_font", menu_item_signs_map_to_the_icon_font },
             { "menu_item_shortcut_description_skips_empty", menu_item_shortcut_description_skips_empty },
             { "menu_losing_focus_leaves_history_alone", menu_losing_focus_leaves_history_alone },
