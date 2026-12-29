@@ -9,7 +9,7 @@ of growing. The budget is J19: at most 1 MiB of owned RAM for the render binary 
 "Largest use" is the most any scenario needs at any check (every file under `scenarios/`: basic, the demo agent's gallery, till and rows,
 the nav and table packages; measured 2026-12-19 by counting each pool at every check), so each cap shows its headroom. The caps are compile-time constants in the headers named.
 
-## Engine (`JuiEngine`, 453,728 bytes on x86-64, 450,752 on wasm32)
+## Engine (`JuiEngine`, 511,704 bytes on x86-64, 508,680 on wasm32)
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|

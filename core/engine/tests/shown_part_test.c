@@ -192,6 +192,24 @@ static void rows_of_a_list_choose_themselves(ctest_t *test) {
     CHECK_EQ_U64(test, top_of(slot_last), two);
 }
 
+static void a_path_from_the_top_works_inside_a_row(ctest_t *test) {
+    static const uint32_t inside[] = {slot_cell};
+    start();
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_template(&engine, slot_root, slot_row, "/rows");
+    kit_component(&engine, slot_row, "row", "Column");
+    kit_children(&engine, slot_row, inside, 1);
+    kit_bound(&engine, slot_row, "juiShown", "/page/open");
+    add_text(slot_cell, "cell", "Row");
+    kit_data_number(&engine, "/rows/0/cents", 1);
+    kit_data_number(&engine, "/rows/1/cents", 2);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, cells(), 0);
+    kit_data_flag(&engine, "/page/open", 1);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, cells(), 2);
+}
+
 static void sum_of_rows(uint32_t slot) {
     records_program_reset(&writer);
     text_op(records_op_string, "values");
@@ -256,4 +274,5 @@ CTEST_SUITE("shown_part", { "a_part_follows_its_path", a_part_follows_its_path }
             { "a_part_follows_what_is_required", a_part_follows_what_is_required },
             { "a_part_with_the_focus_goes_away", a_part_with_the_focus_goes_away },
             { "rows_of_a_list_choose_themselves", rows_of_a_list_choose_themselves },
+            { "a_path_from_the_top_works_inside_a_row", a_path_from_the_top_works_inside_a_row },
             { "only_what_reads_a_value_is_worked_out_again", only_what_reads_a_value_is_worked_out_again })
