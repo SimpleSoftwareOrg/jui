@@ -14,12 +14,21 @@ static bool take_drop(SdkNode node) {
     return true;
 }
 
-static bool showing(SdkNode node) {
+static bool hidden(SdkNode node) {
+    uint32_t mark = sdk_mark(node);
+    return mark != 0 && mark == sdk_text_hash(node, form_auto_complete_value);
+}
+
+static bool openable(SdkNode node) {
     bool within = sdk_focused(node) != 0;
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         within = within || sdk_focused(sdk_child(node, i)) != 0;
     }
     return within && sdk_writes(node, form_auto_complete_value) != 0 && sdk_text_length(node, form_auto_complete_value) > 0 && sdk_child_count(node) > 0;
+}
+
+static bool showing(SdkNode node) {
+    return openable(node) && !hidden(node);
 }
 
 void form_suggest_constrain(SdkNode node, SdkSize max) {
@@ -98,11 +107,18 @@ uint32_t form_suggest_type(SdkNode field, uint32_t edit, uint32_t argument) {
 }
 
 static uint32_t keyed(SdkNode node, uint32_t key) {
-    uint32_t count = sdk_child_count(node);
-    if ((key != sdk_key_down && key != sdk_key_up) || !showing(node)) {
+    if (key == sdk_key_escape && showing(node)) {
+        sdk_set_mark(node, sdk_text_hash(node, form_auto_complete_value));
+        return 1;
+    }
+    if ((key != sdk_key_down && key != sdk_key_up) || !openable(node)) {
         return 0;
     }
-    sdk_focus_move(sdk_child(node, key == sdk_key_up ? count - 1 : 0));
+    if (hidden(node)) {
+        sdk_set_mark(node, 0);
+        return 1;
+    }
+    sdk_focus_move(sdk_child(node, key == sdk_key_up ? sdk_child_count(node) - 1 : 0));
     return 1;
 }
 
