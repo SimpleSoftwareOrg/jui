@@ -50,6 +50,7 @@ void scope_return(JuiEngine *engine, const JuiScope *scope) {
     focus->keyboard = focus->keyboard == jui_focus_shown ? jui_focus_shown : jui_focus_pointed;
     focus->caret = scope->caret;
     focus->anchor = scope->anchor;
+    focus->caret_column = 0;
     focus->select_all = false;
 }
 
