@@ -275,7 +275,7 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
   it takes up to 32 characters.
   A press beside the options stands on them and not in the filter, so that it opens no keyboard. For a screen reader the filter is a text box
   of its own inside the picker, with the picker's label.
-  Enter takes the first option that is left. ArrowDown goes into the options, where the arrows and Space act on them; ArrowUp from the
+  Enter takes the first option that is left when the filter holds text, and does nothing when it is empty. ArrowDown goes into the options, where the arrows and Space act on them; ArrowUp from the
   first one, a letter or Backspace goes back to the field. The filter stays when the focus leaves, but the core keeps two such texts in
   all: when a third component wants to edit one, a filter without the focus is emptied: nothing chosen is lost.
   It works without a path in `value` too (#1552): the picker stays read-only and chooses nothing, while its filter takes input and opens the

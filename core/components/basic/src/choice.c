@@ -474,7 +474,8 @@ static bool steps(SdkNode node, uint32_t key) {
 static uint32_t key_event(SdkNode node, uint32_t key) {
     if (key == sdk_key_enter || (key == sdk_key_space && !in_filter(node))) {
         uint32_t cursor = cursor_of(node);
-        return toggle(node, (cursor == cursor_none ? next_shown(node, cursor, false) : cursor) - 1);
+        bool holds = !in_filter(node) || read_query(node) > 0;
+        return holds ? toggle(node, (cursor == cursor_none ? next_shown(node, cursor, false) : cursor) - 1) : 0;
     }
     if (key == sdk_key_backspace) {
         return edited(node, sdk_edit_erase_back, 0);

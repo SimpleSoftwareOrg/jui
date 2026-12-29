@@ -93,6 +93,18 @@ static uint32_t in_place_of(JuiEngine *engine, uint32_t node, const ItemSource *
     return place;
 }
 
+static void note_gone(JuiEngine *engine, uint32_t node, bool known, uint32_t index) {
+    if (!known) {
+        return;
+    }
+    if (index == jui_row_none) {
+        engine->frame.gone_from = node;
+        engine->frame.gone_index = engine->focus.index;
+    } else {
+        engine->focus.index = index;
+    }
+}
+
 __attribute__((minsize)) uint32_t item_focused(JuiEngine *engine, uint32_t node, const ItemSource *source) {
     JuiFocus *focus = &engine->focus;
     uint32_t item = parts_focus_item(engine);
@@ -103,8 +115,7 @@ __attribute__((minsize)) uint32_t item_focused(JuiEngine *engine, uint32_t node,
     }
     uint32_t found = item_found(engine, source, index, item);
     index = known && found == jui_row_none && openers_due(engine) ? in_place_of(engine, node, source, index) : found;
-    focus->index = known ? index : focus->index;
-    focus->list = known && index == jui_row_none ? jui_row_none : focus->list;
+    note_gone(engine, node, known, index);
     return index;
 }
 

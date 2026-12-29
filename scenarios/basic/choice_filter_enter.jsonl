@@ -1,0 +1,26 @@
+{"scenario": {"title": "ChoicePicker with a filter: Enter in an empty filter leaves the choice alone; typing text and pressing Enter picks the first match, emptying the filter makes Enter do nothing again, and ArrowDown then Enter picks the first option", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"one": ["maria"], "many": ["maria"]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["one", "many"]}, {"id": "one", "component": "ChoicePicker", "label": "Guest", "variant": "mutuallyExclusive", "filterable": true, "value": {"@path": "/one"}, "options": [{"label": "Иван", "value": "ivan"}, {"label": "Мария", "value": "maria"}, {"label": "Ангел", "value": "angel"}, {"label": "Йоана", "value": "yoana"}]}, {"id": "many", "component": "ChoicePicker", "label": "Guests", "variant": "multipleSelection", "filterable": true, "value": {"@path": "/many"}, "options": [{"label": "Иван", "value": "ivan"}, {"label": "Мария", "value": "maria"}, {"label": "Ангел", "value": "angel"}, {"label": "Йоана", "value": "yoana"}]}]}}
+{"expect": {"data": {"/one/0": "maria", "/one/1": "$absent", "/many/0": "maria", "/many/1": "$absent"}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"focus": "one", "data": {"/one/0": "maria", "/one/1": "$absent"}}}
+{"type": "анг"}
+{"key": "Enter"}
+{"expect": {"data": {"/one/0": "angel", "/one/1": "$absent"}}}
+{"key": "Backspace"}
+{"key": "Backspace"}
+{"key": "Backspace"}
+{"key": "Enter"}
+{"expect": {"edit": {"selection": [0, 0]}, "data": {"/one/0": "angel", "/one/1": "$absent"}}}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"data": {"/one/0": "ivan", "/one/1": "$absent"}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"focus": "many", "data": {"/many/0": "maria", "/many/1": "$absent"}}}
+{"type": "йо"}
+{"key": "Enter"}
+{"expect": {"data": {"/many/0": "maria", "/many/1": "yoana", "/many/2": "$absent"}}}
