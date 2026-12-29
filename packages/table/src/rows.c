@@ -9,7 +9,8 @@ enum {
     near_steps = 256,
     range_steps = 4096,
     header_part = 1,
-    header_more = 2
+    header_more = 2,
+    pin_end_group = 2
 };
 
 uint32_t table_kept_first(SdkNode grid) {
@@ -308,7 +309,48 @@ static uint32_t paged(SdkNode grid, bool back) {
     return sdk_state(grid) != before ? 1 : 0;
 }
 
+static uint32_t column_place(SdkNode grid, uint32_t index) {
+    uint32_t pin = table_pin_of(sdk_child(grid, index));
+    uint32_t group = pin == table_data_column_pinned_start ? 0 : (pin == table_data_column_pinned_end ? pin_end_group : 1);
+    return group * sdk_child_count(grid) + index;
+}
+
+static uint32_t focused_column(SdkNode grid) {
+    uint32_t count = sdk_child_count(grid);
+    for (uint32_t i = 0; i < count; i++) {
+        if (!table_column_hidden(grid, i) && sdk_focused(sdk_child(grid, i)) != 0) {
+            return i;
+        }
+    }
+    return count;
+}
+
+static uint32_t to_column(SdkNode grid, uint32_t current, bool back) {
+    uint32_t count = sdk_child_count(grid), here = column_place(grid, current);
+    uint32_t target = count, best = 0;
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t place = column_place(grid, i);
+        bool after = back ? place < here : place > here;
+        bool closer = target == count || (back ? place > best : place < best);
+        if (!table_column_hidden(grid, i) && after && closer) {
+            target = i;
+            best = place;
+        }
+    }
+    if (target == count) {
+        return 0;
+    }
+    uint32_t top = table_first_row(grid);
+    pack(grid, top, table_cursor_row(grid) - top, table_skip_to(grid, target));
+    sdk_focus_move(sdk_child(grid, target));
+    return 1;
+}
+
 static uint32_t side_key(SdkNode grid, uint32_t key) {
+    uint32_t focused = focused_column(grid);
+    if (focused < sdk_child_count(grid) && to_column(grid, focused, key == sdk_key_left) != 0) {
+        return 1;
+    }
     if (key == sdk_key_right && table_more_width(grid) > 0) {
         table_toggle_expanded(grid);
         return 1;

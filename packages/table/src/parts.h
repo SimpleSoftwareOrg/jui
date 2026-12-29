@@ -35,6 +35,7 @@ uint32_t table_centered(uint32_t outer, uint32_t inner);
 uint32_t table_rows_width(SdkNode grid, SdkSize size);
 void table_bar_across(SdkNode grid, SdkPoint point, SdkSize size);
 uint32_t table_skip_at(SdkNode grid, uint32_t place);
+uint32_t table_skip_to(SdkNode grid, uint32_t index);
 uint32_t table_fill(SdkSize max, uint32_t fallback);
 void table_hide_from(SdkNode node, uint32_t first);
 uint32_t table_row_height(void);

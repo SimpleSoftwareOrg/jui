@@ -96,7 +96,7 @@ Arrow keys move the cell focus, Home and End go to the row's ends, PageUp and Pa
 extends the selection, Ctrl+A selects all shown rows. When the filter hides some of the rows the grid holds (up to 256), the header box and Ctrl+A tick only the rows shown, the box clears only those, and ticked hidden rows stay ticked. When it hides none (no filter, or an agent that sends only the matching rows), or over more than 256 rows (a windowed grid), they act on the whole list as before. Clearing also drops keys of rows that are no longer in the data. Up to 256 rows a press of the box and Ctrl+A are one step of undo each; a step that the history has no room for is not kept at all (#2123). Enter picks: in `single` mode it selects the cursor row (the selection becomes that row's
 `rowKey`), and in every mode it sends the grid's `action` (#610). A row whose key has not arrived yet cannot be
 selected; in `single` mode Enter then sends nothing. Headers are buttons with their title as name and the sort as state; rows are
-list items. Alt+Left and Alt+Right on a header change the width of its column, and `resizeHint` tells this to a screen reader.
+list items. Left and Right on a header move the focus to the previous or next shown header (skipping columns hidden by `priority`), sliding columns sideways just far enough to show it whole; when no further header is shown in that direction they act as in the rows (so Right opens `"N more"`, and the next Right enters them). Alt+Left and Alt+Right on a header change the width of its column, and `resizeHint` tells this to a screen reader.
 
 ## Virtualisation (#49)
 
@@ -175,7 +175,7 @@ The package builds for the web and natively, registers with the core and runs in
 - **Header.** Columns in pinned order (start, middle, end), the selection column in `multiple` mode, the sort mark as a triangle
   (`sdk_fill`).
 - **Pinned columns and sideways scrolling (#51).** Columns pinned to the start or the end stay at their edge; the unpinned columns
-  between them scroll a whole column at a time: Left and Right in the rows, Shift with the wheel, or a sideways drag (a touch pan,
+  between them scroll a whole column at a time: Left and Right in the rows, Left and Right on a header moving to a header off to the side, Shift with the wheel, or a sideways drag (a touch pan,
   `sdk_scroll_pan`: one column once the finger has moved half its width, so the columns follow the finger). The grid never scrolls past the
   last column, draws only the columns that fit whole (as Ant's `scroll.x` with `fixed` columns), and draws a divider on each pinned
   edge that has columns under it. With columns out of view a bar at the bottom shows where the grid stands (#1470): on the desktop it has 8 px

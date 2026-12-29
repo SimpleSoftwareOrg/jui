@@ -242,3 +242,30 @@ uint32_t table_skip_at(SdkNode grid, uint32_t place) {
     }
     return place + middle_room(grid) >= passed_width(grid, sdk_child_count(grid)) ? limit : skip;
 }
+
+static uint32_t middle_place(SdkNode grid, uint32_t index) {
+    uint32_t place = 0;
+    for (uint32_t i = 0; i < index; i++) {
+        if (!table_column_hidden(grid, i) && table_pin_of(sdk_child(grid, i)) == table_data_column_pinned_none) {
+            place++;
+        }
+    }
+    return place;
+}
+
+uint32_t table_skip_to(SdkNode grid, uint32_t index) {
+    uint32_t skip = table_column_skip(grid);
+    if (table_pin_of(sdk_child(grid, index)) != table_data_column_pinned_none) {
+        return skip;
+    }
+    uint32_t place = middle_place(grid, index);
+    if (place < skip) {
+        return place;
+    }
+    uint32_t limit = table_skip_limit(grid), room = middle_room(grid);
+    uint32_t end = passed_width(grid, place + 1);
+    while (skip < place && skip < limit && end - passed_width(grid, skip) > room) {
+        skip++;
+    }
+    return skip;
+}
