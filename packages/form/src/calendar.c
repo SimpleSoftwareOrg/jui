@@ -3,10 +3,8 @@
 enum {
     month_bytes = 7,
     held_day = 0x100000,
-    picking_end = 0x200000,
     held_previous = 0x400000,
-    held_next = 0x800000,
-    kept = form_serial_mask | picking_end
+    held_next = 0x800000
 };
 
 static bool ranged(SdkNode node) {
@@ -45,7 +43,8 @@ static FormDayMarks marks_of(SdkNode node) {
     uint32_t cursor_day = cursor(node);
     uint32_t first = form_serial_in(node, form_calendar_value);
     uint32_t end = ranged(node) ? form_serial_in(node, form_calendar_range_end) : 0;
-    uint32_t flags = cursor_day | ((sdk_state(node) & picking_end) != 0 ? form_mark_picking : 0) | (weekly(node) ? form_mark_weekly : 0);
+    bool picking = ranged(node) && form_range_picking(node, form_calendar_value);
+    uint32_t flags = cursor_day | (picking ? form_mark_picking : 0) | (weekly(node) ? form_mark_weekly : 0);
     FormDayMarks marks;
     form_marks_range(&marks, first, end, flags);
     marks.marked = form_calendar_marked;
@@ -98,7 +97,7 @@ static void finish(SdkNode node, uint32_t state) {
 
 static void choose_range(SdkNode node, uint32_t serial) {
     uint32_t slots = form_calendar_value | (uint32_t)form_calendar_range_end << form_slot_shift;
-    if (form_range_pick(node, serial, slots, picking_end)) {
+    if (form_range_pick(node, serial, slots)) {
         finish(node, serial);
     }
 }
@@ -118,7 +117,7 @@ static void choose(SdkNode node, uint32_t serial) {
 
 static void moved_to(SdkNode node, uint32_t serial) {
     uint32_t before = cursor(node);
-    sdk_set_state(node, (sdk_state(node) & picking_end) | serial);
+    sdk_set_state(node, serial);
     if (form_month_start(before) != form_month_start(serial)) {
         form_write_serial(node, form_calendar_month, serial, month_bytes);
         (void)sdk_action(node, form_calendar_action);
@@ -128,11 +127,11 @@ static void moved_to(SdkNode node, uint32_t serial) {
 static uint32_t pressed_on(SdkNode node, SdkPoint where) {
     FormDayMarks marks = marks_of(node);
     uint32_t hit = grid_hit(node, &marks, where);
-    uint32_t keep = sdk_state(node) & kept;
+    uint32_t keep = sdk_state(node) & form_serial_mask;
     if (hit == form_hit_previous || hit == form_hit_next) {
         sdk_set_state(node, keep | (hit == form_hit_previous ? held_previous : held_next));
     } else if (hit != form_hit_none) {
-        sdk_set_state(node, (keep & picking_end) | hit | held_day);
+        sdk_set_state(node, hit | held_day);
     }
     return 1;
 }
@@ -144,7 +143,7 @@ static uint32_t part_of(SdkNode node, SdkPoint where) {
 
 static uint32_t released_on(SdkNode node, uint32_t inside) {
     uint32_t state = sdk_state(node);
-    sdk_set_state(node, state & kept);
+    sdk_set_state(node, state & form_serial_mask);
     if (inside != 0 && (state & held_day) != 0) {
         choose(node, state & form_serial_mask);
     } else if (inside != 0 && (state & (held_previous | held_next)) != 0) {
@@ -154,8 +153,8 @@ static uint32_t released_on(SdkNode node, uint32_t inside) {
 }
 
 static uint32_t keyed(SdkNode node, uint32_t key) {
-    if (key == sdk_key_escape && (sdk_state(node) & picking_end) != 0) {
-        sdk_set_state(node, sdk_state(node) & form_serial_mask);
+    if (key == sdk_key_escape && ranged(node) && form_range_picking(node, form_calendar_value)) {
+        sdk_set_anchor(node, 0);
         return 1;
     }
     uint32_t next = form_cursor_moved(cursor(node), key, form_week_start(node, form_calendar_first_day_of_week));

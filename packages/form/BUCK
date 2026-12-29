@@ -68,6 +68,16 @@ c_test(
 )
 
 c_test(
+    name = "calendar_range_test",
+    srcs = ["tests/calendar_range_test.c"],
+    deps = [
+        ":form",
+        ":month_kit",
+        "//records:records",
+    ],
+)
+
+c_test(
     name = "month_arrows_test",
     srcs = ["tests/month_arrows_test.c"],
     deps = [
