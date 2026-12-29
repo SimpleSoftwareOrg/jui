@@ -243,7 +243,8 @@ void form_select_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t reserve = sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_control_padding) * form_halves;
     uint32_t limit = sdk_left(point) + sdk_width(size) - form_less(sdk_width(size), reserve);
     if (!draw_chosen(node, text, limit)) {
-        sdk_text_draw(node, form_select_placeholder, text, sdk_style_placeholder | sdk_text_one_line);
+        uint32_t inner = limit > sdk_left(text) ? limit - sdk_left(text) : 0;
+        sdk_text_draw_width(node, form_select_placeholder, text, sdk_style_placeholder | sdk_text_one_line | inner << sdk_text_width_shift);
     }
     paint_arrow(point, size, field);
     bool open = stays_open(node);

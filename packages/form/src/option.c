@@ -14,8 +14,10 @@ void form_option_paint(SdkNode node, SdkPoint point, SdkSize size) {
     if (sdk_focus_visible(node) != 0) {
         sdk_rect(point, size, sdk_box_focus_ring);
     }
-    SdkPoint text = sdk_point(sdk_left(point) + sdk_token(sdk_token_control_padding), sdk_top(point) + top);
-    sdk_text_draw(node, form_select_option_label, text, sdk_style_body | sdk_text_one_line);
+    uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t inner = sdk_width(size) > padding * form_halves ? sdk_width(size) - padding * form_halves : 0;
+    SdkPoint text = sdk_point(sdk_left(point) + padding, sdk_top(point) + top);
+    sdk_text_draw_width(node, form_select_option_label, text, sdk_style_body | sdk_text_one_line | inner << sdk_text_width_shift);
     sdk_focus(node, point, size);
     sdk_a11y(node, sdk_role_option, form_select_option_label);
     sdk_a11y_state(node, sdk_a11y_has_selected | (chosen ? sdk_a11y_selected : 0), sdk_slot_count);
