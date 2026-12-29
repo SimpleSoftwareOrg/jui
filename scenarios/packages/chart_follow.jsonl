@@ -6,26 +6,26 @@
 {"expect": {}}
 {"pointer": ["down", 130, 100], "time": 20100000}
 {"pointer": ["up", 130, 100], "time": 20200000}
-{"expect": {"a11y": {"line": {"value": "2: 2"}}}}
+{"expect": {"a11y": {"line": {"value": "Tue: 2"}}}}
 {"pointer": ["down", 130, 100], "time": 22200000}
 {"pointer": ["move", 190, 104], "time": 22300000}
-{"expect": {"a11y": {"line": {"value": "3: 3"}}}}
+{"expect": {"a11y": {"line": {"value": "Wed: 3"}}}}
 {"pointer": ["move", 300, 110], "time": 22400000}
-{"expect": {"a11y": {"line": {"value": "4: 4"}}}}
+{"expect": {"a11y": {"line": {"value": "Thu: 4"}}}}
 {"pointer": ["move", 399, 110], "time": 22500000}
-{"expect": {"a11y": {"line": {"value": "5: 5"}}}}
+{"expect": {"a11y": {"line": {"value": "Fri: 5"}}}}
 {"pointer": ["move", 2, 110], "time": 22600000}
-{"expect": {"a11y": {"line": {"value": "1: 1"}}}}
+{"expect": {"a11y": {"line": {"value": "Mon: 1"}}}}
 {"pointer": ["move", 190, 160], "time": 22700000}
-{"expect": {"a11y": {"line": {"value": "3: 3"}}}}
+{"expect": {"a11y": {"line": {"value": "Wed: 3"}}}}
 {"pointer": ["up", 190, 160], "time": 22800000}
-{"expect": {"a11y": {"line": {"value": "3: 3"}}}}
+{"expect": {"a11y": {"line": {"value": "Wed: 3"}}}}
 {"pointer": ["down", 190, 100], "time": 24800000}
 {"pointer": ["move", 191, 60], "time": 24900000}
 {"pointer": ["move", 300, 40], "time": 25000000}
-{"expect": {"a11y": {"line": {"value": "3: 3"}}}}
+{"expect": {"a11y": {"line": {"value": "Wed: 3"}}}}
 {"pointer": ["up", 300, 40], "time": 25100000}
-{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}}}
+{"expect": {"a11y": {"line": {"value": "Wed: 3"}, "heat": {"value": "1 to 12"}}}}
 {"pointer": ["down", 120, 200], "time": 29100000}
 {"pointer": ["move", 200, 204], "time": 29200000}
 {"expect": {"a11y": {"heat": {"value": "Tue, 11: 6"}}}}
