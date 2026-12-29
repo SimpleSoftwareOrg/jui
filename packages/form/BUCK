@@ -46,6 +46,14 @@ c_library(
 )
 
 c_test(
+    name = "money_currency_test",
+    srcs = ["tests/money_currency_test.c"],
+    deps = [
+        ":money",
+    ],
+)
+
+c_test(
     name = "form_test",
     srcs = ["tests/form_test.c"],
     deps = [

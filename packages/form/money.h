@@ -20,5 +20,6 @@ FormMoneyStyle form_money_locale(const uint8_t *tag, uint32_t length);
 uint32_t form_money_text(int64_t minor, FormMoneyStyle style, uint8_t *out, uint32_t capacity);
 uint32_t form_money_decimal(const uint8_t *text, uint32_t length, FormMoneyStyle style);
 bool form_money_parse(const uint8_t *text, uint32_t length, FormMoneyStyle style, int64_t *minor);
+bool form_money_other_currency(const uint8_t *text, uint32_t length, const uint8_t *code);
 
 #endif

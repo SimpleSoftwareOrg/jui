@@ -4,6 +4,8 @@ enum {
     code_bytes = 3,
     language_bytes = 2,
     symbol_bytes = 3,
+    sign_bytes = 4,
+    checked_currencies = 3,
     first_wide_byte = 0x80,
     upper_to_lower = 'a' - 'A'
 };
@@ -13,6 +15,12 @@ typedef struct {
     uint8_t length;
     uint8_t bytes[symbol_bytes];
 } MoneySymbol;
+
+typedef struct {
+    uint8_t code[code_bytes];
+    uint8_t sign_len;
+    uint8_t sign[sign_bytes];
+} KnownCurrency;
 
 enum {
     point_group_bytes = 28,
@@ -32,6 +40,12 @@ static const MoneySymbol money_symbols[] = {
     {{'U', 'S', 'D'}, 1, {'$', 0, 0}},
     {{'G', 'B', 'P'}, 2, {0xC2, 0xA3, 0}},
     {{'J', 'P', 'Y'}, 2, {0xC2, 0xA5, 0}},
+};
+static const KnownCurrency known_currencies[] = {
+    {{'E', 'U', 'R'}, 3, {0xE2, 0x82, 0xAC, 0}},
+    {{'U', 'S', 'D'}, 1, {'$', 0, 0, 0}},
+    {{'G', 'B', 'P'}, 2, {0xC2, 0xA3, 0, 0}},
+    {{'B', 'G', 'N'}, 4, {0xD0, 0xBB, 0xD0, 0xB2}},
 };
 
 static uint32_t lower(uint8_t byte) {
@@ -64,14 +78,71 @@ FormMoneyStyle form_money_locale(const uint8_t *tag, uint32_t length) {
     return style;
 }
 
+static bool same_code(const uint8_t *first, const uint8_t *second) {
+    return first[0] == second[0] && first[1] == second[1] && first[language_bytes] == second[language_bytes];
+}
+
 static MoneySymbol symbol_of(const uint8_t *code) {
     MoneySymbol found = {{code[0], code[1], code[language_bytes]}, code_bytes, {code[0], code[1], code[language_bytes]}};
     for (uint32_t i = 0; i < sizeof money_symbols / sizeof money_symbols[0]; i++) {
         const MoneySymbol *entry = &money_symbols[i];
-        bool same = entry->code[0] == code[0] && entry->code[1] == code[1] && entry->code[language_bytes] == code[language_bytes];
-        found = same ? *entry : found;
+        found = same_code(entry->code, code) ? *entry : found;
     }
     return found;
+}
+
+static bool ascii_letter(uint8_t byte) {
+    uint32_t folded = lower(byte);
+    return folded >= 'a' && folded <= 'z';
+}
+
+static bool has_bytes(const uint8_t *text, uint32_t length, const uint8_t *wanted, uint32_t size) {
+    for (uint32_t place = 0; size <= length && place <= length - size; place++) {
+        uint32_t matched = 0;
+        while (matched < size && text[place + matched] == wanted[matched]) {
+            matched++;
+        }
+        if (matched == size) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool has_code(const uint8_t *text, uint32_t length, const uint8_t *code) {
+    for (uint32_t place = 0; code_bytes <= length && place <= length - code_bytes; place++) {
+        bool left = place == 0 || !ascii_letter(text[place - 1]);
+        bool right = place + code_bytes == length || !ascii_letter(text[place + code_bytes]);
+        bool same = lower(text[place]) == lower(code[0]) && lower(text[place + 1]) == lower(code[1]) &&
+                    lower(text[place + language_bytes]) == lower(code[language_bytes]);
+        if (left && right && same) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static bool checked_currency(const uint8_t *code) {
+    for (uint32_t i = 0; i < checked_currencies; i++) {
+        if (same_code(known_currencies[i].code, code)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool form_money_other_currency(const uint8_t *text, uint32_t length, const uint8_t *code) {
+    if (!checked_currency(code)) {
+        return false;
+    }
+    for (uint32_t i = 0; i < sizeof known_currencies / sizeof known_currencies[0]; i++) {
+        const KnownCurrency *entry = &known_currencies[i];
+        bool other = !same_code(entry->code, code);
+        if (other && (has_code(text, length, entry->code) || has_bytes(text, length, entry->sign, entry->sign_len))) {
+            return true;
+        }
+    }
+    return false;
 }
 
 static uint32_t put_symbol(uint8_t *out, uint32_t used, MoneySymbol symbol) {
