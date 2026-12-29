@@ -45,10 +45,13 @@ judge counts 0 "counts: nothing to count"
 [ ! -e "$work/built" ] || fail "it builds though nothing changed that the core is made of"
 echo 1 >> scenarios/demo/till.jsonl
 judge counts 0 "$within"
-[ "$(grep -c "^build $PWD/buck-out/counts/tree$" "$work/built")" = 1 ] && [ "$(tail -n 1 "$work/built")" = "kill $PWD/buck-out/counts/tree" ] || fail "the commit is not counted in a copy whose build server ends"
+[ "$(grep -c "^build $PWD/buck-out/counts/tree$" "$work/built")" = 1 ] && [ "$(grep -A 1 "^build $PWD/buck-out/counts/tree$" "$work/built" | tail -n 1)" = "kill $PWD/buck-out/counts/tree" ] || fail "the commit is not counted in a copy whose build server ends before the next count"
 [ ! -e buck-out/counts/tree ] || fail "the copy stays"
 [ "$(sort -u "$work"/homes.*_counts_tree)" = "$PWD/buck-out/counts/home" ] && [ "$(sort -u "$work/homes.${PWD//\//_}")" = "$HOME" ] || fail "the copy shares a build server with the tree, which its end would end"
 git checkout -q scenarios/demo/till.jsonl
+echo "# other" > .buckconfig
+judge counts 0 "$within" # how it is built counts as a change
+rm .buckconfig
 echo 10.200 > core/a.c # just 2 %
 judge counts 0 "$within"
 [ "$(grep -c "^build $PWD/buck-out/counts/tree$" "$work/built")" = 1 ] || fail "the commit is counted twice"

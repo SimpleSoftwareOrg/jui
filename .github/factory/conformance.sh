@@ -12,7 +12,7 @@ root="$PWD" place="$PWD/buck-out/conformance" tree="$PWD/buck-out/conformance/tr
 stop() { echo "conformance: RED: $*"; exit 1; }
 base="$(git rev-parse -q --verify "${1:-HEAD}^{commit}")" || stop "${1:-HEAD} is no commit"
 changed="$(git diff --no-renames --name-only "$base" && git ls-files -o --exclude-standard)" || stop "git does not say what changed"
-grep -qE '\.[ch]$|(^|/)BUCK$|^(protocol|records|conformance|catalogs|packages|tools/(catalog|packages|agent_index))/' <<< "$changed" || { echo "conformance: nothing to judge"; exit 0; }
+grep -qE '\.[ch]$|(^|/)BUCK$|^(protocol|records|conformance|catalogs|packages|tools/(catalog|packages|agent_index))/|^(\.buckconfig|\.github/ci/local\.buckconfig|gate)$' <<< "$changed" || { echo "conformance: nothing to judge"; exit 0; }
 a2ui="$(realpath -m "${FACTORY_A2UI:-gate/toolchains/prefetched/jui-tools}")/a2ui-$(tr -d '[:space:]' < conformance/a2ui.version)"
 if [ ! -d "$a2ui/conformance" ]; then
   echo "there is no ${a2ui##*/}"

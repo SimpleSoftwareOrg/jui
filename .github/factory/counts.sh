@@ -10,7 +10,8 @@ cd "$(dirname "$0")/../.." || exit 1
 root="$PWD" place="$PWD/buck-out/counts" buck2="${BUCK2:-gate/tools/buck2}"
 stop() { echo "counts: RED: $*"; exit 1; }
 base="$(git rev-parse -q --verify "${1:-HEAD}^{commit}")" || stop "${1:-HEAD} is no commit"
-made=(core packages catalogs text render records protocol theme icons platform/web/host platform/web/js platform/web/protocol tools/fonts tools/work tools/budget budgets.json demo/agent)
+made=(core packages catalogs text render records protocol theme icons platform/web/host platform/web/js platform/web/protocol tools/fonts tools/work tools/budget budgets.json demo/agent
+  tools/packages tools/scenario .buckconfig .github/ci/local.buckconfig gate) # how it is built and driven
 mapfile -t -O "${#made[@]}" made < <(grep -oE "scenarios/[a-z0-9_/]+\.jsonl" tools/work/pages.mjs | sort -u) # the pages that it opens
 changed="$(git diff --no-renames --name-only "$base" -- "${made[@]}" && git ls-files -o --exclude-standard -- "${made[@]}")" || stop "git does not say what changed"
 [ -n "$(grep -vE '\.md$|/tests/' <<< "$changed")" ] || { echo "counts: nothing to count"; exit 0; }
@@ -44,6 +45,7 @@ if [ ! -s "$before" ]; then
   trap 'exit 1' TERM INT HUP
   copy_base || stop "no copy of $base (is the disk full?)"
   HOME="$place/home" count "$place/tree" "$before" || stop "the work of $base cannot be counted"
+  drop_copy # its build server would hold memory while this tree is counted
   echo "counted $base in $SECONDS s"
 fi
 rm -f "$place/here.json"
