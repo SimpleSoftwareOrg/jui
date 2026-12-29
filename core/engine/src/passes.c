@@ -1,5 +1,6 @@
 #include "parts.h"
 
+#include "core/frame/panels.h"
 #include "core/frame/window.h"
 
 #include "core/components/basic/basic.h"
@@ -466,6 +467,10 @@ static void paint_overlays(JuiEngine *engine) {
     for (uint32_t i = 0; i < count; i++) {
         overlays_enter(engine, order + i, count - i);
         jui_frame_overlay_panel(engine, order[i]);
+        const JuiOverlay *lifted = &engine->frame.overlays[order[i]];
+        if (lifted->layer == sdk_overlay_anchored && jui_frame_hidden(&engine->frame, lifted->node) && !jui_frame_faced(&engine->frame, lifted->node)) {
+            (void)parts_event(engine, lifted->caller, sdk_event_dismiss, 0);
+        }
         paint_layer(engine, order[i]);
         engine->frame.draw_count -= engine->frame.draws[engine->frame.draw_count - 1].kind == jui_draw_way ? 1 : 0;
     }

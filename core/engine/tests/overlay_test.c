@@ -457,7 +457,7 @@ static void a_menu_of_a_row_scrolled_in_part_stands_beside_it(ctest_t *test) {
     uint32_t item = frame->first[menu->node];
     uint32_t top = sdk_top(menu->box.point);
     uint32_t item_top = sdk_top(frame->point[item]);
-    frame->scrolls[0] = (JuiScroll){.node = frame->parent[menu->caller], .axis = sdk_axis_vertical, .over = 30};
+    frame->scrolls[0] = (JuiScroll){.node = frame->parent[menu->caller], .rect = {0, engine.viewport}, .axis = sdk_axis_vertical, .over = 30};
     frame->scroll_count = 1;
     jui_frame_overlay_panel(&engine, 0);
     CHECK_EQ_U64(test, sdk_top(menu->box.point), top - 30);

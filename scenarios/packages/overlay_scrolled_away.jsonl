@@ -1,0 +1,64 @@
+{"scenario": {"title": "An open Menu, Select, Popover, or ContextMenu closes when its caller is scrolled out of sight (#1546)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"open": false, "sel": false, "val": [], "pop": false, "dlg": true, "dopen": false, "wopen": false, "wval": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["head", "list"]}, {"id": "head", "component": "Text", "text": "Header"}, {"id": "list", "component": "List", "children": ["r0", "menu", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29", "r30"]}, {"id": "r0", "component": "Text", "text": "Row 0"}, {"id": "menu", "component": "Menu", "open": {"@path": "/open"}, "children": ["mb", "mi"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}, {"id": "mb", "component": "Button", "child": "mt", "action": {"event": {"name": "toggle"}}}, {"id": "mt", "component": "Text", "text": "Actions"}, {"id": "mi", "component": "MenuItem", "label": "Edit", "action": {"event": {"name": "edit"}}, "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}, {"id": "r2", "component": "Text", "text": "Row 2"}, {"id": "r3", "component": "Text", "text": "Row 3"}, {"id": "r4", "component": "Text", "text": "Row 4"}, {"id": "r5", "component": "Text", "text": "Row 5"}, {"id": "r6", "component": "Text", "text": "Row 6"}, {"id": "r7", "component": "Text", "text": "Row 7"}, {"id": "r8", "component": "Text", "text": "Row 8"}, {"id": "r9", "component": "Text", "text": "Row 9"}, {"id": "r10", "component": "Text", "text": "Row 10"}, {"id": "r11", "component": "Text", "text": "Row 11"}, {"id": "r12", "component": "Text", "text": "Row 12"}, {"id": "r13", "component": "Text", "text": "Row 13"}, {"id": "r14", "component": "Text", "text": "Row 14"}, {"id": "r15", "component": "Text", "text": "Row 15"}, {"id": "r16", "component": "Text", "text": "Row 16"}, {"id": "r17", "component": "Text", "text": "Row 17"}, {"id": "r18", "component": "Text", "text": "Row 18"}, {"id": "r19", "component": "Text", "text": "Row 19"}, {"id": "r20", "component": "Text", "text": "Row 20"}, {"id": "r21", "component": "Text", "text": "Row 21"}, {"id": "r22", "component": "Text", "text": "Row 22"}, {"id": "r23", "component": "Text", "text": "Row 23"}, {"id": "r24", "component": "Text", "text": "Row 24"}, {"id": "r25", "component": "Text", "text": "Row 25"}, {"id": "r26", "component": "Text", "text": "Row 26"}, {"id": "r27", "component": "Text", "text": "Row 27"}, {"id": "r28", "component": "Text", "text": "Row 28"}, {"id": "r29", "component": "Text", "text": "Row 29"}, {"id": "r30", "component": "Text", "text": "Row 30"}]}}
+{"tap": "mb"}
+{"expect": {"data": {"/open": true}}}
+{"scroll": [180, 200, 300]}
+{"expect": {"data": {"/open": false}}}
+{"pointer": ["down", 60, 44]}
+{"pointer": ["up", 60, 44]}
+{"expect": {"actions": [], "data": {"/open": false}}}
+{"scroll": [180, 200, -300]}
+{"expect": {"data": {"/open": false}, "a11y": {"r0": {"box": [0, 30, 360, 22]}}}}
+{"tap": "mb"}
+{"expect": {"data": {"/open": true}}}
+{"scroll": [180, 200, 46]}
+{"expect": {"data": {"/open": true}}}
+{"scroll": [180, 200, 254]}
+{"expect": {"data": {"/open": false}}}
+{"scroll": [180, 200, -300]}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["head", "slist"]}, {"id": "slist", "component": "List", "children": ["r0", "sel", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29", "r30"]}, {"id": "sel", "component": "Select", "label": "Pick", "placeholder": "Choose", "value": {"@path": "/val"}, "open": {"@path": "/sel"}, "children": ["o0", "o1"], "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "o0", "component": "SelectOption", "value": "a", "label": "Alpha", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "o1", "component": "SelectOption", "value": "b", "label": "Beta", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"tap": "sel"}
+{"expect": {"data": {"/sel": true}}}
+{"scroll": [180, 200, 300]}
+{"expect": {"data": {"/sel": false}}}
+{"pointer": ["down", 60, 26]}
+{"pointer": ["up", 60, 26]}
+{"expect": {"actions": [], "data": {"/sel": false, "/val/0": "$absent"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["head", "plist"]}, {"id": "plist", "component": "List", "children": ["r0", "pop", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29", "r30"]}, {"id": "pop", "component": "Popover", "open": {"@path": "/pop"}, "children": ["pb", "pt"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}, {"id": "pb", "component": "Button", "child": "pbt", "action": {"event": {"name": "pop_btn"}}}, {"id": "pbt", "component": "Text", "text": "Info"}, {"id": "pt", "component": "Text", "text": "Popover body"}]}}
+{"tap": "pb"}
+{"expect": {"data": {"/pop": true}}}
+{"scroll": [180, 200, 300]}
+{"expect": {"data": {"/pop": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["head", "clist"]}, {"id": "clist", "component": "List", "children": ["r0", "ctx", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29", "r30"]}, {"id": "ctx", "component": "ContextMenu", "children": ["cb", "ci"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}, {"id": "cb", "component": "Button", "child": "ct", "action": {"event": {"name": "cbtn"}}}, {"id": "ct", "component": "Text", "text": "Right click"}, {"id": "ci", "component": "MenuItem", "label": "Copy", "action": {"event": {"name": "copy"}}, "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}]}}
+{"pointer": ["down", 60, 70, "right"]}
+{"pointer": ["up", 60, 70, "right"]}
+{"expect": {}}
+{"scroll": [180, 200, 300]}
+{"pointer": ["down", 80, 26]}
+{"pointer": ["up", 80, 26]}
+{"expect": {"actions": []}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["r0", "wmenu", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29", "r30"]}, {"id": "wmenu", "component": "Menu", "open": {"@path": "/dopen"}, "children": ["wmb", "wmi"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}, {"id": "wmb", "component": "Button", "child": "wmt", "action": {"event": {"name": "wtoggle"}}}, {"id": "wmt", "component": "Text", "text": "Whole menu"}, {"id": "wmi", "component": "MenuItem", "label": "Item", "action": {"event": {"name": "witem"}}, "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}]}}
+{"tap": "wmb"}
+{"expect": {"data": {"/dopen": true}}}
+{"scroll": [180, 200, 300]}
+{"expect": {"data": {"/dopen": false}}}
+{"scroll": [180, 200, -300]}
+{"tap": "wmb"}
+{"expect": {"data": {"/dopen": true}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "big", "component": "Text", "text": "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three twenty-four twenty-five twenty-six twenty-seven twenty-eight twenty-nine thirty thirty-one thirty-two thirty-three thirty-four thirty-five thirty-six thirty-seven thirty-eight thirty-nine forty forty-one forty-two forty-three forty-four forty-five forty-six forty-seven forty-eight forty-nine fifty fifty-one fifty-two fifty-three fifty-four fifty-five fifty-six fifty-seven fifty-eight fifty-nine sixty"}, {"id": "root", "component": "Column", "children": ["big", "big", "big", "wmenu", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29", "r30"]}]}}
+{"expect": {"data": {"/dopen": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["dlg"]}, {"id": "dlg", "component": "Dialog", "title": "Scrolling", "open": {"@path": "/dlg"}, "children": ["d0", "dmenu", "d2", "d3", "d4", "d5", "d6", "d7", "d8", "d9", "d10", "d11", "d12", "d13", "d14", "d15", "d16", "d17", "d18", "d19", "d20", "d21", "d22", "d23", "d24", "d25", "d26", "d27", "d28", "d29", "d30"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}, {"id": "d0", "component": "Text", "text": "D0"}, {"id": "dmenu", "component": "Menu", "open": {"@path": "/dopen"}, "children": ["dmb", "dmi"], "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}, {"id": "dmb", "component": "Button", "child": "dmt", "action": {"event": {"name": "dtoggle"}}}, {"id": "dmt", "component": "Text", "text": "Dlg menu"}, {"id": "dmi", "component": "MenuItem", "label": "Dlg item", "action": {"event": {"name": "ditem"}}, "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1"}, {"id": "d2", "component": "Text", "text": "D2"}, {"id": "d3", "component": "Text", "text": "D3"}, {"id": "d4", "component": "Text", "text": "D4"}, {"id": "d5", "component": "Text", "text": "D5"}, {"id": "d6", "component": "Text", "text": "D6"}, {"id": "d7", "component": "Text", "text": "D7"}, {"id": "d8", "component": "Text", "text": "D8"}, {"id": "d9", "component": "Text", "text": "D9"}, {"id": "d10", "component": "Text", "text": "D10"}, {"id": "d11", "component": "Text", "text": "D11"}, {"id": "d12", "component": "Text", "text": "D12"}, {"id": "d13", "component": "Text", "text": "D13"}, {"id": "d14", "component": "Text", "text": "D14"}, {"id": "d15", "component": "Text", "text": "D15"}, {"id": "d16", "component": "Text", "text": "D16"}, {"id": "d17", "component": "Text", "text": "D17"}, {"id": "d18", "component": "Text", "text": "D18"}, {"id": "d19", "component": "Text", "text": "D19"}, {"id": "d20", "component": "Text", "text": "D20"}, {"id": "d21", "component": "Text", "text": "D21"}, {"id": "d22", "component": "Text", "text": "D22"}, {"id": "d23", "component": "Text", "text": "D23"}, {"id": "d24", "component": "Text", "text": "D24"}, {"id": "d25", "component": "Text", "text": "D25"}, {"id": "d26", "component": "Text", "text": "D26"}, {"id": "d27", "component": "Text", "text": "D27"}, {"id": "d28", "component": "Text", "text": "D28"}, {"id": "d29", "component": "Text", "text": "D29"}, {"id": "d30", "component": "Text", "text": "D30"}]}}
+{"tap": "dmb"}
+{"expect": {"data": {"/dopen": true}}}
+{"scroll": [180, 240, 300]}
+{"expect": {"data": {"/dopen": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["head", "wlist"]}, {"id": "wlist", "component": "List", "children": ["r0", "when", "r2", "r3", "r4", "r5", "r6", "r7", "r8", "r9", "r10", "r11", "r12", "r13", "r14", "r15", "r16", "r17", "r18", "r19", "r20", "r21", "r22", "r23", "r24", "r25", "r26", "r27", "r28", "r29", "r30"]}, {"id": "when", "component": "WhenInput", "label": "Day", "time": false, "today": "2027-01-08", "value": {"@path": "/wval"}, "open": {"@path": "/wopen"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"tap": "when"}
+{"expect": {"data": {"/wopen": true}}}
+{"scroll": [180, 460, 300]}
+{"expect": {"data": {"/wopen": true}}}
+{"scroll": [180, 460, -300]}
+{"expect": {"data": {"/wopen": true}, "a11y": {"when": {"flags": {"expanded": true}}}}}
