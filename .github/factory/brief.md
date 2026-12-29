@@ -5,7 +5,7 @@ the repository.
 
 ## While you work
 
-Run this first, once. It returns at once and builds the repository in the background; your own builds go first, and the closing checks take minutes less:
+Run this first, once. It returns at once and builds the repository in the background. Do not wait for it or read its log; your own builds go first, and the closing checks take minutes less:
 
     .github/factory/warm.sh
 
