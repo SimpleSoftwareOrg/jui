@@ -124,6 +124,8 @@ static LayoutField layout_fields[] = {
     {ENTRY(JuiGutter, height)},
     {ENTRY(JuiFocus, row)},
     {ENTRY(JuiFocus, item)},
+    {ENTRY(JuiFocus, within_row)},
+    {ENTRY(JuiFocus, within_item)},
     {ENTRY(JuiFocus, list)},
     {ENTRY(JuiFocus, index)},
     {ENTRY(JuiFocus, caret)},

@@ -19,6 +19,8 @@ void parts_focus_reset(JuiFocus *focus) {
     memset(focus, 0, sizeof *focus);
     focus->row = jui_row_none;
     focus->item = jui_row_none;
+    focus->within_row = jui_row_none;
+    focus->within_item = jui_row_none;
     focus->list = jui_row_none;
     focus->hover_row = jui_row_none;
     focus->hover_item = jui_row_none;

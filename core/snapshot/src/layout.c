@@ -204,6 +204,8 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_FIELD(tag_gutter, JuiGutter, height, LAYOUT_NAME_08("height")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, row, LAYOUT_NAME_04("row")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, item, LAYOUT_NAME_04("item")) +
+    LAYOUT_FIELD(tag_focus, JuiFocus, within_row, LAYOUT_NAME_12("within_row")) +
+    LAYOUT_FIELD(tag_focus, JuiFocus, within_item, LAYOUT_NAME_12("within_item")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, list, LAYOUT_NAME_04("list")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, index, LAYOUT_NAME_08("index")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, caret, LAYOUT_NAME_08("caret")) +
