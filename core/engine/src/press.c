@@ -311,9 +311,23 @@ static bool release(JuiEngine *engine, uint32_t index, const PointerInput *point
     return lift != 0;
 }
 
+static bool cancel_unseen(JuiEngine *engine, SdkPoint point) {
+    if (!engine->press.active || !engine->meant.unseen) {
+        return false;
+    }
+    parts_cancel_press(engine);
+    if (select_near(engine->press.point, point)) {
+        refuse_unseen(engine);
+    }
+    return true;
+}
+
 void press_end(JuiEngine *engine, const PointerInput *pointer) {
     engine->focus.selecting = false;
     hold_unseen(engine);
+    if (cancel_unseen(engine, pointer->point)) {
+        return;
+    }
     bool clicks = engine->press.active && !engine->press.finger && !engine->press.turned && select_near(engine->press.point, pointer->point);
     const JuiTarget *now = target_at(engine, pointer->point);
     bool left = now == 0 || now->row != engine->press.place.row || now->item != engine->press.place.item;
@@ -339,6 +353,7 @@ void input_activate(JuiEngine *engine, uint32_t index, SdkPoint point) {
     (void)overlays_dismiss_outside(engine, target->node);
     JuiShownTarget seen = seen_of(engine, target, point);
     engine->press = press_of(&tap);
+    engine->meant.unseen = false;
     hold_as_shown(engine, &seen);
     press_target(engine, target, &tap);
     if ((engine->effect.flags & jui_effect_held) != 0) {

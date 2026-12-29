@@ -85,6 +85,16 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     return jui_apply_ok;
 }
 
+static void note_press_moved(JuiEngine *engine, const JuiDefinition *definition) {
+    uint32_t row = jui_component_row(&engine->tables, definition->slot);
+    bool down = engine->press.active || engine->press.armed;
+    if (down && row != jui_row_none && row == engine->press.place.row) {
+        if (jui_component_kind(&engine->tables, row) != definition->kind || jui_component_catalog(&engine->tables, row) != definition->catalog) {
+            engine->meant.unseen = true;
+        }
+    }
+}
+
 static JuiApplyStatus component(JuiEngine *engine, const RecordsComponent *record) {
     JuiBytes identifier = jui_span_bytes(&record->header, record->component_id);
     uint32_t chosen = record->catalog < records_cap_catalog ? engine->catalog_of[record->catalog] : jui_catalog_count;
@@ -95,6 +105,7 @@ static JuiApplyStatus component(JuiEngine *engine, const RecordsComponent *recor
     definition.id_hash = jui_bytes_hash(identifier);
     definition.root = identifier.length + 1 == sizeof root_identifier && memcmp(identifier.bytes, root_identifier, identifier.length) == 0;
     uint32_t row = jui_row_none;
+    note_press_moved(engine, &definition);
     jui_frame_moved_states_forget(engine, record->component, record->surface);
     jui_frame_awaits_moved(engine, &definition);
     return from_tables(jui_component_define(&engine->tables, &definition, &row));
