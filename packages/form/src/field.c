@@ -11,6 +11,7 @@ enum {
     decimal_base = 10,
     state_editing = 1,
     state_shift = 31,
+    erased_bit = 1,
     draft_points = form_money_bytes - 1,
     lead_mask = 0xC0,
     lead_rest = 0x80,
@@ -84,12 +85,14 @@ static bool draft_of(SdkNode node, int64_t value) {
     form_write_text(node, sdk_ref_local, text, length);
     bool kept = sdk_text_length(node, sdk_ref_local) == length;
     sdk_set_state(node, kept ? stands_for(value) : 0);
+    sdk_set_anchor(node, kept ? length << erased_bit : 0);
     return kept;
 }
 
 static void draft_drop(SdkNode node) {
     form_write_text(node, sdk_ref_local, 0, 0);
     sdk_set_state(node, 0);
+    sdk_set_anchor(node, 0);
 }
 
 static bool draft_read(SdkNode node, int64_t *minor) {
@@ -324,11 +327,21 @@ static uint32_t typed(SdkNode node, uint32_t code_point) {
 
 static uint32_t changed(SdkNode node) {
     int64_t amount = 0;
-    if (editing(node) && draft_writes(node, &amount) &&
-        (amount != sdk_number_wide(node, form_money_input_value) || sdk_text_length(node, form_money_input_value) == 0)) {
+    if (!editing(node)) {
+        return 1;
+    }
+    uint32_t length = sdk_text_length(node, sdk_ref_local);
+    uint32_t before = sdk_anchor(node) >> erased_bit;
+    if (!draft_writes(node, &amount)) {
+        sdk_set_anchor(node, 0);
+        return 1;
+    }
+    bool same = amount == sdk_number_wide(node, form_money_input_value) && sdk_text_length(node, form_money_input_value) != 0;
+    if (!same) {
         sdk_write_wide(node, form_money_input_value, amount);
         sdk_set_state(node, stands_for(sdk_number_wide(node, form_money_input_value)));
     }
+    sdk_set_anchor(node, length << erased_bit | (same && length < before ? erased_bit : 0));
     return 1;
 }
 
@@ -365,8 +378,16 @@ static uint32_t stepped(SdkNode node, uint32_t key) {
 
 static uint32_t undo_refused(SdkNode node) {
     int64_t amount = 0;
-    if (!editing(node) || sdk_writes(node, form_money_input_value) == 0 || draft_writes(node, &amount)) {
+    if (!editing(node) || sdk_writes(node, form_money_input_value) == 0) {
         return 0;
+    }
+    if (draft_writes(node, &amount)) {
+        if ((sdk_anchor(node) & erased_bit) == 0) {
+            return 0;
+        }
+        uint32_t before = sdk_text_length(node, sdk_ref_local);
+        redraft_end(node);
+        return sdk_text_length(node, sdk_ref_local) > before ? 1 : 0;
     }
     redraft_end(node);
     return 1;

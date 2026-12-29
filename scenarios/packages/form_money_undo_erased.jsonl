@@ -1,0 +1,141 @@
+{"scenario": {"title": "MoneyInput (#2358): Ctrl+Z after erasing a trailing zero restores the formatted amount instead of taking the whole amount away", "matrix": ["ant-light-comfortable"], "variants": {"coalescing.ime": "undo steps differ by design: one commit is one step, typed characters group by word, each IME commit is its own step"}}}
+{"viewport": [390, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 0}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["price", "done", "fixed"]}, {"id": "price", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "EUR"}, {"id": "done", "component": "Button", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "child": "done_label", "action": {"event": {"name": "done"}}}, {"id": "done_label", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": "Done"}, {"id": "fixed", "component": "MoneyInput", "label": "Fixed", "value": 1230, "currency": "EUR"}]}}
+{"expect": {}}
+{"tap": "fixed"}
+{"key": "End"}
+{"key": "Backspace"}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 0}, "a11y": {"fixed": {"value": "12,30", "flags": {"readOnly": true}}}}}
+{"tap": "price"}
+{"type": "1"}
+{"type": "2"}
+{"type": "."}
+{"type": "3"}
+{"type": "0"}
+{"key": "Backspace"}
+{"expect": {"data": {"/v": 1230}, "a11y": {"price": {"value": "12.3"}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 1230}, "a11y": {"price": {"value": "12,30"}}, "edit": {"selection": [5, 5]}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 0}, "a11y": {"price": {"value": ""}}}}
+{"key": ["y", "control"]}
+{"expect": {"data": {"/v": 1230}, "a11y": {"price": {"value": "12,30"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 500}}}
+{"key": "End"}
+{"key": "Backspace"}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "5,0"}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "5,00"}}, "edit": {"selection": [4, 4]}}}
+{"key": "Backspace"}
+{"type": "5"}
+{"expect": {"data": {"/v": 505}, "a11y": {"price": {"value": "5,05"}}}}
+{"key": ["a", "control"]}
+{"key": "Backspace"}
+{"type": "1"}
+{"type": "2"}
+{"type": "."}
+{"type": "3"}
+{"type": "0"}
+{"key": "Backspace"}
+{"key": "Tab"}
+{"key": ["Tab", "shift"]}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 0}, "a11y": {"price": {"value": ""}}}}
+{"type": "1"}
+{"type": "2"}
+{"type": "."}
+{"type": "3"}
+{"type": "0"}
+{"key": "Backspace"}
+{"tap": "done"}
+{"tap": "price"}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 0}, "a11y": {"price": {"value": ""}}, "actions": [{"name": "done"}]}}
+{"type": "1"}
+{"type": "2"}
+{"type": "."}
+{"type": "3"}
+{"type": "0"}
+{"key": "Backspace"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 700}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 700}, "a11y": {"price": {"value": "7,00"}}}}
+{"key": ["a", "control"]}
+{"key": "Backspace"}
+{"type": "1"}
+{"type": "2"}
+{"type": "."}
+{"type": "3"}
+{"type": "0"}
+{"key": "Backspace"}
+{"key": "ArrowUp"}
+{"expect": {"data": {"/v": 1330}, "a11y": {"price": {"value": "13,30"}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 1230}, "a11y": {"price": {"value": "12,30"}}}}
+{"key": ["a", "control"]}
+{"key": "Backspace"}
+{"type": "1"}
+{"type": "2"}
+{"type": "."}
+{"type": "3"}
+{"type": "0"}
+{"key": "Backspace"}
+{"key": "Backspace"}
+{"expect": {"data": {"/v": 1200}, "a11y": {"price": {"value": "12."}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 1230}, "a11y": {"price": {"value": "12,30"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 0}}}
+{"key": ["a", "control"]}
+{"key": "Backspace"}
+{"expect": {"data": {"/v": 0}, "a11y": {"price": {"value": ""}}}}
+{"type": "1"}
+{"type": "2"}
+{"type": "."}
+{"type": "3"}
+{"type": "4"}
+{"type": "5"}
+{"key": "Backspace"}
+{"expect": {"data": {"/v": 1234}, "a11y": {"price": {"value": "12.34"}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 0}, "a11y": {"price": {"value": ""}}}}
+{"type": "1"}
+{"type": "2"}
+{"type": "."}
+{"type": "3"}
+{"type": "0"}
+{"type": "5"}
+{"key": ["ArrowLeft", "shift"]}
+{"key": ["ArrowLeft", "shift"]}
+{"key": "Backspace"}
+{"expect": {"data": {"/v": 1230}, "a11y": {"price": {"value": "12.3"}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 0}, "a11y": {"price": {"value": ""}}}}
+{"type": "1"}
+{"type": "2"}
+{"type": "."}
+{"type": "3"}
+{"type": "0"}
+{"key": "ArrowLeft"}
+{"key": "Delete"}
+{"expect": {"data": {"/v": 1230}, "a11y": {"price": {"value": "12.3"}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 1230}, "a11y": {"price": {"value": "12,30"}}, "edit": {"selection": [5, 5]}}}
+{"key": ["ArrowLeft", "shift"]}
+{"key": ["x", "control"]}
+{"expect": {"data": {"/v": 1230}, "a11y": {"price": {"value": "12,3"}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 1230}, "a11y": {"price": {"value": "12,30"}}, "edit": {"selection": [5, 5]}}}
+{"ime": {"phase": "compose_region", "text": "", "start": 4, "end": 5}}
+{"ime": {"phase": "commit", "text": "", "start": 0, "end": 0}}
+{"expect": {"data": {"/v": 1230}, "a11y": {"price": {"value": "12,3"}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 1230}, "a11y": {"price": {"value": "12,30"}}, "edit": {"selection": [5, 5]}}}
+{"key": "Home"}
+{"type": "0"}
+{"key": "Backspace"}
+{"expect": {"data": {"/v": 1230}, "a11y": {"price": {"value": "12,30"}}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 0}, "a11y": {"price": {"value": ""}}}}
