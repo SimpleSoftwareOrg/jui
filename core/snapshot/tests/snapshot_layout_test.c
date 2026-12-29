@@ -151,6 +151,7 @@ static LayoutField layout_fields[] = {
     {ENTRY(JuiFocus, selecting)},
     {ENTRY(JuiFocus, select_all)},
     {ENTRY(JuiFocus, caret_reveal)},
+    {ENTRY(JuiFocus, by_tab)},
     {ENTRY(JuiFocus, tab_pending)},
     {ENTRY(JuiFocus, caret_column)},
     {ENTRY(JuiFocus, order)},

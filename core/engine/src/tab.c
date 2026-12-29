@@ -322,6 +322,7 @@ static bool tab_step(JuiEngine *engine, uint32_t index, uint32_t skip, Leap *lea
     }
     if (next != jui_row_none) {
         input_focus_shown(engine, next);
+        engine->focus.by_tab = true;
     }
     return next != jui_row_none;
 }
@@ -360,12 +361,25 @@ static bool tab_through(JuiEngine *engine, uint32_t *index, uint32_t *skip, Leap
     return false;
 }
 
+static uint32_t tab_start(const JuiEngine *engine, uint32_t *skip) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t index = parts_target_of(frame, engine->focus.row, engine->focus.item);
+    uint32_t parent = index != jui_row_none ? frame->parent[frame->targets[index].node] : jui_row_none;
+    bool lifted = parent < frame->nodes && jui_frame_overlay_of(frame, parent) < jui_overlay_cap;
+    uint32_t owner = lifted ? parts_target_of(frame, frame->row[parent], frame->item[parent]) : jui_row_none;
+    if (owner == jui_row_none || engine->focus.by_tab) {
+        return index;
+    }
+    *skip = parent;
+    return owner;
+}
+
 void tab_move(JuiEngine *engine, bool backward) {
     frame_cost_tab_start();
     uint32_t layer_rank[jui_overlay_cap + 1];
     rank_paint_order(engine, layer_rank);
-    uint32_t index = parts_target_of(&engine->frame, engine->focus.row, engine->focus.item);
     uint32_t skip = jui_row_none;
+    uint32_t index = tab_start(engine, &skip);
     Leap leap = {{0, side_at}, {0, side_at}, false, backward, jui_row_none, layer_rank};
     if (!tab_through(engine, &index, &skip, &leap)) {
         leap.inside = jui_row_none;
