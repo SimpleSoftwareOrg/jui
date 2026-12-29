@@ -222,6 +222,19 @@ c_test(
 )
 
 c_test(
+    name = "select_letters_rest_test",
+    srcs = ["tests/select_letters_rest_test.c"],
+    deps = [
+        ":form",
+        "//core/engine:engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//records:records",
+        "//theme:theme",
+    ],
+)
+
+c_test(
     name = "select_long_test",
     srcs = ["tests/select_long_test.c"],
     deps = [

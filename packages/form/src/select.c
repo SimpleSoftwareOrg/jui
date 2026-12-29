@@ -237,6 +237,40 @@ static void paint_arrow(SdkPoint point, SdkSize size, uint32_t field) {
     sdk_icon(corner, sdk_size(icon, icon), form_icon_down, sdk_style_body);
 }
 
+enum {
+    prefix_max = 24,
+    prefix_shift = 5,
+    prefix_mask = 0x1F,
+    word_rest_ms = 1000,
+    word_ended = 1,
+    word_base = 2
+};
+
+static void word_tick(SdkNode node) {
+    uint32_t anchor = sdk_anchor(node);
+    if (sdk_mark(node) == 0 || anchor == word_ended) {
+        return;
+    }
+    uint32_t now = sdk_now_ms() + word_base;
+    if (anchor == 0) {
+        sdk_set_anchor(node, now < word_base ? word_base : now);
+        sdk_wake_after(node, word_rest_ms);
+        return;
+    }
+    uint32_t elapsed = now - anchor;
+    if (elapsed >= word_rest_ms) {
+        sdk_set_anchor(node, word_ended);
+    } else {
+        sdk_wake_after(node, word_rest_ms - elapsed);
+    }
+}
+
+static void close_marks(SdkNode node) {
+    form_hide_from(node, 0);
+    sdk_set_mark(node, 0);
+    sdk_set_anchor(node, 0);
+}
+
 void form_select_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t field = form_field_height(node, form_select_label);
     SdkPoint text = form_field_box(node, form_select_label, point, sdk_size(sdk_width(size), field));
@@ -250,18 +284,12 @@ void form_select_paint(SdkNode node, SdkPoint point, SdkSize size) {
     bool open = stays_open(node);
     if (open) {
         place_list(node, sdk_point(sdk_left(point), sdk_top(point) + field), sdk_width(size));
+        word_tick(node);
     } else {
-        form_hide_from(node, 0);
-        sdk_set_mark(node, 0);
+        close_marks(node);
     }
     expose(node, open);
 }
-
-enum {
-    prefix_max = 24,
-    prefix_shift = 5,
-    prefix_mask = 0x1F
-};
 
 static bool starts_with(SdkNode option, const uint8_t *want, uint32_t length) {
     uint8_t head[prefix_max];
@@ -286,6 +314,7 @@ static uint32_t find_option(SdkNode select, uint32_t start, const uint8_t *want,
         if (starts_with(option, want, length)) {
             sdk_focus_move(option);
             sdk_set_mark(select, (index << prefix_shift) | length);
+            sdk_set_anchor(select, 0);
             return 1;
         }
     }
@@ -296,7 +325,7 @@ static uint32_t held_prefix(SdkNode select, uint8_t *want, uint32_t added, uint3
     uint32_t mark = sdk_mark(select);
     uint32_t kept = mark & prefix_mask;
     *from = mark >> prefix_shift;
-    if (kept == 0 || *from >= sdk_child_count(select) || kept + added > prefix_max) {
+    if (sdk_anchor(select) == word_ended || kept == 0 || *from >= sdk_child_count(select) || kept + added > prefix_max) {
         return 0;
     }
     SdkNode option = sdk_child(select, *from);
