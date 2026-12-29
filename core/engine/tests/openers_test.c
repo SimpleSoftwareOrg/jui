@@ -5,8 +5,24 @@
 #include "ctest/ctest.h"
 #include "kit.h"
 
-enum { slot_root, slot_item, slot_label };
-enum { view_width = 300, view_height = 600, few = 3, second = 1, trap_page = 3, trap_back = 4, trap_unknown = 77, text_bytes = 32, foreign = 0xFFFFFF0 };
+enum { slot_root, slot_item, slot_label, slot_one, slot_menu, slot_anchor, slot_first, slot_last };
+enum {
+    view_width = 300,
+    view_height = 600,
+    few = 3,
+    second = 1,
+    trap_page = 3,
+    trap_back = 4,
+    trap_unknown = 77,
+    text_bytes = 32,
+    foreign = 0xFFFFFF0,
+    menu_catalog = 1,
+    menu_hash = 0x51a7e,
+    menu_kind = 0,
+    menu_item_height = 40,
+    menu_width = 160,
+    key_tab = records_key_named_base + 3
+};
 
 static JuiEngine engine;
 static JuiEngine twin;
@@ -125,7 +141,117 @@ static void a_foreign_entry_is_harmless(ctest_t *test) {
     holds_nothing_foreign(test, good);
 }
 
+static const char *const menu_texts[] = {"/menu", "/note"};
+
+static void menu_constrain(SdkNode node, SdkSize max) {
+    if (sdk_number(node, sdk_model(0)) == 0 || max == 0) {
+        for (uint32_t i = 1; i < sdk_child_count(node); i++) {
+            sdk_hide(sdk_child(node, i));
+        }
+        return;
+    }
+    sdk_overlay_children(node, sdk_overlay_anchored);
+    sdk_focus_scope(sdk_child(node, 1), 0);
+}
+
+static SdkSize menu_measure(SdkNode node, SdkSize max) {
+    return max > 0 ? sdk_child_size(sdk_child(node, 0)) : 0;
+}
+
+static void menu_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    sdk_place(sdk_child(node, 0), point, size);
+    sdk_place(sdk_child(node, 1), sdk_point(0, menu_item_height * 2), sdk_child_size(sdk_child(node, 1)));
+    sdk_overlay_box(node, sdk_point(0, menu_item_height * 2), sdk_size(menu_width, menu_item_height), sdk_box_card);
+}
+
+static uint32_t menu_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    (void)argument;
+    if (kind == sdk_event_dismiss) {
+        sdk_write_flag(node, sdk_model(0), 0);
+        return 1;
+    }
+    return 0;
+}
+
+static const SdkComponent menu_components[] = {
+    [menu_kind] = {menu_constrain, menu_measure, menu_paint, menu_event, sdk_value_scrolls_rest},
+};
+
+static const SdkPackage menu_package = {
+    .abi_hash = sdk_abi_hash,
+    .catalog_hash = menu_hash,
+    .component_count = 1,
+    .components = menu_components,
+    .text_count = 2,
+    .texts = menu_texts,
+};
+
+static void menu_button(uint32_t slot, const char *identifier) {
+    kit_component(&engine, slot, identifier, "Button");
+    kit_action(&engine, slot, identifier, "/note");
+}
+
+static void menu_screen(void) {
+    static const uint32_t root[] = {slot_one, slot_menu, slot_last};
+    static const uint32_t menu[] = {slot_anchor, slot_first};
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, view_width, view_height);
+    kit_catalog(&engine, menu_catalog, "https://example.org/menu.json", menu_hash);
+    jui_engine_register(&engine, &menu_package);
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, root, 3);
+    menu_button(slot_one, "one");
+    kit_typed(&engine, slot_menu, menu_catalog, menu_kind);
+    kit_children(&engine, slot_menu, menu, 2);
+    menu_button(slot_anchor, "anchor");
+    menu_button(slot_first, "first");
+    menu_button(slot_last, "last");
+    kit_data_flag(&engine, "/menu", 1);
+    jui_engine_frame(&engine);
+}
+
+static void focus_slot(uint32_t slot) {
+    uint32_t node = kit_node_of(&engine, slot);
+    engine.focus.row = engine.frame.row[node];
+    engine.focus.item = engine.frame.item[node];
+    engine.focus.keyboard = jui_focus_pointed;
+    jui_engine_frame(&engine);
+}
+
+static void an_opened_menu_leaves_past_its_anchor(ctest_t *test) {
+    menu_screen();
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 1);
+    CHECK_EQ_U64(test, engine.frame.scope_mark_count, 1);
+    CHECK_EQ_U64(test, engine.scope_count, 1);
+    kit_key(&engine, key_tab, 0);
+    CHECK_EQ_U64(test, engine.focus.row, engine.frame.row[kit_node_of(&engine, slot_first)]);
+    kit_key(&engine, key_tab, 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.row, engine.frame.row[kit_node_of(&engine, slot_last)]);
+    menu_screen();
+    kit_key(&engine, key_tab, 0);
+    kit_key(&engine, key_tab, records_modifier_shift);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.row, engine.frame.row[kit_node_of(&engine, slot_one)]);
+}
+
+static void an_opened_menu_returns_to_prior_focus(ctest_t *test) {
+    menu_screen();
+    kit_data_flag(&engine, "/menu", 0);
+    jui_engine_frame(&engine);
+    focus_slot(slot_one);
+    kit_data_flag(&engine, "/menu", 1);
+    jui_engine_frame(&engine);
+    kit_key(&engine, key_tab, 0);
+    kit_key(&engine, key_tab, 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.row, engine.frame.row[kit_node_of(&engine, slot_anchor)]);
+}
+
 CTEST_SUITE("openers",
             {"a_restored_page_gives_the_focus_back", a_restored_page_gives_the_focus_back},
             {"a_restored_page_gives_it_to_the_next_row", a_restored_page_gives_it_to_the_next_row},
-            {"a_foreign_entry_is_harmless", a_foreign_entry_is_harmless})
+            {"a_foreign_entry_is_harmless", a_foreign_entry_is_harmless},
+            {"an_opened_menu_leaves_past_its_anchor", an_opened_menu_leaves_past_its_anchor},
+            {"an_opened_menu_returns_to_prior_focus", an_opened_menu_returns_to_prior_focus})
