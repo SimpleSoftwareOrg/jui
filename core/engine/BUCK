@@ -1369,3 +1369,16 @@ c_test(
         "//core/host:text",
     ],
 )
+
+c_test(
+    name = "hidden_round_test",
+    srcs = [
+        "tests/hidden_round_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
