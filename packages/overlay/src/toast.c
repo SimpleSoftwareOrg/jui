@@ -3,7 +3,11 @@
 enum {
     part_card = 0,
     part_action = 1,
-    part_close = 2
+    part_close = 2,
+    part_wipe = 3,
+    part_mask = 255,
+    left_shift = 8,
+    wipe_distance = 48
 };
 
 typedef struct {
@@ -45,8 +49,12 @@ static bool offered(SdkNode node, uint32_t part) {
     return part == part_close ? closable(node) : part == part_action && sdk_text_length(node, overlay_toast_action_label) > 0;
 }
 
+static uint32_t chosen_part(SdkNode node) {
+    return sdk_anchor(node) & part_mask;
+}
+
 static uint32_t active_part(SdkNode node) {
-    uint32_t chosen = sdk_anchor(node);
+    uint32_t chosen = chosen_part(node);
     if (offered(node, chosen)) {
         return chosen;
     }
@@ -149,7 +157,7 @@ SdkSize overlay_toast_measure(SdkNode node, SdkSize max) {
 static uint32_t states_of(SdkNode node, uint32_t part) {
     SdkPoint pointer = sdk_hover_point(node);
     uint32_t states = pointer != sdk_hover_none && part_at(node, pointer) == part ? sdk_variant_hover : 0;
-    states |= sdk_pressed(node) != 0 && sdk_anchor(node) == part ? sdk_variant_pressed : 0;
+    states |= sdk_pressed(node) != 0 && chosen_part(node) == part ? sdk_variant_pressed : 0;
     return states | (sdk_focus_visible(node) != 0 && active_part(node) == part ? sdk_variant_focused : 0);
 }
 
@@ -231,6 +239,7 @@ static void toast_card(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_text_draw_width(node, overlay_toast_message, text, sdk_style_body | layout_of(node, sdk_width(size)).text << sdk_text_width_shift);
     paint_parts(node, point, size);
     sdk_focus(node, point, size);
+    sdk_drag_area(node, point, size);
     expose_toast(node, point, size);
 }
 
@@ -302,11 +311,27 @@ static uint32_t toast_key(SdkNode node, uint32_t key) {
     }
 }
 
+static uint32_t press_toast(SdkNode node, uint32_t argument) {
+    sdk_set_anchor(node, part_at(node, argument) | sdk_left(argument) << left_shift);
+    return 1;
+}
+
+static uint32_t drag_toast(SdkNode node, uint32_t argument) {
+    uint32_t start = sdk_anchor(node) >> left_shift;
+    uint32_t left = sdk_left(argument);
+    uint32_t far = left > start ? left - start : start - left;
+    if (far >= wipe_distance && sdk_hovered(node) == 0) {
+        sdk_set_anchor(node, part_wipe | start << left_shift);
+    }
+    return 1;
+}
+
 uint32_t overlay_toast_event(SdkNode node, uint32_t kind, uint32_t argument) {
     switch (kind) {
     case sdk_event_part: return part_at(node, argument);
-    case sdk_event_press: sdk_set_anchor(node, part_at(node, argument)); return 1;
-    case sdk_event_release: return argument != 0 ? ran(node, sdk_anchor(node)) : 0;
+    case sdk_event_press: return press_toast(node, argument);
+    case sdk_event_drag: return drag_toast(node, argument);
+    case sdk_event_release: return chosen_part(node) == part_wipe ? close_toast(node) : (argument != 0 ? ran(node, chosen_part(node)) : 0);
     case sdk_event_key: return toast_key(node, argument);
     case sdk_event_dismiss: return close_toast(node);
     default: return 0;
