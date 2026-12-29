@@ -438,6 +438,27 @@ static void modal_drawer_resizes_when_text_scale_changes_while_open(ctest_t *tes
     CHECK(test, jui_host_theme_restore(&saved));
 }
 
+static void label_uses_at_most_half_the_gap_before_badge(ctest_t *test) {
+    JuiHostTheme saved = jui_host_theme_state();
+    static const uint8_t name[] = "Reservations of the evening";
+    CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_TOUCH));
+    build_large_drawer(narrow_width, tall_height, nav_drawer_variant_modal, 200);
+    jui_engine_frame(&kit_engine);
+    uint32_t wide = sdk_width(jui_host_text_size_raw(name, sizeof name - 1, sdk_style_chosen, 0));
+    uint32_t half = jui_host_token(sdk_token_gap) / 2;
+    uint32_t needed = 0;
+    for (uint32_t width = narrow_width; width <= wide_width; width++) {
+        kit_set_viewport(width, tall_height);
+        jui_engine_frame(&kit_engine);
+        uint32_t room = label_room(3);
+        bool whole = kit_find_text(kit_node_for(3), "Reservations of the evening") != 0;
+        CHECK_EQ_U64(test, whole ? 1 : 0, wide <= room + half ? 1 : 0);
+        needed += whole && wide > room ? 1 : 0;
+    }
+    CHECK(test, needed > 0);
+    CHECK(test, jui_host_theme_restore(&saved));
+}
+
 CTEST_SUITE("drawer",
             { "modal_open_is_dialog_docked_is_navigation_closed_is_neither", modal_open_is_dialog_docked_is_navigation_closed_is_neither },
             { "changing_variant_while_open_flips_role_in_the_same_frame", changing_variant_while_open_flips_role_in_the_same_frame },
@@ -447,4 +468,5 @@ CTEST_SUITE("drawer",
             { "modal_drawer_grows_so_notifications_is_drawn_whole", modal_drawer_grows_so_notifications_is_drawn_whole },
             { "drawer_widths_for_normal_narrow_wide_and_permanent", drawer_widths_for_normal_narrow_wide_and_permanent },
             { "modal_drawer_heading_and_note_do_not_overlap_at_200", modal_drawer_heading_and_note_do_not_overlap_at_200 },
-            { "modal_drawer_resizes_when_text_scale_changes_while_open", modal_drawer_resizes_when_text_scale_changes_while_open })
+            { "modal_drawer_resizes_when_text_scale_changes_while_open", modal_drawer_resizes_when_text_scale_changes_while_open },
+            { "label_uses_at_most_half_the_gap_before_badge", label_uses_at_most_half_the_gap_before_badge })
