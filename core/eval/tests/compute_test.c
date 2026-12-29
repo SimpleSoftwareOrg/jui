@@ -92,6 +92,9 @@ static void expression(void) {
 static const char *text_of(const JuiValue *value) {
     static char written[256];
     JuiBytes text = {0, 0};
+    if (value->type == jui_type_string && value->text.length == 0) {
+        return "?";
+    }
     if (value->type == jui_type_null || value->type == jui_type_absent) {
         return "?";
     }
@@ -155,7 +158,8 @@ static void costs(void) {
     put_text("/costs/2/day", "2026-12-02");
     put_flag("/costs/2/open", true);
     put_number("/income", 60000, 0);
-    put_number("/large", INT64_MAX, 0);
+    put_number("/large", INT64_MAX / 2, 0);
+    put_number("/huge", INT64_MAX, 0);
     put_number("/least", INT64_MIN, 0);
     put_text("/typed", "250");
     put_text("/nothing", "");
@@ -193,8 +197,8 @@ static void whole_numbers_are_exact(ctest_t *test) {
         {"juiMultiply(a:1.5,b:1.5)", "2.25"},
         {"juiAdd(a:/typed,b:1)", "251"},
         {"juiAdd(b:1,a:juiMultiply(b:/income,a:2))", "120001"},
-        {"juiAdd(a:/large,b:0)", "9223372036854775807"},
-        {"juiSubtract(a:0,b:/large)", "-9223372036854775807"},
+        {"juiAdd(a:/large,b:0)", "4611686018427387903"},
+        {"juiSubtract(a:0,b:/large)", "-4611686018427387903"},
     };
     all_say(test, cases, sizeof cases / sizeof cases[0]);
 }
@@ -230,12 +234,14 @@ static void what_is_not_known_stays_not_known(ctest_t *test) {
         {"juiAdd(a:'five',b:1)", "?"},
         {"juiAdd(a:/nothing,b:1)", "?"},
         {"juiAdd(a:/costs,b:1)", "?"},
-        {"juiAdd(a:/large,b:1)", "?"},
-        {"juiSubtract(a:juiSubtract(a:0,b:/large),b:1)", "?"},
+        {"juiAdd(a:juiAdd(a:/large,b:/large),b:0)", "?"},
+        {"juiAdd(a:/huge,b:1)", "?"},
+        {"juiSubtract(a:/huge,b:/huge)", "?"},
+        {"juiAdd(a:/least,b:/huge)", "?"},
         {"juiAdd(a:/least,b:1)", "?"},
         {"juiSubtract(a:1,b:/least)", "?"},
-        {"juiMultiply(a:/large,b:2)", "?"},
-        {"juiMultiply(a:-2,b:/large)", "?"},
+        {"juiMultiply(a:/large,b:3)", "?"},
+        {"juiMultiply(a:-3,b:/large)", "?"},
         {"juiMultiply(a:0.0000000001,b:0.0000000001)", "?"},
         {"juiDivide(a:1,b:0)", "?"},
         {"juiDivide(a:0,b:0)", "?"},
@@ -340,7 +346,7 @@ static void a_list_with_a_gap_is_not_known(ctest_t *test) {
         {"juiCount(values:/costs,where:'state',is:/gone)", "?"},
         {"juiCount(values:/costs,where:/gone)", "?"},
         {"juiSum(values:[1,/gone])", "?"},
-        {"juiSum(values:[/large,1])", "?"},
+        {"juiSum(values:[/large,/large,1])", "?"},
         {"juiSmallest(values:[true])", "?"},
         {"juiSmallest(values:[1,'word'])", "?"},
     };
@@ -363,9 +369,37 @@ static void results_nest_and_format(ctest_t *test) {
         {"juiChoose(if:juiGreater(a:juiSum(values:/costs,field:'cents'),b:/income),then:'loss',else:'gain')", "gain"},
         {"and(values:[juiLess(a:1,b:2),juiEqual(a:'x',b:'x')])", "true"},
         {"and(values:[juiLess(a:1,b:2),juiLess(a:/gone,b:2)])", "false"},
+        {"juiChoose(if:true,then:5,else:juiAdd(a:/gone,b:1))", "5"},
+        {"juiChoose(if:required(value:null),then:'yes',else:'no')", "no"},
+        {"juiChoose(if:required(value:0),then:'yes',else:'no')", "yes"},
+        {"juiChoose(if:required(value:false),then:'yes',else:'no')", "yes"},
+        {"juiKnown(value:formatMinorUnits(value:juiMultiply(a:juiAdd(a:juiSum(values:/costs,field:'cents'),b:juiSubtract(a:/income,b:juiDivide(a:5,b:2))),b:1),currency:'EUR'),otherwise:'?')", "\xe2\x82\xac" "800.52"},
         {"juiCount(values:[1,2],where:'gone')", "?"},
         {"juiSums(values:/costs)", "failed"},
         {"juisum(values:/costs)", "failed"},
+    };
+    all_say(test, cases, sizeof cases / sizeof cases[0]);
+}
+
+static void amounts_carry_the_sign_after_them(ctest_t *test) {
+    static const Case cases[] = {
+        {"juiMoney(value:431050,currency:'EUR')", "4,310.50\xc2\xa0\xe2\x82\xac"},
+        {"juiMoney(value:-1200,currency:'EUR')", "\xe2\x88\x92" "12.00\xc2\xa0\xe2\x82\xac"},
+        {"juiMoney(value:5,currency:'EUR')", "0.05\xc2\xa0\xe2\x82\xac"},
+        {"juiMoney(value:1500,currency:'JPY')", "1,500\xc2\xa0\xc2\xa5"},
+        {"juiMoney(value:-250,currency:'QQQ')", "\xe2\x88\x92" "2.50\xc2\xa0QQQ"},
+        {"juiMoney(value:431050,currency:'EUR',grouping:false)", "4310.50\xc2\xa0\xe2\x82\xac"},
+        {"juiMoney(value:null,currency:'EUR')", "?"},
+        {"juiMoney(value:juiSum(values:/gone),currency:'EUR')", "?"},
+        {"juiKnown(value:juiMoney(value:/gone,currency:'EUR'),otherwise:'not known')", "not known"},
+        {"juiNumber(value:7.25)", "7.25"},
+        {"juiNumber(value:7.50)", "7.5"},
+        {"juiNumber(value:7)", "7"},
+        {"juiNumber(value:-1234.5)", "\xe2\x88\x92" "1,234.5"},
+        {"juiNumber(value:2.5,decimals:0)", "3"},
+        {"juiNumber(value:/gone)", "?"},
+        {"formatNumber(value:-7)", "-7"},
+        {"formatMinorUnits(value:-1200,currency:'EUR')", "-\xe2\x82\xac" "12.00"},
     };
     all_say(test, cases, sizeof cases / sizeof cases[0]);
 }
@@ -403,7 +437,7 @@ static void many_numbers_hold_against_their_inverse(ctest_t *test) {
         put_number("/right", right, 0);
         CHECK(test, divides_well(left, right));
         CHECK(test, strtoll(said("juiSubtract(a:juiAdd(a:/left,b:/right),b:/right)"), NULL, 10) == left);
-        bool fits = magnitude(left) <= INT64_MAX / magnitude(right);
+        bool fits = magnitude(left) < 4611686018427387904 / magnitude(right);
         says(test, "juiEqual(a:juiDivide(a:juiMultiply(a:/left,b:/right),b:/right),b:/left)", fits ? "true" : "?");
     }
     CHECK(test, next_random(&state, 17) <= most_mantissa);
@@ -414,4 +448,5 @@ CTEST_SUITE("compute", { "whole_numbers_are_exact", whole_numbers_are_exact },
             { "what_is_not_known_stays_not_known", what_is_not_known_stays_not_known }, { "values_compare", values_compare },
             { "a_value_is_chosen", a_value_is_chosen }, { "a_list_is_counted_and_summed", a_list_is_counted_and_summed },
             { "a_list_with_a_gap_is_not_known", a_list_with_a_gap_is_not_known }, { "results_nest_and_format", results_nest_and_format },
+            { "amounts_carry_the_sign_after_them", amounts_carry_the_sign_after_them },
             { "many_numbers_hold_against_their_inverse", many_numbers_hold_against_their_inverse })

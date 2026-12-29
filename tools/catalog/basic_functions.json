@@ -316,5 +316,43 @@
       }
     },
     "required": ["@call", "args"]
+  },
+  "juiMoney": {
+    "type": "object",
+    "description": "JUI extension: A whole number of minor units as an amount with the currency after it, 431050 as 4,310.50 € and -1200 as −12.00 €: two decimals or what the currency has, a no-break space, the minus sign U+2212. Empty when value is not known.",
+    "returnType": "string",
+    "properties": {
+      "@call": {"const": "juiMoney"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "value": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The amount in minor units, such as cents."},
+          "currency": {"$ref": "common_types.json#/$defs/DynamicString", "description": "The ISO 4217 code, such as EUR."},
+          "grouping": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "Commas between thousands. Default: true."}
+        },
+        "required": ["value", "currency"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
+  },
+  "juiNumber": {
+    "type": "object",
+    "description": "JUI extension: A number as text without zeros at its end, 7.50 as 7.5, with the minus sign U+2212. Empty when value is not known.",
+    "returnType": "string",
+    "properties": {
+      "@call": {"const": "juiNumber"},
+      "args": {
+        "type": "object",
+        "properties": {
+          "value": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The number."},
+          "decimals": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "Decimals to write, always so many. Default: up to two, none that are zero at the end."},
+          "grouping": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "Commas between thousands. Default: true."}
+        },
+        "required": ["value"],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": ["@call", "args"]
   }
 }

@@ -1,5 +1,6 @@
 #include "context.h"
 
+#include "core/frame/panels.h"
 #include "core/frame/refuse.h"
 
 _Static_assert(sdk_slot_count <= context_flag_emptied, "the slots' flags end below the flags of the checks");
@@ -62,6 +63,12 @@ static void note(SdkNode node, uint32_t severity, JuiBytes message) {
 static bool passes(const JuiValue *result) {
     const JuiEngine *engine = context_engine();
     return jui_eval_boolean_raw(&engine->expr, &engine->data, result);
+}
+
+bool jui_frame_passes(uint32_t node, uint32_t slot) {
+    JuiValue value;
+    context_eval(node, slot, &value);
+    return passes(&value);
 }
 
 bool context_empty(uint32_t node, uint32_t slot, bool number_counts) {

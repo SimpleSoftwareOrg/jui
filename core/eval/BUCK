@@ -1,4 +1,4 @@
-load("@gate//rules:c.bzl", "c_library", "c_test")
+load("@gate//rules:c.bzl", "c_fuzz", "c_library", "c_test")
 
 c_library(
     name = "eval",
@@ -44,3 +44,13 @@ c_test(name = "route_test", srcs = ["tests/route_test.c"], deps = [":eval"])
 c_test(name = "format_currency_test", srcs = ["tests/format_currency_test.c"], deps = [":eval"])
 
 c_test(name = "compute_test", srcs = ["tests/compute_test.c"], deps = [":eval"])
+
+c_fuzz(
+    name = "compute_fuzz",
+    srcs = ["tests/compute_fuzz.c"],
+    corpus = [
+        "tests/corpus/amounts",
+        "tests/corpus/nested",
+    ],
+    deps = [":eval"],
+)

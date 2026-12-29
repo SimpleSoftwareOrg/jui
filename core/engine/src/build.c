@@ -358,10 +358,10 @@ __attribute__((minsize)) static void add_face(JuiEngine *engine, uint32_t node) 
     }
 }
 
-static bool shows_children(const JuiEngine *engine, uint32_t node) {
+__attribute__((minsize)) static bool shows_children(const JuiEngine *engine, uint32_t node) {
     uint32_t row = engine->frame.row[node];
     bool asked = is_kind(engine, row, jui_basic_column) && jui_component_field(&engine->tables, row, jui_basic_column_shown).length > 0;
-    return !asked || sdk_number(node, jui_basic_column_shown) != 0;
+    return !asked || jui_frame_passes(node, jui_basic_column_shown);
 }
 
 __attribute__((minsize)) static void expand(JuiEngine *engine, uint32_t node) {

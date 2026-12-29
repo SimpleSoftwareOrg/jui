@@ -74,7 +74,10 @@ static const CatalogProperty protocol_catalog_basic_properties[] = {{0, catalog_
     {1545, catalog_kind_dynamic_value, 1, 0, 0, 0}, {1683, catalog_kind_dynamic_string, 0, 0, 0, 1}, {1689, catalog_kind_dynamic_value, 0, 0, 0, 2},
     {1731, catalog_kind_dynamic_boolean, 1, 0, 0, 0}, {1734, catalog_kind_dynamic_value, 0, 0, 0, 1}, {1739, catalog_kind_dynamic_value, 0, 0, 0, 2},
     {1744, catalog_kind_dynamic_value, 0, 0, 0, 3}, {1116, catalog_kind_dynamic_value, 1, 0, 0, 0}, {1762, catalog_kind_dynamic_value, 1, 0, 0, 1},
-    {1767, catalog_kind_dynamic_value, 0, 0, 0, 2}, {1116, catalog_kind_dynamic_value, 1, 0, 0, 0}, {1767, catalog_kind_dynamic_value, 1, 0, 0, 1}};
+    {1767, catalog_kind_dynamic_value, 0, 0, 0, 2}, {1116, catalog_kind_dynamic_value, 1, 0, 0, 0}, {1767, catalog_kind_dynamic_value, 1, 0, 0, 1},
+    {1116, catalog_kind_dynamic_value, 1, 0, 0, 0}, {1457, catalog_kind_dynamic_string, 1, 0, 0, 1},
+    {1435, catalog_kind_dynamic_boolean, 0, 0, 0, 2}, {1116, catalog_kind_dynamic_value, 1, 0, 0, 0},
+    {1426, catalog_kind_dynamic_number, 0, 0, 0, 1}, {1435, catalog_kind_dynamic_boolean, 0, 0, 0, 2}};
 static const CatalogFunction protocol_catalog_basic_functions[] = {{1369, catalog_kind_validation, 5, 97, 1},
     {1386, catalog_kind_validation, 5, 98, 2}, {1392, catalog_kind_validation, 5, 100, 3}, {1399, catalog_kind_validation, 5, 103, 3},
     {1407, catalog_kind_validation, 5, 106, 1}, {1413, catalog_kind_string, 5, 107, 1}, {1444, catalog_kind_string, 5, 108, 3},
@@ -85,7 +88,8 @@ static const CatalogFunction protocol_catalog_basic_functions[] = {{1369, catalo
     {1628, catalog_kind_boolean, 5, 140, 2}, {1637, catalog_kind_boolean, 5, 142, 2}, {1645, catalog_kind_boolean, 5, 144, 2},
     {1656, catalog_kind_boolean, 5, 146, 2}, {1667, catalog_kind_boolean, 5, 148, 2}, {1692, catalog_kind_number, 5, 150, 4},
     {1699, catalog_kind_any, 5, 154, 4}, {1711, catalog_kind_any, 5, 158, 4}, {1722, catalog_kind_number, 5, 162, 3},
-    {1752, catalog_kind_any, 5, 165, 4}, {1777, catalog_kind_any, 5, 169, 3}, {1785, catalog_kind_any, 5, 172, 2}};
+    {1752, catalog_kind_any, 5, 165, 4}, {1777, catalog_kind_any, 5, 169, 3}, {1785, catalog_kind_any, 5, 172, 2},
+    {1794, catalog_kind_string, 5, 174, 3}, {1803, catalog_kind_string, 5, 177, 3}};
 static const CatalogLocation protocol_catalog_basic_locations[] = {{759, catalog_kind_child_list, 0}, {759, catalog_kind_child_list, 0},
     {759, catalog_kind_child_list, 0}, {965, catalog_kind_component_id, 0}, {981, catalog_kind_component_id, 0}, {999, catalog_kind_component_id, 0},
     {1007, catalog_kind_component_id, 1}, {965, catalog_kind_component_id, 0}};
@@ -309,6 +313,8 @@ static const char protocol_catalog_basic_strings[] =
     "otherwise" "\000"
     "juiPick" "\000"
     "juiKnown" "\000"
+    "juiMoney" "\000"
+    "juiNumber" "\000"
     "";
 const char protocol_catalog_basic_extensions[] =
     "{\"Text\":[\"juiVerbatim\",\"juiTone\",\"juiStrong\",\"juiSize\"],\"TextField\":[\"readOnly\",\"maxLength\",\"disable"
@@ -317,8 +323,8 @@ const char protocol_catalog_basic_extensions[] =
     "\",\"juiRowLines\"],\"CheckBox\":[\"disabled\"],\"ChoicePicker\":[\"disabled\"],\"Slider\":[\"disabled\"],\"DateTime"
     "Input\":[\"disabled\"],\"functions\":[\"juiAdd\",\"juiSubtract\",\"juiMultiply\",\"juiDivide\",\"juiShare\",\"juiEqu"
     "al\",\"juiLess\",\"juiGreater\",\"juiAtLeast\",\"juiAtMost\",\"juiSum\",\"juiSmallest\",\"juiLargest\",\"juiCount\",\""
-    "juiChoose\",\"juiPick\",\"juiKnown\"]}";
+    "juiChoose\",\"juiPick\",\"juiKnown\",\"juiMoney\",\"juiNumber\"]}";
 const ProtocolCatalog protocol_catalog_basic = {"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "1.0",
     protocol_catalog_basic_strings, protocol_catalog_basic_names, protocol_catalog_basic_types, protocol_catalog_basic_properties,
-    protocol_catalog_basic_functions, 18, 31, 0, protocol_catalog_basic_locations, 0x4d625000da803693u, NULL, NULL, NULL, NULL,
+    protocol_catalog_basic_functions, 18, 33, 0, protocol_catalog_basic_locations, 0x4d625000da803693u, NULL, NULL, NULL, NULL,
     protocol_catalog_basic_bounds, 1};

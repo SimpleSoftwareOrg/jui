@@ -29,7 +29,7 @@ static void basic_is_registered_by_default(ctest_t *test) {
     CHECK_EQ_STR(test, config.catalogs[0]->catalog_id, BASIC);
     CHECK_EQ_STR(test, config.catalogs[0]->version, "1.0");
     CHECK_EQ_U64(test, config.catalogs[0]->type_count, 18);
-    CHECK_EQ_U64(test, config.catalogs[0]->function_count, 14);
+    CHECK_EQ_U64(test, config.catalogs[0]->function_count, 33);
 }
 
 static void properties_get_their_slots(ctest_t *test) {
