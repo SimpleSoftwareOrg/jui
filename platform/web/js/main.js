@@ -484,9 +484,9 @@ function listenKeys(target, input, canvas) {
   const chord = (event) => modifiersOf(event) & (modifier.control | modifier.meta);
   const typed = (event) => !chord(event) && [...event.key].length === 1;
   // The browser's own: clipboard, zoom and reload (#1396). On the mirror (#1630) also the menu keys, whose `contextmenu` it answers, and in a
-  // text box everything but Tab.
+  // text box everything but Tab, Page Up and Page Down.
   const own = (event) => event.key === 'F5' || chord(event) && /^[cvxr0+=-]$/i.test(event.key)
-    || (event.target.isContentEditable ? event.key !== 'Tab' : event.target !== target && /^(ContextMenu|F10)$/.test(event.key));
+    || (event.target.isContentEditable ? !/^(Tab|PageUp|PageDown)$/.test(event.key) : event.target !== target && /^(ContextMenu|F10)$/.test(event.key));
   target.addEventListener('keydown', (event) => {
     const { editor } = input;
     if (event.isComposing || editor.textHelper.composing() || own(event)) return;
@@ -551,10 +551,11 @@ const groupRole = 3;
 const itemRole = 8;
 const dialogRole = 12;
 const sliderRole = 23;
+const rowRole = 28;
 const stepKeys = { ArrowUp: 4, ArrowRight: 4, ArrowDown: 5, ArrowLeft: 5 };
 const keyActions = { Escape: 6, PageDown: 7, PageUp: 8 };
 
-export const actionForKey = (role, key) => (role === sliderRole && stepKeys[key]) || keyActions[key] || 0;
+export const actionForKey = (role, key, flags = 0) => (role === sliderRole && stepKeys[key]) || ((key === 'Escape' || !(flags & flag.focusable)) && keyActions[key]) || 0;
 
 const nodeWords = 12;
 const positionWords = 5;
@@ -629,7 +630,8 @@ function applyPosition(element, { flags, role, position: [row, rows, column, col
   const owner = element.parentElement.closest('[tabindex]');
   const grid = role > 27 && role < 31 && element.parentElement.closest('[role=grid]');
   set(element, grid ? { rowindex: row, colindex: column, level } : { posinset: row, setsize: rows, level });
-  if (grid) set(grid, { rowcount: rows, colcount: columns });
+  // A cell knows its column only: the rows are counted by the entry of a row.
+  if (grid) set(grid, { ...(role === rowRole && { rowcount: rows }), colcount: columns });
   if (owner && (flags & flag.active || owner.getAttribute('aria-activedescendant') === element.id)) set(owner, { activedescendant: flags & flag.active && element.id });
 }
 
@@ -697,7 +699,11 @@ export function createA11y(canvas, send, editor, setValue, keys) {
     });
     element.addEventListener('contextmenu', (event) => answer(event, id, action.longPress));
     element.addEventListener('keydown', (event) => {
-      const kindOfAction = actionForKey(entries.get(id)?.a11yNode.role, event.key);
+      if (event.target !== element) return;
+      const node = entries.get(id)?.a11yNode;
+      // A grid that counts its rows and a log read on by the rows they tell (#1677); every other control gets Page Up and Page Down itself.
+      const readsOn = roles[node?.role] === 'log' || element.hasAttribute('aria-rowcount');
+      const kindOfAction = actionForKey(node?.role, event.key, readsOn ? 0 : node?.flags);
       if (kindOfAction) answer(event, id, kindOfAction);
     });
     element.addEventListener('input', (event) => { event.stopPropagation(); setValue?.(id, element.textContent); });

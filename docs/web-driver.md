@@ -737,8 +737,8 @@ selected NavItem or step) and `multiline` (`sdk_a11y_multiline`, aria-multiline:
 position words follow, see above) and `protected` (`sdk_a11y_protected`: an obscured TextField; the value is empty; the mirror sets
 `aria-roledescription="protected text"`, Android `setPassword`, Linux the AT-SPI role `password text`). `drawn_order` (`sdk_a11y_drawn_order`) is the core's own: the `order` words of the node's children already follow their drawn positions, so the hosts ignore it. `shortened` (`sdk_a11y_shortened`) is set by the core when a node's name, value, description or row text did not fit the frame's text store or one accessibility update, dropped or cut; the Linux host marks such a node as clipped and refuses `InsertText` and `DeleteText` on it, the web mirror does not make such a textbox editable (its text would be written back as the whole value) and hands its focus to the canvas, where the hidden textarea edits the whole value, Android ignores it. A read-only TextField carries
 `read-only` (`aria-readonly`, the AT-SPI `read-only` state without `editable`, Android not editable). A row entry's parent is its row (a cell) or the node that drew it (a row).
-The mirror maps the positions to ARIA: a `row`, `cell` or `columnheader` gets `aria-rowindex` and `aria-colindex` and its grid
-`aria-rowcount` and `aria-colcount` (so a windowed grid announces its full size), any other row entry (an `option`, a `treeitem`)
+The mirror maps the positions to ARIA: a `row`, `cell` or `columnheader` gets `aria-rowindex` and `aria-colindex` as given and its grid
+`aria-colcount` and, from the entry of a row, `aria-rowcount` (so a windowed grid announces its full size), any other row entry (an `option`, a `treeitem`)
 `aria-posinset` and `aria-setsize`, and every one `aria-level` when given; the nearest focusable ancestor of an `active` entry points at it
 with `aria-activedescendant`, which is removed when that entry stops being active. Android maps the same words to `CollectionInfo`
 (rows and columns on the nearest grid, list, listbox or tree) and `CollectionItemInfo` (0-based row and column, column headers as headings),
@@ -750,9 +750,10 @@ An element sits inside its parent's element, so the innermost one answers an eve
 click or focus on a mirror element (what a screen reader's "activate" sends) becomes the `a11y_action` record (kind 19: node, action,
 argument; the actions are `records_a11y_*`, [docs/records.md](records.md#accessibility-actions)), so the core handles it as it handles a pointer
 or key. The mirror also sends: `increment`/`decrement` for the arrow keys on a slider, `dismiss` for Escape on any node, `scroll_forward`/
-`scroll_backward` for Page Down/Page Up, `long_press` for a context click; the argument of these is 0 (one step, one page). Every other key
+`scroll_backward` for Page Down/Page Up on an element that cannot have the focus, on a grid that counts its rows and on a log (#1677; any other
+control gets the key itself), `long_press` for a context click; the argument of these is 0 (one step, one page). Every other key
 pressed on a mirror element goes to the core as from the canvas (#1630), but not the menu keys, which come as a context click, and in a text
-box only Tab: the rest is the browser's, and `set_value` follows. After a key or a click on the mirror the browser's focus goes to the element
+box only Tab, Page Up and Page Down: the rest is the browser's, and `set_value` follows. After a key or a click on the mirror the browser's focus goes to the element
 that the core's focus went to, without a `focus` action; when its element is gone, to the canvas. After a focus that assistive technology set
 it stays there until the next key or click. While a `dialog` or `menuitem` (role 17, present while its menu is open) is in the mirror and
 the browser has `CloseWatcher`, one watcher sends `dismiss` to the most recently opened one on a close request (such as Back on a phone)
