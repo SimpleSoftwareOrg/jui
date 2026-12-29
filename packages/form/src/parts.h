@@ -127,6 +127,7 @@ uint32_t form_week_start(SdkNode node, uint32_t slot);
 uint32_t form_month_word(const FormDayMarks *marks);
 uint32_t form_month_hit(const FormDayMarks *marks, SdkPoint where);
 void form_month_point(SdkNode node, FormDayMarks *marks, uint32_t hit);
+uint32_t form_calendar_resting(SdkNode node);
 SdkSize form_calendar_measure(SdkNode node, SdkSize max);
 void form_calendar_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_calendar_event(SdkNode node, uint32_t kind, uint32_t argument);
