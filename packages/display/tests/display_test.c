@@ -322,7 +322,60 @@ static void tree_item_signs_map_to_the_icon_font(ctest_t *test) {
     check_drawn_icon(test, icon_unknown_enum, false, 0);
 }
 
+static void send_tree_node(uint32_t seq, uint32_t slot, uint32_t type, const char *name) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, seq);
+    RecordsComponent *component = records_writer_start(&writer, records_kind_component, 0);
+    component->component = slot;
+    component->catalog = display_slot;
+    component->type = type;
+    component->component_id = records_writer_tail(&writer, name, (uint32_t)strlen(name));
+    apply(&writer);
+}
+
+static void send_item_name(uint32_t seq, uint32_t slot, const char *text) {
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, seq);
+    RecordsProperty *record = records_writer_start(&writer, records_kind_property, 0);
+    record->component = slot;
+    record->key = display_tree_item_label_slot;
+    record->value = records_value_string;
+    record->text = records_writer_tail(&writer, text, (uint32_t)strlen(text));
+    apply(&writer);
+}
+
+static void send_tree_kids(uint32_t seq) {
+    const uint32_t kids[] = {1, 2};
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, seq);
+    RecordsChildren *children = records_writer_start(&writer, records_kind_children, 0);
+    children->template = RECORDS_NONE;
+    children->list = records_writer_tail(&writer, kids, (uint32_t)sizeof kids);
+    apply(&writer);
+}
+
+static void tree_item_letter_skips_space_and_moves(ctest_t *test) {
+    open_surface();
+    send_viewport(3);
+    send_tree_node(4, 0, 0, "root");
+    send_tree_node(5, 1, display_tree_item_kind, "a");
+    send_tree_node(6, 2, display_tree_item_kind, "b");
+    send_item_name(7, 1, "Alpha");
+    send_item_name(8, 2, " Beta");
+    send_tree_kids(9);
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    const SdkComponent *item = &display_package()->components[display_tree_item_kind];
+    CHECK_EQ_U64(test, item->event(1, sdk_event_text, ' '), 0);
+    CHECK_EQ_U64(test, item->event(1, sdk_event_text, 0), 0);
+    CHECK_EQ_U64(test, item->event(1, sdk_event_text, 'z'), 0);
+    CHECK_EQ_U64(test, item->event(1, sdk_event_text, 'a'), 0);
+    CHECK_EQ_U64(test, item->event(2, sdk_event_text, 'a'), 1);
+    CHECK_EQ_U64(test, engine.focus.row, 1);
+}
+
 CTEST_SUITE("display",
+            { "tree_item_letter_skips_space_and_moves", tree_item_letter_skips_space_and_moves },
             { "tree_item_signs_map_to_the_icon_font", tree_item_signs_map_to_the_icon_font },
             { "qrcode_text_evals_do_not_grow_with_length", qrcode_text_evals_do_not_grow_with_length },
             { "the_descriptor_has_every_component", the_descriptor_has_every_component },

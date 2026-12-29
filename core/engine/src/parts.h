@@ -208,6 +208,7 @@ bool scroll_target_shown(const JuiEngine *engine, uint32_t index);
 bool scroll_reveal_caret(JuiEngine *engine);
 void input_key(JuiEngine *engine, uint32_t key);
 void input_text(JuiEngine *engine, uint32_t code_point);
+void input_reveal_moved(JuiEngine *engine, uint32_t from);
 void input_context(JuiEngine *engine);
 void input_activate(JuiEngine *engine, uint32_t index, SdkPoint point);
 void input_focus_shown(JuiEngine *engine, uint32_t index);
