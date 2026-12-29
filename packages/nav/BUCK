@@ -88,3 +88,14 @@ c_test(
         "//records:records",
     ],
 )
+
+c_test(
+    name = "badge_test",
+    srcs = ["tests/badge_test.c"],
+    deps = [
+        ":kit",
+        ":nav",
+        "//core/host:host",
+        "//records:records",
+    ],
+)
