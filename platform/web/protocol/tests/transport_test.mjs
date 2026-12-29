@@ -133,12 +133,12 @@ function actionRecords(component, count, seen = 0) {
 
 function agentCallRecord(seen) {
   const [name, ident, program] = ['ask', 'c1', 40];
-  const pool = 48;
+  const pool = 20;
   const length = pool + name.length;
-  const out = new Uint8Array(96);
+  const out = new Uint8Array(72);
   const activated = 1;
   const words = [out.length, kinds.agentCall, 2, seen, 0, activated, program + length, ident.length, program, length,
-    2, name.length, 7, 0, 0, 0, 0, 9, 0xffff, 0xffffffff, pool, name.length];
+    2 | name.length << 16, 7, 0, 0xffffff09, pool | name.length << 16];
   words.forEach((value, i) => new DataView(out.buffer).setUint32(i * 4, value, true));
   out.set(encoder.encode(name + ident), program + pool);
   return out;
