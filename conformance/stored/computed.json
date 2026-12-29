@@ -1,0 +1,19 @@
+[
+{"id": "root", "component": "Column", "children": ["head", "lines", "total", "paid", "open", "left", "share", "word", "loss"]},
+{"id": "head", "component": "Text", "juiVerbatim": true, "juiSize": "title", "text": "Costs of the bicycle workshop"},
+{"id": "lines", "component": "Column", "juiRows": true, "children": {"path": "/costs", "componentId": "line"}},
+{"id": "line", "component": "Column", "juiShown": {"@call": "juiGreater", "args": {"a": {"@path": "cents"}, "b": 0}}, "children": ["cells"]},
+{"id": "cells", "component": "Row", "justify": "spaceBetween", "children": ["name", "state", "cents"]},
+{"id": "name", "component": "Text", "juiVerbatim": true, "weight": 2, "text": {"@path": "name"}},
+{"id": "state", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@call": "juiPick", "args": {"value": {"@path": "state"}, "from": {"paid": "Paid", "open": "Still open"}, "otherwise": "Look at it"}}},
+{"id": "cents", "component": "Text", "juiVerbatim": true, "text": {"@call": "juiKnown", "args": {"value": {"@call": "juiMoney", "args": {"value": {"@path": "cents"}, "currency": "EUR"}}, "otherwise": "not known"}}},
+{"id": "total", "component": "Text", "juiStrong": true, "text": {"@call": "formatString", "args": {"value": "Total ${juiKnown(value: juiMoney(value: juiSum(values: /costs, field: 'cents'), currency: 'EUR'), otherwise: 'not known')} in ${juiCount(values: /costs)} lines"}}},
+{"id": "paid", "component": "Text", "text": {"@call": "formatString", "args": {"value": "Paid ${juiMoney(value: juiSum(values: /costs, field: 'cents', where: 'state', is: 'paid'), currency: 'EUR')}, open ${juiMoney(value: juiSum(values: /costs, field: 'cents', where: 'state', is: 'open'), currency: 'EUR')}"}}},
+{"id": "open", "component": "Column", "juiShown": {"@call": "juiGreater", "args": {"a": {"@call": "juiCount", "args": {"values": {"@path": "/costs"}, "where": "state", "is": "open"}}, "b": 0}}, "children": ["open_words"]},
+{"id": "open_words", "component": "Text", "text": "Something is still to be paid."},
+{"id": "left", "component": "Text", "text": {"@call": "formatString", "args": {"value": "Left ${juiKnown(value: juiMoney(value: juiSubtract(a: /income, b: juiSum(values: /costs, field: 'cents')), currency: 'EUR'), otherwise: 'not known')}"}}},
+{"id": "share", "component": "Text", "text": {"@call": "formatString", "args": {"value": "Costs are ${juiKnown(value: juiNumber(value: juiShare(part: juiSum(values: /costs, field: 'cents'), whole: /income, decimals: 1)), otherwise: 'an unknown share')} percent of the income"}}},
+{"id": "word", "component": "Text", "juiTone": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@call": "juiSubtract", "args": {"a": {"@path": "/income"}, "b": {"@call": "juiSum", "args": {"values": {"@path": "/costs"}, "field": "cents"}}}}, "b": 0}}, "then": "error", "else": "success", "unknown": "quiet"}}, "text": {"@call": "juiChoose", "args": {"if": {"@call": "juiLess", "args": {"a": {"@call": "juiSubtract", "args": {"a": {"@path": "/income"}, "b": {"@call": "juiSum", "args": {"values": {"@path": "/costs"}, "field": "cents"}}}}, "b": 0}}, "then": "A loss", "else": "A gain", "unknown": "Income is not known yet"}}},
+{"id": "loss", "component": "Column", "juiShown": {"@call": "juiLess", "args": {"a": {"@call": "juiSubtract", "args": {"a": {"@path": "/income"}, "b": {"@call": "juiSum", "args": {"values": {"@path": "/costs"}, "field": "cents"}}}}, "b": 0}}, "children": ["loss_words"]},
+{"id": "loss_words", "component": "Text", "text": "The costs are above the income."}
+]

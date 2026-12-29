@@ -1,0 +1,8 @@
+[
+{"id": "root", "component": "Column", "children": {"path": "/keys/rows", "componentId": "card"}},
+{"id": "card", "component": "Card", "child": "all"},
+{"id": "all", "component": "Row", "align": "center", "children": ["text", "go"]},
+{"id": "text", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "text"}},
+{"id": "go", "component": "Button", "variant": "borderless", "child": "go_t", "action": {"event": {"name": "_go", "context": {"to": "link:store"}}}},
+{"id": "go_t", "component": "Text", "juiVerbatim": true, "text": {"@path": "go"}}
+]

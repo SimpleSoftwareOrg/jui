@@ -12,8 +12,8 @@ static uint32_t resolve_call(Protocol *protocol, uint32_t call, uint8_t *blob) {
     RecordsOp resolved = ops[call];
     uint32_t code = function_resolve(protocol, &name, count, &resolved);
     uint8_t *entry = blob + records_program_header_bytes + call * records_size_op;
-    memcpy(entry + offsetof(RecordsOp, count), &resolved.count, sizeof resolved.count);
-    memcpy(entry + offsetof(RecordsOp, index), &resolved.index, sizeof resolved.index);
+    resolved.offset += records_program_header_bytes + protocol->program.op_count * records_size_op;
+    records_op_pack(&resolved, entry);
     return code;
 }
 

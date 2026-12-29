@@ -228,6 +228,11 @@ JuiExprStatus jui_expr_resume_raw(JuiExpr *expr, const JuiExprInput *input, JuiV
 }
 
 JuiExprStatus jui_expr_answer_raw(JuiExpr *expr, const JuiValue *value) {
+    const JuiValue *arguments = &expr->arguments;
+    bool newest = arguments->type == jui_type_object && arguments->first + arguments->count == expr->member_used;
+    if (newest && value->type <= jui_type_node) {
+        expr->member_used = arguments->first;
+    }
     return push(expr, value);
 }
 

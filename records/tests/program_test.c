@@ -18,7 +18,7 @@ static void op_at(uint32_t length, uint32_t position, RecordsOp *instruction) {
 }
 
 static void store_op(uint32_t position, const RecordsOp *instruction) {
-    memcpy(program_bytes() + records_program_header_bytes + position * sizeof *instruction, instruction, sizeof *instruction);
+    records_op_pack(instruction, program_bytes() + records_program_header_bytes + position * records_size_op);
 }
 
 static void template_program_checks(ctest_t *test) {
@@ -61,7 +61,7 @@ static void bad_ops_are_refused(ctest_t *test) {
     RecordsOp bad = good;
     uint32_t codes[] = {0, records_op_count};
     for (uint32_t i = 0; i < 2; i++) {
-        bad.code = codes[i];
+        bad.code = (uint16_t)codes[i];
         store_op(0, &bad);
         CHECK(test, !records_program_check(program_bytes(), length, false));
     }
@@ -69,7 +69,7 @@ static void bad_ops_are_refused(ctest_t *test) {
     bad.offset = 8;
     store_op(0, &bad);
     CHECK(test, !records_program_check(program_bytes(), length, false));
-    bad.offset = length - 2;
+    bad.offset = (uint16_t)(length - 2);
     store_op(0, &bad);
     CHECK(test, !records_program_check(program_bytes(), length, false));
     store_op(0, &good);
@@ -118,6 +118,30 @@ static void writer_refuses_overflow(ctest_t *test) {
     CHECK(test, writer.failed);
 }
 
+static void equal_texts_are_kept_once(ctest_t *test) {
+    static const uint8_t word[] = "cents";
+    RecordsOp first;
+    RecordsOp second;
+    RecordsOp call;
+    records_program_reset(&writer);
+    records_program_text(&writer, records_op_string, word, 5);
+    records_program_text(&writer, records_op_path, word, 4);
+    records_program_text(&writer, records_op_string, word, 5);
+    records_program_emit(&writer, records_op_object, 1, 0);
+    records_program_text(&writer, records_op_call, word, 5);
+    records_program_emit(&writer, records_op_list, 2, 0);
+    uint32_t length = records_program_finish(&writer, program_bytes(), sizeof program_words);
+    CHECK_EQ_U64(test, length, records_program_header_bytes + 6 * records_size_op + 9);
+    op_at(length, 0, &first);
+    op_at(length, 2, &second);
+    op_at(length, 4, &call);
+    CHECK_EQ_U64(test, first.offset, second.offset);
+    CHECK_EQ_U64(test, first.offset, call.offset);
+    CHECK(test, call.count == RECORDS_NO_CATALOG && call.index == RECORDS_NONE);
+    op_at(length, 1, &second);
+    CHECK(test, second.length == 4 && memcmp(program_bytes() + second.offset, "cent", 4) == 0);
+}
+
 static void components_are_capped(ctest_t *test) {
     records_program_reset(&writer);
     records_program_emit(&writer, records_op_component, 0, records_cap_component - 1);
@@ -151,4 +175,5 @@ CTEST_SUITE("program",
             {"every_op_may_wait_for_the_last", every_op_may_wait_for_the_last},
             {"writer_refuses_overflow", writer_refuses_overflow},
             {"components_are_capped", components_are_capped},
+            {"equal_texts_are_kept_once", equal_texts_are_kept_once},
             {"mutated_programs_stay_inside", mutated_programs_stay_inside})

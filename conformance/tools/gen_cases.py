@@ -7,7 +7,8 @@ Then JUI's own suites, conformance/jui/<name>.yaml, as suite jui_<name>: the sam
 v1.0, or catalogPaths catalogs/basic/v1/catalog.json) is the protocol's own table, &protocol_catalog_basic, with JUI's Basic
 extensions (tools/catalog/basic_extensions.json), and catalogPaths catalogs/<name>/catalog.json of this repository is the protocol's
 generated table of that JUI package, &protocol_catalog_<name>, with its package layout. A get_renderer_capabilities case expects each
-root member it lists, null for a member that must be absent.
+root member it lists, null for a member that must be absent. Last, conformance/stored/<name>.json as suite jui_stored: screens as an
+application keeps them, each a list of components.
 """
 
 import copy
@@ -24,6 +25,7 @@ sys.dont_write_bytecode = True
 GENERATOR = pathlib.Path(__file__).resolve().parents[2] / "tools" / "catalog" / "gen.py"
 JUI_SUITES = pathlib.Path(__file__).resolve().parents[1] / "jui"
 REPOSITORY = pathlib.Path(__file__).resolve().parents[2]
+STORED = pathlib.Path(__file__).resolve().parents[1] / "stored"
 JUI_PREFIX = "jui_"
 BUILTIN_BASIC = "protocol_catalog_basic"
 spec = importlib.util.spec_from_file_location("catalog_gen", GENERATOR)
@@ -101,7 +103,7 @@ NOT_APPLICABLE_ACTIONS = {
 OPS = {"null": "records_op_null", "true": "records_op_true", "false": "records_op_false", "number": "records_op_number",
        "string": "records_op_string", "list": "records_op_list", "object": "records_op_object"}
 LITERAL_CAP = 4000
-VALUE_OPS_CAP = 256
+VALUE_OPS_CAP = 1024
 ID_ARENA_BYTES = 73728
 ID_BLOCK_HEADER = 8
 PROBE_CATALOG = "probe"
@@ -2026,6 +2028,16 @@ class Emitter:
         )
 
 
+def stored_case(path, basic_id):
+    """The case of conformance/stored/NAME.json, a list of components: strict mode takes each of them, for a screen that is stored may be years old."""
+    components = json.loads(path.read_text())
+    packages = [f"catalogs/{found.parent.name}/catalog.json" for found in sorted((REPOSITORY / "catalogs").glob("*/catalog.json"))]
+    surface = {"surfaceId": "stored", "catalogId": basic_id, "components": components}
+    shown = {component["id"]: {"component": component["component"]} for component in components}
+    return {"name": path.stem, "action": "process_messages", "protocolVersion": "1.0", "strictMode": True, "catalogPaths": [BASIC_PATH, *packages],
+            "messages": [{"version": "1.0", "createSurface": surface}], "expect": {"surfaces": {"stored": {"components": shown}}}}
+
+
 def main():
     if len(sys.argv) != 3:
         sys.exit("usage: gen_cases.py A2UI_DIR OUT")
@@ -2047,6 +2059,8 @@ def main():
     for path in sorted(JUI_SUITES.glob("*.yaml")):
         for case in yaml.safe_load(path.read_text()) or []:
             cases.append(emitter.case(build_case(JUI_PREFIX + path.stem, case, own)))
+    for path in sorted(STORED.glob("*.json")):
+        cases.append(emitter.case(build_case(JUI_PREFIX + "stored", stored_case(path, own.basic_id), own)))
     header = ["#include <stddef.h>", "", '#include "conformance/tests/runner/runner.h"', '#include "rt/platform.h"', ""]
     footer = [
         f"static const ConformanceCase conformance_cases[] = {{{', '.join(cases)}}};",

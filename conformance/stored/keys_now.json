@@ -1,0 +1,9 @@
+[
+{"id": "root", "component": "Column", "children": {"path": "/keys/rows", "componentId": "c"}},
+{"id": "c", "component": "Card", "juiTone": "warning", "child": "d"},
+{"id": "d", "component": "Column", "children": ["a", "b", "e"]},
+{"id": "a", "component": "Text", "juiVerbatim": true, "juiSize": "title", "text": {"@path": "title"}},
+{"id": "b", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+{"id": "e", "component": "Button", "child": "f", "action": {"event": {"name": "_go", "context": {"to": "link:store"}}}},
+{"id": "f", "component": "Text", "juiVerbatim": true, "text": {"@path": "go"}}
+]

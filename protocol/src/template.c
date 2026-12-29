@@ -73,7 +73,7 @@ static void unescaped(Template *template, uint32_t start, uint32_t length) {
         kept++;
         place++;
     }
-    instruction->length = kept;
+    instruction->length = (uint16_t)kept;
     program->pool_used = instruction->offset + kept;
 }
 
@@ -273,7 +273,7 @@ static void resolve_nested(Template *template, const TemplateFrame *frame) {
     const ProtocolCatalog *catalog = catalog_table(protocol, template->catalog);
     RecordsOp *call = &protocol->program.ops[protocol->program.op_count - 1];
     ProtocolText name = {template->text + frame->name, frame->name_length};
-    call->count = template->catalog;
+    call->count = (uint16_t)template->catalog;
     call->index = catalog_function(catalog, &name);
     bool open = (catalog->flags & catalog_open_functions) != 0;
     if (call->index == RECORDS_NONE && !open && protocol->strict) {

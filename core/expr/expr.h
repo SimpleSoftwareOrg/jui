@@ -8,7 +8,7 @@
 #include "records/records.h"
 
 enum {
-    jui_expr_member_cap = records_cap_program_ops + 32,
+    jui_expr_member_cap = 544,
     jui_expr_scratch_bytes = 4096,
     jui_expr_walk_cap = 2048,
     jui_expr_kept_cap = 8

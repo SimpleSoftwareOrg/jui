@@ -124,6 +124,6 @@ uint32_t function_resolve(Protocol *protocol, const ProtocolText *name, uint32_t
     if (code != 0 || slot == RECORDS_NONE) {
         return code;
     }
-    call->count = slot;
+    call->count = (uint16_t)slot;
     return resolve_in(protocol, name, count, call);
 }

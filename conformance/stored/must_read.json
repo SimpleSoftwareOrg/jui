@@ -1,0 +1,16 @@
+[
+{"id": "root", "component": "Column", "children": {"path": "/reading/rows", "componentId": "reading_all"}},
+{"id": "reading_all", "component": "Column", "children": ["headline", "card"]},
+{"id": "headline", "component": "Text", "juiVerbatim": true, "juiSize": "title", "text": {"@path": "headline"}},
+{"id": "card", "component": "Card", "juiTone": "warning", "child": "card_in"},
+{"id": "card_in", "component": "Column", "children": ["card_head", "unread", "foot"]},
+{"id": "card_head", "component": "Text", "juiTone": "warning", "text": "### Please read"},
+{"id": "unread", "component": "Column", "juiRows": true, "children": {"path": "rows", "componentId": "article"}},
+{"id": "article", "component": "Button", "variant": "borderless", "child": "article_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+{"id": "article_line", "component": "Row", "align": "center", "children": ["article_words", "article_go"]},
+{"id": "article_words", "component": "Column", "weight": 1, "children": ["article_title", "article_sub"]},
+{"id": "article_title", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@path": "title"}},
+{"id": "article_sub", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "line_words"}},
+{"id": "article_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"},
+{"id": "foot", "component": "Text", "variant": "caption", "text": "An article stays here until you have said that you read it."}
+]

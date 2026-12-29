@@ -1,0 +1,14 @@
+[
+{"id": "root", "component": "Column", "children": {"path": "/costs/rows", "componentId": "a"}},
+{"id": "a", "component": "Column", "children": ["b", "k"]},
+{"id": "b", "component": "Column", "juiRows": true, "children": {"path": "lines", "componentId": "c"}},
+{"id": "c", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["d", "h"]},
+{"id": "d", "component": "Column", "weight": 1, "children": ["e", "f"]},
+{"id": "e", "component": "Text", "juiVerbatim": true, "text": {"@path": "name"}},
+{"id": "f", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "how"}},
+{"id": "h", "component": "Text", "juiVerbatim": true, "text": {"@path": "amount"}},
+{"id": "k", "component": "Column", "juiRows": true, "children": {"path": "total", "componentId": "l"}},
+{"id": "l", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["m", "n"]},
+{"id": "m", "component": "Text", "juiVerbatim": true, "weight": 1, "juiStrong": true, "text": {"@path": "name"}},
+{"id": "n", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@path": "amount"}}
+]

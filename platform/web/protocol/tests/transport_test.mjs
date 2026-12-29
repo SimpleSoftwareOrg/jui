@@ -104,7 +104,7 @@ function componentSlot(bytes, ident) {
 function actionRecords(component, count, seen = 0) {
   const pool = encoder.encode('namepresscontext');
   const ops = [[5, 0, 0, 0, 4], [5, 0, 0, 4, 5], [5, 0, 0, 9, 7], [7, 0, 0, 0, 0], [7, 2, 0, 0, 0]];
-  const poolStart = 8 + ops.length * 20;
+  const poolStart = 4 + ops.length * 8;
   const program = poolStart + pool.length;
   const actionBytes = (64 + program + 7) & ~7;
   const out = new Uint8Array(32 + count * actionBytes);
@@ -119,9 +119,13 @@ function actionRecords(component, count, seen = 0) {
     data.setUint32(at + 40, 64, true);
     data.setUint32(at + 44, program, true);
     data.setUint32(at + 56, seen, true);
-    data.setUint32(at + 64, ops.length, true);
-    data.setUint32(at + 68, pool.length, true);
-    ops.forEach((op, k) => op.forEach((value, j) => data.setUint32(at + 72 + k * 20 + j * 4, j === 3 && op[4] ? value + poolStart : value, true)));
+    data.setUint16(at + 64, ops.length, true);
+    data.setUint16(at + 66, pool.length, true);
+    ops.forEach(([code, size, , offset, length], k) => {
+      const place = at + 68 + k * 8;
+      data.setUint8(place, code);
+      [size, length ? offset + poolStart : 0, length].forEach((value, j) => data.setUint16(place + 2 + j * 2, value, true));
+    });
     out.set(pool, at + 64 + poolStart);
   }
   return out;

@@ -1,0 +1,21 @@
+[
+{"id": "root", "component": "Column", "children": {"path": "/sold/rows", "componentId": "a"}},
+{"id": "a", "component": "Column", "children": ["k", "b", "r"]},
+{"id": "b", "component": "Column", "juiRows": true, "children": ["m", "c"]},
+{"id": "c", "component": "Column", "juiRows": true, "children": {"path": "counts", "componentId": "d"}},
+{"id": "d", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["e", "f"]},
+{"id": "e", "component": "Text", "weight": 1, "juiVerbatim": true, "text": {"@path": "name"}},
+{"id": "f", "component": "Text", "juiVerbatim": true, "text": {"@path": "number"}},
+{"id": "k", "component": "Column", "children": {"path": "words", "componentId": "l"}},
+{"id": "l", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
+{"id": "m", "component": "Column", "juiRows": true, "children": {"path": "lines", "componentId": "n"}},
+{"id": "n", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["o", "p", "q"]},
+{"id": "o", "component": "Text", "weight": 1, "juiVerbatim": true, "text": {"@path": "name"}},
+{"id": "p", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "count_words"}},
+{"id": "q", "component": "Text", "juiVerbatim": true, "text": {"@path": "amount"}},
+{"id": "r", "component": "Column", "juiRows": true, "children": {"path": "totals", "componentId": "s"}},
+{"id": "s", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["t", "v"]},
+{"id": "t", "component": "Column", "weight": 1, "children": ["u"]},
+{"id": "u", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@path": "name"}},
+{"id": "v", "component": "Text", "juiVerbatim": true, "juiStrong": true, "text": {"@path": "amount"}}
+]

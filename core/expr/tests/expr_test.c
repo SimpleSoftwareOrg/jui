@@ -129,7 +129,7 @@ static void index_and_lists(ctest_t *test) {
     CHECK(test, run(&value) == jui_expr_ok && value.type == jui_type_list && value.count == 2);
 }
 
-static const uint32_t most_values = records_cap_program_ops - 1;
+static const uint32_t most_values = 511;
 
 static void numbers_from(uint32_t first, uint32_t count) {
     for (uint32_t i = 0; i < count; i++) {

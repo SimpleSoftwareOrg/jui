@@ -1,0 +1,16 @@
+[
+{"id": "root", "component": "Column", "children": ["lost", "group", "calm", "drinks"]},
+{"id": "lost", "component": "Column", "children": {"path": "/group/none", "componentId": "lost_words"}},
+{"id": "lost_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+{"id": "group", "component": "Column", "children": {"path": "/group/rows", "componentId": "group_notes"}},
+{"id": "group_notes", "component": "Column", "children": {"path": "notes", "componentId": "group_note"}},
+{"id": "group_note", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "words"}},
+{"id": "calm", "component": "Column", "children": {"path": "/drinks/none", "componentId": "calm_words"}},
+{"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+{"id": "drinks", "component": "Column", "juiRows": true, "children": {"path": "/drinks/rows", "componentId": "drink"}},
+{"id": "drink", "component": "Button", "variant": "borderless", "child": "drink_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+{"id": "drink_line", "component": "Row", "align": "center", "children": ["drink_name", "drink_end", "drink_go"]},
+{"id": "drink_name", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "name"}},
+{"id": "drink_end", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "end_words"}},
+{"id": "drink_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
+]
