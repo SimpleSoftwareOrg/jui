@@ -65,6 +65,7 @@ At a2ui `1dec625a` (`a2ui.version`): 705 pass, 0 fail (baseline), 7 not implemen
 | url_security_policy | a URL policy for media, navigation and embeds | none yet | other: a proposal (`specification/proposals/url_security_policy.md`), not part of v1.0; no upstream core harness runs it (#4045) |
 | data_context | v0.9 | none | other |
 | jui_basic_extensions | JUI's Basic extension properties and their capabilities key ([above](#juis-own-cases)) | protocol | pass |
+| jui_stored | `conformance/stored/<name>.json`, screens as an application keeps them for years, each a list of components, one a line: every build must accept each of them in strict mode with all catalogs of this repository. Files are added and never changed; most are screens of the public repository SimpleSoftwareOrg/Simple | protocol | pass |
 | jui_package_catalogs | package enumeration values as numbers, the nine known catalogs and the catalog cap in one connection ([above](#juis-own-cases)) | protocol | pass |
 
 The baseline is empty. `data_model/test_data_model_rejects_excessive_list_index` is counted as other (not applicable): it

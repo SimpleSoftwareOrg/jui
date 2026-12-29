@@ -204,9 +204,47 @@ advertise them as `org_simplesoftware_jui_basic`.
 | Button | `juiBusy` | DynamicBoolean | while true the Button waits for the agent: it draws disabled with a progress mark before its label, takes no press, focus or shortcut, and is announced as busy and disabled ([busy Button](#busy-button-609)) |
 | List | `juiSelection` | DataBinding only | the path the List writes its selection to (the core selection model); a literal or a call is refused |
 | List | `juiSelectionMode` | `"single"` \| `"multiple"` | how many items can be selected (default `single`) |
+| Column | `juiShown` | DynamicBoolean, or a check such as `required` | false or not known: the Column takes no room and builds none of its children ([Functions that compute](#functions-that-compute)) |
 | Column, List | `juiRows` | boolean | children touch with one thin Divider-coloured line between them, no gap, at least `max(control_height, line_height_body + 2 * gap)` high ([Rows](#rows)) |
 | Column, List | `juiRowLines` | boolean | `false` draws no line and leaves no room for one between rows of `juiRows`; true or left out keeps the line |
 | TextField, CheckBox, ChoicePicker, Slider, DateTimeInput | `disabled` | DynamicBoolean | while true the input takes no focus, no tap and no change, draws the disabled look and is announced as disabled (ChoicePicker keeps it in slot 8, after `weight` at 7) |
+
+## Functions that compute
+
+*Ticket #2434.* Besides the functions of the Basic catalog, JUI knows these. They need no `catalogId`, stand in JSON and inside `${...}`, may be nested, and
+are listed under `functions` in the capability `org_simplesoftware_jui_basic`. An argument with a question mark may be left out.
+
+| Function | Arguments | Result |
+|---|---|---|
+| `juiAdd`, `juiSubtract`, `juiMultiply` | `a`, `b` | exact, so cents stay cents |
+| `juiDivide` | `a`, `b`, `decimals`? (0 to 6, 0) | a divided by b, rounded |
+| `juiShare` | `part`, `whole`, `decimals`? | part in percent of whole, rounded: 25 of 200 is 12.5 with one decimal |
+| `juiEqual`, `juiLess`, `juiGreater`, `juiAtLeast`, `juiAtMost` | `a`, `b` | true or false; numbers by size, two texts letter by letter, so dates as `2026-12-29` compare rightly |
+| `juiChoose` | `if`, `then`, `else`?, `unknown`? | one of the values; `unknown` when `if` is not known |
+| `juiPick` | `value`, `from` (an object, JSON only), `otherwise`? | the entry of `from` named like `value` |
+| `juiKnown` | `value`, `otherwise` | `value`, or `otherwise` when it is not known or an empty text |
+| `juiSum`, `juiSmallest`, `juiLargest` | `values`, `field`?, `where`?, `is`? | over a list; the sum of an empty one is 0, its smallest is not known |
+| `juiCount` | `values`, `where`?, `is`? | how many entries |
+| `juiMoney` | `value`, `currency`, `grouping`? | minor units as an amount: 431050 is `4,310.50 €` |
+| `juiNumber` | `value`, `decimals`?, `grouping`? | a number as text without zeros at its end |
+
+- **Not known stays not known.** A value that is missing or is no number, a division by zero, and a number or an intermediate result of
+  4,611,686,018,427,387,904 (2^62) or more in its digits give null, never 0 and never a wrong number. So does every calculation with such a value in it,
+  and a sum in which one entry lacks the field. `juiMoney` and `juiNumber` write nothing for it: put `juiKnown` around them with the words that stand there instead.
+- **Rounding** happens once, at the end, to the nearest; exactly half goes away from zero.
+- `where` keeps the entries whose field of that name equals `is`; without `is`, those whose field is true.
+- `not` makes true out of not known, as in the specification. Take the opposite comparison instead.
+- A value is worked out again only when a record writes a path it reads.
+- A text that `juiChoose`, `juiPick` or `juiKnown` picks is drawn where it stands and takes no frame text ([limits.md](../limits.md#frame-text)).
+
+**Parts that come and go.** A `Column` with `juiShown` false or not known stays as one empty node: its children are not built, their values not worked out,
+and among `juiRows` it is no row and gets no line. Left out, the Column is shown.
+
+```json
+{"id": "loss", "component": "Column", "juiShown": {"@call": "juiLess", "args": {"a": {"@path": "/left"}, "b": 0}}, "children": ["loss_words"]}
+```
+
+`scenarios/basic/computed.jsonl` shows a table whose total, share and words are computed in the page.
 
 ## Video and AudioPlayer
 
