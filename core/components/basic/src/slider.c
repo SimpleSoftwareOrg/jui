@@ -105,9 +105,15 @@ static uint32_t pressed_at(SdkNode node, const BasicRange *range, uint32_t kind,
 
 static uint32_t key_value(SdkNode node, const BasicRange *range, uint32_t key) {
     int32_t value = basic_slider_snapped(node, range, sdk_number(node, jui_basic_slider_value));
+    int32_t tenth = (range->high - range->low) / decimal_base;
+    int32_t page = basic_slider_snapped(node, range, range->low + (tenth > range->step ? tenth : range->step)) - range->low;
     switch (key) {
-    case sdk_key_left: return set_value(node, range, value - range->step);
-    case sdk_key_right: return set_value(node, range, value + range->step);
+    case sdk_key_left:
+    case sdk_key_down: return set_value(node, range, value - range->step);
+    case sdk_key_right:
+    case sdk_key_up: return set_value(node, range, value + range->step);
+    case sdk_key_page_down: return set_value(node, range, value - page);
+    case sdk_key_page_up: return set_value(node, range, value + page);
     case sdk_key_home: return set_value(node, range, range->low);
     case sdk_key_end: return set_value(node, range, range->high);
     default: return 0;
