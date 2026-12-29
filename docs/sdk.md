@@ -468,8 +468,11 @@ declares it for the Button, so the shortcut runs the Button's action ([`scenario
 **Undo and redo (#127).** Every local data-model write (a text editor, `sdk_write_*`, `sdk_list_*`, `sdk_option` choices) is an undo
 step in one bounded history (`JuiHistory`, `jui_history_cap` changes in `jui_history_bytes`), except: local text (`sdk_ref_local`),
 selection writes, masked editor writes (#909), and any write preceded by `sdk_history_quiet(node)`. A package that writes something the
-person did not type or choose calls `sdk_history_quiet` first; today only the Dock, DateRangePicker, the DataGrid, when its header box clears more than 256 rows, and the DataPager, for a page that a new size leaves as it was, do; others, such as a Dialog's open, are still
-steps. A change is a pair of record runs: the `data_write` / `data_delete` records that put back the values its paths had before, and
+person did not type or choose calls `sdk_history_quiet` first. Writing a panel's `open` flag leaves no step (`Popover`, `Menu`, `Select`,
+`DateRangePicker` and `WhenInput` on open and close; `Dialog`, `Sheet`, `Drawer`, `Toast` and `Palette` on close, where the package writes it),
+nor do `Palette` writing or restoring `chosen`, `ListDetail` clearing `chosen` on Escape, `Calendar` turning `month`, the `Dock`, the `DataGrid`
+when its header box clears more than 256 rows, the `DataPager` for a page that a new size leaves as it was, or a held key of `CartLine` or `Keypad`.
+Opening or closing an entry of a `Tree` is still a step. A change is a pair of record runs: the `data_write` / `data_delete` records that put back the values its paths had before, and
 the `data_write` / `data_delete` records it applied, so undo and redo apply records and replay sees only the keys that caused them.
 
 - Grouping: writes to one path caused by one input record form one change (a paste, an IME commit, a component's batch). Typing into the same text
