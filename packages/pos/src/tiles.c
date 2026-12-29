@@ -3,7 +3,8 @@
 
 enum {
     default_columns = 3,
-    tile_ems = 4
+    tile_ems = 4,
+    word_byte_limit = 255
 };
 
 static uint32_t grid_columns(SdkNode node, uint32_t width) {
@@ -28,14 +29,66 @@ static bool disabled(SdkNode node) {
     return sdk_number(node, pos_product_tile_disabled) != 0;
 }
 
-static uint32_t centered_text(SdkNode node, uint32_t slot, SdkPoint point, uint32_t width) {
-    uint32_t style = slot == pos_product_tile_price ? sdk_style_caption : (disabled(node) ? sdk_style_placeholder : sdk_style_body);
+static uint32_t inner_width(uint32_t width) {
     uint32_t inset = sdk_token(sdk_token_gap) * pos_halves;
-    uint32_t inner = width > inset ? width - inset : 0;
+    return width > inset ? width - inset : 0;
+}
+
+static uint32_t badge_bottom(SdkNode node, uint32_t width) {
+    if (sdk_text_length(node, pos_product_tile_badge) == 0) {
+        return 0;
+    }
+    uint32_t inset = sdk_token(sdk_token_gap) / pos_halves;
+    return inset + sdk_height(sdk_text_size(node, pos_product_tile_badge, sdk_style_inverse, width));
+}
+
+static bool put_word_byte(uint32_t byte, uint32_t *held) {
+    (*held)++;
+    return *held <= word_byte_limit && sdk_scratch_put(byte) != 0;
+}
+
+static bool word_fits(SdkNode node, uint32_t style, uint32_t inner) {
+    bool fits = sdk_width(sdk_text_size(node, sdk_ref_scratch, style, 0)) <= inner;
+    sdk_scratch_clear();
+    return fits;
+}
+
+static bool words_fit(SdkNode node, uint32_t style, uint32_t inner) {
+    uint32_t held = 0;
+    sdk_scratch_clear();
+    for (uint32_t i = 0; ; i++) {
+        uint32_t byte = sdk_text_byte(node, pos_product_tile_label, i);
+        if (byte == ' ' || byte == sdk_byte_end) {
+            if (!word_fits(node, style, inner)) { return false; }
+            if (byte == sdk_byte_end) { return true; }
+            held = 0;
+        } else if (!put_word_byte(byte, &held)) {
+            return false;
+        }
+    }
+}
+
+static uint32_t centered_text(SdkNode node, uint32_t slot, SdkPoint point, uint32_t width) {
+    uint32_t style = sdk_style_caption;
+    uint32_t inner = inner_width(width);
     SdkSize measured = sdk_text_size(node, slot, style, 0);
     SdkPoint spot = sdk_point(sdk_left(point) + pos_centered(width, pos_less(sdk_width(measured), inner)), sdk_top(point));
     sdk_text_draw_width(node, slot, spot, style | sdk_text_one_line | inner << sdk_text_width_shift);
     return sdk_height(measured);
+}
+
+static uint32_t paint_label(SdkNode node, SdkPoint point, uint32_t width, uint32_t room) {
+    uint32_t style = disabled(node) ? sdk_style_placeholder : sdk_style_body;
+    uint32_t inner = inner_width(width);
+    SdkSize single = sdk_text_size(node, pos_product_tile_label, style, 0);
+    uint32_t line = sdk_height(single);
+    SdkSize wrapped = room != 0 ? sdk_text_size(node, pos_product_tile_label, style, inner) : single;
+    bool two = line > 0 && sdk_height(wrapped) == line * pos_halves;
+    two = two && room >= line + badge_bottom(node, width) && words_fit(node, style, inner);
+    SdkSize shown = two ? wrapped : single;
+    SdkPoint spot = sdk_point(sdk_left(point) + pos_centered(width, pos_less(sdk_width(shown), inner)), sdk_top(point) - (two ? line : 0));
+    sdk_text_draw_width(node, pos_product_tile_label, spot, style | (two ? 0 : sdk_text_one_line) | inner << sdk_text_width_shift);
+    return line;
 }
 
 static void paint_badge(SdkNode node, SdkPoint point, uint32_t width) {
@@ -74,7 +127,8 @@ void pos_tile_paint(SdkNode node, SdkPoint point, SdkSize size) {
         sdk_icon(sdk_point(sdk_left(point) + pos_centered(sdk_width(size), icon), top), sdk_size(icon, icon), (uint32_t)sign, sdk_style_body);
     }
     top += icon + sdk_token(sdk_token_gap);
-    top += centered_text(node, pos_product_tile_label, sdk_point(sdk_left(point), top), sdk_width(size));
+    uint32_t room = sign == shared_icon_none ? top - sdk_top(point) : 0;
+    top += paint_label(node, sdk_point(sdk_left(point), top), sdk_width(size), room);
     centered_text(node, pos_product_tile_price, sdk_point(sdk_left(point), top), sdk_width(size));
     paint_badge(node, point, sdk_width(size));
     if (!disabled(node)) {
