@@ -55,18 +55,31 @@ static uint32_t moved(SdkNode node, uint32_t key) {
     return 1;
 }
 
-uint32_t form_option_event(SdkNode node, uint32_t kind, uint32_t argument) {
+static uint32_t typed(SdkNode node, uint32_t kind, uint32_t argument) {
     SdkNode parent = sdk_parent(node);
+    if (sdk_kind(parent) == form_select) {
+        return kind == sdk_event_text ? form_select_letter(parent, index_of(parent, node) + 1, argument) : 0;
+    }
+    if (sdk_kind(parent) != form_auto_complete) {
+        return 0;
+    }
+    if (kind == sdk_event_text) {
+        return form_suggest_type(parent, sdk_edit_insert, argument);
+    }
+    return kind == sdk_event_key && argument == sdk_key_backspace ? form_suggest_type(parent, sdk_edit_erase_back, 0) : 0;
+}
+
+uint32_t form_option_event(SdkNode node, uint32_t kind, uint32_t argument) {
     if (kind == sdk_event_key && moved(node, argument) != 0) {
         return 1;
     }
-    if (kind == sdk_event_text && sdk_kind(parent) == form_select) {
-        return form_select_letter(parent, index_of(parent, node) + 1, argument);
+    if (typed(node, kind, argument) != 0) {
+        return 1;
     }
     if (!form_activates(kind, argument)) {
         return form_held(kind);
     }
-    if (sdk_kind(parent) == form_auto_complete) {
+    if (sdk_kind(sdk_parent(node)) == form_auto_complete) {
         form_suggest_take(node);
     } else {
         form_choose(node);
