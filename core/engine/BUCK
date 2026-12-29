@@ -140,6 +140,19 @@ c_test(
 )
 
 c_test(
+    name = "selection_modifier_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/selection_modifier_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "packages_test",
     srcs = [
         "tests/kit.c",
