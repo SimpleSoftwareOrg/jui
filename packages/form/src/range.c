@@ -29,11 +29,15 @@ static uint32_t cursor(SdkNode node) {
     uint32_t moved = sdk_state(node) & form_serial_mask;
     uint32_t start = form_serial_in(node, form_date_range_picker_start);
     uint32_t least = form_serial_in(node, form_date_range_picker_min);
-    uint32_t fallback = least != 0 ? least : form_serial(form_today());
+    uint32_t most = form_serial_in(node, form_date_range_picker_max);
     if (moved != 0) {
         return moved;
     }
-    return start != 0 ? start : fallback;
+    if (start != 0) {
+        return start;
+    }
+    uint32_t today = form_serial(form_today());
+    return form_more(least, most != 0 ? form_less(today, most) : today);
 }
 
 static FormDayMarks marks_of(SdkNode node) {
