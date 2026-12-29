@@ -1,0 +1,15 @@
+{"scenario": {"title": "Menu with long labels at 200 % text on a 360 px touch screen (#2404): long labels wrap onto more lines instead of losing their end, a press on the last line chooses the item and closes the menu, and at 720 px the first item is one line high again", "matrix": ["ant-light-touch"], "device": "phone"}}
+{"viewport": [360, 640]}
+{"preferences": {"textScale": 200}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"open": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["menu"]}, {"id": "menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/open"}, "children": ["anchor", "send", "copy", "delete"]}, {"id": "anchor", "component": "Button", "child": "anchor_word", "action": {"event": {"name": "openMenu"}}}, {"id": "anchor_word", "component": "Text", "text": "More"}, {"id": "send", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Send the guest list to everybody at the door", "action": {"event": {"name": "send"}}}, {"id": "copy", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Copy", "action": {"event": {"name": "copy"}}}, {"id": "delete", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Delete the event with all its guests", "action": {"event": {"name": "delete"}}}]}}
+{"expect": {"data": {"/open": false}}}
+{"tap": "anchor"}
+{"expect": {"data": {"/open": true}, "a11y": {"send": {"role": "menuitem", "name": "Send the guest list to everybody at the door", "box": [0, 80, 360, 144]}, "copy": {"role": "menuitem", "name": "Copy", "box": [0, 224, 360, 64]}, "delete": {"role": "menuitem", "name": "Delete the event with all its guests", "box": [0, 288, 360, 104]}}}}
+{"pointer": ["down", 100, 370]}
+{"pointer": ["up", 100, 370]}
+{"expect": {"actions": [{"name": "delete", "sourceComponentId": "delete"}], "data": {"/open": false}}}
+{"viewport": [720, 640]}
+{"tap": "anchor"}
+{"expect": {"data": {"/open": true}, "a11y": {"send": {"role": "menuitem", "name": "Send the guest list to everybody at the door", "box": [0, 80, 687, 64]}, "copy": {"role": "menuitem", "name": "Copy", "box": [0, 144, 687, 64]}, "delete": {"role": "menuitem", "name": "Delete the event with all its guests", "box": [0, 208, 687, 64]}}}}

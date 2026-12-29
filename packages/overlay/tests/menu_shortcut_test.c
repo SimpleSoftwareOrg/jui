@@ -294,7 +294,8 @@ static void words_too_long_alone_ellipsize_without_shortcut(ctest_t *test) {
     const ItemSpec items[2] = {{long_bill, icon_print_enum, print_shortcut}, {0, 0, 0}};
     build_menu_at(overlay_menu_kind, phone_width, scale_large, items);
     CHECK(test, !has_drawn_text(print_shortcut));
-    CHECK(test, has_drawn_prefix_with_ellipsis(print_bill));
+    CHECK(test, has_drawn_text(long_bill));
+    CHECK(test, !has_drawn_prefix_with_ellipsis(print_bill));
     CHECK(test, has_description(print_shortcut));
     finish_overlay();
 }

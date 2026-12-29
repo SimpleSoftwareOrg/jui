@@ -10,13 +10,21 @@ static uint32_t lead_width(SdkNode node) {
     return shown ? sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_gap) : 0;
 }
 
+static uint32_t label_height(SdkNode node, uint32_t width) {
+    uint32_t line = sdk_token(sdk_token_line_height_body);
+    uint32_t height = width > 0 ? sdk_height(sdk_text_size(node, overlay_menu_item_label, sdk_style_body, width)) : 0;
+    return overlay_more(height, line);
+}
+
 SdkSize overlay_item_measure(SdkNode node, SdkSize max) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
+    uint32_t fixed = padding * overlay_halves + lead_width(node);
     SdkSize label = sdk_text_size(node, overlay_menu_item_label, sdk_style_body, 0);
     SdkSize shortcut = sdk_text_size(node, overlay_menu_item_shortcut, sdk_style_caption, 0);
     uint32_t tail = sdk_width(shortcut) > 0 ? sdk_width(shortcut) + padding : 0;
-    (void)max;
-    return sdk_size(padding * overlay_halves + lead_width(node) + sdk_width(label) + tail, sdk_token(sdk_token_control_height));
+    uint32_t room = sdk_width(max) > fixed ? sdk_width(max) - fixed : 0;
+    uint32_t extra = label_height(node, room) - sdk_token(sdk_token_line_height_body);
+    return sdk_size(fixed + sdk_width(label) + tail, sdk_token(sdk_token_control_height) + extra);
 }
 
 static uint32_t item_style(SdkNode node) {
@@ -31,7 +39,7 @@ static void paint_icon(SdkNode node, SdkPoint point, SdkSize size, uint32_t sign
 
 static void paint_words(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t padding = sdk_token(sdk_token_control_padding);
-    uint32_t top = sdk_top(point) + overlay_centered(sdk_height(size), sdk_token(sdk_token_line_height_body));
+    uint32_t line = sdk_token(sdk_token_line_height_body);
     uint32_t shortcut = sdk_width(sdk_text_size(node, overlay_menu_item_shortcut, sdk_style_caption, 0));
     uint32_t right = sdk_left(point) + sdk_width(size);
     uint32_t start = sdk_left(point) + padding + lead_width(node);
@@ -41,7 +49,10 @@ static void paint_words(SdkNode node, SdkPoint point, SdkSize size) {
     bool fits = shortcut > 0 && right >= end && label <= right - end;
     uint32_t stop = fits ? end : start + padding;
     uint32_t inner = right > stop ? right - stop : 0;
-    sdk_text_draw_width(node, overlay_menu_item_label, sdk_point(start, top), item_style(node) | sdk_text_one_line | inner << sdk_text_width_shift);
+    uint32_t height = fits ? line : label_height(node, inner);
+    uint32_t top = sdk_top(point) + overlay_centered(sdk_height(size), height);
+    uint32_t mode = height > line ? 0 : sdk_text_one_line;
+    sdk_text_draw_width(node, overlay_menu_item_label, sdk_point(start, top), item_style(node) | mode | inner << sdk_text_width_shift);
     if (fits) {
         sdk_text_draw_width(node, overlay_menu_item_shortcut, sdk_point(right - tail, top), sdk_style_caption | sdk_text_one_line | sdk_text_uncut);
     }
