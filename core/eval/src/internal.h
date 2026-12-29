@@ -79,7 +79,7 @@ JuiExprStatus eval_fail_raw(const char *reason, const uint8_t *bytes, uint32_t l
 bool eval_bounds_hold(const EvalCall *call, double number);
 bool eval_decimals(const EvalCall *call, uint32_t fallback, uint32_t *decimals);
 bool eval_grouping(const EvalCall *call);
-bool eval_amount(const EvalCall *call, JuiNumber *number);
+bool eval_amount(const EvalCall *call, bool known_only, JuiNumber *number);
 JuiExprStatus eval_required_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_regex_call(const EvalCall *call, JuiValue *result);
 JuiExprStatus eval_length_call(const EvalCall *call, JuiValue *result);

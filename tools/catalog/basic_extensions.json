@@ -1,9 +1,9 @@
 {
   "Text": {
     "juiVerbatim": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the text stands as it is: # signs make no heading."},
-    "juiTone": {"oneOf": [{"type": "string", "enum": ["quiet", "accent", "success", "warning", "error"]}, {"$ref": "common_types.json#/$defs/DataBinding"}], "description": "JUI extension: the colour of the text: quiet for what matters less, accent for what is going on or stands out, success, warning, error. A person who does not see the colour must read the same in the words."},
+    "juiTone": {"oneOf": [{"type": "string", "enum": ["quiet", "accent", "success", "warning", "error"]}, {"$ref": "common_types.json#/$defs/DataBinding"}, {"$ref": "common_types.json#/$defs/FunctionCall"}], "description": "JUI extension: the colour of the text: quiet for what matters less, accent for what is going on or stands out, success, warning, error. A person who does not see the colour must read the same in the words."},
     "juiStrong": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the text is drawn heavier, in its own size. A title is a heading (# signs), not a strong text."},
-    "juiSize": {"oneOf": [{"type": "string", "enum": ["title", "figure"]}, {"$ref": "common_types.json#/$defs/DataBinding"}], "description": "JUI extension: the size of the text, title or figure; a figure that does not fit on one line is drawn at title size. It does not change the role."}
+    "juiSize": {"oneOf": [{"type": "string", "enum": ["title", "figure"]}, {"$ref": "common_types.json#/$defs/DataBinding"}, {"$ref": "common_types.json#/$defs/FunctionCall"}], "description": "JUI extension: the size of the text, title or figure; a figure that does not fit on one line is drawn at title size. It does not change the role."}
   },
   "TextField": {
     "readOnly": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: the text can be selected and copied, never changed."},
@@ -14,13 +14,13 @@
     "juiShortcut": {"$ref": "common_types.json#/$defs/DynamicString", "description": "JUI extension: a keyboard shortcut that runs the Button's action, such as \"Mod+S\", \"Ctrl+Shift+P\", \"Delete\" or \"F2\"."},
     "juiBusy": {"$ref": "common_types.json#/$defs/DynamicBoolean", "description": "JUI extension: while true the Button waits for the agent: it shows a progress mark, takes no press, focus or shortcut, and is announced as busy and disabled."},
     "juiBusyOnPress": {"type": "boolean", "description": "JUI extension: the Button is busy, as with juiBusy, from its own press until the agent answers: a write of the path juiBusy is bound to, or without one any write for the surface after at least 1 s; 10 s at most. Say true for an action that must not go out twice."},
-    "juiTone": {"oneOf": [{"type": "string", "enum": ["error"]}, {"$ref": "common_types.json#/$defs/DataBinding"}], "description": "JUI extension: error makes the Button red: its action throws something away and cannot be undone (delete, void, discard). Not for no, cancel or close. The label says what is thrown away."}
+    "juiTone": {"oneOf": [{"type": "string", "enum": ["error"]}, {"$ref": "common_types.json#/$defs/DataBinding"}, {"$ref": "common_types.json#/$defs/FunctionCall"}], "description": "JUI extension: error makes the Button red: its action throws something away and cannot be undone (delete, void, discard). Not for no, cancel or close. The label says what is thrown away."}
   },
   "Icon": {
-    "juiTone": {"oneOf": [{"type": "string", "enum": ["quiet", "accent", "success", "warning", "error"]}, {"$ref": "common_types.json#/$defs/DataBinding"}], "description": "JUI extension: the colour of the sign: quiet, accent, success, warning, error. The words beside it say the same."}
+    "juiTone": {"oneOf": [{"type": "string", "enum": ["quiet", "accent", "success", "warning", "error"]}, {"$ref": "common_types.json#/$defs/DataBinding"}, {"$ref": "common_types.json#/$defs/FunctionCall"}], "description": "JUI extension: the colour of the sign: quiet, accent, success, warning, error. The words beside it say the same."}
   },
   "Card": {
-    "juiTone": {"oneOf": [{"type": "string", "enum": ["warning"]}, {"$ref": "common_types.json#/$defs/DataBinding"}], "description": "JUI extension: warning draws the Card's frame in the warning text colour, with no other ground. The Card's own words must say what is asked; tone says nothing to a screen reader."}
+    "juiTone": {"oneOf": [{"type": "string", "enum": ["warning"]}, {"$ref": "common_types.json#/$defs/DataBinding"}, {"$ref": "common_types.json#/$defs/FunctionCall"}], "description": "JUI extension: warning draws the Card's frame in the warning text colour, with no other ground. The Card's own words must say what is asked; tone says nothing to a screen reader."}
   },
   "Column": {
     "juiRows": {"type": "boolean", "description": "JUI extension: children touch with one thin line between them; each row is at least max(control_height, line_height_body + 2 * gap) high."},

@@ -139,7 +139,7 @@ static JuiExprStatus emit_amount(const EvalCall *call, AmountForm form, JuiNumbe
 static JuiExprStatus format_amount(const EvalCall *call, AmountForm form, JuiValue *result) {
     JuiNumber number = {0, 0};
     eval_string("", result);
-    if (!eval_amount(call, &number) || (form.currency && number.mantissa == INT64_MIN)) {
+    if (!eval_amount(call, form.typeset, &number) || (form.currency && number.mantissa == INT64_MIN)) {
         return jui_expr_ok;
     }
     move_point(&number, form.minor);

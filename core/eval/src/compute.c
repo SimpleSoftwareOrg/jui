@@ -44,7 +44,7 @@ __attribute__((minsize)) bool compute_amount(const JuiValue *value, JuiNumber *n
 __attribute__((minsize)) bool compute_added(JuiNumber *total, JuiNumber *other) {
     bool fits = compute_aligned(total, other) && within(total->mantissa) && within(other->mantissa);
     total->mantissa += fits ? other->mantissa : 0;
-    return fits;
+    return fits && within(total->mantissa);
 }
 
 __attribute__((minsize)) static bool divided(JuiNumber *left, JuiNumber *right, uint32_t decimals, uint32_t places) {
@@ -57,7 +57,7 @@ __attribute__((minsize)) static bool divided(JuiNumber *left, JuiNumber *right, 
     int64_t step = (left->mantissa ^ right->mantissa) < 0 ? -1 : 1;
     left->mantissa = left->mantissa / right->mantissa + (rest >= size - rest ? step : 0);
     left->scale = decimals;
-    return true;
+    return within(left->mantissa);
 }
 
 __attribute__((minsize)) static bool calculated(const EvalCall *call, EvalFunction function, JuiNumber *left, JuiNumber *right) {
@@ -131,13 +131,7 @@ __attribute__((minsize)) static const char *names_of(EvalFunction function) {
     return "value\0otherwise\0from\0";
 }
 
-__attribute__((minsize)) JuiExprStatus eval_compute(const EvalCall *call, EvalFunction function, JuiValue *result) {
-    JuiValue given[most_arguments];
-    const char *name = names_of(function);
-    for (uint32_t i = 0; *name != 0; i++) {
-        eval_argument(call, name, &given[i]);
-        name += jui_bytes_of(name).length + 1;
-    }
+__attribute__((minsize)) static JuiExprStatus answered(const EvalCall *call, EvalFunction function, JuiValue *given, JuiValue *result) {
     if (function <= eval_at_most) {
         of_two(call, function, given, result);
     } else if (function <= eval_largest) {
@@ -148,4 +142,16 @@ __attribute__((minsize)) JuiExprStatus eval_compute(const EvalCall *call, EvalFu
         return of_value(call, function, given, result);
     }
     return jui_expr_ok;
+}
+
+__attribute__((minsize)) JuiExprStatus eval_compute(const EvalCall *call, EvalFunction function, JuiValue *result) {
+    JuiValue given[most_arguments];
+    const char *name = names_of(function);
+    for (uint32_t i = 0; *name != 0; i++) {
+        eval_argument(call, name, &given[i]);
+        name += jui_bytes_of(name).length + 1;
+    }
+    JuiExprStatus status = answered(call, function, given, result);
+    result->type = result->type == jui_type_absent ? jui_type_null : result->type;
+    return status;
 }

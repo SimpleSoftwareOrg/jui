@@ -157,6 +157,51 @@ static void a_part_with_the_focus_goes_away(ctest_t *test) {
     CHECK(test, stands(slot_button));
 }
 
+static void a_hidden_part_is_not_read_out(ctest_t *test) {
+    a_page_with_a_part();
+    kit_accessibility(&engine, slot_part, "Second part", "/more");
+    kit_data_text(&engine, "/more", "What it is about");
+    jui_engine_frame(&engine);
+    uint32_t with_it = engine.frame.a11y_count;
+    CHECK_EQ_U64(test, engine.frame.description_count, 1);
+    kit_bound(&engine, slot_part, "juiShown", "/on");
+    kit_data_flag(&engine, "/on", 0);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.a11y_count, with_it - 2);
+    CHECK_EQ_U64(test, engine.frame.description_count, 0);
+    for (uint32_t i = 0; i < engine.frame.a11y_count; i++) {
+        CHECK(test, engine.frame.a11y[i].node != kit_node_of(&engine, slot_part));
+    }
+    kit_data_flag(&engine, "/on", 1);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.a11y_count, with_it);
+}
+
+static uint32_t beside_a_part(double weight, bool hidden) {
+    static const uint32_t top[] = {slot_part, slot_last};
+    static const uint32_t inside[] = {slot_words};
+    start();
+    kit_component(&engine, slot_root, "root", "Row");
+    kit_children(&engine, slot_root, top, 2);
+    kit_component(&engine, slot_part, "part", "Column");
+    kit_number(&engine, slot_part, "weight", weight);
+    kit_children(&engine, slot_part, inside, 1);
+    add_text(slot_words, "words", "Two");
+    add_text(slot_last, "last", "Three");
+    if (hidden) {
+        kit_bound(&engine, slot_part, "juiShown", "/on");
+    }
+    jui_engine_frame(&engine);
+    return sdk_left(engine.frame.point[kit_node_of(&engine, slot_last)]);
+}
+
+static void a_hidden_part_gives_its_share_back(ctest_t *test) {
+    uint32_t alone = beside_a_part(0, true);
+    CHECK(test, alone < beside_a_part(0, false));
+    CHECK(test, beside_a_part(0, false) < beside_a_part(1, false));
+    CHECK_EQ_U64(test, beside_a_part(1, true), alone);
+}
+
 static uint32_t cells(void) {
     uint32_t count = 0;
     for (uint32_t node = 0; node < engine.frame.nodes; node++) {
@@ -273,6 +318,8 @@ CTEST_SUITE("shown_part", { "a_part_follows_its_path", a_part_follows_its_path }
             { "a_part_follows_a_comparison", a_part_follows_a_comparison },
             { "a_part_follows_what_is_required", a_part_follows_what_is_required },
             { "a_part_with_the_focus_goes_away", a_part_with_the_focus_goes_away },
+            { "a_hidden_part_is_not_read_out", a_hidden_part_is_not_read_out },
+            { "a_hidden_part_gives_its_share_back", a_hidden_part_gives_its_share_back },
             { "rows_of_a_list_choose_themselves", rows_of_a_list_choose_themselves },
             { "a_path_from_the_top_works_inside_a_row", a_path_from_the_top_works_inside_a_row },
             { "only_what_reads_a_value_is_worked_out_again", only_what_reads_a_value_is_worked_out_again })

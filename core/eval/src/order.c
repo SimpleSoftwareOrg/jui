@@ -25,13 +25,14 @@ __attribute__((minsize)) static bool alike(const JuiValue *left, const JuiValue 
     }
     sides->left.mantissa = left->type == right->type && left->flag == right->flag ? 1 : 0;
     sides->right.mantissa = 1;
-    return same_only && plain(left) && plain(right);
+    bool sizes = left->type == jui_type_number && right->type == jui_type_number;
+    return same_only && !sizes && plain(left) && plain(right);
 }
 
 __attribute__((minsize)) uint32_t compute_order(const JuiValue *left, const JuiValue *right, bool same_only) {
     Sides sides = {{0, 0}, {1, 0}};
     bool texts = left->type == jui_type_string && right->type == jui_type_string;
-    bool sized = !(same_only && texts) && compute_amount(left, &sides.left) && compute_amount(right, &sides.right);
+    bool sized = !texts && compute_amount(left, &sides.left) && compute_amount(right, &sides.right);
     if (!(sized ? compute_aligned(&sides.left, &sides.right) : alike(left, right, same_only, &sides))) {
         return compute_unknown;
     }

@@ -20,6 +20,7 @@ conformance/baseline.txt	lines_open
 conformance/defs.bzl	sealed
 conformance/jui	sealed
 conformance/run.sh	sealed
+conformance/stored	sealed
 conformance/tests/model	sealed
 conformance/tests/runner	sealed
 conformance/tests/tree	sealed

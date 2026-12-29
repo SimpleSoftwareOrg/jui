@@ -236,6 +236,10 @@ static void what_is_not_known_stays_not_known(ctest_t *test) {
         {"juiAdd(a:/costs,b:1)", "?"},
         {"juiAdd(a:juiAdd(a:/large,b:/large),b:0)", "?"},
         {"juiAdd(a:/huge,b:1)", "?"},
+        {"juiAdd(a:/large,b:1)", "?"},
+        {"juiAdd(a:/large,b:/large)", "?"},
+        {"juiDivide(a:500000000000000000,b:1,decimals:1)", "?"},
+        {"juiSum(values:[/large,1])", "?"},
         {"juiSubtract(a:/huge,b:/huge)", "?"},
         {"juiAdd(a:/least,b:/huge)", "?"},
         {"juiAdd(a:/least,b:1)", "?"},
@@ -275,13 +279,19 @@ static void values_compare(ctest_t *test) {
         {"juiAtLeast(a:2,b:3)", "false"},
         {"juiAtMost(a:3,b:3)", "true"},
         {"juiAtMost(a:4,b:3)", "false"},
-        {"juiLess(a:'9',b:'10')", "true"},
+        {"juiLess(a:'9',b:'10')", "false"},
+        {"juiLess(a:'9',b:10)", "true"},
+        {"juiLess(a:juiAdd(a:'9',b:0),b:juiAdd(a:'10',b:0))", "true"},
         {"juiLess(a:'2026-12-02',b:/costs/0/day)", "true"},
         {"juiLess(a:'21:30',b:'21:3')", "false"},
         {"juiLess(a:'open',b:5)", "?"},
         {"juiLess(a:/gone,b:5)", "?"},
         {"juiAtLeast(a:5,b:/gone)", "?"},
         {"juiLess(a:/large,b:0.5)", "?"},
+        {"juiEqual(a:/huge,b:1)", "?"},
+        {"juiEqual(a:/huge,b:/huge)", "?"},
+        {"juiEqual(a:juiAdd(a:/large,b:/large),b:1)", "?"},
+        {"juiEqual(a:juiDivide(a:500000000000000000,b:1,decimals:1),b:3)", "?"},
     };
     all_say(test, cases, sizeof cases / sizeof cases[0]);
 }
@@ -349,6 +359,9 @@ static void a_list_with_a_gap_is_not_known(ctest_t *test) {
         {"juiSum(values:[/large,/large,1])", "?"},
         {"juiSmallest(values:[true])", "?"},
         {"juiSmallest(values:[1,'word'])", "?"},
+        {"juiSmallest(values:['10','1a','9'])", "10"},
+        {"juiSmallest(values:['9','1a','10'])", "10"},
+        {"juiLargest(values:['10','1a','9'])", "9"},
     };
     all_say(test, cases, sizeof cases / sizeof cases[0]);
     put_number("/costs/2/cents", 1, 0);
@@ -359,6 +372,28 @@ static void a_list_with_a_gap_is_not_known(ctest_t *test) {
     put_kind("/costs/3/cents", jui_kind_null);
     says(test, "juiSum(values:/costs,field:'cents')", "?");
     says(test, "juiCount(values:/costs)", "5");
+}
+
+#define NO_CHOICE "juiChoose(if:/gone,then:1,else:2)"
+#define NO_BRANCH "juiChoose(if:false,then:1)"
+#define NO_PICK "juiPick(value:'x',from:{a:1})"
+#define NO_OTHER "juiKnown(value:/gone)"
+
+static void what_was_left_out_is_not_known(ctest_t *test) {
+    static const char *const values[] = {NO_CHOICE, NO_BRANCH, NO_PICK, NO_OTHER};
+    static const char *const around[][2] = {
+        {"juiMoney(currency:'EUR',value:", ")"}, {"juiNumber(value:", ")"}, {"formatNumber(value:", ")"}, {"formatMinorUnits(currency:'EUR',value:", ")"},
+        {"juiAdd(b:1,a:", ")"}, {"juiEqual(b:0,a:", ")"}, {"juiSum(values:/costs,field:'cents',where:'state',is:", ")"},
+        {"juiSum(values:/costs,field:'cents',is:5,where:", ")"}, {"juiSum(values:/costs,field:", ")"}, {"juiCount(values:/costs,where:'state',is:", ")"},
+        {"juiCount(values:", ")"}, {"juiChoose(then:'yes',else:'no',if:", ")"}, {"juiPick(from:{a:1},otherwise:'other',value:", ")"}
+    };
+    char line[256];
+    for (uint32_t i = 0; i < sizeof values / sizeof values[0] * (sizeof around / sizeof around[0]); i++) {
+        const char *const *outer = around[i / (sizeof values / sizeof values[0])];
+        snprintf(line, sizeof line, "%s%s%s", outer[0], values[i % (sizeof values / sizeof values[0])], outer[1]);
+        says(test, line, "?");
+    }
+    says(test, "juiKnown(value:juiMoney(value:" NO_CHOICE ",currency:'EUR'),otherwise:'nk')", "nk");
 }
 
 static void results_nest_and_format(ctest_t *test) {
@@ -391,6 +426,10 @@ static void amounts_carry_the_sign_after_them(ctest_t *test) {
         {"juiMoney(value:-250,currency:'QQQ')", "\xe2\x88\x92" "2.50\xc2\xa0QQQ"},
         {"juiMoney(value:431050,currency:'EUR',grouping:false)", "4310.50\xc2\xa0\xe2\x82\xac"},
         {"juiMoney(value:null,currency:'EUR')", "?"},
+        {"juiMoney(value:true,currency:'EUR')", "?"},
+        {"juiMoney(currency:'EUR')", "?"},
+        {"juiNumber(value:true)", "?"},
+        {"juiNumber(value:7.5,decimals:2)", "7.50"},
         {"juiMoney(value:juiSum(values:/gone),currency:'EUR')", "?"},
         {"juiKnown(value:juiMoney(value:/gone,currency:'EUR'),otherwise:'not known')", "not known"},
         {"juiNumber(value:7.25)", "7.25"},
@@ -448,6 +487,7 @@ CTEST_SUITE("compute", { "whole_numbers_are_exact", whole_numbers_are_exact },
             { "a_quotient_rounds_once_half_away_from_zero", a_quotient_rounds_once_half_away_from_zero },
             { "what_is_not_known_stays_not_known", what_is_not_known_stays_not_known }, { "values_compare", values_compare },
             { "a_value_is_chosen", a_value_is_chosen }, { "a_list_is_counted_and_summed", a_list_is_counted_and_summed },
-            { "a_list_with_a_gap_is_not_known", a_list_with_a_gap_is_not_known }, { "results_nest_and_format", results_nest_and_format },
+            { "a_list_with_a_gap_is_not_known", a_list_with_a_gap_is_not_known }, { "what_was_left_out_is_not_known", what_was_left_out_is_not_known },
+            { "results_nest_and_format", results_nest_and_format },
             { "amounts_carry_the_sign_after_them", amounts_carry_the_sign_after_them },
             { "many_numbers_hold_against_their_inverse", many_numbers_hold_against_their_inverse })
