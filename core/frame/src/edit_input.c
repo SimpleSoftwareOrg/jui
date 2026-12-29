@@ -102,7 +102,8 @@ static uint32_t fitting(const Edit *edit, JuiBytes text) {
 
 static bool blocked(const Edit *edit) {
     const JuiFocus *focus = &context_engine()->focus;
-    return edit->length > 0 && focus->cut_text == edit_unread && focus->cut_row == focus->row && focus->cut_item == focus->item && edit->caret == edit->anchor;
+    bool unread = focus->cut_text == edit_unread || focus->cut_text == edit_money;
+    return edit->length > 0 && unread && focus->cut_row == focus->row && focus->cut_item == focus->item && edit->caret == edit->anchor;
 }
 
 static bool composes(const JuiTextInput *input, JuiBytes read) {
@@ -110,8 +111,8 @@ static bool composes(const JuiTextInput *input, JuiBytes read) {
     return input->phase == records_text_commit || same;
 }
 
-static bool readable(const Edit *edit, JuiTextInput *input) {
-    JuiBytes read = number_read(input->text);
+static bool readable(const Edit *edit, JuiTextInput *input, bool *money) {
+    JuiBytes read = number_read(input->text, money);
     bool good = read.bytes != 0 && (read.length == 0 || !blocked(edit)) && composes(input, read);
     if (good) {
         input->text = read;
@@ -144,6 +145,16 @@ static void replaced(Edit *edit, JuiTextInput *input) {
     }
 }
 
+static void decimal_text(Edit *edit, JuiTextInput *input) {
+    bool money = false;
+    if (readable(edit, input, &money)) {
+        replaced(edit, input);
+    }
+    if (input->phase == records_text_commit && money && edit_low(edit) > 0) {
+        edit_mark_money();
+    }
+}
+
 uint32_t jui_frame_editor_text(JuiEngine *engine, JuiTextInput *input) {
     jui_frame_enter(engine);
     Edit edit;
@@ -156,7 +167,9 @@ uint32_t jui_frame_editor_text(JuiEngine *engine, JuiTextInput *input) {
         cursor(&edit, input);
     } else if (written && !decimal) {
         return committed(&edit, input->text);
-    } else if (!decimal || readable(&edit, input)) {
+    } else if (decimal) {
+        decimal_text(&edit, input);
+    } else {
         replaced(&edit, input);
     }
     return 0;
