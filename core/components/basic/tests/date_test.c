@@ -2,6 +2,7 @@
 
 #include "core/engine/engine.h"
 #include "ctest/ctest.h"
+#include "records/program.h"
 #include "records/records.h"
 
 enum {
@@ -16,6 +17,8 @@ static const char basic_id[] = "https://a2ui.org/specification/v1_0/catalogs/bas
 static JuiEngine engine;
 static uint8_t buffer[buffer_bytes];
 static RecordsWriter writer;
+static RecordsProgramWriter program_writer;
+static uint8_t program_bytes[buffer_bytes];
 static uint32_t sequence;
 
 static uint32_t text_length(const char *text) {
@@ -166,6 +169,126 @@ static void bounds_and_zone_tails(ctest_t *test) {
     check_description(test, "Write it as 14:30", true);
 }
 
+static void set_bound(ctest_t *test, const char *path) {
+    records_program_reset(&program_writer);
+    records_program_text(&program_writer, records_op_path, (const uint8_t *)path, text_length(path));
+    uint32_t length = records_program_finish(&program_writer, program_bytes, sizeof program_bytes);
+    RecordsProperty *record = open_record(records_kind_property);
+    record->component = node_date;
+    record->key = RECORDS_NONE;
+    record->value = records_value_program;
+    record->key_name = tail_text("value");
+    record->text = records_writer_tail(&writer, program_bytes, length);
+    finish_record(test);
+}
+
+static void write_data(ctest_t *test, const char *path, const char *text) {
+    RecordsDataWrite *record = open_record(records_kind_data_write);
+    record->surface = 0;
+    record->value = records_value_string;
+    record->path = tail_text(path);
+    record->text = tail_text(text);
+    finish_record(test);
+}
+
+static void send_key(ctest_t *test, uint32_t code, uint32_t modifiers) {
+    RecordsKey *record = open_record(records_kind_key);
+    record->phase = records_key_down;
+    record->code = code;
+    record->modifiers = modifiers;
+    finish_record(test);
+}
+
+static void send_text(ctest_t *test, const char *text) {
+    RecordsText *record = open_record(records_kind_text);
+    record->phase = records_text_commit;
+    record->text = tail_text(text);
+    finish_record(test);
+}
+
+static void check_data(ctest_t *test, const char *path, const char *expected) {
+    const JuiData *data = &engine.data;
+    JuiBytes got = jui_data_text(data, jui_data_find(data, jui_data_root(data, 0), (JuiBytes){(const uint8_t *)path, text_length(path)}));
+    CHECK_EQ_U64(test, got.length, text_length(expected));
+    CHECK(test, memcmp(got.bytes, expected, got.length) == 0);
+}
+
+static void setup_bound_date(ctest_t *test, bool want_day, bool want_time, const char *initial) {
+    setup_surface(test);
+    set_flag(test, node_date, "enableDate", want_day);
+    set_flag(test, node_date, "enableTime", want_time);
+    set_bound(test, "/v");
+    write_data(test, "/v", initial);
+    jui_engine_frame(&engine);
+    send_key(test, records_key_named_base + records_named_tab, 0);
+    jui_engine_frame(&engine);
+}
+
+static void check_typed(ctest_t *test, const char *input, const char *expected, uint32_t caret) {
+    send_text(test, input);
+    jui_engine_frame(&engine);
+    check_data(test, "/v", expected);
+    JuiEditState state;
+    CHECK(test, jui_frame_edit_state(&engine, &state));
+    CHECK_EQ_U64(test, state.selection_start, caret);
+    CHECK_EQ_U64(test, state.selection_end, caret);
+}
+
+static void outer_blanks_and_undo(ctest_t *test) {
+    setup_bound_date(test, true, false, "2026-01-01");
+    check_typed(test, "2026-12-29 ", "2026-12-29", 10);
+    check_description(test, "YYYY-MM-DD", false);
+    send_key(test, 'z', records_modifier_control);
+    jui_engine_frame(&engine);
+    check_data(test, "/v", "2026-01-01");
+    send_key(test, 'y', records_modifier_control);
+    jui_engine_frame(&engine);
+    check_data(test, "/v", "2026-12-29");
+    JuiEditState state;
+    CHECK(test, jui_frame_edit_state(&engine, &state));
+    CHECK_EQ_U64(test, state.selection_end, 10);
+    check_typed(test, " ", "2026-12-29", 10);
+    check_description(test, "YYYY-MM-DD", false);
+}
+
+static void outer_blanks_edge_cases(ctest_t *test) {
+    setup_bound_date(test, true, true, "");
+    check_typed(test, " 2026-12-29 22:30 ", "2026-12-29T22:30", 16);
+    setup_bound_date(test, false, true, "");
+    check_typed(test, " 07:15", "07:15", 5);
+    setup_bound_date(test, true, true, "");
+    check_typed(test, "2026-12-29 ", "2026-12-29 ", 11);
+    check_typed(test, "21:00", "2026-12-29T21:00", 16);
+    setup_bound_date(test, true, false, "");
+    check_typed(test, "2026-12-29T", "2026-12-29T", 11);
+    check_description(test, "Write it as 2026-12-31", true);
+    setup_bound_date(test, true, false, "");
+    check_typed(test, " 2026-12-3x ", " 2026-12-3x ", 12);
+    check_description(test, "Write it as 2026-12-31", true);
+    setup_bound_date(test, true, false, "");
+    check_typed(test, "   ", "   ", 3);
+    setup_bound_date(test, true, true, "");
+    check_typed(test, "2026-12-29T22:30:00.12345678901234567890 ", "2026-12-29T22:30:00.12345678901234567890 ", 41);
+    setup_bound_date(test, true, true, "");
+    check_typed(test, "2026-12-29T22:30:00Z ", "2026-12-29T22:30:00Z", 20);
+    setup_bound_date(test, true, false, "");
+    check_typed(test, " 31.12.2026 ", "2026-12-31", 10);
+    check_description(test, "YYYY-MM-DD", false);
+}
+
+static void outer_blanks_agent_and_bounds(ctest_t *test) {
+    setup_date(test, true, false, "2026-12-29 ");
+    check_description(test, "Write it as 2026-12-31", true);
+    setup_bound_date(test, true, false, "");
+    set_text(test, node_date, "min", "2026-12-01");
+    set_text(test, node_date, "max", "2026-12-28");
+    check_typed(test, "2026-12-29 ", "2026-12-29", 10);
+    check_description(test, "From 2026-12-01 to 2026-12-28", true);
+}
+
 CTEST_SUITE("basic_date",
             { "leap_centuries_and_moment_faults", leap_centuries_and_moment_faults },
-            { "bounds_and_zone_tails", bounds_and_zone_tails })
+            { "bounds_and_zone_tails", bounds_and_zone_tails },
+            { "outer_blanks_and_undo", outer_blanks_and_undo },
+            { "outer_blanks_edge_cases", outer_blanks_edge_cases },
+            { "outer_blanks_agent_and_bounds", outer_blanks_agent_and_bounds })
