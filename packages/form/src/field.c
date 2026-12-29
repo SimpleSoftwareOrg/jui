@@ -100,7 +100,11 @@ static bool draft_read(SdkNode node, int64_t *minor) {
     SdkTextSpan span = {text, read_bytes, 0};
     uint32_t length = sdk_text_copy(node, sdk_ref_local, &span);
     *minor = 0;
-    return length == 0 || (length <= read_bytes && form_money_parse(text, length, money_style(node), minor));
+    if (length == 0 || length > read_bytes) {
+        return length == 0;
+    }
+    FormMoneyStyle style = money_style(node);
+    return !form_money_other_currency(text, length, style.code) && form_money_parse(text, length, style, minor);
 }
 
 static bool drafted(SdkNode node) {
