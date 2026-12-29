@@ -165,6 +165,10 @@ JuiExprStatus eval_format_currency_call(const EvalCall *call, bool minor, bool t
     if (!eval_missing_raw(&currency) && !eval_text_raw(call, &currency, &code)) {
         return jui_expr_full;
     }
+    if (typeset && (currency.type != jui_type_string || code.length == 0)) {
+        eval_string("", result);
+        return jui_expr_ok;
+    }
     uint32_t digits = minor_digits(code);
     return format_amount(call, (AmountForm){digits, minor ? digits : 0, true, typeset}, result);
 }

@@ -226,7 +226,7 @@ are listed under `functions` in the capability `org_simplesoftware_jui_basic`. A
 | `juiKnown` | `value`, `otherwise` | `value`, or `otherwise` when it is not known or an empty text |
 | `juiSum`, `juiSmallest`, `juiLargest` | `values`, `field`?, `where`?, `is`? | over a list; the sum of an empty one is 0, its smallest is not known |
 | `juiCount` | `values`, `where`?, `is`? | how many entries |
-| `juiMoney` | `value`, `currency`, `grouping`? | minor units as an amount: 431050 is `4,310.50 €` |
+| `juiMoney` | `value`, `currency`, `grouping`? | minor units as an amount: 431050 is `4,310.50 €`; not known while the currency is not |
 | `juiNumber` | `value`, `decimals`?, `grouping`? | a number as text without zeros at its end; with `decimals` always that many |
 
 - **Not known stays not known.** A value that is missing or is no number, a division by zero, and a number or an intermediate result of

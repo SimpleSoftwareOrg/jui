@@ -236,10 +236,6 @@ static void what_is_not_known_stays_not_known(ctest_t *test) {
         {"juiAdd(a:/costs,b:1)", "?"},
         {"juiAdd(a:juiAdd(a:/large,b:/large),b:0)", "?"},
         {"juiAdd(a:/huge,b:1)", "?"},
-        {"juiAdd(a:/large,b:1)", "?"},
-        {"juiAdd(a:/large,b:/large)", "?"},
-        {"juiDivide(a:500000000000000000,b:1,decimals:1)", "?"},
-        {"juiSum(values:[/large,1])", "?"},
         {"juiSubtract(a:/huge,b:/huge)", "?"},
         {"juiAdd(a:/least,b:/huge)", "?"},
         {"juiAdd(a:/least,b:1)", "?"},
@@ -280,18 +276,23 @@ static void values_compare(ctest_t *test) {
         {"juiAtMost(a:3,b:3)", "true"},
         {"juiAtMost(a:4,b:3)", "false"},
         {"juiLess(a:'9',b:'10')", "false"},
-        {"juiLess(a:'9',b:10)", "true"},
-        {"juiLess(a:juiAdd(a:'9',b:0),b:juiAdd(a:'10',b:0))", "true"},
         {"juiLess(a:'2026-12-02',b:/costs/0/day)", "true"},
         {"juiLess(a:'21:30',b:'21:3')", "false"},
         {"juiLess(a:'open',b:5)", "?"},
         {"juiLess(a:/gone,b:5)", "?"},
         {"juiAtLeast(a:5,b:/gone)", "?"},
         {"juiLess(a:/large,b:0.5)", "?"},
-        {"juiEqual(a:/huge,b:1)", "?"},
-        {"juiEqual(a:/huge,b:/huge)", "?"},
-        {"juiEqual(a:juiAdd(a:/large,b:/large),b:1)", "?"},
-        {"juiEqual(a:juiDivide(a:500000000000000000,b:1,decimals:1),b:3)", "?"},
+    };
+    all_say(test, cases, sizeof cases / sizeof cases[0]);
+}
+
+static void size_and_letters_do_not_mix(ctest_t *test) {
+    static const Case cases[] = {
+        {"juiLess(a:'9',b:10)", "true"}, {"juiLess(a:juiAdd(a:'9',b:0),b:juiAdd(a:'10',b:0))", "true"}, {"juiEqual(a:/huge,b:1)", "?"},
+        {"juiEqual(a:/huge,b:/huge)", "?"}, {"juiEqual(a:juiAdd(a:/large,b:/large),b:1)", "?"},
+        {"juiEqual(a:juiDivide(a:500000000000000000,b:1,decimals:1),b:3)", "?"}, {"juiAdd(a:/large,b:1)", "?"}, {"juiAdd(a:/large,b:/large)", "?"},
+        {"juiDivide(a:500000000000000000,b:1,decimals:1)", "?"}, {"juiSum(values:[/large,1])", "?"}, {"juiSmallest(values:['10','1a','9'])", "10"},
+        {"juiSmallest(values:['9','1a','10'])", "10"}, {"juiLargest(values:['10','1a','9'])", "9"},
     };
     all_say(test, cases, sizeof cases / sizeof cases[0]);
 }
@@ -359,9 +360,6 @@ static void a_list_with_a_gap_is_not_known(ctest_t *test) {
         {"juiSum(values:[/large,/large,1])", "?"},
         {"juiSmallest(values:[true])", "?"},
         {"juiSmallest(values:[1,'word'])", "?"},
-        {"juiSmallest(values:['10','1a','9'])", "10"},
-        {"juiSmallest(values:['9','1a','10'])", "10"},
-        {"juiLargest(values:['10','1a','9'])", "9"},
     };
     all_say(test, cases, sizeof cases / sizeof cases[0]);
     put_number("/costs/2/cents", 1, 0);
@@ -428,6 +426,10 @@ static void amounts_carry_the_sign_after_them(ctest_t *test) {
         {"juiMoney(value:null,currency:'EUR')", "?"},
         {"juiMoney(value:true,currency:'EUR')", "?"},
         {"juiMoney(currency:'EUR')", "?"},
+        {"juiMoney(value:100,currency:/gone)", "?"},
+        {"juiMoney(value:100,currency:null)", "?"},
+        {"juiMoney(value:100,currency:'')", "?"},
+        {"juiMoney(value:100,currency:978)", "?"},
         {"juiNumber(value:true)", "?"},
         {"juiNumber(value:7.5,decimals:2)", "7.50"},
         {"juiMoney(value:juiSum(values:/gone),currency:'EUR')", "?"},
@@ -485,7 +487,7 @@ static void many_numbers_hold_against_their_inverse(ctest_t *test) {
 
 CTEST_SUITE("compute", { "whole_numbers_are_exact", whole_numbers_are_exact },
             { "a_quotient_rounds_once_half_away_from_zero", a_quotient_rounds_once_half_away_from_zero },
-            { "what_is_not_known_stays_not_known", what_is_not_known_stays_not_known }, { "values_compare", values_compare },
+            { "what_is_not_known_stays_not_known", what_is_not_known_stays_not_known }, { "values_compare", values_compare }, {"size_and_letters_do_not_mix", size_and_letters_do_not_mix},
             { "a_value_is_chosen", a_value_is_chosen }, { "a_list_is_counted_and_summed", a_list_is_counted_and_summed },
             { "a_list_with_a_gap_is_not_known", a_list_with_a_gap_is_not_known }, { "what_was_left_out_is_not_known", what_was_left_out_is_not_known },
             { "results_nest_and_format", results_nest_and_format },
