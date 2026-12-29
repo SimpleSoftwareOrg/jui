@@ -465,8 +465,10 @@ static void paint_overlays(JuiEngine *engine) {
     uint32_t count = overlays_order(engine, order);
     for (uint32_t i = 0; i < count; i++) {
         overlays_enter(engine, order + i, count - i);
-        jui_frame_overlay_panel(engine, order[i]);
-        paint_layer(engine, order[i]);
+        if (!overlays_dismiss_unseen(engine, order[i])) {
+            jui_frame_overlay_panel(engine, order[i]);
+            paint_layer(engine, order[i]);
+        }
         engine->frame.draw_count -= engine->frame.draws[engine->frame.draw_count - 1].kind == jui_draw_way ? 1 : 0;
     }
     jui_told_line(engine);

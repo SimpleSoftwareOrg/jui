@@ -156,7 +156,18 @@ void overlay_popover_paint(SdkNode node, SdkPoint point, SdkSize size) {
     anchored_paint(node, open && size != 0, point, size);
 }
 
+enum {
+    dismiss_scrolled = 3
+};
+
+static bool scrolled_off(uint32_t kind, uint32_t argument) {
+    return kind == sdk_event_dismiss && argument == dismiss_scrolled;
+}
+
 uint32_t overlay_popover_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (scrolled_off(kind, argument)) {
+        return 0;
+    }
     return toggle(node, overlay_popover_open, kind, argument);
 }
 
@@ -195,6 +206,9 @@ void overlay_menu_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 uint32_t overlay_menu_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (scrolled_off(kind, argument) && sdk_writes(node, overlay_menu_open) == 0) {
+        return 0;
+    }
     return toggle(node, overlay_menu_open, kind, argument);
 }
 

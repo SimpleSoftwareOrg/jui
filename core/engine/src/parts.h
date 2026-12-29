@@ -229,6 +229,7 @@ void overlays_reset(JuiEngine *engine);
 uint32_t overlays_order(const JuiEngine *engine, uint32_t *order);
 bool overlays_dismiss_outside(JuiEngine *engine, uint32_t node);
 void overlays_dismiss_tab(JuiEngine *engine, uint32_t mark);
+bool overlays_dismiss_unseen(JuiEngine *engine, uint32_t overlay);
 uint32_t overlays_top_caller(const JuiEngine *engine);
 uint32_t overlays_top_modal(const JuiEngine *engine);
 SdkSize overlays_toast_room(JuiEngine *engine, uint32_t node);

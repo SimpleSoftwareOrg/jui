@@ -3,11 +3,13 @@
 #include "core/frame/motion.h"
 #include "core/frame/panels.h"
 #include "core/frame/refuse.h"
+#include "core/frame/scroll.h"
 enum {
     layer_shift = 24,
     dismiss_outside = 0,
     dismiss_evicted = 1,
-    dismiss_tab = 2
+    dismiss_tab = 2,
+    dismiss_scrolled = 3
 };
 
 static uint32_t line_of(const JuiEngine *engine, uint32_t overlay) {
@@ -214,6 +216,23 @@ void overlays_dismiss_tab(JuiEngine *engine, uint32_t mark) {
             (void)used;
         }
     }
+}
+
+__attribute__((minsize)) bool overlays_dismiss_unseen(JuiEngine *engine, uint32_t overlay) {
+    JuiFrame *frame = &engine->frame;
+    JuiOverlay *lifted = &frame->overlays[overlay];
+    uint32_t caller = lifted->caller;
+    bool unseen = lifted->layer == sdk_overlay_anchored && !jui_frame_faced(frame, lifted->node) &&
+                  jui_frame_unseen(frame, caller, (JuiRect){frame->point[caller], frame->size[caller]});
+    if (!unseen || parts_event(engine, caller, sdk_event_dismiss, dismiss_scrolled) == 0) {
+        return false;
+    }
+    lifted->boxed = 0;
+    lifted->placed = 0;
+    lifted->first_target = frame->target_count;
+    jui_frame_hide(frame, lifted->node);
+    engine->overlay_evicted = true;
+    return true;
 }
 
 uint32_t parts_bubble(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
