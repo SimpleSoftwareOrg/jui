@@ -354,7 +354,7 @@ keyboard. To change a page while a person types into it, update its components; 
 
 Tab into a text editor selects its whole text, as browsers do; a press places the caret. A focused node that turns disabled keeps
 the focus and its ring (#1179): Enter and Space do nothing on it and never reach another control, Tab goes on from its place, and
-once enabled it works again at once. A focused node that is hidden or removed leaves nothing focused; Tab goes on from the place a
+once enabled it works again at once. A focused node that is hidden or removed leaves nothing focused, except that a removed child lifted over the page (`sdk_overlay_children`) returns focus with its caret at the end to its parent when that parent is still shown, allowed by the scopes and a target; Tab goes on from the place a
 removed one had, and from the start when the node is only hidden (another page or panel). After a finger's press, a field that is
 enabled again opens the soft keyboard only at the next tap. A control counts as disabled here when `sdk_disable` covers it or its
 accessibility entry says so.

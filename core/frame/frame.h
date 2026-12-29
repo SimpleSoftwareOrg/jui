@@ -319,8 +319,7 @@ enum {
 };
 
 typedef struct {
-    uint32_t row;
-    uint32_t item;
+    uint32_t row, item, within_row, within_item;
     uint32_t list;
     uint32_t index;
     uint32_t caret;

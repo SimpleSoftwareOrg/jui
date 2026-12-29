@@ -424,11 +424,33 @@ static uint32_t hidden_parent_target(const JuiEngine *engine, uint32_t node) {
     return jui_row_none;
 }
 
+static void note_within(JuiEngine *engine, uint32_t node) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t parent = frame->parent[node];
+    bool lifted = parent < frame->nodes && jui_frame_overlay_of(frame, parent) < jui_overlay_cap;
+    engine->focus.within_row = lifted ? frame->row[parent] : jui_row_none;
+    engine->focus.within_item = lifted ? frame->item[parent] : jui_row_none;
+}
+
+static uint32_t within_target(const JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    if (engine->focus.within_row == jui_row_none) {
+        return jui_row_none;
+    }
+    uint32_t parent = jui_frame_find(frame, engine->focus.within_row, engine->focus.within_item);
+    bool open = parent != jui_row_none && scopes_allow(engine, parent);
+    return open ? parts_target_of(frame, engine->focus.within_row, engine->focus.within_item) : jui_row_none;
+}
+
 static void focus_lost(JuiEngine *engine, const uint32_t *layer_rank) {
     uint32_t there = still_there(engine);
-    uint32_t around = hidden_parent_target(engine, there);
+    uint32_t around = there != jui_row_none ? hidden_parent_target(engine, there) : within_target(engine);
     if (around != jui_row_none) {
         input_focus_target(engine, around);
+        if (there == jui_row_none) {
+            engine->focus.caret = UINT32_MAX;
+            engine->focus.anchor = UINT32_MAX;
+        }
         engine->focus.order = order_key(&engine->frame, layer_rank, around);
         return;
     }
@@ -450,6 +472,7 @@ bool tab_fixup(JuiEngine *engine) {
         focus_lost(engine, layer_rank);
         return true;
     }
+    note_within(engine, node);
     engine->focus.was_shown = true;
     engine->focus.muted = engine->focus.muted || (index == jui_row_none && engine->focus.finger);
     engine->focus.order = index != jui_row_none ? order_key(frame, layer_rank, index) : place_key(frame, layer_rank, node, frame->point[node]);
