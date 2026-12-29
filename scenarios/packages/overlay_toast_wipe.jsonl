@@ -1,0 +1,92 @@
+{"scenario": {"title": "Toast: a finger wiping 48 px or more to either side closes it without running its action or entering undo; shorter drags, vertical drags and taps behave as before (#2311)", "pointer": "touch", "matrix": ["ant-light-touch", "material-light-touch"]}}
+{"viewport": [390, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"first": true, "second": false, "actioned": false, "note": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "first", "second", "actioned"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}, {"id": "first", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Saved the order", "variant": "success", "open": {"@path": "/first"}, "duration": 0}, {"id": "second", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Order sent", "variant": "info", "open": {"@path": "/second"}, "duration": 0}, {"id": "actioned", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Toast", "message": "Card declined", "variant": "error", "open": {"@path": "/actioned"}, "duration": 0, "actionLabel": "Retry", "action": {"event": {"name": "retry"}}}]}}
+{"frame": 1766000000000, "time": 1000000}
+{"expect": {"data": {"/first": true, "/second": false, "/actioned": false}}}
+{"pointer": ["down", 100, 452], "time": 2000000}
+{"pointer": ["move", 104, 452], "time": 2016000}
+{"pointer": ["move", 108, 452], "time": 2032000}
+{"pointer": ["move", 111, 452], "time": 2048000}
+{"pointer": ["move", 115, 452], "time": 2064000}
+{"pointer": ["move", 119, 452], "time": 2080000}
+{"pointer": ["move", 123, 452], "time": 2096000}
+{"pointer": ["move", 126, 452], "time": 2112000}
+{"pointer": ["move", 130, 452], "time": 2130000}
+{"pointer": ["up", 130, 452], "time": 2146000}
+{"expect": {"data": {"/first": true}, "actions": []}}
+{"pointer": ["down", 100, 452], "time": 3000000}
+{"pointer": ["move", 123, 452], "time": 3016000}
+{"pointer": ["move", 145, 452], "time": 3032000}
+{"pointer": ["move", 168, 452], "time": 3048000}
+{"pointer": ["move", 190, 452], "time": 3064000}
+{"pointer": ["move", 213, 452], "time": 3080000}
+{"pointer": ["move", 235, 452], "time": 3096000}
+{"pointer": ["move", 258, 452], "time": 3112000}
+{"pointer": ["move", 280, 452], "time": 3130000}
+{"pointer": ["up", 280, 452], "time": 3146000}
+{"expect": {"data": {"/first": false}, "actions": []}}
+{"key": ["z", "control"], "time": 3300000}
+{"expect": {"data": {"/first": false}, "actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/second", "value": true}}
+{"expect": {"data": {"/second": true}}}
+{"pointer": ["down", 280, 452], "time": 4000000}
+{"pointer": ["move", 257, 452], "time": 4016000}
+{"pointer": ["move", 235, 452], "time": 4032000}
+{"pointer": ["move", 212, 452], "time": 4048000}
+{"pointer": ["move", 190, 452], "time": 4064000}
+{"pointer": ["move", 167, 452], "time": 4080000}
+{"pointer": ["move", 145, 452], "time": 4096000}
+{"pointer": ["move", 122, 452], "time": 4112000}
+{"pointer": ["move", 100, 452], "time": 4130000}
+{"pointer": ["up", 100, 452], "time": 4146000}
+{"expect": {"data": {"/second": false}, "actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/first", "value": true}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/second", "value": true}}
+{"expect": {"data": {"/first": true, "/second": true}}}
+{"pointer": ["down", 100, 452], "time": 5000000}
+{"pointer": ["move", 123, 452], "time": 5016000}
+{"pointer": ["move", 145, 452], "time": 5032000}
+{"pointer": ["move", 168, 452], "time": 5048000}
+{"pointer": ["move", 190, 452], "time": 5064000}
+{"pointer": ["move", 213, 452], "time": 5080000}
+{"pointer": ["move", 235, 452], "time": 5096000}
+{"pointer": ["move", 258, 452], "time": 5112000}
+{"pointer": ["move", 280, 452], "time": 5130000}
+{"pointer": ["up", 280, 452], "time": 5146000}
+{"expect": {"data": {"/first": true, "/second": false}, "actions": []}}
+{"pointer": ["down", 260, 452], "time": 6000000}
+{"pointer": ["move", 280, 452], "time": 6016000}
+{"pointer": ["move", 300, 452], "time": 6032000}
+{"pointer": ["move", 320, 452], "time": 6048000}
+{"pointer": ["move", 340, 452], "time": 6064000}
+{"pointer": ["move", 355, 452], "time": 6080000}
+{"pointer": ["move", 365, 452], "time": 6096000}
+{"pointer": ["move", 375, 452], "time": 6112000}
+{"pointer": ["move", 385, 452], "time": 6130000}
+{"pointer": ["up", 385, 452], "time": 6146000}
+{"expect": {"data": {"/first": false}, "actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/actioned", "value": true}}
+{"expect": {"data": {"/actioned": true}}}
+{"pointer": ["down", 290, 452], "time": 7000000}
+{"pointer": ["move", 270, 452], "time": 7016000}
+{"pointer": ["move", 250, 452], "time": 7032000}
+{"pointer": ["move", 230, 452], "time": 7048000}
+{"pointer": ["move", 210, 452], "time": 7064000}
+{"pointer": ["move", 190, 452], "time": 7080000}
+{"pointer": ["move", 170, 452], "time": 7096000}
+{"pointer": ["move", 150, 452], "time": 7112000}
+{"pointer": ["move", 130, 452], "time": 7130000}
+{"pointer": ["up", 130, 452], "time": 7146000}
+{"expect": {"data": {"/actioned": false}, "actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/actioned", "value": true}}
+{"expect": {"data": {"/actioned": true}}}
+{"pointer": ["down", 290, 452], "time": 8000000}
+{"pointer": ["up", 290, 452], "time": 8060000}
+{"expect": {"data": {"/actioned": false}, "actions": [{"name": "retry"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/actioned", "value": true}}
+{"expect": {"data": {"/actioned": true}}}
+{"pointer": ["down", 345, 452], "time": 9000000}
+{"pointer": ["up", 345, 452], "time": 9060000}
+{"expect": {"data": {"/actioned": false}, "actions": []}}

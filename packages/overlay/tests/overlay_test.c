@@ -14,6 +14,9 @@ enum {
     overlay_menu_kind = 5,
     overlay_menu_open_slot = 0,
     overlay_menu_item_kind = 6,
+    overlay_toast_kind = 4,
+    overlay_toast_message_slot = 0,
+    overlay_toast_open_slot = 2,
     overlay_menu_item_label_slot = 0,
     overlay_menu_item_icon_slot = 1,
     overlay_menu_item_shortcut_slot = 2,
@@ -312,9 +315,90 @@ static void menu_scrolled_away_closes_unless_fixed(ctest_t *test) {
     check_scrolled_menu(test, false);
 }
 
+static uint32_t toast_seq;
+
+static void send_toast_pointer(uint32_t phase, uint32_t buttons, int32_t left, int32_t top) {
+    RecordsWriter writer;
+    toast_seq++;
+    records_writer_open(&writer, buffer, buffer_bytes, toast_seq);
+    RecordsPointer *pointer = records_writer_start(&writer, records_kind_pointer, 0);
+    pointer->phase = phase;
+    pointer->buttons = buttons;
+    pointer->pos_x = left * (int32_t)jui_pointer_unit;
+    pointer->pos_y = top * (int32_t)jui_pointer_unit;
+    pointer->time = (uint64_t)toast_seq * 16000u;
+    apply_buffer(&writer);
+}
+
+static void bind_toast_open(void) {
+    static const uint8_t path[] = "/o";
+    static RecordsProgramWriter prog_writer;
+    uint8_t program[program_bytes];
+    RecordsWriter writer;
+    records_program_reset(&prog_writer);
+    records_program_text(&prog_writer, records_op_path, path, 2);
+    uint32_t length = records_program_finish(&prog_writer, program, sizeof program);
+    records_writer_open(&writer, buffer, buffer_bytes, 6);
+    RecordsProperty *prop = records_writer_start(&writer, records_kind_property, 0);
+    prop->key = overlay_toast_open_slot;
+    prop->value = records_value_program;
+    prop->text = records_writer_tail(&writer, program, length);
+    apply_buffer(&writer);
+}
+
+static void open_toast_for_wipe(void) {
+    start_surface();
+    add_menu_part(4, 0, overlay_toast_kind, "root");
+    RecordsWriter writer;
+    records_writer_open(&writer, buffer, buffer_bytes, 5);
+    RecordsProperty *msg = records_writer_start(&writer, records_kind_property, 0);
+    msg->key = overlay_toast_message_slot;
+    msg->value = records_value_string;
+    msg->text = records_writer_tail(&writer, "Saved", 5);
+    apply_buffer(&writer);
+    bind_toast_open();
+    write_open_flag(7, true);
+    toast_seq = 7;
+    jui_engine_frame(&engine);
+}
+
+static void send_toast_frame(void) {
+    RecordsWriter writer;
+    toast_seq++;
+    records_writer_open(&writer, buffer, buffer_bytes, toast_seq);
+    RecordsFrame *frame = records_writer_start(&writer, records_kind_frame, 0);
+    frame->time = (uint64_t)toast_seq * 16000u;
+    apply_buffer(&writer);
+}
+
+static void toast_mouse_drag_stays_and_touch_wipe_closes(ctest_t *test) {
+    open_toast_for_wipe();
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 1);
+    int32_t top = (int32_t)sdk_top(engine.frame.point[0]) + 10;
+    toast_seq = 100;
+    send_toast_frame();
+    send_toast_pointer(records_pointer_move, 0, 100, top);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.hover_row, engine.frame.row[0]);
+    send_toast_pointer(records_pointer_down, 1, 100, top);
+    CHECK(test, engine.press.captured);
+    send_toast_pointer(records_pointer_move, 1, 280, top);
+    send_toast_pointer(records_pointer_up, 0, 280, top);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 1);
+    send_toast_frame();
+    send_toast_pointer(records_pointer_down, records_button_touch, 100, top);
+    send_toast_pointer(records_pointer_move, records_button_touch, 280, top);
+    CHECK(test, engine.press.captured);
+    send_toast_pointer(records_pointer_up, records_button_touch, 280, top);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.frame.overlay_count, 0);
+}
+
 CTEST_SUITE("overlay",
             { "popover_ignores_scrolled_dismiss_only", popover_ignores_scrolled_dismiss_only },
             { "menu_scrolled_away_closes_unless_fixed", menu_scrolled_away_closes_unless_fixed },
+            { "toast_mouse_drag_stays_and_touch_wipe_closes", toast_mouse_drag_stays_and_touch_wipe_closes },
             { "menu_item_signs_map_to_the_icon_font", menu_item_signs_map_to_the_icon_font },
             { "menu_item_shortcut_description_skips_empty", menu_item_shortcut_description_skips_empty },
             { "menu_losing_focus_leaves_history_alone", menu_losing_focus_leaves_history_alone },
