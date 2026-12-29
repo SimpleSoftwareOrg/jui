@@ -134,6 +134,11 @@ tools/sdk/gen.sh	sealed
 tools/sdk/short.sh	sealed
 tools/sdk/tests	sealed
 tools/stub	sealed
+tools/report_only.tsv	sealed
+tools/report_only/debt.sh	sealed
+tools/report_only/list.awk	sealed
+tools/report_only/split.awk	sealed
+tools/report_only/tests	sealed
 tools/style/check.sh	sealed
 tools/style/statics_allow.tsv	lines_open
 tools/style/style.awk	sealed

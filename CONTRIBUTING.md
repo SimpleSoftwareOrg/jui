@@ -62,7 +62,7 @@ of 500 lines, lines of 160 characters, no recursion, no VLAs, every return value
 
 `tools/style/check.sh` checks the text rules (comments, pragmas, macros, short names, allocation calls, a text drawn without the width it was measured with) on every C file but those of
 `gate/`, `prototypes/` and `spikes/`; `.github/ci/gate.sh` runs the gate's structure check (`gate/tools/debt.sh`) without a baseline on
-every graded directory (`.github/ci/graded.sh`), so any finding fails. `.github/ci/gate_job.sh` runs every check of CI's gate job
+every graded directory (`.github/ci/graded.sh`), so any finding fails, but for the rules and packages of `tools/report_only.tsv` while it says `trial on`. `.github/ci/gate_job.sh` runs every check of CI's gate job
 (style, the tools' tests, generated files current, the WebGL2 budget numbers, then `gate.sh`) in the same order; CI's gate job runs that
 script, so run it before pushing: when it passes locally, the gate job passes in CI.
 

@@ -29,6 +29,7 @@ check() {
   echo "::endgroup::"
 }
 check "House rules of the C files (tools/style)" 'tools/style/tests/style_test.sh > /dev/null; tools/style/check.sh'
+check "The rules that only report, and where (tools/report_only)" 'tools/report_only/tests/report_only_test.sh'
 check "Every key of a component is in its catalog (tools/scenario)" 'tools/scenario/tests/unknown_keys_test.sh; node tools/scenario/js/unknown_keys.mjs scenarios'
 check "A change to typed text plays coalescing on the scenarios that type (tools/scenario/tests)" 'tools/scenario/tests/changed_variants_test.sh'
 check "The self test of the scenario tools plays every step and names what is red (tools/scenario/tests)" 'tools/scenario/tests/beside_test.sh'

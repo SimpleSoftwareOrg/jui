@@ -13,3 +13,5 @@ Repository-specific additions:
 5. **GPU.** Vulkan runs on lavapipe only unless the owner says otherwise (`prototypes/vksc/env.sh` pins it).
 6. **This repository is public.** No token, key, password, real address, hostname, machine path, account identifier or personal data
    in the repo, its tests, fixtures, logs or reports.
+7. **Rules that only report.** While `tools/report_only.tsv` says `trial on`, the rules it names only report in the packages it calls `free`: write there
+   what reads best, and spend no work on these findings, new or old. Everywhere else, and for every other rule, nothing changes. Never edit that list.

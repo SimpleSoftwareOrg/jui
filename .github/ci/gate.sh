@@ -2,7 +2,8 @@
 # .github/ci/gate.sh: the gate's verdict that a hosted runner can give, on every C directory JUI grades (graded.sh):
 #   1. the gate's programs, built by native/tools/cc_build.sh with the runner's cc, as Simple's CI builds them for its debt check;
 #   2. the gate's pinned clang 19.1.7 and sysroot (toolchains//:llvm, toolchains//:sysroot), through Buck2 and their sha256;
-#   3. gate/tools/debt.sh (docs/debt.md): the structure gate, the gate's own limits and rules, with no baseline: every finding fails.
+#   3. gate/tools/debt.sh (docs/debt.md): the structure gate, the gate's own limits and rules, with no baseline: every finding fails but those that
+#      only report (tools/report_only/debt.sh).
 # The checks of a full `rigor grade` (symbols and the deny list, layering, mutants, witness) need JUI registered in the gate (products/jui).
 # Run from the root after setup.sh. Exit 0: no finding; 1: findings; 2: the tools could not run.
 set -euo pipefail
@@ -14,5 +15,5 @@ tree() { awk -v label="toolchains//:$1" '$1 == label { print $2 }' "$RUNNER_TEMP
 mapfile -t graded < <(.github/ci/graded.sh)
 echo "gate: structure of ${graded[*]}"
 RIGOR_GATE_DIR="$PWD/gate" RIGOR_PROGRAMS="$programs" RIGOR_CLANG="$(tree llvm)/bin/clang-19" RIGOR_SYSROOT="$(tree sysroot)" \
-  bash gate/tools/debt.sh --cell jui --policy .github/ci/policy.toml --jobs "$(nproc)" "${graded[@]}"
+  tools/report_only/debt.sh --cell jui --policy .github/ci/policy.toml --jobs "$(nproc)" "${graded[@]}"
 echo "gate: no finding"

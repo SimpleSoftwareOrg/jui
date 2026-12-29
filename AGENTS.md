@@ -23,3 +23,5 @@ Repository-specific additions:
    for a new icon, regenerate the generated headers (`tools/records/gen.sh`, `tools/sdk/gen.sh`), and run `tools/registry/check.sh` against your base.
 9. **In the factory's box.** An agent that works in a box of the software factory reads [`.github/factory/brief.md`](.github/factory/brief.md) before it
    changes anything: how to build there, which checks play the scenarios, and what often goes wrong.
+10. **Rules that only report.** While `tools/report_only.tsv` says `trial on`, the rules it names only report in the packages it calls `free`: write there
+   what reads best, and spend no work on these findings, new or old. Everywhere else, and for every other rule, nothing changes. Never edit that list.

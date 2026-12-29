@@ -36,6 +36,6 @@ fi
 tree() { awk -v label="toolchains//:$1" '$1 == label { print $2 }' "$work/trees"; }
 echo "early: structure of ${packages[*]}"
 RIGOR_GATE_DIR="$PWD/gate" RIGOR_PROGRAMS="$programs" RIGOR_CLANG="$(tree llvm)/bin/clang-19" RIGOR_SYSROOT="$(tree sysroot)" \
-  bash gate/tools/debt.sh --cell jui --policy .github/ci/policy.toml --jobs "$(nproc)" \
+  tools/report_only/debt.sh --cell jui --policy .github/ci/policy.toml --jobs "$(nproc)" \
   --without declaration-type-mismatch --without policy-module-without-facts "${packages[@]}"
 echo "early: no finding in ${packages[*]}"
