@@ -23,9 +23,11 @@ step() { # step NAME COMMAND...: runs it in the checked tree with its output in 
   (cd "$tree" && exec "$@") < /dev/null > "$out/$name.log" 2>&1 9>&- &
   wait "$!" || code=$?
   if [ "$code" = 0 ]; then
+    [ ! -d "$out/each" ] || { echo 0 > "$out/each/$name.code"; } 2> /dev/null
     say ok "$name" $((SECONDS - start)) "$(summary "$name")"
   else
     echo "$name" >> "$out/failed"
+    [ ! -d "$out/each" ] || { echo "$code" > "$out/each/$name.code"; cp "$out/$name.log" "$out/each/$name.out"; } 2> /dev/null
     say FAIL "$name" $((SECONDS - start)) "exit $code, $out/$name.log"
     explain "$out/$name.log" | sed 's/^/     /'
   fi
@@ -304,6 +306,13 @@ push_head() {
   fi
 }
 
+record() { # record CODE: keeps what the steps of this check gave in the folder GATE_RECORD_SPOOL, for a statistic of the checks; without that folder it does nothing
+  local recorder=$tree/.github/ci/gate-record
+  [ -d "${GATE_RECORD_SPOOL:-}" ] && [ "${GATE_RECORD:-1}" != 0 ] && [ -x "$recorder" ] || return 0
+  { GATE_RECORD_SECONDS=8 timeout -k 1 10 "$recorder" --exit "$1" --tool check-local --checkout "$tree" --base "$base_sha" --started "$began" --command "check_local.sh $base" \
+    --each "$out/each" --debt-text "$out/gate-job/gate-check.log" --findings "$out/gate-job/gate-findings.jsonl" < /dev/null > /dev/null 2>&1 9>&- || true; } 2> /dev/null
+}
+
 stop_children() {
   local pid
   for pid in $(jobs -p); do kill -TERM -- "-$pid" 2> /dev/null; done
@@ -320,7 +329,8 @@ main() {
     esac
     shift
   done
-  local top start=$SECONDS
+  local top start=$SECONDS began
+  began="$(date +%s)"
   top="$(git rev-parse --show-toplevel)" || die "not in a git worktree"
   cd "$top" || exit 2
   head_sha="$(git rev-parse HEAD)"
@@ -336,7 +346,8 @@ main() {
   busy="$(still_working 9>&-)"
   [ -z "$busy" ] || die "processes of an earlier run still work in $tree: ${busy}(stop them by PID)"
   rm -rf "$out"/{failed,listed_buck2,bin,sizes,scenarios,variants,variants_changed,reach,hover,motion,twins,settings,swipe,press,limits,fixed,gate-job/budget} "$out"/linux.*.listing "$out"/build.*.listing "$out"/*.log "$out"/record.json "$out"/sizes.txt
-  mkdir -p "$out/bin"
+  rm -rf "$out/each"; rm -f "$out"/gate-job/gate-findings.jsonl
+  mkdir -p "$out/bin" "$out/each"
   : > "$out/failed"
   set -m
   trap stop_children EXIT
@@ -350,11 +361,13 @@ main() {
     skip "HEAD does not merge" lengths gate_job build_linux records_only scenarios self_test variants variants_changed reach hover motion twins settings swipe press limits fixed measure sizes
   fi
   if [ -s "$out/failed" ]; then
+    record 1
     [ "$push" = 0 ] || say SKIP push 0 "SKIPPED: not pushed, the check failed"
     echo "check_local: FAILED or SKIPPED: $(tr '\n' ' ' < "$out/failed")($((SECONDS - start)) s)"
     exit 1
   fi
   printf 'head %s\nbase %s %s\nqueue %s\ntree %s\n' "$head_sha" "$base" "$base_sha" "${queued[*]:-none}" "$tree_hash" > "$out/$tree_hash.ok"
+  record 0
   [ "$push" = 0 ] || push_head
   [ ! -s "$out/failed" ] || { echo "check_local: the checks passed, the push failed"; exit 1; }
   echo "check_local: every step passed in $((SECONDS - start)) s, stamp $out/$tree_hash.ok"
