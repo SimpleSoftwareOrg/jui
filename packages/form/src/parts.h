@@ -94,6 +94,7 @@ void form_option_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_option_event(SdkNode node, uint32_t kind, uint32_t argument);
 void form_suggest_constrain(SdkNode node, SdkSize max);
 void form_suggest_take(SdkNode option);
+uint32_t form_suggest_type(SdkNode field, uint32_t edit, uint32_t argument);
 SdkSize form_suggest_measure(SdkNode node, SdkSize max);
 void form_suggest_paint(SdkNode node, SdkPoint point, SdkSize size);
 uint32_t form_suggest_event(SdkNode node, uint32_t kind, uint32_t argument);
