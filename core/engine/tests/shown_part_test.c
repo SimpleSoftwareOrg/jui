@@ -53,29 +53,29 @@ static bool stands(uint32_t slot) {
     return kit_node_of(&engine, slot) != jui_row_none;
 }
 
-static int32_t top_of(uint32_t slot) {
+static uint32_t top_of(uint32_t slot) {
     return sdk_top(engine.frame.point[kit_node_of(&engine, slot)]);
 }
 
 static void a_part_follows_its_path(ctest_t *test) {
     a_page_with_a_part();
     jui_engine_frame(&engine);
-    int32_t with_it = top_of(slot_last);
+    uint32_t with_it = top_of(slot_last);
     CHECK(test, stands(slot_words));
     kit_bound(&engine, slot_part, "juiShown", "/on");
     kit_data_flag(&engine, "/on", 0);
     jui_engine_frame(&engine);
     CHECK(test, !stands(slot_words) && stands(slot_last));
-    int32_t without = top_of(slot_last);
+    uint32_t without = top_of(slot_last);
     CHECK(test, without < with_it);
     kit_data_flag(&engine, "/on", 1);
     jui_engine_frame(&engine);
     CHECK(test, stands(slot_words));
-    CHECK_EQ_I64(test, top_of(slot_last), with_it);
+    CHECK_EQ_U64(test, top_of(slot_last), with_it);
     kit_data_delete(&engine, "/on");
     jui_engine_frame(&engine);
     CHECK(test, !stands(slot_words));
-    CHECK_EQ_I64(test, top_of(slot_last), without);
+    CHECK_EQ_U64(test, top_of(slot_last), without);
 }
 
 static void a_hidden_part_leaves_no_gap(ctest_t *test) {
@@ -83,10 +83,10 @@ static void a_hidden_part_leaves_no_gap(ctest_t *test) {
     a_page_with_a_part();
     kit_bound(&engine, slot_part, "juiShown", "/on");
     jui_engine_frame(&engine);
-    int32_t hidden = top_of(slot_last);
+    uint32_t hidden = top_of(slot_last);
     kit_children(&engine, slot_root, top, 2);
     jui_engine_frame(&engine);
-    CHECK_EQ_I64(test, top_of(slot_last), hidden);
+    CHECK_EQ_U64(test, top_of(slot_last), hidden);
 }
 
 static void text_op(uint32_t code, const char *text) {
@@ -182,14 +182,14 @@ static void rows_of_a_list_choose_themselves(ctest_t *test) {
     kit_data_flag(&engine, "/rows/2/open", 1);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, cells(), 2);
-    int32_t two = top_of(slot_last);
+    uint32_t two = top_of(slot_last);
     kit_data_flag(&engine, "/rows/1/open", 1);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, cells(), 3);
     CHECK(test, top_of(slot_last) > two);
     kit_data_flag(&engine, "/rows/0/open", 0);
     jui_engine_frame(&engine);
-    CHECK_EQ_I64(test, top_of(slot_last), two);
+    CHECK_EQ_U64(test, top_of(slot_last), two);
 }
 
 CTEST_SUITE("shown_part", { "a_part_follows_its_path", a_part_follows_its_path },

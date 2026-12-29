@@ -8,8 +8,10 @@
 AGENTS.md	sealed
 CLAUDE.md	sealed
 budgets.json	sealed
+catalogs/breaks.tsv	lines_open
 catalogs/hover.tsv	lines_shut
 catalogs/motion.tsv	lines_shut
+catalogs/names.tsv	lines_shut
 catalogs/unexported.txt	lines_open
 catalogs/windows.tsv	sealed
 conformance/BUCK	sealed
@@ -62,6 +64,7 @@ theme/matrix.json	sealed
 tools/budget	sealed
 tools/build_globs_check.py	sealed
 tools/catalog/gen.py	sealed
+tools/catalog/names.py	sealed
 tools/catalog/tests	sealed
 tools/check_local.sh	sealed
 tools/ci	sealed
