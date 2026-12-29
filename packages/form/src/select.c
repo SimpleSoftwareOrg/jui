@@ -251,25 +251,78 @@ void form_select_paint(SdkNode node, SdkPoint point, SdkSize size) {
         place_list(node, sdk_point(sdk_left(point), sdk_top(point) + field), sdk_width(size));
     } else {
         form_hide_from(node, 0);
+        sdk_set_mark(node, 0);
     }
     expose(node, open);
 }
 
-uint32_t form_select_letter(SdkNode select, uint32_t start, uint32_t letter) {
-    uint32_t count = sdk_child_count(select);
-    uint8_t want[shared_letter_bytes];
-    uint32_t length = open_now(select) && count > 0 ? shared_letter_fold(select, letter, want) : 0;
-    if (length == 0) {
-        return 0;
+enum {
+    prefix_max = 24,
+    prefix_shift = 5,
+    prefix_mask = 0x1F
+};
+
+static bool starts_with(SdkNode option, const uint8_t *want, uint32_t length) {
+    uint8_t head[prefix_max];
+    SdkTextSpan span = {head, length, 0};
+    if (sdk_text_copy(option, form_select_option_label, &span) < length) {
+        return false;
     }
+    sdk_text_fold(option, &span);
+    for (uint32_t i = 0; i < length; i++) {
+        if (head[i] != want[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static uint32_t find_option(SdkNode select, uint32_t start, const uint8_t *want, uint32_t length) {
+    uint32_t count = sdk_child_count(select);
     for (uint32_t step = 0; step < count; step++) {
-        SdkNode option = sdk_child(select, (start + step) % count);
-        if (shared_starts_with(option, form_select_option_label, want, length)) {
+        uint32_t index = (start + step) % count;
+        SdkNode option = sdk_child(select, index);
+        if (starts_with(option, want, length)) {
             sdk_focus_move(option);
+            sdk_set_mark(select, (index << prefix_shift) | length);
             return 1;
         }
     }
     return 0;
+}
+
+static uint32_t held_prefix(SdkNode select, uint8_t *want, uint32_t added, uint32_t *from) {
+    uint32_t mark = sdk_mark(select);
+    uint32_t kept = mark & prefix_mask;
+    *from = mark >> prefix_shift;
+    if (kept == 0 || *from >= sdk_child_count(select) || kept + added > prefix_max) {
+        return 0;
+    }
+    SdkNode option = sdk_child(select, *from);
+    SdkTextSpan span = {want, kept, 0};
+    if (sdk_focused(option) == 0 || sdk_text_copy(option, form_select_option_label, &span) < kept) {
+        return 0;
+    }
+    sdk_text_fold(select, &span);
+    return kept;
+}
+
+uint32_t form_select_letter(SdkNode select, uint32_t start, uint32_t letter) {
+    uint8_t want[prefix_max];
+    uint8_t next[shared_letter_bytes];
+    uint32_t length = open_now(select) && sdk_child_count(select) > 0 ? shared_letter_fold(select, letter, next) : 0;
+    if (length == 0) {
+        return 0;
+    }
+    uint32_t from = 0;
+    uint32_t kept = held_prefix(select, want, length, &from);
+    for (uint32_t i = 0; i < length; i++) {
+        want[kept + i] = next[i];
+    }
+    if (kept > 0 && find_option(select, from, want, kept + length) != 0) {
+        return 1;
+    }
+    return find_option(select, start, next, length);
 }
 
 static bool to_edge(uint32_t key) {
