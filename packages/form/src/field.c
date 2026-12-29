@@ -269,10 +269,13 @@ static uint32_t pressed(SdkNode node, SdkPoint where) {
     return 1;
 }
 
+static bool money_part(uint32_t sign) {
+    return (sign >= '0' && sign <= '9') || sign == '-' || sign == ',' || sign == '.' || sign == '(' || sign == ')';
+}
+
 static uint32_t typed(SdkNode node, uint32_t code_point) {
     uint32_t sign = code_point == minus_sign ? '-' : code_point;
-    bool part = (sign >= '0' && sign <= '9') || sign == '-' || sign == ',' || sign == '.';
-    return part && drafted(node) && sdk_text_edit(node, sdk_ref_local, sdk_edit_insert, sign) != sdk_node_none ? 1 : 0;
+    return money_part(sign) && drafted(node) && sdk_text_edit(node, sdk_ref_local, sdk_edit_insert, sign) != sdk_node_none ? 1 : 0;
 }
 
 static uint32_t changed(SdkNode node) {
