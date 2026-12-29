@@ -168,11 +168,18 @@ void basic_tabs_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 static uint32_t arrow_key(SdkNode node, uint32_t key) {
-    uint32_t selected = selected_tab(node);
-    if (key == sdk_key_left) {
-        return select_tab(node, selected > 0 ? selected - 1 : 0);
+    if (sdk_focused(node) == 0) {
+        return 0;
     }
-    return key == sdk_key_right ? select_tab(node, selected + 1 < tab_count(node) ? selected + 1 : selected) : 0;
+    uint32_t count = tab_count(node);
+    uint32_t selected = selected_tab(node);
+    switch (key) {
+    case sdk_key_left: return select_tab(node, selected > 0 ? selected - 1 : 0);
+    case sdk_key_right: return select_tab(node, selected + 1 < count ? selected + 1 : selected);
+    case sdk_key_home: return select_tab(node, 0);
+    case sdk_key_end: return select_tab(node, count > 0 ? count - 1 : 0);
+    default: return 0;
+    }
 }
 
 static uint32_t word_of(SdkNode node) {

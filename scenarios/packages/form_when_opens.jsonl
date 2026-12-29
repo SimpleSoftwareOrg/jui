@@ -1,0 +1,78 @@
+{"scenario": {"title": "WhenInput opens on a choosable day when today is outside min/max or absent, keeping time limits, value override, inverted limits and paging", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [600, 700]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "", "o": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["w"]}, {"id": "w", "component": "WhenInput", "label": "Day", "time": false, "today": "2027-03-05", "min": "2027-04-10", "value": {"@path": "/v"}, "open": {"@path": "/o"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"expect": {"data": {"/o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/o": true}}}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "2027-04-10", "/o": false}, "actions": [{"name": "picked"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "", "o": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["w"]}, {"id": "w", "component": "WhenInput", "label": "Day", "time": false, "today": "2027-03-05", "max": "2027-01-20", "value": {"@path": "/v"}, "open": {"@path": "/o"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"expect": {"data": {"/o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/o": true}}}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "2027-01-20", "/o": false}, "actions": [{"name": "picked"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "", "o": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["w"]}, {"id": "w", "component": "WhenInput", "label": "Day", "time": false, "max": "2025-01-20", "value": {"@path": "/v"}, "open": {"@path": "/o"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"expect": {"data": {"/o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/o": true}}}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "2025-01-20", "/o": false}, "actions": [{"name": "picked"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "", "o": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["w"]}, {"id": "w", "component": "WhenInput", "label": "Day", "time": false, "today": "2027-03-05", "min": "2027-01-20", "max": "2027-04-10", "value": {"@path": "/v"}, "open": {"@path": "/o"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"expect": {"data": {"/o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "2027-03-05", "/o": false}, "actions": [{"name": "picked"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "", "o": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["w"]}, {"id": "w", "component": "WhenInput", "label": "Slot", "time": true, "today": "2027-03-05", "min": "2027-04-10T18:00", "value": {"@path": "/v"}, "open": {"@path": "/o"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"expect": {"data": {"/o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/o": true}, "a11yRows": {"w": {"entries": [{"row": 171, "role": "option", "name": "17:45", "flags": {"disabled": true}}, {"row": 172, "role": "option", "name": "18:00", "flags": {"disabled": false}}]}}}}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "2027-04-10T18:00", "/o": true}, "actions": [{"name": "picked"}]}}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "2027-04-10T18:00", "/o": false}, "actions": [{"name": "picked"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "2026-12-15", "o": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["w"]}, {"id": "w", "component": "WhenInput", "label": "Day", "time": false, "today": "2027-03-05", "min": "2027-04-10", "max": "2027-04-20", "value": {"@path": "/v"}, "open": {"@path": "/o"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"expect": {"data": {"/o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/o": true}, "a11yRows": {"w": {"entries": [{"row": 97, "role": "heading", "name": "Dec 2026"}]}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/v": "2026-12-15", "/o": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "", "o": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["w"]}, {"id": "w", "component": "WhenInput", "label": "Day", "time": false, "today": "2027-03-05", "min": "2027-05-10", "max": "2027-04-10", "value": {"@path": "/v"}, "open": {"@path": "/o"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"expect": {"data": {"/o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/o": true}, "a11yRows": {"w": {"entries": [{"row": 97, "role": "heading", "name": "May 2027"}]}}}}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "", "/o": true}}}
+{"key": "Escape"}
+{"expect": {"data": {"/o": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "", "o": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["w"]}, {"id": "w", "component": "WhenInput", "label": "Day", "time": false, "today": "2027-03-05", "min": "2027-04-10", "value": {"@path": "/v"}, "open": {"@path": "/o"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"expect": {"data": {"/o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"key": "PageDown"}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "2027-05-10", "/o": false}, "actions": [{"name": "picked"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "", "o": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["w"]}, {"id": "w", "component": "WhenInput", "label": "Day", "time": false, "today": "2027-03-05", "max": "2027-01-20", "value": {"@path": "/v"}, "open": {"@path": "/o"}, "action": {"event": {"name": "picked"}}, "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"expect": {"data": {"/o": false}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"key": "PageUp"}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "2026-12-20", "/o": false}, "actions": [{"name": "picked"}]}}
