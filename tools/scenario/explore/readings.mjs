@@ -17,8 +17,6 @@ const known = { issue: 2001, faults: [
   'MoneyInput "1/2" pasted: 1200, and nothing is said',
   'MoneyInput "12a5" typed: 12500, and nothing is said',
   'MoneyInput "12a5" pasted: 12500, and nothing is said',
-  'MoneyInput "(5,00)" typed: 500, and nothing is said',
-  'MoneyInput "(5,00)" pasted: 500, and nothing is said',
 ] };
 const step = 100000;
 const tabsMost = 8;

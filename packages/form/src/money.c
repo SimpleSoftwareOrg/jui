@@ -153,11 +153,16 @@ static bool has_inner(const MoneyRead *read, uint32_t first, uint32_t last) {
 static void strip_ends(MoneyRead *read, uint32_t first, uint32_t last) {
     uint32_t start = 0;
     uint32_t end = read->length;
-    while (start < first && separates(read->bytes[start])) {
-        start++;
+    if (has_inner(read, first, last)) {
+        while (start < first && separates(read->bytes[start])) {
+            start++;
+        }
+        while (end > last + 1 && separates(read->bytes[end - 1])) {
+            end--;
+        }
     }
-    while (end > last + 1 && separates(read->bytes[end - 1])) {
-        end--;
+    if (end - 1 > last + 1 && read->bytes[last + 1] == '(' && read->bytes[end - 1] == ')') {
+        end = last + 1;
     }
     read->bytes += start;
     read->length = end - start;
@@ -173,9 +178,7 @@ static bool trim_outer(MoneyRead *read) {
     if (first == read->length) {
         return false;
     }
-    if (has_inner(read, first, last)) {
-        strip_ends(read, first, last);
-    }
+    strip_ends(read, first, last);
     return true;
 }
 

@@ -69,7 +69,6 @@ static FormMoneyStyle money_in(const char *tag, const char *code) {
     style.digits = form_currency_digits(style.code);
     return style;
 }
-
 static void money_follows_the_locale(ctest_t *test) {
     uint8_t text[form_money_bytes];
     uint32_t length = form_money_text(-123456, money_in("en-US", "USD"), text, form_money_bytes);
@@ -86,42 +85,44 @@ static void money_follows_the_locale(ctest_t *test) {
     CHECK_EQ_MEM(test, text, length, "BRL 9,90", 8);
     CHECK_EQ_U64(test, form_money_text(1000000, money_in("", "EUR"), text, 8), 0);
 }
-
 static bool reads(const char *text, FormMoneyStyle style, int64_t wanted) {
     int64_t minor = 0;
     return form_money_parse((const uint8_t *)text, (uint32_t)strlen(text), style, &minor) && minor == wanted;
 }
-
 static bool refuses(const char *text, FormMoneyStyle style) {
     int64_t minor = 0;
     return !form_money_parse((const uint8_t *)text, (uint32_t)strlen(text), style, &minor);
 }
-
 static void money_parses_without_floats(ctest_t *test) {
     FormMoneyStyle euro = {',', ' ', 2, false, {'E', 'U', 'R'}};
     CHECK(test, reads("1 234,5", euro, 123450) && reads("-3", euro, -300));
     CHECK(test, refuses("1,234", euro) && refuses("1,2,3", euro) && refuses("", euro));
     CHECK(test, refuses("99999999999999999999", euro));
 }
-
 static void money_reads_comma_and_point(ctest_t *test) {
     FormMoneyStyle bulgarian = money_in("bg-BG", "EUR"), american = money_in("en-US", "USD");
     CHECK(test, reads("75", bulgarian, 7500) && reads("12.5", bulgarian, 1250) && reads("12,5", bulgarian, 1250));
     CHECK(test, reads("12.5", american, 1250) && reads("12,5", american, 1250));
     CHECK(test, reads("-0,5", bulgarian, -50) && reads("5,", bulgarian, 500));
 }
-
 static void money_tells_grouping_from_the_decimal_sign(ctest_t *test) {
     FormMoneyStyle bulgarian = money_in("bg-BG", "EUR"), american = money_in("en-US", "USD");
     CHECK(test, reads("1.234,50", bulgarian, 123450) && reads("1,234.50", american, 123450));
     CHECK(test, reads("1,234", american, 123400) && reads("1,234,567", american, 123456700));
 }
-
 static void money_refuses_what_is_no_amount(ctest_t *test) {
-    FormMoneyStyle american = money_in("en-US", "USD");
-    CHECK(test, refuses("1.2,34.5", american) && refuses("-", american) && refuses("5-", american) && refuses(",,", american));
+    FormMoneyStyle american = money_in("en-US", "USD"), lev = money_in("bg-BG", "BGN");
+    const char *bad[] = {"(5,00)", "(5,00", "5,00)", "( 5,00 )", "(5,00) лв.", "(5,00).",
+                         "5,00(", "5,00)(", "5,00()(", "-(5,00)", "(-5,00)", "(", ")", "(5,00)()"};
+    const char *good[] = {"5,00()", "5,00(.)", "5,00().", "5()"};
+    for (uint32_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        CHECK(test, refuses(bad[i], lev));
+    }
+    for (uint32_t i = 0; i < sizeof good / sizeof good[0]; i++) {
+        CHECK(test, reads(good[i], lev, 500));
+    }
+    CHECK(test, reads("-5,00", lev, -500) && refuses("1.2,34.5", american) && refuses("-", american) && refuses("5-", american) && refuses(",,", american));
 }
-
 static void money_leaves_outer_currency_points(ctest_t *test) {
     struct { const char *text, *tag, *code; int64_t wanted; bool valid; } cases[] = {
         {"12,50.", "bg-BG", "BGN", 1250, 1}, {".12,50", "bg-BG", "BGN", 1250, 1}, {"12,50", "bg-BG", "BGN", 1250, 1}, {"12,50.", "da-DK", "DKK", 1250, 1},
@@ -136,7 +137,6 @@ static void money_leaves_outer_currency_points(ctest_t *test) {
         CHECK(test, cases[i].valid ? reads(cases[i].text, style, cases[i].wanted) : refuses(cases[i].text, style));
     }
 }
-
 static void currencies_know_their_digits(ctest_t *test) {
     CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"EUR"), 2);
     CHECK_EQ_U64(test, form_currency_digits((const uint8_t *)"BGN"), 2);
