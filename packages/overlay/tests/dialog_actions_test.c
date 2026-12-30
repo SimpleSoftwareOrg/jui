@@ -467,6 +467,18 @@ static void sheet_actions_follow_the_same_rule(ctest_t *test) {
     CHECK(test, sdk_top(point_of(test_body_text)) < sdk_top(point_of(test_more_text)));
 }
 
+static void sheet_of_buttons_alone_is_a_list(ctest_t *test) {
+    uint32_t kids[] = {test_first_button, test_second_button};
+    start_page(test_wide, test_tall, 100);
+    add_sheet(test_dialog_slot, "Order", kids, 2);
+    add_button(test_first_button, test_label_first, "Pay", "keep");
+    add_button(test_second_button, test_label_second, "Split the bill", "close");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, sdk_left(point_of(test_first_button)), sdk_left(point_of(test_second_button)));
+    CHECK_EQ_U64(test, sdk_width(size_of(test_first_button)), sdk_width(size_of(test_second_button)));
+    CHECK_EQ_U64(test, bottom_of(test_first_button) + sdk_token(sdk_token_gap), sdk_top(point_of(test_second_button)));
+}
+
 CTEST_SUITE("dialog_actions",
             { "two_bodies_before_buttons_share_one_line", two_bodies_before_buttons_share_one_line },
             { "only_buttons_are_actions_without_body", only_buttons_are_actions_without_body },
@@ -477,4 +489,5 @@ CTEST_SUITE("dialog_actions",
             { "narrow_large_text_stacks_long_buttons", narrow_large_text_stacks_long_buttons },
             { "tab_order_follows_children_before_and_after", tab_order_follows_children_before_and_after },
             { "low_window_scrolls_body_and_keeps_buttons", low_window_scrolls_body_and_keeps_buttons },
-            { "sheet_actions_follow_the_same_rule", sheet_actions_follow_the_same_rule })
+            { "sheet_actions_follow_the_same_rule", sheet_actions_follow_the_same_rule },
+            { "sheet_of_buttons_alone_is_a_list", sheet_of_buttons_alone_is_a_list })

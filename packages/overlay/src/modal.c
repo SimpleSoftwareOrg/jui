@@ -9,7 +9,6 @@ typedef struct {
     SdkSize size;
 } Area;
 
-
 static bool hidden_child(SdkNode child) {
     return sdk_child_size(child) == 0 || sdk_kind(child) <= overlay_sheet || sdk_kind(child) == sdk_node_none;
 }
@@ -23,7 +22,7 @@ static uint32_t first_action(SdkNode node) {
         }
         index--;
     }
-    return index;
+    return index == 0 && sdk_kind(node) == overlay_sheet ? sdk_child_count(node) : index;
 }
 
 static uint32_t body_height(SdkNode node, uint32_t first) {

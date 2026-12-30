@@ -21,7 +21,8 @@ renderer writes `false` when the user closes it (the agent sees that with `sendD
 | `MenuItem` | `label`, `icon`, `shortcut`, `destructive`, `action` | none | icon (one of the 59 Basic catalog icon names or `localBar`, #1728), label and a shortcut hint at the end; a typed letter moves focus to the next item starting with it without choosing; choosing it runs `action` and closes the menu |
 | `ContextMenu` (#133) | none | the target, then MenuItems and Dividers | right click, the context-menu key, Shift+F10 or a long press on the target opens the menu at the pointer (at the target for the keyboard); the ContextMenu is no Tab stop of its own, so the target must take focus (a Button, a Card with an action) for the keyboard to reach it, and the menu keys bubble up from it |
 
-In `Dialog` and `Sheet` the unbroken run of `Button` children at the end of `children` are the actions, and everything before it is the body, in order.
+In `Dialog` and `Sheet` the unbroken run of `Button` children at the end of `children` are the actions, and everything before it is the body, in order. A
+`Sheet` that holds nothing but `Button` children is a list of choices: each one takes the whole width.
 
 Every component also takes `weight` (slot 7), as Basic's do. Anchors and items are ordinary children (`children` lists, `child` for
 Tooltip), so the protocol needs nothing new to carry them. The catalog has no functions.
