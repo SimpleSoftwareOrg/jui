@@ -49,13 +49,18 @@ ChartScale chart_series_scale(SdkNode node, bool stacked) {
     return chart_scale_of(lowest, highest);
 }
 
-ChartEnds chart_ends(SdkNode node, uint32_t slot) {
-    ChartEnds ends = {0, 0};
-    uint32_t count = sdk_list_count(node, slot);
-    while (ends.low + 1 < count && chart_unknown(node, ends.low)) {
-        ends.low++;
+static uint32_t first_known(SdkNode node, uint32_t count) {
+    uint32_t first = 0;
+    while (first + 1 < count && chart_unknown(node, first)) {
+        first++;
     }
-    ends.high = ends.low;
+    return first;
+}
+
+ChartEnds chart_ends(SdkNode node, uint32_t slot) {
+    uint32_t count = sdk_list_count(node, slot);
+    uint32_t first = first_known(node, count);
+    ChartEnds ends = {first, first};
     int64_t lowest = sdk_list_wide(node, slot, ends.low);
     int64_t highest = lowest;
     for (uint32_t index = ends.low + 1; index < count; index++) {
