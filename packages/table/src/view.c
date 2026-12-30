@@ -292,10 +292,11 @@ bool table_filtered(SdkNode grid) {
 }
 
 static void keep_passing(TableView *slot) {
+    uint8_t *order = table_order(slot);
     uint32_t kept = 0;
     for (uint32_t i = 0; i < slot->count; i++) {
-        if (row_passes(slot->order[i])) {
-            slot->order[kept] = slot->order[i];
+        if (row_passes(order[i])) {
+            order[kept] = order[i];
             kept++;
         }
     }
@@ -303,10 +304,11 @@ static void keep_passing(TableView *slot) {
 }
 
 void table_view_filter(TableView *slot, SdkNode grid, uint32_t total) {
+    uint8_t *order = table_order(slot);
     (void)table_name_columns(grid, table_data_grid_filter);
     slot->count = walk.kept <= clause_cap ? total : 0;
     for (uint32_t row = 0; row < total; row++) {
-        slot->order[row] = row & UINT8_MAX;
+        order[row] = row & UINT8_MAX;
     }
     walk_clauses(grid, table_data_grid_filter);
     while (slot->count > 0 && next_clause()) {
@@ -316,15 +318,16 @@ void table_view_filter(TableView *slot, SdkNode grid, uint32_t total) {
 
 static void sort_by(TableView *slot, uint32_t entry) {
     bool descending = (entry & 1) != 0;
+    uint8_t *order = table_order(slot);
     walk.column = entry >> 1;
     for (uint32_t j = 0; j < slot->count; j++) {
-        keys[j] = row_key(walk.grid, slot->order[j], walk.column, descending);
+        keys[j] = row_key(walk.grid, order[j], walk.column, descending);
     }
     if (text_keyed(table_type(walk.column))) {
         TableTextSort sort = {0, walk.grid, walk.column, cell_text, clause_text, table_cell_cap, descending};
-        table_sort_texts(keys, slot->order, slot->count, &sort);
+        table_sort_texts(keys, order, slot->count, &sort);
     } else {
-        table_sort_order(keys, slot->order, slot->count, descending);
+        table_sort_order(keys, order, slot->count, descending);
     }
 }
 

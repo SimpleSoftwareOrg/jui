@@ -280,6 +280,9 @@ static void build_settled(JuiEngine *engine) {
 
 static void reset_unsettled(JuiEngine *engine) {
     bool changed = engine->data_unsettled || engine->tree_unsettled;
+    if (engine->tree_unsettled) {
+        jui_frame_content_changed(engine);
+    }
     if (changed) {
         turn_keep(engine, true);
     }

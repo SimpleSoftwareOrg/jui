@@ -77,7 +77,7 @@ typedef struct {
     uint64_t identity;
     uint32_t key;
     uint32_t count;
-    uint32_t recent;
+    uint32_t seen;
     uint32_t found;
     uint32_t revision;
     uint32_t texts;
@@ -89,10 +89,12 @@ typedef struct {
     bool stuck;
     bool set;
     uint16_t hidden;
-    uint8_t order[table_sort_cap];
+    uint16_t node;
+    uint16_t first;
+    uint8_t recent;
 } TableView;
 
-_Static_assert(table_sort_cap <= UINT8_MAX + 1, "TableView.order is uint8_t");
+_Static_assert(table_sort_cap <= UINT8_MAX + 1, "a kept order is uint8_t");
 
 uint32_t table_name_columns(SdkNode grid, uint32_t slot);
 SdkNode table_named_column(uint32_t index);
@@ -117,6 +119,7 @@ void table_set_figure_shape(SdkNode column, uint32_t shape);
 uint32_t table_aligned(uint32_t align, uint32_t width, uint32_t inner);
 uint32_t table_row_ref(SdkNode grid, uint32_t row, SdkNode column);
 void table_build_view(SdkNode grid);
+void table_note_paint(SdkNode grid);
 bool table_stuck(SdkNode grid);
 bool table_noted(SdkNode grid);
 uint32_t table_rows_height(SdkNode grid, SdkSize size);
@@ -126,6 +129,8 @@ uint32_t table_content_width(SdkNode column);
 uint32_t table_cell_width(SdkNode grid, SdkNode column, TableRows rows);
 uint32_t table_view_key(SdkNode grid);
 void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key);
+uint8_t *table_order(const TableView *slot);
+uint32_t table_ordered_row(const TableView *slot, uint32_t index);
 void table_view_filter(TableView *slot, SdkNode grid, uint32_t total);
 void table_view_sort(TableView *slot, SdkNode grid);
 bool table_filtered(SdkNode grid);
