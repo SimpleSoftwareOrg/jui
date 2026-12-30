@@ -122,9 +122,9 @@ file a second time when it is asked for while it is still coming, by the page or
 (measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-`text_input.js`, `gl.js`, `signs.js`, `start_line.js`, `pictures.js`, `tile.js` and `replay.js` are not named: every page asks for the first only after its first
+`text_input.js`, `gl.js`, `signs.js`, `start_line.js`, `pictures.js`, `tile.js`, `replay.js` and `felt.js` are not named: every page asks for the first only after its first
 picture; of the others a page on WebGPU does not load the first, a page without an emoji not the
-second, a page that starts not the third, a page without an `Image` not the fourth, a canvas that fills the window not the fifth, a page that records nothing not the last. A page without a
+second, a page that starts not the third, a page without an `Image` not the fourth, a canvas that fills the window not the fifth, a page that records nothing not the sixth, a page that does not measure not the last. A page without a
 protocol names `js/record_stream.js` in place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
 font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
 although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines, and `busy_test.mjs`, which plays the plain page in WebKit, leaves out that one warning for those two files. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
@@ -256,6 +256,7 @@ The core module exports (all integers):
 | `jui_web_redraw()` | the browser cleared the canvas (its size changed): the next `jui_web_frame` draws, whatever caused it |
 | `jui_web_frame()` | one frame (after moves that change nothing it draws nothing and answers 0, below); bit 0: the display list was drawn, bit 1: call again next frame (animation due now), bit 2: call again now, in this animation frame (the next draw part, or the next slab of glyph tiles) |
 | `jui_web_wake_ms()` | milliseconds until the engine's next wake-up (a `sdk_wake_after` or a scrollbar that is about to fade), rounded up, or 0 when none or due now: the driver arms a timer for it instead of calling every animation frame while one is pending |
+| `jui_web_answered()` | the number of the newest press the agent has answered (`juiAnswered`), 0 before the first; the answer alone draws a frame, too |
 | `jui_web_outbox()`, `jui_web_outbox_take()` | action records the core wrote: address, and the length (the take clears it) |
 
 **What a frame hands to the core, and in what order** (`collect` in `render_host.js`):
@@ -867,3 +868,25 @@ server, and the ring must be whole, carry the same build and font digests as the
 replay can take it), end on the frame the page shows, and, when nothing was dropped, hold every frame digest the native checks reached. The
 passes on WebGL2 and in WebKit, the page tests and the work count play `jui.wasm`; the nightly plays every scenario with it on WebGPU too.
 A pass fails when the page turns out to have the other core, and names its file in its last lines. The gallery is played on both.
+
+## How long a person waits
+
+With the option `felt: true` the host hears once about each press that the agent has answered with [`juiAnswered`](records.md#jui-extensions):
+
+`{ type: 'felt', input, down, up, reacted, drawn }`
+
+- `input`: the number of the press, the part of the action's `org_simplesoftware_jui_press` behind the minus.
+- `down`, `up`: when the finger or the mouse button came down, and when the record came that made the action: the lift, for a long press the one that says the
+  finger is still there. A key and an act of a screen reader have one time for both, but for a key that acts when it is let go.
+- `reacted`: the first picture drawn after `down`, such as the ring of a Button. On a page where something moves by itself it can be that movement.
+- `drawn`: the first picture that holds the whole answer. An answer that changes nothing has one too.
+
+All times are in milliseconds on the clock of the other messages (`at`), the page's `performance.timeOrigin + performance.now()`. "Drawn" is when the
+picture was given to the graphics device; the glass shows it one or two refreshes later, which no page can see. Pictures and letters whose files come later are not waited for.
+
+- The page sends nothing: what becomes of the times is the host's business. They hold no name, no text and no place.
+- An answer to a later press ends the wait for the ones before it, and at most eight wait at a time. A press that is never answered is never told.
+- The code stands in `js/felt.js`, which only a page with the option loads, when it has started. A press before it has come is not told. When it does
+  not come the page works the same, and no error is told. It asks for no frame: digests and the number of frames are those of a page without it.
+
+`tests/felt_test.mjs` presses by mouse and by key with an answer 300 ms late, in a worker and on the page.
