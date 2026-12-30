@@ -1,5 +1,6 @@
 // The option `felt` (docs/web-driver.md, "How long a person waits"): one message for each answered press, with the times of the finger and of the
 // pictures. The answer comes `late` ms after the action, as from a server, in a stream of its own; it changes the page or says only that it is there.
+// An error planted in each part of felt.js ends the measuring and nothing else: the press reaches the agent and the same picture is drawn.
 // A page without the option asks for no felt.js and says nothing; one whose felt.js is gone works the same and tells no error.
 // Usage: node felt_test.mjs STAGE PROFILE ICD
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -70,7 +71,7 @@ async function mouse(session, hold = held) {
   await put('mouseReleased');
 }
 
-const shows = (session, answer) => until(session, `document.querySelector('[data-jui-a11y]').textContent.includes(${JSON.stringify(answer)}) || null`, wait, answer);
+const shows = (session, answer, most = wait) => until(session, `document.querySelector('[data-jui-a11y]').textContent.includes(${JSON.stringify(answer)}) || null`, most, answer);
 const count = (session, all) => until(session, `juiMessages.filter(({ type }) => type === 'felt').length >= ${all} || null`, wait, `${all} times`);
 const sent = (session, all) => until(session, `actions.length >= ${all} || null`, wait, `${all} actions`);
 
@@ -132,6 +133,35 @@ async function answeredPage(session) {
   await sleep(1000);
 }
 
+// `part` of felt.js, as it ships or readable, throws at its first call.
+function planted(source, part) {
+  const [head, ...more] = source.split(new RegExp(`(?<=\\b${part}\\(\\w*\\)\\s*\\{)`));
+  if (more.length !== 1) throw new Error(`felt.js has no one place that is ${part}`);
+  return `${head}throw Error('planted');${more[0]}`;
+}
+
+async function errorsInside(session, server, wanted) {
+  const file = join(stage, 'js/felt.js');
+  const source = readFileSync(file, 'utf8');
+  try {
+    for (const part of ['hear', 'sent', 'drawn']) {
+      writeFileSync(file, planted(source, part));
+      const lines = consoleLines(session).length;
+      const asked = await open(session, server, '&felt');
+      const works = await answeredPage(session).then(() => true, () => false);
+      const second = works && await mouse(session).then(() => sent(session, 2)).then(() => true, () => false);
+      const all = `${await evaluate(session, 'actions.length')} actions, ${(await told(session)).length} times, errors ${await errors(session)}`;
+      check(`an error in ${part}: both presses reach the agent and the answer is drawn`, asked() === 1 && works && second, all);
+      check(`an error in ${part}: the last picture is the same, no time and no error is told`, await digest(session) === wanted && !(await told(session)).length && await errors(session) === '[]', all);
+      // Only a page that draws itself has its console here; a worker has one of its own.
+      const ended = consoleLines(session).slice(lines).filter((line) => line.includes('felt ended'));
+      check(`an error in ${part}: one line in the console`, ended.length === 1 || (!webgl && !ended.length), ended.join(' | '));
+    }
+  } finally {
+    writeFileSync(file, source);
+  }
+}
+
 async function main() {
   writeFileSync(join(stage, 'felt.jsonl'), messages.map((message) => `${JSON.stringify(message)}\n`).join(''));
   // The answers are blob: addresses, to which nothing may be added: a list without the catalogs to tell the agent, as on the site (site/build.sh).
@@ -158,6 +188,7 @@ async function main() {
     check('no error', await errors(session) === '[]', await errors(session));
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     check('no line in the console', !lines.length, lines.join(' | '));
+    await errorsInside(session, server, wanted);
     server.absent = /\/felt\.js$/;
     const gone = await open(session, server, '&felt');
     await answeredPage(session);

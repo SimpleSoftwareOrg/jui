@@ -50,7 +50,7 @@
         "tile_gz_bytes": 770,
         "replay_gz_bytes": 450,
         "text_input_gz_bytes": 1660,
-        "felt_gz_bytes": 700
+        "felt_gz_bytes": 800
       }
     },
     "web_frame": {

@@ -887,6 +887,7 @@ picture was given to the graphics device; the glass shows it one or two refreshe
 - The page sends nothing: what becomes of the times is the host's business. They hold no name, no text and no place.
 - An answer to a later press ends the wait for the ones before it, and at most eight wait at a time. A press that is never answered is never told.
 - The code stands in `js/felt.js`, which only a page with the option loads, when it has started. A press before it has come is not told. When it does
-  not come the page works the same, and no error is told. It asks for no frame: digests and the number of frames are those of a page without it.
+  not come the page works the same, and no error is told. Its first error ends the measuring for this page with one line in the console: the action goes
+  out, the frame goes on, and no more times are told. It asks for no frame: digests and the number of frames are those of a page without it.
 
-`tests/felt_test.mjs` presses by mouse and by key with an answer 300 ms late, in a worker and on the page.
+`tests/felt_test.mjs` presses by mouse and by key with an answer 300 ms late, in a worker and on the page, and plants an error in each part of the file.

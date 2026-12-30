@@ -641,5 +641,44 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
   other.acts(999);
   other.answer(999);
   assert.equal(other.told.length, 3, 'a record that is no action, and an action nobody pressed, are not told');
+
+  // Its first error ends it, wherever it comes: the action goes out as it was, nothing is thrown into the frame and one line is told.
+  const { warn } = console;
+  const lines = [];
+  console.warn = (...line) => lines.push(line);
+  try {
+    const whole = new Uint8Array(16);
+    const cut = new Uint8Array([200, 0, 0, 0, 11, 0]);
+    for (const [name, bytes, spoil] of [
+      ['hear', whole, (state) => { state.clockShift = 1n; }],
+      ['sent', cut, () => {}],
+      ['drawn', whole, (state) => { state.exports = null; }],
+    ]) {
+      const gone = [];
+      const state = { clockShift: 0, exports: {}, actionWriter: (sent) => gone.push(sent), post: () => assert.fail('told') };
+      const before = state.actionWriter;
+      open(state, each);
+      const own = new RecordBatch(256);
+      own.pointer(1000, 1, 0, 0, 0);
+      const sourceBuffer = own.take();
+      lines.length = 0;
+      spoil(state);
+      for (let frame = 0; frame < 2; frame++) {
+        state.felt?.hear({ sourceBuffer, used: sourceBuffer.length });
+        state.actionWriter(bytes);
+        state.felt?.drawn();
+      }
+      assert.deepEqual([gone.length, gone[0] === bytes, gone[1] === bytes, state.felt, state.actionWriter === before, lines.length], [2, true, true, null, true, 1], name);
+    }
+    const state = { clockShift: 0, exports: {}, actionWriter: () => {}, post() {} };
+    open(state, each);
+    lines.length = 0;
+    const short = new Uint8Array(new Uint32Array([16, 24, 1, 0]).buffer);
+    state.felt.hear({ sourceBuffer: short, used: short.length });
+    state.actionWriter(new Uint8Array(16));
+    assert.ok(state.felt && !lines.length, 'a record that is a header alone, and one without a length, are passed over');
+  } finally {
+    console.warn = warn;
+  }
   console.log('ok   felt.js: numbers past the largest, eight presses at a time, keys, long presses and screen readers');
 }
