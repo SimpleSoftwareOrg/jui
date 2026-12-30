@@ -70,7 +70,7 @@ A column without `type` counts as `text`. A filter clause whose operator does no
 ### State in the data model
 
 - `sort`: `field:asc` or `field:desc` clauses, comma separated, first clause first: `price:desc,name:asc`.
-- `filter`: `field:operator:value` clauses, comma separated, all kept clauses must hold: `price:ge:250,name:contains:esp`. A clause whose `field` matches no column or whose operator does not fit that column's `type` is left out; the other clauses still count. When two columns share a `field`, the first one in `children` order decides.
+- `filter`: `field:operator:value` clauses, comma separated, all kept clauses must hold: `price:ge:250,name:contains:esp`. A clause whose `field` matches no column or whose operator does not fit that column's `type` is left out; the other clauses still count. When two columns share a `field`, the first one in `children` order decides. There is no limit to the number of clauses. The grid reads 256 bytes of one clause: a longer one on a `text` column passes no row.
 - `rowKey`: the field that names a row, `id` when it is not set. A grid whose rows may come in front or go while the person uses it needs
   it: a press stays with the row that has the key, wherever new rows push it, and does nothing when that row is gone. A row without a key
   counts by its place, so rows that arrive during a press put another one under it (#1283). A press below the last row selects nothing.

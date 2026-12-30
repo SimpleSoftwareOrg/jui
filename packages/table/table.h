@@ -9,7 +9,6 @@
 enum {
     table_sort_cap = 256,
     table_fixed_bytes = 32,
-    table_clause_cap = 4,
     table_text_cap = 256,
     table_elapsed_bytes = 10
 };
@@ -74,8 +73,9 @@ void table_sort(const int64_t *keys, uint16_t *order, uint32_t count, bool desce
 void table_sort_order(int64_t *keys, uint8_t *order, uint32_t count, bool descending);
 void table_sort_texts(int64_t *keys, uint8_t *order, uint32_t count, const TableTextSort *sort);
 bool table_number_passes(int64_t value, uint32_t operation, int64_t bound);
-uint32_t table_sort_clauses(TableBytes text, TableClause *clauses, uint32_t capacity);
-uint32_t table_filter_clauses(TableBytes text, TableClause *clauses, uint32_t capacity);
+bool table_sort_clause(TableBytes text, uint32_t start, TableClause *clause);
+bool table_filter_clause(TableBytes text, uint32_t start, TableClause *clause);
+uint32_t table_clause_end(const TableClause *clause);
 uint32_t table_sort_state(TableBytes text, TableBytes field);
 bool table_sort_edit(TableBytes old, TableSortEdit edit, TableText *out);
 bool table_text_passes(TableBytes value, uint32_t operation, TableBytes bound);

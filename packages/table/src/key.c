@@ -24,12 +24,8 @@ static uint32_t hash_bits(uint32_t hash, uint32_t value) {
     return hash;
 }
 
-static uint32_t hash_text(uint32_t hash, TableBytes text) {
-    return hash_bytes(hash_bits(hash, text.length), text);
-}
-
 static uint32_t hash_control(uint32_t hash, SdkNode grid, uint32_t slot) {
-    return hash_text(hash, table_control_bytes(grid, slot));
+    return hash_bits(hash, sdk_text_hash(grid, slot));
 }
 
 static bool numeric(uint32_t type) {
@@ -48,17 +44,6 @@ static uint32_t hash_columns(uint32_t hash, SdkNode grid) {
     return hash;
 }
 
-static SdkNode column_of(SdkNode grid, TableBytes field) {
-    uint32_t hash = hash_bytes(table_hash_basis, field);
-    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
-        SdkNode column = sdk_child(grid, i);
-        if (sdk_text_hash(column, table_data_column_field) == hash && sdk_text_length(column, table_data_column_field) == field.length) {
-            return column;
-        }
-    }
-    return sdk_node_none;
-}
-
 static uint32_t hash_cell(uint32_t hash, SdkNode grid, uint32_t row, SdkNode column) {
     uint32_t field = table_row_ref(grid, row, column);
     if (numeric(table_type(column))) {
@@ -75,40 +60,25 @@ static uint32_t hash_column_cells(uint32_t hash, SdkNode grid, SdkNode column, u
     return hash;
 }
 
-static uint32_t hash_bound(uint32_t hash, SdkNode grid, TableBytes text, bool filters) {
-    uint32_t offset = 0;
+static uint32_t hash_bound(uint32_t hash, SdkNode grid, uint32_t slot) {
     uint32_t total = sdk_list_count(grid, table_data_grid_rows);
-    for (uint32_t seen = 0; seen < table_clause_cap && offset < text.length; seen++) {
-        TableBytes rest = {text.bytes + offset, text.length - offset};
-        TableClause clause;
-        uint32_t count = filters ? table_filter_clauses(rest, &clause, 1) : table_sort_clauses(rest, &clause, 1);
-        if (count == 0) {
-            break;
-        }
-        TableBytes field = {rest.bytes + clause.start, clause.length};
-        SdkNode column = column_of(grid, field);
-        if (column != sdk_node_none) {
-            hash = hash_column_cells(hash, grid, column, total);
-        }
-        uint32_t end = clause.value_start + clause.value_length;
-        offset += end < rest.length ? end + 1 : rest.length;
+    TableClauses walk = table_clauses(grid, slot);
+    while (table_clauses_next(&walk)) {
+        hash = hash_column_cells(hash, grid, walk.column, total);
     }
     return hash;
 }
 
 uint32_t table_view_key(SdkNode grid) {
-    TableBytes filter = table_control_bytes(grid, table_data_grid_filter);
-    uint32_t hash = hash_text(table_hash_basis, filter);
+    uint32_t hash = hash_control(table_hash_basis, grid, table_data_grid_filter);
     uint32_t total = sdk_list_count(grid, table_data_grid_rows);
     hash = hash_columns(hash, grid);
     hash = hash_bits(hash, total);
+    hash = hash_control(hash, grid, table_data_grid_sort);
     if (total > table_sort_cap) {
-        return hash_control(hash, grid, table_data_grid_sort);
+        return hash;
     }
-    hash = hash_bound(hash, grid, filter, true);
-    TableBytes sort = table_control_bytes(grid, table_data_grid_sort);
-    hash = hash_text(hash, sort);
-    return hash_bound(hash, grid, sort, false);
+    return hash_bound(hash_bound(hash, grid, table_data_grid_filter), grid, table_data_grid_sort);
 }
 
 static TableView views[view_cache_cap];
