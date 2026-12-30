@@ -102,11 +102,56 @@ static void an_unknown_bar_keeps_its_place_with_a_mark(ctest_t *test) {
     CHECK_EQ_U64(test, written("Wed"), 1);
 }
 
-static void a_nought_has_a_line_and_no_mark(ctest_t *test) {
+static void a_nought_is_written_and_has_no_bar(ctest_t *test) {
     static const int32_t values[places] = {4, 7, 0, 6, 3};
     bars_of(1, values, NULL);
-    CHECK_EQ_U64(test, drawn(jui_draw_fill), places);
+    CHECK_EQ_U64(test, drawn(jui_draw_fill), places - 1);
+    CHECK_EQ_U64(test, written("0"), 2);
     CHECK_EQ_U64(test, written("?"), 0);
+}
+
+static void the_least_number_has_a_bar_beside_a_nought_and_an_unknown(ctest_t *test) {
+    static const int32_t values[places] = {huge, 1, 0, 0, huge};
+    static const int32_t fourth[places] = {0, 0, 0, 1, 0};
+    bars_of(1, values, NULL);
+    unknown(0, fourth);
+    CHECK_EQ_U64(test, drawn(jui_draw_fill), places - 2);
+    CHECK_EQ_U64(test, written("0"), 2);
+    CHECK_EQ_U64(test, written("?"), 1);
+}
+
+static uint32_t least_height(void) {
+    uint32_t least = view_height * chart_quarter;
+    jui_engine_frame(&engine);
+    for (uint32_t index = 0; index < engine.frame.draw_count; index++) {
+        const JuiDraw *draw = &engine.frame.draws[index];
+        if (draw->kind == jui_draw_fill) {
+            const SdkPoint *corners = engine.frame.points + draw->text_offset;
+            least = chart_less(least, sdk_top(corners[1]) - sdk_top(corners[0]));
+        }
+    }
+    return least / chart_quarter;
+}
+
+static void the_least_number_is_two_pixels_high_on_both_sides(ctest_t *test) {
+    static const int32_t above[places] = {300, 1, 2, 200, 100};
+    static const int32_t below[places] = {-300, -1, 200, 200, 100};
+    bars_of(1, above, NULL);
+    CHECK_EQ_U64(test, least_height(), 2);
+    bars_of(1, below, NULL);
+    CHECK_EQ_U64(test, least_height(), 2);
+}
+
+static void a_stack_of_noughts_is_one_nought(ctest_t *test) {
+    static const int32_t values[places] = {4, 7, 0, 6, 3};
+    bars_of(2, values, values);
+    CHECK_EQ_U64(test, written("0"), 3);
+    kit_slot_number(&engine, slot_chart, chart_bar_chart_stacked, 1);
+    CHECK_EQ_U64(test, written("0"), 2);
+    CHECK_EQ_U64(test, drawn(jui_draw_fill), (places - 1) * 2);
+    unknown(1, third);
+    CHECK_EQ_U64(test, written("0"), 1);
+    CHECK_EQ_U64(test, written("?"), 1);
 }
 
 static void the_number_sent_there_is_in_no_scale(ctest_t *test) {
@@ -221,7 +266,10 @@ static void a_pie_of_nothing_known_shows_no_nought(ctest_t *test) {
 
 CTEST_SUITE("chart_unknown",
             {"an_unknown_bar_keeps_its_place_with_a_mark", an_unknown_bar_keeps_its_place_with_a_mark},
-            {"a_nought_has_a_line_and_no_mark", a_nought_has_a_line_and_no_mark},
+            {"a_nought_is_written_and_has_no_bar", a_nought_is_written_and_has_no_bar},
+            {"the_least_number_has_a_bar_beside_a_nought_and_an_unknown", the_least_number_has_a_bar_beside_a_nought_and_an_unknown},
+            {"the_least_number_is_two_pixels_high_on_both_sides", the_least_number_is_two_pixels_high_on_both_sides},
+            {"a_stack_of_noughts_is_one_nought", a_stack_of_noughts_is_one_nought},
             {"the_number_sent_there_is_in_no_scale", the_number_sent_there_is_in_no_scale},
             {"the_hint_and_the_reader_use_the_same_words", the_hint_and_the_reader_use_the_same_words},
             {"a_chosen_place_is_told_as_not_known", a_chosen_place_is_told_as_not_known},

@@ -110,15 +110,31 @@ static void dashes(uint32_t centre, uint32_t foot) {
     }
 }
 
-void chart_unknown_mark(SdkNode node, uint32_t left, uint32_t right, uint32_t foot) {
-    uint32_t sign = plain_words("?");
+static bool sign_fits(SdkNode node, const char *word, SdkPoint sides, uint32_t foot) {
+    uint32_t left = sdk_left(sides);
+    uint32_t right = sdk_top(sides);
+    uint32_t sign = plain_words(word);
     SdkSize text = sdk_text_size(node, sign, sdk_style_caption, sdk_pack_mask);
     uint32_t centre = (left + right) / chart_halves;
     if (sdk_width(text) * chart_quarter > right - left) {
-        dashes(centre, foot);
-        return;
+        return false;
     }
     uint32_t bottom = foot / chart_quarter;
     SdkPoint corner = sdk_point(centre / chart_quarter - sdk_width(text) / chart_halves, bottom - chart_less(sdk_height(text), bottom));
     sdk_text_draw_width(node, sign, corner, sdk_style_caption | sdk_text_one_line | sdk_text_uncut);
+    return true;
+}
+
+void chart_unknown_mark(SdkNode node, uint32_t left, uint32_t right, uint32_t foot) {
+    if (!sign_fits(node, "?", sdk_point(left, right), foot)) {
+        dashes((left + right) / chart_halves, foot);
+    }
+}
+
+void chart_zero_mark(SdkNode node, uint32_t left, uint32_t right, uint32_t foot) {
+    if (!sign_fits(node, "0", sdk_point(left, right), foot)) {
+        uint32_t aside = (right - left) / chart_quarter;
+        uint32_t top = foot - chart_less(mark_dash * chart_quarter, foot);
+        chart_block(sdk_point(left + aside, top), sdk_point(right - aside, foot), sdk_token(sdk_token_color_text_secondary));
+    }
 }
