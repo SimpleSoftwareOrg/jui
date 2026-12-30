@@ -230,6 +230,7 @@ STUB
 }
 
 sizes() {
+  local bad=0
   cp -f "$out/gate-job/budget/webgl2.json" "$out/sizes/webgl2.json" 2> /dev/null
   jq '.targets |= with_entries(select(.value.platform or .key == "webgl2"))' budgets.json > "$out/budgets.local.json" || return
   tools/budget/record.sh "$head_sha" "$out"/sizes/*.json > "$out/record.json" || return
@@ -241,7 +242,9 @@ sizes() {
        elif (.key | IN("window_bytes", "linear_memory_bytes") | not) and (.value - $value) * 50 < .value then "LOW" else "ok" end) as $mark
     | "\($mark) \($target) \(.key) \($value // "-") of \(.value), left \(if $value == null then "-" elif $mark == "ABOVE" then "\(allowed(.key; .value) - $value) of the 0.5 % above it" else .value - $value end)"' > "$out/sizes.txt" || return
   cat "$out/sizes.txt"
-  BASE_BUDGETS="$out/budgets.base.json" tools/budget/check.sh "$out/record.json" "$out/budgets.local.json" > "$out/sizes.md"
+  tools/budget/reasons.sh "$base_sha" || bad=1
+  BASE_BUDGETS="$out/budgets.base.json" tools/budget/check.sh "$out/record.json" "$out/budgets.local.json" > "$out/sizes.md" || bad=1
+  return "$bad"
 }
 
 show_sizes() {

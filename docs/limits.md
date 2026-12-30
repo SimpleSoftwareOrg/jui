@@ -259,7 +259,7 @@ package; the shipped files stay as they are. The same modules give the same numb
   attribute. This count hardly sees the cost, because most of the web core is built for size already. Measure the stripped library each time:
   the compiler may cut such a function into shared pieces, each with about 50 bytes of unwind tables, so the library can also grow.
   `noinline` beside it keeps the compiler from copying a loop into its callers.
-- **When a number is over its limit,** find the cause first. A raise needs its reason in the file; a higher ceiling in the pull request.
+- **When a number is over its limit,** find the cause first. A raise needs its reason in the file; a higher ceiling needs it too, in `budgets.json` ([Budgets](../CONTRIBUTING.md#budgets)).
 - **Layouts.** Each layout of the page costs as much as a frame. The rule `layouts_per_frame` ([scenarios.md](scenarios.md)) allows two
   for one frame, in every scenario, and four in a single frame after a jump to items nobody has seen.
 

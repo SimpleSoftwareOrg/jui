@@ -32,7 +32,7 @@ check "House rules of the C files (tools/style)" 'tools/style/tests/style_test.s
 check "Every key of a component is in its catalog (tools/scenario)" 'tools/scenario/tests/unknown_keys_test.sh; node tools/scenario/js/unknown_keys.mjs scenarios'
 check "A change to typed text plays coalescing on the scenarios that type (tools/scenario/tests)" 'tools/scenario/tests/changed_variants_test.sh'
 check "The self test of the scenario tools plays every step and names what is red (tools/scenario/tests)" 'tools/scenario/tests/beside_test.sh'
-check "Tests of the budget tools (tools/budget/tests)" 'tools/budget/tests/check_test.sh; tools/budget/tests/ledger_test.sh'
+check "Tests of the budget tools (tools/budget/tests)" 'tools/budget/tests/check_test.sh; tools/budget/tests/reasons_test.sh; tools/budget/tests/ledger_test.sh'
 check "The meter of the check work counts right (tools/work/tests)" 'node tools/work/tests/meter_test.mjs'
 check "Main reuses only a green merge group run (tools/ci/tests)" 'tools/ci/tests/reuse_test.sh'
 check "ci green is green only when every job succeeded (tools/ci/tests)" 'tools/ci/tests/green_test.sh'
