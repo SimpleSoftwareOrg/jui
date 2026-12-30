@@ -302,6 +302,16 @@ static void note(TableView *slot, SdkNode grid) {
     slot->hidden = table_less(table_count_hidden(slot, grid), UINT16_MAX) & UINT16_MAX;
 }
 
+static void renew(TableView *slot, SdkNode grid, uint32_t key, bool same) {
+    if (!same) {
+        slot->seen = paint_frame;
+    }
+    if (!same || slot->key != key) {
+        table_rebuild_view(slot, grid, key);
+        view_builds++;
+    }
+}
+
 void table_build_view(SdkNode grid) {
     uint64_t identity = sdk_identity(grid);
     uint32_t index = view_index(identity);
@@ -315,14 +325,8 @@ void table_build_view(SdkNode grid) {
     }
     uint32_t key = table_view_key(grid);
     view_touch(slot, grid, revision);
-    if (!same) {
-        slot->seen = paint_frame;
-    }
     slot->followed = false;
-    if (!same || slot->key != key) {
-        table_rebuild_view(slot, grid, key);
-        view_builds++;
-    }
+    renew(slot, grid, key, same);
     note(slot, grid);
 }
 
