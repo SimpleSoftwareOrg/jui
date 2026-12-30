@@ -135,10 +135,22 @@ static TableBytes small(const char *text) {
     return (TableBytes){bytes, length};
 }
 
+static uint32_t clauses_read(TableBytes text, TableClause *clauses, bool filters) {
+    uint32_t count = 0;
+    TableClause clause;
+    for (uint32_t start = 0; start < text.length; start = table_clause_end(&clause) + 1) {
+        if (filters ? table_filter_clause(text, start, &clause) : table_sort_clause(text, start, &clause)) {
+            clauses[count] = clause;
+            count++;
+        }
+    }
+    return count;
+}
+
 static void sort_clauses_read_fields_and_directions(ctest_t *test) {
-    TableClause clauses[table_clause_cap];
+    TableClause clauses[5];
     TableBytes text = bytes_of("price:desc,bad,name:asc,:asc,sold:up");
-    CHECK_EQ_U64(test, table_sort_clauses(text, clauses, table_clause_cap), 2);
+    CHECK_EQ_U64(test, clauses_read(text, clauses, false), 2);
     CHECK_EQ_MEM(test, text.bytes + clauses[0].start, clauses[0].length, "price", 5);
     CHECK_EQ_U64(test, clauses[0].mark, table_sort_down);
     CHECK_EQ_MEM(test, text.bytes + clauses[1].start, clauses[1].length, "name", 4);
@@ -148,9 +160,9 @@ static void sort_clauses_read_fields_and_directions(ctest_t *test) {
 }
 
 static void filter_clauses_keep_colons_in_values(ctest_t *test) {
-    TableClause clauses[table_clause_cap];
+    TableClause clauses[4];
     TableBytes text = bytes_of("price:ge:250,name:contains:esp,at:eq:12:30,x:near:1");
-    CHECK_EQ_U64(test, table_filter_clauses(text, clauses, table_clause_cap), 3);
+    CHECK_EQ_U64(test, clauses_read(text, clauses, true), 3);
     CHECK_EQ_U64(test, clauses[0].mark, table_filter_at_least);
     CHECK_EQ_MEM(test, text.bytes + clauses[0].value_start, clauses[0].value_length, "250", 3);
     CHECK_EQ_U64(test, clauses[1].mark, table_filter_contains);
