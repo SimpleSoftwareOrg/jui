@@ -60,7 +60,7 @@ uint32_t location_kind(const CatalogScope *scope, const ProtocolText *pointer) {
     return catalog_kind_any;
 }
 
-bool location_nested(const CatalogScope *scope, uint32_t key) {
+__attribute__((minsize)) bool location_nested(const CatalogScope *scope, uint32_t key) {
     for (uint32_t i = 0; i < scope->entry->location_count; i++) {
         ProtocolText pattern = location_pattern(scope, i);
         if (scope->catalog->locations[scope->entry->locations + i].key == key && location_is_nested(&pattern)) {

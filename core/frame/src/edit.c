@@ -22,11 +22,6 @@ static uint8_t byte_of(uint32_t value) {
     return value & byte_mask;
 }
 
-JuiBytes edit_text(const Edit *edit) {
-    JuiBytes text = {edit->bytes, edit->length};
-    return text;
-}
-
 uint32_t edit_low(const Edit *edit) {
     return edit->caret < edit->anchor ? edit->caret : edit->anchor;
 }

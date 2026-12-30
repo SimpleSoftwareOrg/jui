@@ -20,10 +20,10 @@ const text = (bytes) => new TextDecoder().decode(bytes);
 // A program as one line of its ops; a call's catalog and function numbers are the protocol's own.
 function program(blob) {
   const view = new DataView(blob.buffer, blob.byteOffset, blob.byteLength);
-  return Array.from({ length: view.getUint32(0, true) }, (_, position) => {
-    const at = 8 + position * 20;
-    const [code, count, , offset, length] = [0, 1, 2, 3, 4].map((slot) => view.getUint32(at + slot * 4, true));
-    const name = names[code];
+  return Array.from({ length: view.getUint16(0, true) }, (_, position) => {
+    const at = 4 + position * 8;
+    const [count, offset, length] = [2, 4, 6].map((byte) => view.getUint16(at + byte, true));
+    const name = names[view.getUint8(at)];
     const operand = blob.subarray(offset, offset + length);
     if (name === 'number') return `number ${new DataView(operand.buffer, operand.byteOffset, 8).getFloat64(0, true)}`;
     return `${name}${['list', 'object', 'concat'].includes(name) ? ` ${count}` : ''}${length ? ` ${JSON.stringify(text(operand))}` : ''}`;

@@ -53,21 +53,36 @@ static void keep_no_undo(LocalBatch *batch) {
     batch->mode = context_history_quiet;
 }
 
+__attribute__((minsize)) static bool list_remake(ListBatch *list, const JuiValue *current, bool exclusive) {
+    bool scalar = current->type == jui_type_string || current->type == jui_type_number || current->type == jui_type_bool;
+    if (exclusive || scalar) {
+        items_clear(&list->batch, &list->path);
+    }
+    return scalar;
+}
+
+__attribute__((minsize)) static void list_add(ListBatch *list, const JuiValue *current, JuiBytes value, uint32_t count) {
+    if (count > 0 && current->type == jui_type_string) {
+        put_text(&list->batch, items_path(&list->path, 0), current->text);
+    }
+    put_text(&list->batch, items_path(&list->path, count), value);
+}
+
 __attribute__((minsize)) static void list_write(SdkNode owner, uint32_t target, const ItemText *chosen, bool exclusive) {
     ListBatch list;
     if (!list_open(&list, owner, target)) {
         return;
     }
-    uint32_t found = exclusive ? jui_row_none : items_place(owner, target, chosen);
-    uint32_t count = exclusive ? 0 : sdk_option_count(owner, target);
-    if (found != jui_row_none) {
+    JuiValue current;
+    context_eval(owner, target, &current);
+    JuiBytes value = {chosen->bytes, chosen->length};
+    uint32_t found = exclusive ? jui_row_none : items_find(&current, value);
+    uint32_t count = exclusive ? 0 : items_count(&current);
+    bool scalar = list_remake(&list, &current, exclusive);
+    if (found != jui_row_none && !scalar) {
         list_cut(&list, found, count);
-    } else {
-        if (exclusive) {
-            items_clear(&list.batch, &list.path);
-        }
-        JuiBytes value = {chosen->bytes, chosen->length};
-        put_text(&list.batch, items_path(&list.path, count), value);
+    } else if (found == jui_row_none) {
+        list_add(&list, &current, value, count);
     }
     context_batch_apply(&list.batch);
 }

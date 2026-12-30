@@ -84,12 +84,13 @@ __attribute__((minsize)) bool outbox_finish(ProtocolOutbox *outbox) {
 static void reverse(uint8_t *bytes, uint32_t start, uint32_t end) {
     uint32_t low = start;
     uint32_t high = end;
-    while (low + 1 < high) {
-        high--;
-        uint8_t held = bytes[low];
-        bytes[low] = bytes[high];
-        bytes[high] = held;
-        low++;
+    while (low + records_align < high) {
+        high -= records_align;
+        uint8_t held[records_align];
+        memcpy(held, bytes + low, records_align);
+        memcpy(bytes + low, bytes + high, records_align);
+        memcpy(bytes + high, held, records_align);
+        low += records_align;
     }
 }
 

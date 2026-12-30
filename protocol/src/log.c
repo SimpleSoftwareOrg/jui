@@ -4,7 +4,7 @@
 #include "protocol/src/internal.h"
 
 static const char lines_message[] = "lines must be an array of strings";
-static const char cap_message[] = "Lines exceed the log record cap";
+static const char cap_message[] = "Lines exceed what one message holds";
 static const char lines_path[] = "/lines";
 
 static uint32_t cap_fail(Protocol *protocol) {
@@ -67,6 +67,21 @@ static bool line_clean(const uint8_t *bytes, uint32_t length) {
     return true;
 }
 
+static bool part_close(Protocol *protocol) {
+    ProtocolOutbox *outbox = &protocol->outbox;
+    RecordsLogAppend *record = outbox_record(outbox);
+    record->count = protocol->message.log_count;
+    record->lines = outbox_span(outbox, records_layouts[records_kind_log_append].size);
+    protocol->message.log_count = 0;
+    return outbox_finish(outbox);
+}
+
+static bool part_takes(Protocol *protocol, uint32_t length) {
+    const ProtocolOutbox *outbox = &protocol->outbox;
+    bool full = outbox->used - outbox->record + length + records_align > records_cap_record_bytes;
+    return !full || (part_close(protocol) && outbox_start(&protocol->outbox, records_kind_log_append) != NULL);
+}
+
 uint32_t log_message_line(Protocol *protocol, const JsonEvent *event) {
     const uint8_t end = 0;
     if (event->kind != json_event_string) {
@@ -75,7 +90,8 @@ uint32_t log_message_line(Protocol *protocol, const JsonEvent *event) {
     if (!line_clean(event->text, event->length)) {
         return protocol_fail(protocol, records_code_validation_failed, "A log line must not hold a line break or U+0000");
     }
-    if (!outbox_append(&protocol->outbox, event->text, event->length) || !outbox_append(&protocol->outbox, &end, 1)) {
+    ProtocolOutbox *outbox = &protocol->outbox;
+    if (!part_takes(protocol, event->length) || !outbox_append(outbox, event->text, event->length) || !outbox_append(outbox, &end, 1)) {
         return cap_fail(protocol);
     }
     protocol->message.log_count++;
@@ -83,10 +99,7 @@ uint32_t log_message_line(Protocol *protocol, const JsonEvent *event) {
 }
 
 uint32_t log_message_close(Protocol *protocol) {
-    ProtocolOutbox *outbox = &protocol->outbox;
-    RecordsLogAppend *record = outbox_record(outbox);
-    record->count = protocol->message.log_count;
-    record->lines = outbox_span(outbox, records_layouts[records_kind_log_append].size);
+    bool closed = part_close(protocol);
     frame_pop(protocol);
-    return outbox_finish(outbox) ? 0 : cap_fail(protocol);
+    return closed ? 0 : cap_fail(protocol);
 }

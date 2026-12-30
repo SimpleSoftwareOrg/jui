@@ -7,11 +7,6 @@ enum { answer_bytes = 2048 };
 
 static uint8_t answer[answer_bytes];
 
-static JuiBytes call_bytes(const RecordsFunctionCall *call, RecordsSpan span) {
-    JuiBytes bytes = {records_span_bytes(&call->header, span), span.length};
-    return bytes;
-}
-
 static uint32_t failure_code(JuiExprStatus status) {
     return status == jui_expr_unknown_function ? records_code_invalid_function_call : records_code_execution_error;
 }
@@ -21,7 +16,7 @@ static bool write_result(RecordsWriter *writer, const RecordsFunctionCall *call,
     if (result == NULL) {
         return false;
     }
-    JuiBytes ident = call_bytes(call, call->call_id);
+    JuiBytes ident = jui_span_bytes(&call->header, call->call_id);
     JuiBytes reason = jui_eval_reason();
     result->code = code;
     result->call_id = records_writer_tail(writer, ident.bytes, ident.length);
@@ -32,7 +27,7 @@ static bool write_result(RecordsWriter *writer, const RecordsFunctionCall *call,
 
 uint32_t jui_eval_rpc(JuiExpr *expr, const JuiData *data, const RecordsFunctionCall *call, RecordsWriter *writer) {
     uint32_t context = call->surface < records_cap_surface ? jui_data_root(data, call->surface) : jui_data_none;
-    JuiExprInput input = {call_bytes(call, call->program), data, context, jui_expr_no_item};
+    JuiExprInput input = {jui_span_bytes(&call->header, call->program), data, context, jui_expr_no_item};
     JuiValue value;
     JuiExprStatus status = jui_eval(expr, input, &value);
     JuiSpace space = {answer, sizeof answer};

@@ -32,7 +32,7 @@ static bool meet_class(const RegexSpace *space, uint32_t source, uint32_t left, 
     return false;
 }
 
-static bool meet_token(const RegexSpace *space, uint32_t source, uint32_t left, uint32_t right) {
+__attribute__((minsize)) static bool meet_token(const RegexSpace *space, uint32_t source, uint32_t left, uint32_t right) {
     const RegexToken *token = &space->tokens[source];
     if (token->kind == regex_kind_point) {
         return regex_both(space, left, right, token->value) || regex_both(space, left, right, token->value + 1);

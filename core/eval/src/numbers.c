@@ -163,13 +163,13 @@ bool eval_grouping(const EvalCall *call) {
     return eval_missing_raw(&grouping) || jui_eval_boolean_raw(call->expr, call->data, &grouping);
 }
 
-bool eval_amount(const EvalCall *call, JuiNumber *number) {
+bool eval_amount(const EvalCall *call, bool known_only, JuiNumber *number) {
     JuiValue value;
     eval_argument(call, "value", &value);
-    if (value.type == jui_type_absent) {
+    if (value.type == jui_type_absent && !known_only) {
         number->mantissa = 0;
         number->scale = 0;
         return true;
     }
-    return eval_number_raw(&value, number);
+    return !(known_only && value.type == jui_type_bool) && eval_number_raw(&value, number);
 }

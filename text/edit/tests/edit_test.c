@@ -50,6 +50,61 @@ static void word_at_selects_the_word_or_one_cluster(ctest_t *test) {
     CHECK_EQ_U64(test, after.end, 5);
 }
 
+static void word_at_stops_before_line_break(ctest_t *test) {
+    struct text_span dot = span_of("Hello there.\nNext line");
+    struct text_range at_dot = text_edit_word_at(dot, 12);
+    CHECK_EQ_U64(test, at_dot.start, 11);
+    CHECK_EQ_U64(test, at_dot.end, 12);
+    struct text_span comma = span_of("Hello there,\nNext line");
+    struct text_range at_comma = text_edit_word_at(comma, 12);
+    CHECK_EQ_U64(test, at_comma.start, 11);
+    CHECK_EQ_U64(test, at_comma.end, 12);
+    struct text_span blank = span_of("Hello there.\n\nNext line");
+    struct text_range before_blank = text_edit_word_at(blank, 12);
+    CHECK_EQ_U64(test, before_blank.start, 11);
+    CHECK_EQ_U64(test, before_blank.end, 12);
+    struct text_range on_blank = text_edit_word_at(blank, 13);
+    CHECK_EQ_U64(test, on_blank.start, 13);
+    CHECK_EQ_U64(test, on_blank.end, 14);
+    struct text_span trailing = span_of("Hello there.\n");
+    struct text_range before_end = text_edit_word_at(trailing, 12);
+    CHECK_EQ_U64(test, before_end.start, 11);
+    CHECK_EQ_U64(test, before_end.end, 12);
+    struct text_range at_end = text_edit_word_at(trailing, 13);
+    CHECK_EQ_U64(test, at_end.start, 13);
+    CHECK_EQ_U64(test, at_end.end, 13);
+}
+
+static void word_at_keeps_crlf_and_middle_of_line(ctest_t *test) {
+    struct text_span crlf = span_of("Hello there.\r\n\r\nNext line");
+    struct text_range before_crlf = text_edit_word_at(crlf, 12);
+    CHECK_EQ_U64(test, before_crlf.start, 11);
+    CHECK_EQ_U64(test, before_crlf.end, 12);
+    struct text_range on_empty = text_edit_word_at(crlf, 14);
+    CHECK_EQ_U64(test, on_empty.start, 14);
+    CHECK_EQ_U64(test, on_empty.end, 16);
+    struct text_span middle = span_of("Hello there. Next line");
+    struct text_range space = text_edit_word_at(middle, 12);
+    CHECK_EQ_U64(test, space.start, 12);
+    CHECK_EQ_U64(test, space.end, 13);
+    struct text_span start = span_of("\nNext line");
+    struct text_range first = text_edit_word_at(start, 0);
+    CHECK_EQ_U64(test, first.start, 0);
+    CHECK_EQ_U64(test, first.end, 1);
+    struct text_span tab = span_of("Hello there.\t\nNext line");
+    struct text_range before_tab = text_edit_word_at(tab, 13);
+    CHECK_EQ_U64(test, before_tab.start, 12);
+    CHECK_EQ_U64(test, before_tab.end, 13);
+    struct text_span marked = span_of("a.\xCC\x81\n");
+    struct text_range mark = text_edit_word_at(marked, 4);
+    CHECK_EQ_U64(test, mark.start, 1);
+    CHECK_EQ_U64(test, mark.end, 4);
+    struct text_span spaced = span_of("Hello there. \nNext line");
+    struct text_range end_space = text_edit_word_at(spaced, 13);
+    CHECK_EQ_U64(test, end_space.start, 12);
+    CHECK_EQ_U64(test, end_space.end, 13);
+}
+
 static void word_parts_follow_the_letter_classes(ctest_t *test) {
     CHECK(test, breaks_word_part('a'));
     CHECK(test, breaks_word_part('7'));
@@ -92,4 +147,6 @@ CTEST_SUITE("edit",
             {"clusters_keep_marks_and_crlf_whole", clusters_keep_marks_and_crlf_whole},
             {"words_skip_punctuation_and_spaces", words_skip_punctuation_and_spaces},
             {"word_at_selects_the_word_or_one_cluster", word_at_selects_the_word_or_one_cluster},
+            {"word_at_stops_before_line_break", word_at_stops_before_line_break},
+            {"word_at_keeps_crlf_and_middle_of_line", word_at_keeps_crlf_and_middle_of_line},
             {"word_parts_follow_the_letter_classes", word_parts_follow_the_letter_classes})

@@ -7,6 +7,7 @@
 #include "platform/linux/access/access.h"
 #include "platform/linux/app/src/font_files.h"
 #include "platform/linux/app/src/hold.h"
+#include "platform/linux/app/src/over.h"
 #include "platform/linux/app/src/status.h"
 #include "platform/linux/client/client.h"
 #include "platform/linux/input/input.h"
@@ -62,8 +63,7 @@ struct app_pointer {
     int32_t across;
     int32_t down;
     int64_t last_click_ms;
-    bool in_content;
-    bool over_content;
+    struct app_over over;
     uint32_t cursor;
 };
 

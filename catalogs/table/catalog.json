@@ -23,11 +23,11 @@
         },
         "sort": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The sort state, written by the grid: `field:asc` or `field:desc`, several separated by commas (multi-sort with Shift). Bind it to a data-model path."
+          "description": "The sort state, written by the grid: `field:asc` or `field:desc`, several separated by commas (multi-sort with Shift); the first 64 different columns count. Bind it to a data-model path."
         },
         "filter": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The filter the grid applies, set by the agent or by a binding (the grid has no control that writes it): `field:operator:value` clauses separated by commas; operators `contains`, `eq`, `ge`, `le` (`text`: `contains`, `eq`; `number`, `money`, `date`: `eq`, `ge`, `le`; `boolean`, `enum`: `eq`). A clause for a missing column or an operator that does not fit its column's `type` is left out, and the other clauses still count. Bind it to a data-model path."
+          "description": "The filter the grid applies, set by the agent or by a binding (the grid has no control that writes it): `field:operator:value` clauses separated by commas; operators `contains`, `eq`, `ge`, `le` (`text`: `contains`, `eq`; `number`, `money`, `date`: `eq`, `ge`, `le`; `boolean`, `enum`: `eq`). A clause for a missing column or an operator that does not fit its column's `type` is left out, and the other clauses still count. With more than 64 clauses that count, no row is shown. Bind it to a data-model path."
         },
         "selection": {
           "$ref": "common_types.json#/$defs/DynamicStringList",

@@ -3,11 +3,13 @@
 #include "core/frame/motion.h"
 #include "core/frame/panels.h"
 #include "core/frame/refuse.h"
+#include "core/frame/scroll.h"
 enum {
     layer_shift = 24,
     dismiss_outside = 0,
     dismiss_evicted = 1,
-    dismiss_tab = 2
+    dismiss_tab = 2,
+    dismiss_scrolled = 3
 };
 
 static uint32_t line_of(const JuiEngine *engine, uint32_t overlay) {
@@ -22,7 +24,7 @@ static uint32_t overlay_index(const JuiEngine *engine, uint32_t line) {
     return index;
 }
 
-static void remove_open(JuiEngine *engine, uint32_t index) {
+__attribute__((noinline)) static void remove_open(JuiEngine *engine, uint32_t index) {
     for (uint32_t i = index; i + 1 < engine->open_count; i++) {
         engine->open[i] = engine->open[i + 1];
     }
@@ -81,6 +83,9 @@ static void to_top(JuiEngine *engine, uint32_t node) {
 
 static void add_line(JuiEngine *engine, const JuiOverlay *lifted) {
     to_top(engine, lifted->node);
+    if (lifted->layer != sdk_overlay_anchored) {
+        sdk_set_mark(lifted->node, 0);
+    }
     engine->open_sequence++;
     uint32_t component = jui_component_slot_id(&engine->tables, engine->frame.row[lifted->caller]);
     uint32_t since = jui_motion_start(engine->clock & UINT32_MAX, 0, JUI_THEME_WAY_OPENS);
@@ -185,19 +190,21 @@ uint32_t overlays_top_modal(const JuiEngine *engine) {
 
 __attribute__((minsize)) bool overlays_dismiss_outside(JuiEngine *engine, uint32_t node) {
     const JuiFrame *frame = &engine->frame;
-    bool eaten = false;
-    uint32_t modal = overlays_top_modal(engine);
-    if (modal < jui_overlay_cap && node == jui_row_none) {
-        uint32_t used = parts_event(engine, frame->overlays[modal].caller, sdk_event_dismiss, dismiss_outside);
-        (void)used;
-    }
+    bool eaten = false, closed = false;
     for (uint32_t i = 0; i < frame->overlay_count; i++) {
         const JuiOverlay *lifted = &frame->overlays[i];
         bool outside = node == jui_row_none || !jui_frame_within(frame, node, lifted->caller);
         if (lifted->layer == sdk_overlay_anchored && outside) {
             bool faced = jui_frame_faced(frame, lifted->node);
-            eaten |= parts_event(engine, lifted->caller, sdk_event_dismiss, dismiss_outside) != 0 && faced;
+            bool used = parts_event(engine, lifted->caller, sdk_event_dismiss, dismiss_outside) != 0;
+            closed |= used;
+            eaten |= used && faced;
         }
+    }
+    uint32_t modal = !closed && node == jui_row_none ? overlays_top_modal(engine) : jui_overlay_cap;
+    if (modal < jui_overlay_cap) {
+        uint32_t used = parts_event(engine, frame->overlays[modal].caller, sdk_event_dismiss, dismiss_outside);
+        (void)used;
     }
     return eaten;
 }
@@ -212,6 +219,23 @@ void overlays_dismiss_tab(JuiEngine *engine, uint32_t mark) {
             (void)used;
         }
     }
+}
+
+__attribute__((minsize)) bool overlays_dismiss_unseen(JuiEngine *engine, uint32_t overlay) {
+    JuiFrame *frame = &engine->frame;
+    JuiOverlay *lifted = &frame->overlays[overlay];
+    uint32_t caller = lifted->caller;
+    bool unseen = lifted->layer == sdk_overlay_anchored && !jui_frame_faced(frame, lifted->node) &&
+                  jui_frame_unseen(frame, caller, (JuiRect){frame->point[caller], frame->size[caller]});
+    if (!unseen || parts_event(engine, caller, sdk_event_dismiss, dismiss_scrolled) == 0) {
+        return false;
+    }
+    lifted->boxed = 0;
+    lifted->placed = 0;
+    lifted->first_target = frame->target_count;
+    jui_frame_hide(frame, lifted->node);
+    engine->overlay_evicted = true;
+    return true;
 }
 
 uint32_t parts_bubble(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {

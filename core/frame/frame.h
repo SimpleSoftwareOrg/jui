@@ -269,7 +269,7 @@ typedef struct {
     uint32_t refused;
     uint32_t crowd;
     bool crowded;
-    bool ahead;
+    bool ahead; bool tooltip_seen;
     uint32_t losses;
     JuiLoss loss[jui_limit_count];
     uint64_t digest;
@@ -302,7 +302,7 @@ typedef struct {
     JuiHeading heading;
     uint32_t own_node;
     SdkSize own_box;
-    uint32_t own_height;
+    uint32_t own_height; uint32_t target_floor; uint32_t gone_from, gone_index;
 } JuiFrame;
 
 typedef struct {
@@ -319,8 +319,7 @@ enum {
 };
 
 typedef struct {
-    uint32_t row;
-    uint32_t item;
+    uint32_t row, item, within_row, within_item;
     uint32_t list;
     uint32_t index;
     uint32_t caret;
@@ -346,7 +345,8 @@ typedef struct {
     bool selecting;
     bool select_all;
     uint8_t caret_reveal;
-    uint32_t tab_pending;
+    bool by_tab;
+    uint16_t tab_pending, caret_column;
     uint64_t order;
 } JuiFocus;
 

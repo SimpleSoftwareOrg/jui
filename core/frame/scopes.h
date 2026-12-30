@@ -20,6 +20,8 @@ typedef struct {
     uint32_t trap;
     uint32_t list;
     uint32_t index;
+    uint32_t caret;
+    uint32_t anchor;
 } JuiScope;
 
 #endif

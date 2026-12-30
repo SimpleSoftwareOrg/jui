@@ -414,10 +414,70 @@ static void select_of_empty_list_has_no_panel(ctest_t *test) {
     CHECK_EQ_U64(test, engine.frame.overlay_count, 0);
 }
 
+static void build_prefix_page(const char *label) {
+    uint32_t root_kids[] = {slot_drink};
+    uint32_t drink_kids[] = {slot_empty, slot_button, slot_tea};
+    start_page();
+    add_basic(slot_root, "root", "Column");
+    add_form(slot_drink, "drink", 0);
+    configure_select(mode_bound);
+    add_form(slot_empty, "first", 1);
+    set_bound(slot_empty, 0, "label", "/label");
+    set_text(slot_empty, 1, "value", "first");
+    add_form(slot_button, "num", 1);
+    set_text(slot_button, 0, "label", "1234");
+    set_text(slot_button, 1, "value", "num");
+    add_form(slot_tea, "sofia", 1);
+    set_text(slot_tea, 0, "label", "Sofia");
+    set_text(slot_tea, 1, "value", "sofia");
+    write_text("/label", label);
+    set_children(slot_root, root_kids, 1);
+    set_children(slot_drink, drink_kids, 3);
+    jui_engine_frame(&engine);
+}
+
+static void check_prefix_letters(ctest_t *test, const char *letters) {
+    for (uint32_t i = 0; letters[i] != 0; i++) {
+        char one[2] = {letters[i], 0};
+        send_text(one);
+    }
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_empty));
+}
+
+static void prefix_cap_shrink_and_close_reset(ctest_t *test) {
+    build_prefix_page("abcdefghijklmnopqrstuvwx1234");
+    send_key(records_named_tab);
+    check_prefix_letters(test, "abcdefghijklmnopqrstuvwx");
+    send_text("1");
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_button));
+}
+
+static void prefix_shrink_and_close(ctest_t *test) {
+    build_prefix_page("Sa");
+    send_key(records_named_tab);
+    check_prefix_letters(test, "Sa");
+    write_text("/label", "S");
+    jui_engine_frame(&engine);
+    send_text("s");
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_tea));
+    write_text("/label", "Sandanski");
+    jui_engine_frame(&engine);
+    send_text("s");
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_empty));
+    send_key(records_named_escape);
+    send_key(records_named_enter);
+    send_key(records_named_arrow_down);
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_empty));
+    send_text("o");
+    CHECK_EQ_U64(test, engine.focus.row, row_of(slot_empty));
+}
+
 CTEST_SUITE("select_open",
             {"fixed_open_stays_open_when_focus_leaves", fixed_open_stays_open_when_focus_leaves},
             {"bound_open_closes_when_focus_leaves", bound_open_closes_when_focus_leaves},
             {"unbound_open_closes_when_focus_leaves", unbound_open_closes_when_focus_leaves},
             {"letter_skips_empty_and_reads_updated_label", letter_skips_empty_and_reads_updated_label},
             {"suggest_without_children_has_no_panel", suggest_without_children_has_no_panel},
-            {"select_of_empty_list_has_no_panel", select_of_empty_list_has_no_panel})
+            {"select_of_empty_list_has_no_panel", select_of_empty_list_has_no_panel},
+            {"prefix_cap_shrink_and_close_reset", prefix_cap_shrink_and_close_reset},
+            {"prefix_shrink_and_close", prefix_shrink_and_close})

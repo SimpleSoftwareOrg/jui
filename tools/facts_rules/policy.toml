@@ -1,0 +1,12 @@
+# The gate's policy for tools/facts_rules/check.py: what the facts of JUI are held to. One line of reason for each entry. No entry excuses a
+# target from a rule of blocks.tsv: JUI needs no permission for any of them today. check.py adds each target without an entry, with nothing permitted.
+[global]
+deny = [
+    "malloc", "calloc", "realloc", "free", "aligned_alloc", "posix_memalign", "strdup", "strndup",  # memory comes from arenas
+    "fork", "execve", "system", "popen", "posix_spawn", "kill",  # the core starts and ends no process
+    "time", "clock_gettime", "gettimeofday", "rand", "random",  # a replay needs the time and the chance that the log holds
+    "getenv", "secure_getenv", "setenv",  # settings come as records
+    "fopen", "open", "openat", "socket", "connect",  # files and the network belong to the drivers
+    "setjmp", "longjmp", "exit", "atexit",  # nothing leaves a function by a side way
+]
+trusted = ["gate//ctest:ctest"]  # the gate's own test library, which starts and ends the processes of the tests

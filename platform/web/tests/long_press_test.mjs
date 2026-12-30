@@ -22,6 +22,16 @@ const barRestMs = 1300;
 const below = Array.from({ length: 40 }, (_, index) => `line${index}`);
 const values = ['two cups of tea', 'one coffee'];
 const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
+const payMessages = [
+  { version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
+  { version: '1.0', updateComponents: { surfaceId: 'main', components: [
+    { id: 'root', component: 'Column', children: ['pay'] },
+    { id: 'pay', component: 'Button', variant: 'primary', child: 'payText', action: { event: { name: 'pay' } } },
+    { id: 'payText', component: 'Text', text: 'Pay' },
+  ] } },
+];
+const payButtons = [['middle', 4, 1], ['back', 8, 3], ['forward', 16, 4]];
+const otherMs = 300;
 const messages = [
   { version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
   { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: ['first', 'second', ...below] },
@@ -135,8 +145,42 @@ async function barLeads(session, second) {
   check('a finger that rests on the scrollbar beside the field moves the page with it', after < before - 40, `from ${before} to ${after}, pressed ${gap} ms after the last move`);
 }
 
+async function otherButtons(session, port) {
+  await session.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await session.send('Emulation.setDeviceMetricsOverride', { width: 800, height: 600, deviceScaleFactor: 1, mobile: false });
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/index.html?debug&protocol=protocol.wasm&stream=pay.jsonl&render=worker&adapter=${webgl ? 'webgl2' : 'swiftshader'}` });
+  const pay = `[...document.querySelectorAll('[data-jui-a11y] [role=button]')].find((element) => (element.getAttribute('aria-label') || element.textContent) === 'Pay')`;
+  await until(session, `${pay} || null`, wait, 'the Pay button');
+  // A same-document entry keeps Back on this page instead of leaving it.
+  await evaluate(session, `history.pushState(null, '', '#pay'); window.downButtons = []; addEventListener('pointerdown', (event) => window.downButtons.push(event.button), true);`);
+  const [x, y] = await evaluate(session, `(() => { const { x, y, width, height } = ${pay}.getBoundingClientRect(); return [x + width / 2, y + height / 2]; })()`);
+  const actions = 'window.juiMessages.filter((message) => message.type === "action").length';
+  const click = async (button, buttons) => {
+    await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none', buttons: 0 });
+    await session.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button, buttons, clickCount: 1 });
+    await sleep(60);
+    await session.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button, buttons: 0, clickCount: 1 });
+  };
+  for (const [name, buttons, code] of payButtons) {
+    const before = await evaluate(session, actions);
+    await evaluate(session, 'window.downButtons = []');
+    await click(name, buttons);
+    await sleep(otherMs);
+    const seen = await evaluate(session, 'window.downButtons');
+    const sent = await evaluate(session, actions) - before;
+    check(`a ${name} click on Pay sends no action`, seen.includes(code) && sent === 0, `pointerdown ${JSON.stringify(seen)}, ${sent} actions`);
+  }
+  const before = await evaluate(session, actions);
+  await click('left', 1);
+  const arrived = await until(session, `${actions} === ${before + 1} || null`, wait, 'the Pay action').catch(() => false);
+  await sleep(otherMs);
+  const sent = await evaluate(session, actions) - before;
+  check('a left click on Pay after them sends one action', Boolean(arrived) && sent === 1, `${sent} actions`);
+}
+
 async function main() {
   writeFileSync(join(stage, 'long_press.jsonl'), messages.map((message) => `${JSON.stringify(message)}\n`).join(''));
+  writeFileSync(join(stage, 'pay.jsonl'), payMessages.map((message) => `${JSON.stringify(message)}\n`).join(''));
   const server = await serve(stage);
   const { chrome, session } = await launch(profile, icd);
   try {
@@ -148,6 +192,7 @@ async function main() {
     await browserLeads(session, fields[0]);
     await coreLeads(session, fields[1]);
     await barLeads(session, fields[1]);
+    await otherButtons(session, server.address().port);
   } finally {
     chrome.kill('SIGTERM');
     server.close();

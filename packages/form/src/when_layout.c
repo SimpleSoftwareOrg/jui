@@ -203,9 +203,12 @@ uint32_t form_when_base_serial(SdkNode node, uint32_t value, uint32_t least) {
     if (value != 0) {
         return form_when_serial(value);
     }
-    uint32_t today = form_when_read(node, form_when_input_today, true);
-    uint32_t fallback = today != 0 ? today : least;
-    return fallback != 0 ? form_when_serial(fallback) : form_serial((FormDate){when_fallback_year, 1, 1});
+    uint32_t today = form_when_serial(form_when_read(node, form_when_input_today, true));
+    uint32_t low = form_when_serial(least);
+    uint32_t high = form_when_serial(form_when_read(node, form_when_input_max, true));
+    uint32_t day = today != 0 ? today : (low != 0 ? low : form_serial((FormDate){when_fallback_year, 1, 1}));
+    day = high != 0 ? form_less(day, high) : day;
+    return low != 0 ? form_more(day, low) : day;
 }
 
 void form_when_sync(SdkNode node, uint32_t value) {

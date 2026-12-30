@@ -1,0 +1,59 @@
+{"scenario": {"title": "Tree type-ahead: a typed letter moves focus to the next visible item whose label starts with it (case-insensitive, wrapping round, inside open folders, skipping closed folders, choosing nothing, sending no action; Ctrl+letter moves nothing; three-level search continues in outer folder; two trees stay separate; long tree scrolls target into sight)", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [320, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"barOpen": true, "outerOpen": true, "innerOpen": true, "picked": "", "dynLabel": "Shelf 12"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tree", "deep"]}, {"id": "tree", "component": "Tree", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "selection": {"@path": "/picked"}, "action": {"event": {"name": "picked", "context": {"key": {"@path": "/picked"}}}}, "children": ["bar", "kitchen", "cash"]}, {"id": "bar", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Бар", "key": "bar", "expanded": {"@path": "/barOpen"}, "children": ["soft", "wine"]}, {"id": "soft", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Безалкохолни", "key": "soft"}, {"id": "wine", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Вина", "key": "wine"}, {"id": "kitchen", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Кухня", "key": "kitchen"}, {"id": "cash", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Каса", "key": "cash"}, {"id": "deep", "component": "Tree", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "children": ["alpha", "cafe", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12", "zebra"]}, {"id": "alpha", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Alpha", "key": "alpha", "expanded": {"@path": "/outerOpen"}, "children": ["beta", "epsilon"]}, {"id": "beta", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Beta", "key": "beta", "expanded": {"@path": "/innerOpen"}, "children": ["gamma", "delta"]}, {"id": "gamma", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Gamma", "key": "gamma"}, {"id": "delta", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Delta", "key": "delta"}, {"id": "epsilon", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Epsilon", "key": "epsilon"}, {"id": "cafe", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Кафе", "key": "cafe"}, {"id": "s1", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Shelf 1", "key": "s1"}, {"id": "s2", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Shelf 2", "key": "s2"}, {"id": "s3", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Shelf 3", "key": "s3"}, {"id": "s4", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Shelf 4", "key": "s4"}, {"id": "s5", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Shelf 5", "key": "s5"}, {"id": "s6", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Shelf 6", "key": "s6"}, {"id": "s7", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Shelf 7", "key": "s7"}, {"id": "s8", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Shelf 8", "key": "s8"}, {"id": "s9", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Shelf 9", "key": "s9"}, {"id": "s10", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Shelf 10", "key": "s10"}, {"id": "s11", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Shelf 11", "key": "s11"}, {"id": "s12", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": {"@path": "/dynLabel"}, "key": "s12"}, {"id": "zebra", "component": "TreeItem", "@catalogId": "io.github.simplesoftwareorg.jui.display.v1", "label": "Zebra", "key": "zebra"}]}}
+{"expect": {"focus": null, "actions": []}}
+{"key": "Tab"}
+{"expect": {"focus": "bar", "data": {"/picked": "", "/barOpen": true}, "actions": []}}
+{"type": "к"}
+{"expect": {"focus": "kitchen", "data": {"/picked": "", "/barOpen": true}, "actions": []}}
+{"type": "к"}
+{"expect": {"focus": "cash", "data": {"/picked": "", "/barOpen": true}, "actions": []}}
+{"type": "к"}
+{"expect": {"focus": "kitchen", "data": {"/picked": "", "/barOpen": true}, "actions": []}}
+{"type": "В"}
+{"expect": {"focus": "wine", "data": {"/picked": "", "/barOpen": true}, "actions": []}}
+{"type": "в"}
+{"expect": {"focus": "wine", "data": {"/picked": "", "/barOpen": true}, "actions": []}}
+{"type": "я"}
+{"expect": {"focus": "wine", "data": {"/picked": "", "/barOpen": true}, "actions": []}}
+{"key": "Enter"}
+{"expect": {"focus": "wine", "data": {"/picked": "wine", "/barOpen": true}, "actions": [{"name": "picked", "context": {"key": "wine"}}]}}
+{"type": "к"}
+{"expect": {"focus": "kitchen", "data": {"/picked": "wine", "/barOpen": true}, "actions": []}}
+{"key": "Home"}
+{"key": "ArrowLeft"}
+{"expect": {"focus": "bar", "data": {"/picked": "wine", "/barOpen": false}, "actions": []}}
+{"type": "в"}
+{"expect": {"focus": "bar", "data": {"/picked": "wine", "/barOpen": false}, "actions": []}}
+{"key": "ArrowRight"}
+{"expect": {"focus": "bar", "data": {"/picked": "wine", "/barOpen": true}, "actions": []}}
+{"key": "ArrowRight"}
+{"expect": {"focus": "soft", "data": {"/picked": "wine", "/barOpen": true}, "actions": []}}
+{"key": "ArrowLeft"}
+{"expect": {"focus": "bar", "data": {"/picked": "wine", "/barOpen": true}, "actions": []}}
+{"key": "Space"}
+{"expect": {"focus": "bar", "data": {"/picked": "bar", "/barOpen": true}, "actions": [{"name": "picked", "context": {"key": "bar"}}]}}
+{"key": "End"}
+{"key": "Tab"}
+{"expect": {"focus": "alpha", "actions": []}}
+{"key": ["e", "control"]}
+{"expect": {"focus": "alpha", "actions": []}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"expect": {"focus": "delta", "actions": []}}
+{"type": "e"}
+{"expect": {"focus": "epsilon", "actions": []}}
+{"type": "к"}
+{"expect": {"focus": "cafe", "actions": []}}
+{"type": "к"}
+{"expect": {"focus": "cafe", "actions": []}}
+{"type": "z"}
+{"expect": {"focus": "zebra", "actions": []}}
+{"type": "a"}
+{"expect": {"focus": "alpha", "actions": []}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dynLabel", "value": "Mango"}}
+{"type": "m"}
+{"expect": {"focus": "s12", "actions": []}}

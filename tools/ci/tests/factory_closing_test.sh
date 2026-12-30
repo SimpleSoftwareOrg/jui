@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# tools/ci/tests/factory_closing_test.sh: .github/factory/closing.sh is green only when its three parts are: each red, killed or missing part, a
+# tools/ci/tests/factory_closing_test.sh: .github/factory/closing.sh is green only when its five parts are: each red, killed or missing part, a
 # part without its last line, a changed file, a process ended for want of memory and a copy that cannot be made turn it red; a time limit, and
-# only that, is tried again alone. The three parts are stand-ins in a small repository. factory_check_test.sh calls it.
+# only that, is tried again alone. The five parts are stand-ins in a small repository. factory_check_test.sh calls it.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 work="$(mktemp -d)"
@@ -12,7 +12,7 @@ cp "$root/.github/factory/closing.sh" .github/factory/
 echo buck-out/ > .gitignore
 echo before > demo/a.c
 export SAID="$work"
-gate=.github/ci/gate_job.sh build=.github/ci/build.sh check=.github/factory/check.sh
+gate=.github/ci/gate_job.sh build=.github/ci/build.sh check=.github/factory/check.sh counts=.github/factory/counts.sh conformance=.github/factory/conformance.sh
 stand_in() { # stand_in SCRIPT NAME LAST: notes where it ran and what it saw, does what $SAID/NAME says, ends with LAST
   printf '#!/usr/bin/env bash\n{ pwd; echo "$*"; cat demo/a.c demo/new.c; } > "$SAID/%s.saw"\n[ ! -e "$SAID/%s" ] || . "$SAID/%s"\necho "%s"\n' "$2" "$2" "$2" "$3" > "$1"
   chmod +x "$1"
@@ -20,6 +20,8 @@ stand_in() { # stand_in SCRIPT NAME LAST: notes where it ran and what it saw, do
 stand_in "$gate" gate "gate_job: every check passed"
 stand_in "$build" build "result files 2, tests 3, passed 3"
 stand_in "$check" check "CHECKS GREEN: 4"
+stand_in "$counts" counts "counts: 32 numbers of work within budgets.json"
+stand_in "$conformance" conformance "conformance: 7 cases pass, the baseline holds"
 git init -q . && git add -A && git -c user.name=t -c user.email=t@t commit -qm base
 echo after > demo/a.c
 echo new > demo/new.c
@@ -37,6 +39,7 @@ judge 0 "CHECKS GREEN: 4" HEAD
 [ "$(cat "$work/gate.saw")" = "$PWD/buck-out/closing/tree"$'\n\nafter\nnew' ] || fail "gate_job.sh does not run in a copy with the changes"
 [ "$(cat "$work/build.saw")" = "$PWD"$'\nlinux buck-out/factory-build\nafter\nnew' ] || fail "the build runs with other words"
 [ "$(cat "$work/check.saw")" = "$PWD"$'\nHEAD\nafter\nnew' ] || fail "check.sh runs with other words"
+cmp "$work/check.saw" "$work/counts.saw" && cmp "$work/check.saw" "$work/conformance.saw" || fail "counts.sh or conformance.sh runs with other words"
 # what the gate writes for itself goes to the disk, into a folder that is empty at every run
 echo 'echo "$TMPDIR $(ls -A "$TMPDIR" | wc -l)" >> "$SAID/temp"; touch "$TMPDIR/left"' > "$work/gate"
 judge 0 "CHECKS GREEN: 4"
@@ -52,7 +55,7 @@ echo 'git status --short > "$SAID/status"; [ "$(git -C gate rev-parse --show-pre
 (cd "$work/linked" && judge 0 "CHECKS GREEN: 4")
 grep -q ' M demo/a.c' "$work/status" || fail "git does not see the change in the copy of a linked worktree"
 rm "$work/gate" "$work/status" && git worktree remove --force "$work/linked"
-for name in gate build check; do
+for name in gate build check counts conformance; do
   script="${!name##*/}"
   echo 'echo "why it is red"; exit 1' > "$work/$name"
   judge 1 "CHECKS RED: $script"
@@ -66,6 +69,11 @@ for name in gate build check; do
   judge 1 "CHECKS RED: $script"
   rm "$work/$name"
 done
+# not run is no red, and is said
+echo 'echo "conformance: NOT run here, GitHub runs it"; exit 0' > "$work/conformance"
+judge 0 "CHECKS GREEN: 4"
+grep -q '^conformance.sh: green .* | conformance: NOT run here, GitHub runs it$' "$work/said" || fail "it does not say that the suites did not run"
+rm "$work/conformance"
 echo 'echo "a: exit 1"; echo "CHECKS RED: a"; exit 0' > "$work/check"
 judge 1 "CHECKS RED: check.sh"
 rm "$work/check"

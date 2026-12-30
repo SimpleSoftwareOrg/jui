@@ -55,7 +55,7 @@ static bool load_op(RecordsProgramWriter *program, const uint8_t *blob, uint32_t
     return true;
 }
 
-bool program_load(Protocol *protocol, const uint8_t *blob, uint32_t length) {
+__attribute__((minsize)) bool program_load(Protocol *protocol, const uint8_t *blob, uint32_t length) {
     RecordsProgramWriter *program = &protocol->program;
     RecordsProgram head = {0, 0};
     memcpy(&head, blob, sizeof head);

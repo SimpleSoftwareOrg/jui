@@ -89,7 +89,7 @@ const JuiAnchor *jui_frame_anchor(const JuiEngine *engine, uint32_t node) {
     return index < jui_item_state_cap ? &engine->item_states.anchors[index] : &empty_anchor;
 }
 
-void jui_frame_keep_scroll(JuiEngine *engine, uint32_t node, uint32_t offset, const JuiAnchor *anchor) {
+__attribute__((noinline)) void jui_frame_keep_scroll(JuiEngine *engine, uint32_t node, uint32_t offset, const JuiAnchor *anchor) {
     keep_with(engine, &(JuiItemState){engine->frame.row[node], engine->frame.item[node] ^ scroll_bit, offset}, anchor, UINT32_MAX);
 }
 

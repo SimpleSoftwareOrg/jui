@@ -22,5 +22,6 @@ window.juiReady = startJui(document.getElementById('screen'), {
   renderIn: params.get('render') || 'auto',
   startLine: params.get('line') !== 'off',
   outerScrolls: params.has('outer'),
+  felt: params.has('felt'),
   onMessage: (source, data) => messages.push({ source, at: performance.now(), ...data }),
 }).then((jui) => { window.jui = jui; return true; });

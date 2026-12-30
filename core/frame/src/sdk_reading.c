@@ -18,10 +18,6 @@ uint32_t sdk_text_byte(SdkNode node, uint32_t slot, uint32_t index) {
     return index < text.length ? text.bytes[index] : sdk_byte_end;
 }
 
-bool jui_frame_range_inside(JuiRange range, uintptr_t address, uintptr_t size) {
-    return address >= range.start && address <= range.end && size <= range.end - address;
-}
-
 void jui_frame_package_window(JuiEngine *engine, const SdkPackage *package, uintptr_t start, uintptr_t end) {
     if (engine == 0 || package == 0) {
         return;

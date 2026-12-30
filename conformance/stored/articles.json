@@ -1,0 +1,12 @@
+[
+{"id": "root", "component": "Column", "children": ["calm", "articles"]},
+{"id": "calm", "component": "Column", "children": {"path": "/articles/none", "componentId": "calm_words"}},
+{"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+{"id": "articles", "component": "Column", "juiRows": true, "children": {"path": "/articles/rows", "componentId": "article"}},
+{"id": "article", "component": "Button", "variant": "borderless", "child": "article_line", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+{"id": "article_line", "component": "Row", "align": "center", "children": ["article_words", "article_go"]},
+{"id": "article_words", "component": "Column", "weight": 1, "children": ["article_title", "article_sub"]},
+{"id": "article_title", "component": "Text", "juiVerbatim": true, "text": {"@path": "title"}},
+{"id": "article_sub", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "line_words"}},
+{"id": "article_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
+]

@@ -13,7 +13,7 @@ enum {
     pair_width = 2
 };
 
-uint64_t route_mix_word(uint64_t hash, uint64_t word) {
+__attribute__((noinline)) uint64_t route_mix_word(uint64_t hash, uint64_t word) {
     hash = (hash ^ word) * hash_prime;
     return hash ^ hash >> fold_shift;
 }
@@ -28,7 +28,7 @@ static JuiBytes op_bytes(JuiBytes program, const RecordsOp *instruction) {
     return bytes;
 }
 
-static uint64_t combine(const uint64_t *hashes, uint32_t code, uint32_t pops, uint32_t top) {
+__attribute__((noinline)) static uint64_t combine(const uint64_t *hashes, uint32_t code, uint32_t pops, uint32_t top) {
     uint64_t hash = route_mix_word(hash_basis, code);
     uint64_t pairs = 0;
     for (uint32_t i = 0; i < pops; i++) {
@@ -91,7 +91,7 @@ bool route_in_template(const JuiRouteScratch *scratch, uint32_t position) {
 
 void route_marker(uint32_t marker, JuiValue *value) {
     eval_blank(jui_type_absent, value);
-    value->first = marker;
+    value->first = marker & UINT16_MAX;
 }
 
 static uint32_t marker_of(const JuiValue *value) {
@@ -161,8 +161,8 @@ static bool gather(JuiValue *decoded, JuiExpr *expr, uint32_t *used, const Recor
         memcpy(&expr->members[expr->member_used], target, pops * sizeof decoded[0]);
     }
     eval_blank(code == records_op_list ? jui_type_list : jui_type_object, target);
-    target->first = expr->member_used;
-    target->count = pops;
+    target->first = expr->member_used & UINT16_MAX;
+    target->count = pops & UINT16_MAX;
     expr->member_used += pops;
     *used += 1;
     return true;

@@ -1,0 +1,725 @@
+#!/usr/bin/env python3
+"""gate-record --exit CODE [OPTION]...: keep what one run of the C gate left behind, after the caller has stored its exit code.
+
+  code=$?
+  timeout -k 2 25 gate-record --exit "$code" ... < /dev/null > /dev/null 2>&1 || true
+  exit "$code"
+
+It judges nothing and always exits 0. One run becomes one folder below the spool; gate-load makes Parquet of it. Only the standard library
+is used, so the same file also runs in a worker container (--remote), where it is read from stdin.
+
+  --tool NAME          xeon-build, xeon-run, gatecheck, debtcheck, wave5-check, buck2, ci-test, ci-fuzz, gate-job, rigor (what the exit code means)
+  --source NAME        ci, local, xeon, factory (default local)      --command TEXT   what was asked for
+  --checkout DIR       the judged tree (default: here)               --started EPOCH  when the command began
+  --scope TEXT         packages or targets                           --base REV       what the change is taken against
+  --gate-version SHA   when another gate than the checkout's judged  --platform NAME  mode of a --listing (release, san, fuzz ...)
+  --report FILE        Buck2's build report                          --root DIR       where the paths of report and listing lie (the checkout)
+  --listing FILE       a --show-full-output listing, when there is no build report
+  --log FILE           Buck2's event log (*_events.pb.zst); needs --buck2 FILE. Without --log it is looked for by the report's trace id
+  --actions FILE       action-end events that `buck2 log show` printed already
+  --verdicts FILE      TARGET<TAB>SEED<TAB>VERDICT lines of Simple's fuzz.sh, its reports in FILE's OUT.d
+  --findings FILE      findings.jsonl of the gate's debt.sh; may be repeated
+  --debt-text FILE     printed findings of debt.sh, debtcheck.sh or gatecheck.sh; may be repeated
+  --each DIR           N.out and N.code files of several checks, and --each-commands FILE with one command a line
+  --grade DIR          the results/ folder of `rigor grade`, after it has ended
+  --console FILE       what the caller printed, kept shortened when the run failed and nothing better names the reason
+  --instructions FILE  what gate-count wrote
+  --reason TEXT        why there is no verdict, in the words of the caller
+  --remote WORDS       a command that starts a program in the container that holds report, results and log, e.g. "ssh HOST docker exec -i BOX"
+  --wait               stay until the event log is read too (hosted CI, where nothing outlives a step)
+
+Environment: GATE_RECORD=0 switches it off. GATE_RECORD_SPOOL (default: the folder spool beside the folder of this program, else ~/gate-spool),
+GATE_RECORD_SECONDS (15, the time the caller may wait), GATE_RECORD_LOG_SECONDS (90, for the event log, in the background), GATE_RECORD_MIN_FREE_GB (20),
+GATE_RECORD_DEBUG=FILE (its own errors; without it they are lost). A caller that judges a tree without .git, made of a commit and changes on top,
+names it with GATE_RECORD_COMMIT, GATE_RECORD_REPO and GATE_RECORD_BRANCH; a hard-linked copy of a checkout is found without that.
+"""
+import gzip, hashlib, io, json, os, re, resource, shlex, signal, socket, subprocess, sys, time
+
+FORMAT = 1
+ROW_CAP, TEXT_CAP, RUN_CAP = 20000, 6000, 20 << 20
+KINDS = {1: "ran", 2: "ran", 3: "cached", 5: "cached", 7: "cached", 8: "ran", 9: "cached", 10: "cached"}  # Buck2's ActionExecutionKind; 4 and 6 are bookkeeping
+SECRETS = re.compile(r"""(gh[pousr]_|github_pat_|sk-|xox[abprs]-|AKIA|AIza|eyJ)[A-Za-z0-9_.\-]{12,}|(?i:bearer|basic) [A-Za-z0-9+/=_.\-]{12,}|-----BEGIN[^-]*KEY-----.*|(?<=:)[^/:@\s]{6,}(?=@)""")
+NAMED = re.compile(r"(?i)\b([A-Z0-9_]*(?:TOKEN|SECRET|PASSW(?:OR)?D|API_?KEY|CREDENTIAL)[A-Z0-9_]*\s*[=:]\s*)(\S+)")
+MAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+PLACE = re.compile(r"(?<![\w/.+-])((?:[\w.+-]+/)*[\w.+-]+\.(?:c|h|inc|bzl|bxl|py|sh|mjs|js|toml|S)|(?:[\w.+-]+/)*BUCK):(\d+)")
+
+
+def clean(text, cap=TEXT_CAP):
+    text = "".join(c if c.isprintable() or c in "\n\t" else " " for c in str(text))
+    text = MAIL.sub("<mail>", NAMED.sub(r"\1***", SECRETS.sub("***", text)))
+    return text if len(text) <= cap else text[: cap * 3 // 4] + "\n... cut ...\n" + text[-cap // 4 :]
+
+
+# ---- What Buck2 left. These functions also run in the container; they yield (piece, row).
+
+def mode_of(platform):
+    return re.sub(r"#.*", "", str(platform)).rsplit(":", 1)[-1]
+
+
+def lines_of(path):
+    with open(path, encoding="utf-8", errors="replace") as file:
+        for line in file:
+            yield line
+
+
+def head_of(path, size=TEXT_CAP):
+    try:
+        with open(path, "rb") as file:
+            return file.read(size).decode("utf-8", "replace")
+    except OSError:
+        return ""
+
+
+def test_rows(path):
+    rows, total = [], None
+    for line in lines_of(path):
+        if line.strip():
+            row = json.loads(line)
+            if "summary" in row:
+                total = row["summary"].get("total")
+            else:
+                rows.append(row)
+    return rows, total
+
+
+def outputs(target, mode, paths, root, merged):
+    for path in paths:
+        name, full = os.path.basename(path), os.path.join(root, path)
+        if name == "results.jsonl" and os.path.isfile(full):
+            row = {"target": target, "mode": mode}
+            try:
+                rows, total = test_rows(full)
+                again = os.path.join(merged, path) if merged else ""
+                later = {r.get("id"): r.get("status") for r in test_rows(again)[0]} if again and os.path.isfile(again) else {}
+                bad = [r for r in rows if r.get("status") != "pass"]
+                row.update(total=len(rows), passed=len(rows) - len(bad), whole=total == len(rows))
+                row["bad"] = [{"id": clean(r.get("id"), 200), "status": r.get("status"), "reason": clean(r.get("reason", ""), 1000),
+                               **({"repeated": later[r.get("id")]} if r.get("id") in later else {})} for r in bad[:200]]
+                if bad:
+                    row["san"] = clean(head_of(os.path.join(os.path.dirname(full), "san_report.txt"), 4000), 4000)
+            except (ValueError, AttributeError, TypeError, KeyError) as error:
+                row["unreadable"] = clean(error, 200)
+            yield "tests", row
+        elif name == "report.txt" and os.path.isfile(full):
+            folder = os.path.dirname(full)
+            word = head_of(os.path.join(folder, "verdict"), 200).strip()
+            if not word:  # the first line of the report repeats it
+                said = re.search(r"^(?:fuzz|sim): .*verdict: (.+)", head_of(full, 400))
+                word = said.group(1).strip() if said else ""
+            if word or target.endswith(("_fuzz", "_sim")):
+                row = {"target": target, "mode": mode, "verdict": clean(word or "no verdict file", 200)}
+                stats = head_of(os.path.join(folder, "stats.json"), 2000)
+                row["stats"] = json.loads(stats) if stats.startswith("{") and stats.rstrip().endswith("}") else None
+                if word != "pass":
+                    row["report"] = clean(head_of(full))
+                yield "verdicts", row
+
+
+def from_report(path, root, merged=None):
+    report = json.load(open(path, encoding="utf-8", errors="replace"))
+    texts, seen = report.get("strings") or {}, set()
+    yield "build", {"trace_id": report.get("trace_id"), "success": report.get("success"), "error_category": report.get("error_category"),
+                    "targets": len(report.get("results") or {}), "truncated": report.get("truncated")}
+
+    def text(key, cap=TEXT_CAP):
+        return clean(texts.get(str(key), key or ""), cap)
+
+    for target, whole in sorted((report.get("results") or {}).items()):
+        configured = whole.get("configured") or {}
+        if not configured:
+            skipped = whole.get("success") == "SUCCESS" and not whole.get("outputs")
+            yield "targets", {"target": target, "mode": None, "state": "skipped" if skipped else str(whole.get("success")).lower()}
+        for platform, one in (configured or {None: whole}).items():
+            mode, state = mode_of(platform) if platform else None, str(one.get("success")).lower()
+            if configured:
+                yield "targets", {"target": target, "mode": mode, "state": state}
+            for error in one.get("errors") or []:
+                action = error.get("action_error") or {}
+                name, owner = action.get("name") or {}, (action.get("key") or {}).get("owner")
+                message = text(error.get("message_content"))
+                key = (owner, name.get("category"), name.get("identifier")) if action else (message,)
+                first = key not in seen
+                seen.add(key)
+                row = {"target": target, "mode": mode, "owner": owner, "category": name.get("category"), "identifier": name.get("identifier"),
+                       "kind": error.get("error_category"), "tags": error.get("error_tags"), "repeats": not first}
+                if first:
+                    row.update(error=text(action.get("error_content"), 600) if action else message, stderr=text(action.get("stderr_content")),
+                               stdout=text(action.get("stdout_content"), 2000))
+                yield "failures", row
+            paths = [p for group in (one.get("outputs") or whole.get("outputs") or {}).values() for p in group]
+            yield from outputs(target, mode, paths, root, merged)
+
+
+def from_listing(path, mode, root):
+    for line in lines_of(path):
+        target, _, where = line.strip().partition(" ")
+        if where:
+            yield "targets", {"target": target, "mode": mode, "state": "success"}
+            yield from outputs(target, mode, [where], root, None)
+
+
+def from_actions(lines):
+    """One row per target, mode and category: how many actions ran and how many came from a cache; a row of its own for each failed one."""
+    sums = {}
+    for line in lines:
+        if '"ActionExecution"' not in line or '"SpanEnd"' not in line:
+            continue
+        event = json.loads(line)["Event"]
+        action = event["data"]["SpanEnd"]["data"]["ActionExecution"]
+        kind, failed = KINDS.get(action.get("execution_kind")), bool(action.get("failed"))
+        if kind is None and not failed:
+            continue
+        owner = next(iter((action.get("key") or {}).get("owner", {}).values()), None) or {}
+        label, name = owner.get("label") or {}, action.get("name") or {}
+        target = "%s:%s" % (label.get("package"), label.get("name")) if label else "?"
+        mode, at = mode_of((owner.get("configuration") or {}).get("full_name", "")), event["timestamp"][0] + event["timestamp"][1] / 1e9
+        row = sums.setdefault((target, mode, name.get("category")), {"ran": 0, "cached": 0, "failed": 0, "us": 0, "insn": None, "first": at, "last": at})
+        row[kind or "ran"] += 1
+        row["failed"] += failed
+        row["us"] += action.get("wall_time_us") or 0
+        row["first"], row["last"] = min(row["first"], at), max(row["last"], at)
+        last = {}
+        for command in action.get("commands") or []:
+            last = command.get("details") or {}
+            stats = (last.get("metadata") or {}).get("execution_stats") or {}
+            if stats.get("cpu_instructions_user") is not None:  # no Buck2 we use fills this in today
+                row["insn"] = (row["insn"] or 0) + stats["cpu_instructions_user"]
+        if failed:
+            yield "failed_actions", {"target": target, "mode": mode, "category": name.get("category"), "identifier": name.get("identifier"), "at": at,
+                                     "exit": last.get("signed_exit_code"), "stderr": clean(last.get("stderr", "")), "error": clean(json.dumps(action.get("error")), 400)}
+    for (target, mode, category), row in sorted(sums.items(), key=str):
+        yield "actions", {"target": target, "mode": mode, "category": category, **row}
+
+
+def from_log(buck2, log, root, trace):
+    """The event log through `buck2 log show FILE`: it only reads, and starts no daemon."""
+    if not log and trace:
+        folder = os.path.join(root, "buck-out/v2/log")
+        log = next((os.path.join(folder, f) for f in sorted(os.listdir(folder)) if trace in f and f.endswith(".pb.zst")), None)
+    if not log:
+        raise OSError("no event log")
+    call = subprocess.Popen(shlex.split(buck2) + ["log", "show", os.path.abspath(log)], cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, text=True, errors="replace", preexec_fn=free_limits,
+                            env={**os.environ, "GIT_DIR": "/nonexistent-for-buck2-identity"})  # else this client may look through the version control
+    yield from from_actions(call.stdout)
+    if call.wait():
+        raise OSError("buck2 log show ended with %d" % call.returncode)
+
+
+# ---- The code around each place that a finding names, as it is now: a later run or commit can tell whether the same place changed.
+
+def places_in(text):
+    return {(m.group(1), int(m.group(2))) for m in PLACE.finditer(text or "")}
+
+
+OPENS = re.compile(r"^(?!#|\}|//|/\*|\s|static_assert|typedef\b[^(]*;)[^;={]*?\b([A-Za-z_]\w*)\s*\(")
+
+
+def code_at(lines, line):
+    """The three lines on either side, and the function around the line: its name, first and last line, and a hash of its text."""
+    at = min(max(line, 1), len(lines)) - 1
+    row = {"from": max(at - 3, 0) + 1, "near": [text[:400] for text in lines[max(at - 3, 0) : at + 4]]}
+    for top in range(at, max(at - 600, -1), -1):
+        found = OPENS.match(lines[top])
+        if found:
+            end = next((n for n in range(top, min(top + 900, len(lines))) if lines[n].startswith("}") or (n == top and lines[n].rstrip().endswith(";"))), None)
+            if end is not None and end >= at:
+                body = "\n".join(filter(None, (" ".join(text.split()) for text in lines[top : end + 1])))
+                row.update(function=found.group(1), function_from=top + 1, function_to=end + 1, function_hash=hashlib.sha256(body.encode()).hexdigest()[:32])
+            break
+        if top < at and lines[top].startswith("}"):
+            break
+    return row
+
+
+def place_rows(places, root):
+    files = {}
+    real = os.path.realpath(root)
+    for path, line in sorted(places)[:5000]:
+        if path.startswith("buck-out/"):
+            continue
+        if path not in files:
+            full = os.path.realpath(os.path.join(root, path))
+            inside = full.startswith(real + "/") and os.path.isfile(full) and os.path.getsize(full) < 4 << 20
+            files[path] = head_of(full, 4 << 20).split("\n") if inside else None
+        if files[path]:
+            yield "places", {"file": path, "line": line, **code_at(files[path], line)}
+
+
+def with_places(pieces, root):
+    places = set()
+    for piece, row in pieces:
+        if piece in ("tests", "failures", "failed_actions", "verdicts"):
+            for word in [row.get("stderr"), row.get("error"), row.get("report"), row.get("san")] + [b["reason"] for b in row.get("bad", [])]:
+                places |= places_in(word)
+        yield piece, row
+    yield from place_rows(places, root)
+
+
+def free_limits():
+    """For the programs it starts: a Buck2 client reserves more address space than the recorder may."""
+    hard = resource.getrlimit(resource.RLIMIT_AS)[1]
+    resource.setrlimit(resource.RLIMIT_AS, (hard, hard))
+
+
+def extract(want):
+    """In the container: `python3 -I - extract JSON` with this file as stdin; prints one JSON line per row, compressed."""
+    os.nice(10)
+    out = gzip.open(sys.stdout.buffer, "wt", compresslevel=4)
+    pieces = from_report(want["report"], want["root"], want.get("merged")) if want.get("report") else from_log(want["buck2"], None, want["root"], want["trace"])
+    try:
+        for piece, row in with_places(pieces, want["root"]):
+            out.write(json.dumps([piece, row], separators=(",", ":")) + "\n")
+        out.write('["end",{}]\n')
+    except Exception as error:
+        out.write(json.dumps(["error", {"text": repr(error)[:300]}]) + "\n")
+    out.close()
+
+
+# ---- The run itself.
+
+# a hard-linked copy changes the ctime of every file, and git would read the whole tree again to be sure
+GIT = ["-c", "core.fsmonitor=false", "-c", "core.trustctime=false", "-c", "safe.directory=*"]
+
+
+def git(root, *words, raw=False):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env.update(GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0", LC_ALL="C")  # no lock and no refreshed index in the checkout
+    done = subprocess.run(["git", *GIT, "-C", root, *words], env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=8)
+    if done.returncode:
+        return None
+    return done.stdout if raw else done.stdout.decode("utf-8", "replace").strip()
+
+
+def repo_of(root):
+    """OWNER/NAME of the origin; a clone of a clone on this disk is followed to where that one came from."""
+    for _ in range(4):
+        url = git(root, "config", "--get", "remote.origin.url") or ""
+        if not url.startswith(("/", "file:///")) or not os.path.isdir(url.replace("file://", "", 1)):
+            break
+        root = url.replace("file://", "", 1)
+    found = re.search(r"[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", url)
+    return found.group(1) if found else None
+
+
+def callers():
+    """(working folder, arguments) of every process above this one, the nearest first."""
+    pid = os.getppid()
+    for _ in range(30):
+        if pid <= 1:
+            return
+        try:
+            words = open("/proc/%d/cmdline" % pid, "rb").read().decode("utf-8", "replace").split("\0")
+            yield os.readlink("/proc/%d/cwd" % pid), [word for word in words if 0 < len(word) < 500 and "\n" not in word]
+            pid = int(re.search(r"^PPid:\s+(\d+)", open("/proc/%d/status" % pid).read(), re.M)[1])
+        except (OSError, TypeError):
+            return
+
+
+def same_files(copy, root):
+    """(tracked files that are one file on the disk in both, files that differ); a .c may have got one more comment line."""
+    same, other = 0, []
+    for name in (git(root, "ls-files", "-z", raw=True) or b"").decode("utf-8", "surrogateescape").split("\0"):
+        try:
+            here, there = os.lstat(os.path.join(copy, name)), os.lstat(os.path.join(root, name))
+        except OSError:
+            continue
+        if not name or os.path.isdir(os.path.join(root, name)):
+            continue
+        if (here.st_ino, here.st_dev) == (there.st_ino, there.st_dev):
+            same += 1
+        elif not name.endswith(".c") or not 0 <= here.st_size - there.st_size <= 40:
+            other.append(name)
+    return same, other
+
+
+def origin_of(copy):
+    """The checkout that a copy without .git was made from: one that a caller names or stands in, proven by hard links."""
+    tried = {copy}
+    for folder, words in callers():
+        for word in [*words, folder]:
+            place = os.path.realpath(os.path.join(folder, word))
+            if not os.path.isdir(place):
+                continue
+            root = git(place, "rev-parse", "--show-toplevel")
+            if not root or root in tried:
+                continue
+            tried.add(root)
+            same, other = same_files(copy, root)
+            if same >= 20 and same > 4 * len(other):
+                return root, other
+    return None, []
+
+
+def find_state(root, base, row):
+    """Fills `row` step by step, so that a slow last step loses nothing of the first ones."""
+    if git(root, "rev-parse", "--git-dir"):
+        commit_state(root, base, row)
+        return change_state(root, row)
+    named = {word: os.environ.get("GATE_RECORD_" + word.upper()) or None for word in ("commit", "repo", "branch")}
+    if re.fullmatch(r"[0-9a-f]{40}", named["commit"] or ""):
+        row.update(named, base_commit=named["commit"], dirty=True, commit_by="named by the caller, with changes on top")
+        return
+    origin, other = origin_of(root)
+    if not origin:
+        row["no_commit"] = "no git in the checkout, and no caller names a tree that it is a copy of"
+        return
+    row["copy_of"] = origin
+    commit_state(origin, base, row)
+    try:
+        change_state(origin, row)
+    except subprocess.TimeoutExpired:
+        if not other:
+            raise
+    if other:  # changed in the copy, or in the tree since the copy was made
+        names = {*row.get("dirty_files", []), *other}
+        row.update(dirty=True, dirty_files=sorted(names)[:200], dirty_n=len(names), dirty_hash=None)
+
+
+def commit_state(root, base, row):
+    row.update(commit=git(root, "rev-parse", "HEAD"), tree=git(root, "rev-parse", "HEAD^{tree}"), branch=git(root, "rev-parse", "--abbrev-ref", "HEAD"))
+    row["repo"] = repo_of(root)
+    row["parents"] = re.findall(r"^parent (\w+)$", (git(root, "cat-file", "commit", "HEAD") or "").split("\n\n")[0], re.M)  # also in a shallow checkout, which rev-parse calls an orphan
+    if row["branch"] == "HEAD":  # a detached checkout: the branch whose tip it shows, or whose tip it merges into the base
+        tips = git(root, "for-each-ref", "--count=1", "--format=%(refname:short)", "--points-at", row["parents"][1] if len(row["parents"]) > 1 else "HEAD", "refs/heads")
+        row["branch"] = tips or row["branch"]
+    row["base_commit"] = git(root, "rev-parse", "--verify", "-q", base + "^{commit}") if base else git(root, "merge-base", "HEAD", "origin/main")
+    if not row["base_commit"] and re.fullmatch(r"[0-9a-f]{40}", base or ""):
+        row["base_commit"] = base  # a shallow checkout does not hold it
+    pin = (git(root, "ls-tree", "HEAD", "gate") or "").split()
+    row["gate_pin"] = pin[2] if len(pin) > 2 and pin[1] == "commit" else None
+    here = os.path.join(root, "gate")
+    row["gate_head"] = git(here, "rev-parse", "HEAD") if os.path.exists(os.path.join(here, ".git")) else None
+
+
+def change_state(root, row):
+    here = os.path.join(root, "gate")
+    state = git(root, "status", "--porcelain", "-z", "--ignore-submodules=dirty", raw=True)
+    row["dirty"] = None if state is None else bool(state)
+    if state:
+        names = [one[3:].decode("utf-8", "replace") for one in state.split(b"\0") if len(one) > 3]
+        lent = row["gate_pin"] and os.path.islink(here)
+        if lent:  # a link to another checkout of the gate is no change of this tree; gate_head says which commit it shows
+            names = [name for name in names if name != "gate"]
+        row["dirty"], row["dirty_files"], row["dirty_n"] = bool(names), names[:200], len(names)
+        change = git(root, "diff", "HEAD", "--no-ext-diff", "--no-textconv", "--", ".", *([":(exclude)gate"] if lent else []), raw=True)
+        row["dirty_hash"] = hashlib.sha256(change).hexdigest()[:32] if change else None
+
+
+def caller():
+    env = os.environ
+    row = {"host": socket.gethostname(), "actor": "unknown", "actor_by": None}
+    if env.get("GITHUB_ACTIONS"):
+        row["actor"], row["actor_by"] = ("queue" if env.get("GITHUB_EVENT_NAME") == "merge_group" else "unknown"), "GITHUB_EVENT_NAME"
+        row["ci"] = {k.lower(): env.get("GITHUB_" + k) for k in ("REPOSITORY", "RUN_ID", "RUN_ATTEMPT", "JOB", "WORKFLOW", "EVENT_NAME", "SHA", "REF", "HEAD_REF", "BASE_REF")}
+        row["ci"]["matrix"] = env.get("GATE_RECORD_LEG")
+        return row
+    for name in ("GATE_RECORD_ACTOR", "FACTORY_RUN", "AI_AGENT", "CLAUDECODE", "OPENCODE", "ANTIGRAVITY_AGENT", "CODEX_SANDBOX"):
+        if env.get(name):
+            row["actor"], row["actor_by"] = (env[name] if name == "GATE_RECORD_ACTOR" and env[name] in ("agent", "person", "queue") else "agent"), name
+            break
+    return row
+
+
+class Spool:
+    def __init__(self, folder):
+        self.folder, self.files, self.size, self.counts, self.notes = folder, {}, 0, {}, []
+
+    def add(self, piece, row):
+        self.counts[piece] = self.counts.get(piece, 0) + 1
+        if self.counts[piece] > (200000 if piece in ("targets", "actions") else ROW_CAP) or self.size > 10 * RUN_CAP:
+            return self.note("cut:" + piece)
+        if piece not in self.files:
+            self.files[piece] = gzip.open(os.path.join(self.folder, piece + ".jsonl.gz"), "wt", compresslevel=6)
+        self.size += self.files[piece].write(json.dumps(row, separators=(",", ":")) + "\n")
+
+    def note(self, text):
+        if text not in self.notes and len(self.notes) < 40:
+            self.notes.append(text)
+
+    def take(self, name, pieces):
+        """One source of rows; whatever is wrong with it is noted and spoils nothing else."""
+        try:
+            for piece, row in pieces() if callable(pieces) else pieces:
+                self.add(piece, row)
+            return True
+        except Exception as error:
+            self.note("%s: %s" % (name, clean(repr(error), 200)))
+            return False
+
+    def close(self):
+        for file in self.files.values():
+            file.close()
+        self.files = {}
+
+
+def debt_rows(options):
+    counts = {}
+    for path in options["findings"]:
+        for line in lines_of(path):
+            if line.strip():
+                row = json.loads(line)
+                key = (row.get("rule"), row.get("severity"))
+                counts[key] = counts.get(key, 0) + 1
+                if row.get("severity") != "info":
+                    yield "debt", row
+    for (rule, severity), n in sorted(counts.items(), key=str):
+        yield "debt_counts", {"rule": rule, "severity": severity, "n": n}
+    for path in options["debt-text"]:
+        for line in lines_of(path):
+            line = line.rstrip("\n")
+            if line and not line.startswith("credited\t"):
+                yield "said", {"file": os.path.basename(path), "line": clean(line, 2000)}
+
+
+def each_rows(folder, commands):
+    asked = [line.rstrip("\n") for line in lines_of(commands)] if commands else []
+    for name in sorted((f for f in os.listdir(folder) if f.endswith(".code")), key=lambda f: (len(f), f)):
+        at, code = name[:-5], head_of(os.path.join(folder, name), 20).strip()
+        asks = asked[int(at)] if at.isdigit() and int(at) < len(asked) else None
+        yield "each", {"n": at, "exit": int(code) if code.isdigit() else None, "command": clean(asks, 600) if asks else None,
+                       "out": clean(head_of(os.path.join(folder, at + ".out"), 200000), 60000 if code != "0" else 1500)}
+
+
+def grade_rows(folder):
+    for name in sorted(os.listdir(folder)):
+        if name.endswith(".json"):
+            result = json.load(open(os.path.join(folder, name)))
+            found = result.get("findings") or []
+            yield "gates", {"gate": result.get("gate"), "status": result.get("status"), "findings": len(found)}
+            for one in found[:2000]:
+                yield "debt", {**one, "gate": result.get("gate")}
+
+
+def debt_places(options):
+    places = set()
+    for piece, row in debt_rows(options):
+        if piece == "debt" and not options["debt-text"] and options["tool"] != "gatecheck" and row.get("file") and row.get("line"):
+            places.add((row["file"], int(row["line"])))  # only without the text, which names the few that count
+        elif piece == "said" and not row["line"].startswith("count\t"):
+            places |= places_in(row["line"].partition("{")[0])
+    return places
+
+
+def far(options, want):
+    """The same extraction in the container, this file being sent along; nothing is written there."""
+    words = shlex.split(options["remote"])
+    inside = ["python3", "-I", "-", "extract", json.dumps(want)]
+    call = words + ([shlex.join(inside)] if os.path.basename(words[0]) == "ssh" else inside)  # ssh hands one line to a shell
+    done = subprocess.Popen(call, stdin=open(os.path.abspath(__file__), "rb"), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, preexec_fn=free_limits)
+    ended = False
+    for line in io.TextIOWrapper(gzip.GzipFile(fileobj=done.stdout), encoding="utf-8", errors="replace"):
+        piece, row = json.loads(line)
+        if piece == "error":
+            raise OSError(row["text"])
+        ended = ended or piece == "end"
+        if piece != "end":
+            yield piece, row
+    if done.wait() or not ended:
+        raise OSError("the container gave no whole answer (%s)" % done.returncode)
+
+
+def gather(options, folder, first_done):
+    root = os.path.abspath(options["checkout"])
+    spool = Spool(folder)
+    now = time.time()
+    meta = {"format": FORMAT, "run_id": os.path.basename(folder).lstrip("."), "complete": False, "tool": options["tool"], "source": options["source"],
+            "command": clean(options["command"], 2000), "scope": clean(options["scope"], 2000) or None, "exit_code": int(options["exit"]),
+            "started_at": float(options["started"]) if options["started"] else None, "ended_at": now, "checkout": root, "platform": options["platform"] or None,
+            "reason": clean(options["reason"], 1000) or None}
+
+    def save():
+        meta["counts"], meta["notes"] = spool.counts, spool.notes
+        with open(os.path.join(folder, "meta.new"), "w") as file:
+            json.dump(meta, file, indent=1, sort_keys=True)
+        os.replace(os.path.join(folder, "meta.new"), os.path.join(folder, "meta.json"))
+
+    save()  # from here on even a recorder that is killed leaves the run and its exit code
+    meta.update(caller())
+    try:
+        find_state(root, options["base"], meta)
+    except Exception as error:
+        spool.note("git: " + clean(repr(error), 200))
+        if not meta.get("commit"):
+            meta["no_commit"] = "git gave no answer in time" if isinstance(error, subprocess.TimeoutExpired) else "git could not be asked"
+    meta["gate_version"] = options["gate-version"] or meta.get("gate_head") or meta.get("gate_pin")
+    if options["instructions"]:
+        try:
+            meta["instructions"] = json.load(open(options["instructions"]))
+        except (OSError, ValueError) as error:
+            spool.note("instructions: " + clean(repr(error), 100))
+    save()
+    trace, work, buck2 = [None], options["root"] or root, options["buck2"]
+
+    def noted(pieces):
+        for piece, row in pieces:
+            if piece == "build":
+                trace[0] = row.get("trace_id")
+                meta["build"] = row
+            else:
+                yield piece, row
+
+    if options["report"]:
+        if options["remote"]:
+            spool.take("report", noted(far(options, {"report": options["report"], "root": options["root"] or ".", "merged": options["merged"] or None})))
+        else:
+            spool.take("report", noted(with_places(from_report(options["report"], work, options["merged"] or None), root)))
+    if options["listing"]:
+        spool.take("listing", with_places(from_listing(options["listing"], options["platform"], work), root))
+    if options["verdicts"] and os.path.exists(options["verdicts"]):  # only the fuzz leg writes it
+        spool.take("verdicts", with_places(ci_verdicts(options["verdicts"]), root))
+    if options["findings"] or options["debt-text"]:
+        spool.take("debt", debt_rows(options))
+        spool.take("debt places", lambda: place_rows(debt_places(options), root))
+    if options["each"]:
+        spool.take("each", each_rows(options["each"], options["each-commands"]))
+        spool.take("each places", lambda: place_rows({p for piece, row in each_rows(options["each"], None) if row["exit"] for p in places_in(row["out"])}, root))
+    if options["grade"]:
+        spool.take("grade", grade_rows(options["grade"]))
+    if options["actions"]:
+        meta["log_read"] = spool.take("actions", from_actions(lines_of(options["actions"])))
+    if options["console"] and int(options["exit"]):
+        spool.take("console", lambda: [("console", {"text": clean(tail(options["console"]), 60000)})])
+        if not options["report"]:
+            spool.take("console places", lambda: place_rows(places_in(tail(options["console"])), root))
+    log = not options["actions"] and buck2 and (options["log"] or trace[0])
+    spool.close()
+    save()
+    if not log:
+        meta["complete"] = True
+        save()
+        os.replace(folder, os.path.join(os.path.dirname(folder), meta["run_id"]))
+        first_done()
+        return
+    first_done()  # the caller goes on; the log is read behind it
+    if options["remote"]:
+        read = far(options, {"buck2": buck2, "trace": trace[0], "root": options["root"] or "."})
+    else:
+        read = with_places(from_log(buck2, options["log"], work, trace[0]), root)
+    meta["log_read"] = spool.take("log", (("log_places" if piece == "places" else piece, row) for piece, row in read))
+    spool.close()
+    meta["complete"] = True
+    save()
+    os.replace(folder, os.path.join(os.path.dirname(folder), meta["run_id"]))
+
+
+def ci_verdicts(path):
+    kept = re.sub(r"\.verdicts$", "", path) + ".d"
+    for line in lines_of(path):
+        target, seed, word = (line.rstrip("\n").split("\t") + ["", ""])[:3]
+        row = {"target": target, "mode": "linux_fuzz", "seed": seed, "verdict": clean(word, 200)}
+        if word != "pass":
+            row["report"] = clean(head_of(os.path.join(kept, re.sub(r"[^A-Za-z0-9_]", "_", target) + "-seed-" + seed, "report.txt")))
+        yield "verdicts", row
+
+
+def tail(path, size=400000):
+    with open(path, "rb") as file:
+        file.seek(0, 2)
+        file.seek(max(file.tell() - size, 0))
+        return file.read().decode("utf-8", "replace")
+
+
+def parse(words):
+    options = dict.fromkeys(("tool source command checkout started scope base gate-version platform report root merged listing log buck2 actions verdicts each "
+                             "each-commands grade console instructions remote reason exit").split(), "")
+    options.update(source="local", checkout=".", findings=[], wait=False)
+    options["debt-text"] = []
+    at = 0
+    while at < len(words):
+        name = words[at][2:]
+        if name == "wait":
+            options["wait"] = True
+            at += 1
+            continue
+        if not words[at].startswith("--") or name not in options or at + 1 >= len(words):
+            raise ValueError("unknown option " + words[at])
+        if isinstance(options[name], list):
+            options[name].append(words[at + 1])
+        else:
+            options[name] = words[at + 1]
+        at += 2
+    int(options["exit"])
+    return options
+
+
+def spool_root():
+    """GATE_RECORD_SPOOL, else the folder `spool` beside the folder of this program, else ~/gate-spool."""
+    beside = os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "spool")
+    return os.environ.get("GATE_RECORD_SPOOL") or (beside if os.path.isdir(beside) else os.path.expanduser("~/gate-spool"))
+
+
+def work(options, tell):
+    """The child: its own session, low priority, bounded memory and file size, and its own end."""
+    os.setsid()
+    os.nice(10)
+    resource.setrlimit(resource.RLIMIT_AS, (1 << 30, resource.getrlimit(resource.RLIMIT_AS)[1]))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (RUN_CAP, RUN_CAP))
+    signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+    signal.signal(signal.SIGALRM, lambda *_: os.killpg(0, signal.SIGKILL))
+    signal.alarm(int(os.environ.get("GATE_RECORD_LOG_SECONDS") or 90))
+    top = spool_root()
+    os.makedirs(top, exist_ok=True)
+    disk = os.statvfs(top)
+    if disk.f_bavail * disk.f_frsize < float(os.environ.get("GATE_RECORD_MIN_FREE_GB") or 20) * (1 << 30):
+        return
+    if len(os.listdir(top)) > 5000:  # nobody has loaded them for long
+        return
+    folder = os.path.join(top, ".rec-%s-%s" % (time.strftime("%Y%m%dT%H%M%S", time.gmtime()), os.urandom(4).hex()))
+    os.mkdir(folder, 0o755)
+    try:
+        gather(options, folder, tell)
+    except Exception:
+        if os.path.exists(folder + "/meta.json"):
+            os.replace(folder, os.path.join(top, os.path.basename(folder)[1:]))  # what there is, with "complete": false
+        raise
+
+
+def main():
+    if os.environ.get("GATE_RECORD") == "0":
+        return
+    debug = os.environ.get("GATE_RECORD_DEBUG")
+    options = parse(sys.argv[1:])
+    os.closerange(3, 4096)  # a lock that the caller holds on one of its descriptors must end with the caller
+    nothing = os.open(os.devnull, os.O_RDWR)
+    for fd in (0, 1, 2):
+        os.dup2(nothing, fd)
+    if debug:
+        os.dup2(os.open(debug, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644), 2)
+    heard, said = os.pipe()
+    child = os.fork()
+    if child == 0:
+        try:
+            os.close(heard)
+            work(options, lambda: options["wait"] or os.close(said))
+        except BaseException as error:
+            if debug:
+                import traceback
+                traceback.print_exc()
+        os._exit(0)
+    os.close(said)
+
+    def stop(*_):
+        for kill in (os.killpg, os.kill):  # the second for a child that has no group of its own yet
+            try:
+                kill(child, signal.SIGKILL)
+            except OSError:
+                pass
+        os._exit(0)
+
+    for one in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP, signal.SIGALRM):
+        signal.signal(one, stop)
+    signal.alarm(int(os.environ.get("GATE_RECORD_SECONDS") or 15))
+    os.read(heard, 1)  # ends when the child has all it needs from the caller, or is gone
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["extract"]:
+        extract(json.loads(sys.argv[2]))
+        sys.exit(0)
+    try:
+        main()
+    except BaseException as error:
+        if os.environ.get("GATE_RECORD_DEBUG"):
+            sys.stderr.write("gate-record: %r\n" % (error,))
+    os._exit(0)

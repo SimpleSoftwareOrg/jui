@@ -1,0 +1,14 @@
+{"scenario": {"title": "LineChart and BarChart tell the category label and, with several series, each series name for both ranges and selected values (#1639)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [400, 460]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"days": ["Mon", "Tue", "Wed"], "revenue": [1200, 1320, 900], "costs": [790, 820, 600], "guests": [4, 9, 6]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["line", "bars"]}, {"id": "line", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "LineChart", "@accessibility": {"label": "Takings"}, "labels": {"@path": "/days"}, "height": 200, "children": ["revenue", "costs"]}, {"id": "revenue", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/revenue"}, "label": "Revenue"}, {"id": "costs", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/costs"}, "label": "Costs"}, {"id": "bars", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "BarChart", "@accessibility": {"label": "Guests"}, "labels": {"@path": "/days"}, "height": 200, "children": ["guests"]}, {"id": "guests", "@catalogId": "io.github.simplesoftwareorg.jui.chart.v1", "component": "Series", "values": {"@path": "/guests"}, "label": "Guests"}]}}
+{"expect": {"a11y": {"line": {"role": "image", "name": "Takings", "value": "Revenue 900 to 1320, Costs 600 to 820"}, "bars": {"role": "image", "name": "Guests", "value": "4 to 9"}}}}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"expect": {"a11y": {"line": {"value": "Mon: Revenue 1200, Costs 790"}}}}
+{"key": "ArrowRight"}
+{"expect": {"a11y": {"line": {"value": "Tue: Revenue 1320, Costs 820"}}}}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"expect": {"a11y": {"bars": {"value": "Mon: 4"}}}}

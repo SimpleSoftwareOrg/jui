@@ -42,7 +42,7 @@ static bool bouncy(const JuiEngine *engine) {
     return ios_profile(engine) && !reduced(engine);
 }
 
-static int64_t magnitude(int64_t value) {
+__attribute__((noinline)) static int64_t magnitude(int64_t value) {
     return value < 0 ? -value : value;
 }
 
@@ -444,7 +444,7 @@ static void glide_one(JuiEngine *engine, const JuiScroll *scroll) {
     }
 }
 
-bool jui_engine_gliding(const JuiEngine *engine) {
+__attribute__((noinline)) bool jui_engine_gliding(const JuiEngine *engine) {
     return engine->drag.gliding || engine->drag.springing;
 }
 

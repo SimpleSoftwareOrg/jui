@@ -1,0 +1,24 @@
+# The rules of the gate that block a change, by name; every other rule of the two stages is counted and does not block (check.py).
+# stage, tab, rule, tab, the planted target that it must name (below //tools/facts_rules/plants, BUCK and MADE in check.py), tab, what it finds
+semantic-suppressions	block-scope-include	faults	an #include inside a function
+semantic-suppressions	forbidden-attribute	faults	an attribute that the gate knows no use for, as weak or used
+semantic-suppressions	goto	faults	goto
+semantic-suppressions	guarded-feature	faults	packed, aligned, cleanup and the like without a permission
+semantic-suppressions	inline-asm	faults	inline assembler
+semantic-suppressions	line-directive	faults	a #line that moves findings to another file
+semantic-suppressions	pragma	faults	#pragma, which can switch a warning off
+semantic-suppressions	pragma-operator	faults	__pragma and _Pragma
+semantic-suppressions	reserved-identifier	faults	a name that belongs to the gate or the compiler
+semantic-suppressions	reserved-macro	faults	a macro with such a name
+semantic-suppressions	undef-product-macro	faults	#undef of a macro of the product
+symbols	fuzz-hook-defined	faults	a function that changes how libFuzzer runs
+symbols	missing-dep-facts	orphan	a dependency that nobody judged
+symbols	sanitizer-hook-defined	reaches	a function that changes how a sanitizer runs
+symbols	test-only-dep	borrower	a library for tests in the product
+symbols	test-only-reached	reaches	code of a tests folder in the product
+symbols	third-party-lifetime-call	faults	a call that ends the life of another library's object
+symbols	third-party-not-permitted	borrower	a library of others without a permission
+symbols	third-party-pointer-stored	faults	a kept pointer to another library's object
+symbols	threads-undeclared	thread_test	a test that starts a thread and does not say so
+symbols	threads-vacuous	alone_test	a test that says it starts threads and starts none
+symbols	weak-symbol	faults	a weak symbol, which another definition replaces without a word

@@ -40,7 +40,7 @@ uint32_t accessibility_key(Protocol *protocol, ProtocolFrame *frame, const Proto
     return 0;
 }
 
-static uint32_t live_value(Protocol *protocol, const JsonEvent *event) {
+__attribute__((noinline, minsize)) static uint32_t live_value(Protocol *protocol, const JsonEvent *event) {
     ProtocolText text = {event->text, event->length};
     uint32_t live = event->kind == json_event_string ? find_packed(&text, live_names, live_count) : RECORDS_NONE;
     if (live == RECORDS_NONE) {

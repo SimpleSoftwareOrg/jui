@@ -272,13 +272,14 @@
       Text: ["juiVerbatim", "juiTone", "juiStrong", "juiSize"]
       Button: ["juiShortcut", "juiBusy", "juiBusyOnPress", "juiTone"]
       Icon: ["juiTone"]
-      Column: ["juiRows", "juiRowLines"]
+      Column: ["juiRows", "juiRowLines", "juiShown"]
       Card: ["juiTone"]
       List: ["juiSelection", "juiSelectionMode", "juiRows", "juiRowLines"]
       CheckBox: ["disabled"]
       ChoicePicker: ["disabled"]
       Slider: ["disabled"]
       DateTimeInput: ["disabled"]
+      functions: ["juiAdd", "juiSubtract", "juiMultiply", "juiDivide", "juiShare", "juiEqual", "juiLess", "juiGreater", "juiAtLeast", "juiAtMost", "juiSum", "juiSmallest", "juiLargest", "juiCount", "juiChoose", "juiPick", "juiKnown", "juiMoney", "juiNumber"]
 
 - name: test_jui_capabilities_without_basic
   description: A renderer configured without the protocol's basic catalog does not advertise its extensions.
@@ -389,3 +390,91 @@
     rendererError:
       version: "1.0"
       error: {code: "VALIDATION_FAILED", surfaceId: "main", path: "/components/0/juiRows"}
+
+- name: test_jui_functions_accepted_in_strict_mode
+  description: Strict mode accepts JUI's functions of Basic without a catalogId, nested in each other, inside a template and as the condition of juiShown.
+  action: process_messages
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  messages:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "Column", children: ["total", "words", "loss"]}
+          - id: "total"
+            component: "Text"
+            text: {"@call": "juiKnown", args: {value: {"@call": "juiMoney", args: {currency: "EUR", value: {"@call": "juiSum", args: {values: {"@path": "/rows"}, field: "cents", where: "state", is: "paid"}}}}, otherwise: "not known"}}
+          - id: "words"
+            component: "Text"
+            text: {"@call": "formatString", args: {value: "Paid: ${juiKnown(value: juiMoney(value: juiSum(values: /rows, field: 'cents', where: 'state', is: 'paid'), currency: 'EUR'), otherwise: 'not known')}"}}
+          - id: "loss"
+            component: "Column"
+            children: ["pick"]
+            juiShown: {"@call": "juiLess", args: {a: {"@path": "/left"}, b: 0}}
+          - id: "pick"
+            component: "Text"
+            text: {"@call": "juiPick", args: {value: {"@path": "/state"}, from: {open: "Open", paid: "Paid"}, otherwise: "Look"}}
+  expect:
+    surfaces:
+      main:
+        components:
+          root: {component: "Column"}
+          loss: {component: "Column"}
+
+- name: test_jui_functions_refuses_a_missing_argument
+  description: juiAdd needs both numbers.
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "Text", text: {"@call": "juiAdd", args: {a: 1}}}
+  expectError:
+    category: "ValidationError"
+    surfaceId: "main"
+
+- name: test_jui_functions_refuses_an_unknown_argument
+  description: juiSum has no argument named unless.
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "Text", text: {"@call": "juiSum", args: {values: {"@path": "/rows"}, unless: "open"}}}
+  expectError:
+    category: "ValidationError"
+    surfaceId: "main"
+
+- name: test_jui_functions_refuses_an_unknown_function
+  description: A name that is not in the catalog is no function.
+  action: validate
+  protocolVersion: "1.0"
+  strictMode: true
+  catalogPaths:
+    - "catalogs/basic/v1/catalog.json"
+  payload:
+    - version: "1.0"
+      createSurface:
+        surfaceId: "main"
+        catalogId: "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+        components:
+          - {id: "root", component: "Text", text: {"@call": "juiAverage", args: {values: {"@path": "/rows"}}}}
+  expectError:
+    category: "ValidationError"
+    surfaceId: "main"

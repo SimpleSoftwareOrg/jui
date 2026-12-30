@@ -119,10 +119,19 @@ console.log('ok   set_value: the a11y action carries the byte length, the text c
 
 assert.equal(actionForKey(23, 'ArrowUp'), a11yKind.increment);
 assert.equal(actionForKey(23, 'ArrowLeft'), a11yKind.decrement);
+assert.equal(actionForKey(23, 'ArrowUp', flag.focusable), a11yKind.increment);
+assert.equal(actionForKey(23, 'ArrowLeft', flag.focusable), a11yKind.decrement);
 assert.equal(actionForKey(2, 'ArrowUp'), 0);
 assert.equal(actionForKey(12, 'Escape'), a11yKind.dismiss);
+assert.equal(actionForKey(12, 'Escape', flag.focusable), a11yKind.dismiss);
 assert.equal(actionForKey(7, 'PageDown'), a11yKind.scroll_forward);
 assert.equal(actionForKey(7, 'PageUp'), a11yKind.scroll_backward);
+assert.equal(actionForKey(1, 'PageDown'), a11yKind.scroll_forward);
+assert.equal(actionForKey(8, 'PageUp'), a11yKind.scroll_backward);
+assert.equal(actionForKey(27, 'PageDown', flag.focusable), 0);
+assert.equal(actionForKey(27, 'PageUp', flag.focusable), 0);
+assert.equal(actionForKey(2, 'PageDown', flag.focusable), 0);
+assert.equal(actionForKey(2, 'PageUp', flag.focusable | flag.disabled), 0);
 console.log('ok   mirror keys to accessibility actions');
 
 const tolerated = [
@@ -549,4 +558,127 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
     }
   }
   console.log('ok   both loops keep one timer chain while a shared ring is full and deliver in order');
+}
+
+// js/felt.js on records alone: what a browser's page meets seldom.
+{
+  const { open } = await import('../js/felt.js');
+  const table = readFileSync(new URL('../../../records/records.tsv', import.meta.url), 'utf8');
+  assert.match(table, /^kind\taction\t11\t/m, 'the number of the action record that felt.js names');
+  const each = (source, see) => {
+    const view = new DataView(source.sourceBuffer.buffer);
+    for (let end = 0; end < source.used;) {
+      const start = end;
+      end += view.getUint32(start, true);
+      see(view.getUint32(start + 4, true), view.getUint32(start + 8, true), end);
+    }
+  };
+  const page = () => {
+    const told = [];
+    let answered = 0;
+    const state = { clockShift: 0, exports: { jui_web_answered: () => answered | 0 }, actionWriter: () => {}, post: (message) => told.push(message) };
+    open(state, each);
+    const { felt } = state;
+    const person = (first, ...records) => {
+      const own = new RecordBatch(4096);
+      records.forEach(([name, ...values]) => own[name](...values));
+      const sourceBuffer = own.take();
+      const view = new DataView(sourceBuffer.buffer);
+      for (let at = 0, sequence = first; at < sourceBuffer.length; at += view.getUint32(at, true)) view.setUint32(at + 8, sequence++, true);
+      felt.hear({ sourceBuffer, used: sourceBuffer.length });
+    };
+    const acts = (input, is = 11) => {
+      const bytes = new Uint8Array(80);
+      const view = new DataView(bytes.buffer);
+      [40, 12, 0, 1, 40, is, 1, input].forEach((value, index) => view.setUint32(index < 4 ? index * 4 : 24 + index * 4, value, true));
+      state.actionWriter(bytes);
+    };
+    const answer = (input) => { answered = input; felt.drawn(); };
+    return { told, felt, person, acts, answer };
+  };
+  const near = (value, wanted) => Math.abs(value - performance.timeOrigin - wanted) < 0.01;
+  const tap = (first, down, up) => [first, ['pointer', down * 1000, 1, 0, 0, 0], ['pointer', up * 1000, 2, 0, 0, 0]];
+
+  const past = page();
+  past.person(...tap(4294967295, 10, 20));
+  past.felt.drawn();
+  past.acts(0);
+  past.person(...tap(1, 30, 40));
+  past.acts(2);
+  past.answer(4294967295);
+  assert.equal(past.told.length, 0, 'an answer to the finger that came down is none to the press');
+  past.answer(2);
+  assert.deepEqual(past.told.map(({ input }) => input), [2], 'the numbers go on past the largest');
+  assert.ok(near(past.told[0].down, 30) && near(past.told[0].up, 40));
+
+  const nine = page();
+  for (let press = 0; press < 9; press++) {
+    nine.person(...tap(2 * press + 1, press, press));
+    nine.acts(2 * press + 2);
+  }
+  nine.answer(2);
+  nine.answer(4);
+  nine.answer(18);
+  nine.answer(18);
+  assert.deepEqual(nine.told.map(({ input }) => input), [4, 18], 'eight presses wait, and each is told once');
+
+  const other = page();
+  other.person(1, ['key', 5000, 1, 32, 0, 0], ['key', 9000, 2, 32, 0, 0]);
+  other.acts(2);
+  other.answer(2);
+  assert.ok(near(other.told[0].down, 5) && near(other.told[0].up, 9), 'a key that acts when it is let go');
+  other.person(3, ['pointer', 20000, 1, 0, 0, 0], ['pointer', 21000, 3, 0, 0, 0], ['pointer', 270000, 3, 0, 0, 0]);
+  other.acts(5);
+  other.answer(5);
+  assert.ok(near(other.told[1].down, 20) && near(other.told[1].up, 270), 'a long press');
+  other.person(6, ['a11yAction', 300000, 4, 2, 0]);
+  other.acts(6);
+  other.answer(6);
+  assert.ok(near(other.told[2].down, 300) && near(other.told[2].up, 300), 'an act of a screen reader');
+  other.person(...tap(7, 400, 410));
+  other.acts(8, 12);
+  other.answer(8);
+  other.acts(999);
+  other.answer(999);
+  assert.equal(other.told.length, 3, 'a record that is no action, and an action nobody pressed, are not told');
+
+  // Its first error ends it, wherever it comes: the action goes out as it was, nothing is thrown into the frame and one line is told.
+  const { warn } = console;
+  const lines = [];
+  console.warn = (...line) => lines.push(line);
+  try {
+    const whole = new Uint8Array(16);
+    const cut = new Uint8Array([200, 0, 0, 0, 11, 0]);
+    for (const [name, bytes, spoil] of [
+      ['hear', whole, (state) => { state.clockShift = 1n; }],
+      ['sent', cut, () => {}],
+      ['drawn', whole, (state) => { state.exports = null; }],
+    ]) {
+      const gone = [];
+      const state = { clockShift: 0, exports: {}, actionWriter: (sent) => gone.push(sent), post: () => assert.fail('told') };
+      const before = state.actionWriter;
+      open(state, each);
+      const own = new RecordBatch(256);
+      own.pointer(1000, 1, 0, 0, 0);
+      const sourceBuffer = own.take();
+      lines.length = 0;
+      spoil(state);
+      for (let frame = 0; frame < 2; frame++) {
+        state.felt?.hear({ sourceBuffer, used: sourceBuffer.length });
+        state.actionWriter(bytes);
+        state.felt?.drawn();
+      }
+      assert.deepEqual([gone.length, gone[0] === bytes, gone[1] === bytes, state.felt, state.actionWriter === before, lines.length], [2, true, true, null, true, 1], name);
+    }
+    const state = { clockShift: 0, exports: {}, actionWriter: () => {}, post() {} };
+    open(state, each);
+    lines.length = 0;
+    const short = new Uint8Array(new Uint32Array([16, 24, 1, 0]).buffer);
+    state.felt.hear({ sourceBuffer: short, used: short.length });
+    state.actionWriter(new Uint8Array(16));
+    assert.ok(state.felt && !lines.length, 'a record that is a header alone, and one without a length, are passed over');
+  } finally {
+    console.warn = warn;
+  }
+  console.log('ok   felt.js: numbers past the largest, eight presses at a time, keys, long presses and screen readers');
 }

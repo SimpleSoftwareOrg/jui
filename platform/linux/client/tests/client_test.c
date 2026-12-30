@@ -59,6 +59,7 @@ struct server {
     uint16_t port;
     uint32_t used;
     uint32_t served;
+    bool close_post;
     const char *stream;
     char request[request_bytes];
     char last[request_bytes];
@@ -72,6 +73,7 @@ static _Alignas(8) uint8_t scratch[scratch_bytes];
 
 static bool server_open(void) {
     server.stream = stream_body;
+    server.close_post = false;
     server.listener = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
     server.peer = -1;
     struct sockaddr_in address = {.sin_family = AF_INET, .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
@@ -97,13 +99,20 @@ static uint32_t wanted_bytes(void) {
 }
 
 static void answer(void) {
-    const char *body = strncmp(server.request, "GET ", 4) == 0 ? server.stream : answer_body;
+    bool is_get = strncmp(server.request, "GET ", 4) == 0;
+    memcpy(server.last, server.request, server.used);
+    server.last[server.used] = 0;
+    if (!is_get && server.close_post) {
+        close(server.peer);
+        server.peer = -1;
+        server.used = 0;
+        return;
+    }
+    const char *body = is_get ? server.stream : answer_body;
     char head[128];
     int written = snprintf(head, sizeof head, "HTTP/1.1 200 OK\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n", strlen(body));
     bool sent = written > 0 && send(server.peer, head, (size_t)written, MSG_NOSIGNAL) == written;
     sent = sent && send(server.peer, body, strlen(body), MSG_NOSIGNAL) == (ssize_t)strlen(body);
-    memcpy(server.last, server.request, server.used);
-    server.last[server.used] = 0;
     server.served += sent ? 1u : 0u;
     close(server.peer);
     server.peer = -1;
@@ -484,6 +493,107 @@ static void a_refused_scheme_emits_an_error_and_queues_no_link(ctest_t *test) {
     close(server.listener);
 }
 
+static void press_named(const char *name) {
+    static AccessNode copy;
+    const AccessNode *node = access_named(&tree, name, false);
+    if (node != NULL) {
+        copy = *node;
+        pointer(records_pointer_down, &copy);
+        pointer(records_pointer_up, &copy);
+    }
+}
+
+static bool open_session_with(const char *actions) {
+    static char stream[url_bytes];
+    server.stream = stream_body;
+    (void)snprintf(stream, sizeof stream, "http://127.0.0.1:%u/g.jsonl", server.port);
+    ClientConfig config = {stream, actions, {JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE}};
+    access_reset(&tree);
+    return client_open(&config) && client_atlas(texels) && client_font(jui_font_noto_regular, noto_regular_latin, (uint32_t)noto_regular_latin_len) &&
+           viewport();
+}
+
+static ClientReport report_now(void) {
+    static ClientReport kept;
+    kept = client_report();
+    return kept;
+}
+
+static void check_lost_counts(ctest_t *test, uint32_t sent, uint32_t failed) {
+    ClientReport report = report_now();
+    CHECK_EQ_U64(test, report.transport.actions_sent, sent);
+    CHECK_EQ_U64(test, report.transport.actions_failed, failed);
+    CHECK_EQ_U64(test, report.driver.refused, 0);
+}
+
+static void spin_rounds(uint32_t count) {
+    for (uint32_t i = 0; i < count; i++) {
+        round_trip();
+    }
+}
+
+static void a_closed_post_says_the_last_step_may_be_lost(ctest_t *test) {
+    CHECK(test, server_open());
+    server.close_post = true;
+    CHECK(test, open_session());
+    CHECK(test, wait_for("Go now") != NULL);
+    CHECK(test, access_named(&tree, "nothing yet", false) != NULL);
+    press_named("Go now");
+    CHECK(test, wait_for("The last step may be lost") != NULL);
+    CHECK(test, access_named(&tree, "nothing yet", false) != NULL);
+    check_lost_counts(test, 0, 1);
+    server.close_post = false;
+    spin_rounds(eased_rounds);
+    press_named("Go now");
+    CHECK(test, wait_for("pressed") != NULL);
+    CHECK(test, access_named(&tree, "The last step may be lost", false) == NULL);
+    check_lost_counts(test, 1, 1);
+    client_close();
+    close(server.listener);
+}
+
+static uint32_t count_named(const char *name) {
+    uint32_t count = 0;
+    for (uint32_t i = 0; i < tree.count; i++) {
+        if (strcmp(access_name(&tree, &tree.nodes[i]), name) == 0) {
+            count++;
+        }
+    }
+    return count;
+}
+
+static void two_closed_posts_show_the_word_once(ctest_t *test) {
+    CHECK(test, server_open());
+    server.close_post = true;
+    CHECK(test, open_session());
+    CHECK(test, wait_for("Go now") != NULL);
+    press_named("Go now");
+    CHECK(test, wait_for("The last step may be lost") != NULL);
+    spin_rounds(eased_rounds);
+    press_named("Go now");
+    for (uint32_t i = 0; i < rounds && report_now().transport.actions_failed < 2; i++) {
+        round_trip();
+    }
+    check_lost_counts(test, 0, 2);
+    CHECK_EQ_U64(test, count_named("The last step may be lost"), 1);
+    CHECK(test, access_named(&tree, "nothing yet", false) != NULL);
+    client_close();
+    close(server.listener);
+}
+
+static void without_an_action_url_a_press_says_nothing(ctest_t *test) {
+    CHECK(test, server_open());
+    CHECK(test, open_session_with(NULL));
+    CHECK(test, wait_for("Go now") != NULL);
+    press_named("Go now");
+    spin_rounds(eased_rounds);
+    CHECK(test, access_named(&tree, "The last step may be lost", false) == NULL);
+    CHECK(test, access_named(&tree, "nothing yet", false) != NULL);
+    check_lost_counts(test, 0, 0);
+    client_close();
+    close(server.listener);
+}
+
 CTEST_SUITE("linux_client",
             {"agent_session_draws_and_answers_a_press", agent_session_draws_and_answers_a_press},
             {"action_after_an_idle_hour_has_the_press_time", action_after_an_idle_hour_has_the_press_time},
@@ -492,4 +602,7 @@ CTEST_SUITE("linux_client",
             {"a_release_read_late_but_sent_soon_is_a_tap", a_release_read_late_but_sent_soon_is_a_tap},
             {"an_overdue_long_press_wake_draws_one_frame", an_overdue_long_press_wake_draws_one_frame},
             {"a_press_keeps_its_link_for_the_window", a_press_keeps_its_link_for_the_window},
-            {"a_refused_scheme_emits_an_error_and_queues_no_link", a_refused_scheme_emits_an_error_and_queues_no_link})
+            {"a_refused_scheme_emits_an_error_and_queues_no_link", a_refused_scheme_emits_an_error_and_queues_no_link},
+            {"a_closed_post_says_the_last_step_may_be_lost", a_closed_post_says_the_last_step_may_be_lost},
+            {"two_closed_posts_show_the_word_once", two_closed_posts_show_the_word_once},
+            {"without_an_action_url_a_press_says_nothing", without_an_action_url_a_press_says_nothing})

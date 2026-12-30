@@ -266,13 +266,15 @@ static uint32_t counted_bytes(void) {
     return protocol.held.bytes + protocol.slots.live * (block_head + word);
 }
 
+#define LONG_ROW "A row of a page that is as long as a page can be, with words enough to fill the room before the components are used up, number"
+
 static void put_mixed(uint32_t index) {
     put(",{\"id\":\"m");
     put_number(index);
     switch (index % mixed_kinds) {
-    case 0: put("\",\"component\":\"Text\",\"variant\":\"caption\",\"text\":\"Row "); break;
-    case 1: put("\",\"component\":\"Text\",\"@accessibility\":{\"label\":\"Row\",\"live\":\"assertive\"},\"text\":\"Row "); break;
-    default: put("\",\"component\":\"TextField\",\"value\":{\"@path\":\"/rows/3\"},\"label\":\"Row "); break;
+    case 0: put("\",\"component\":\"Text\",\"variant\":\"caption\",\"text\":\"" LONG_ROW " "); break;
+    case 1: put("\",\"component\":\"Text\",\"@accessibility\":{\"label\":\"Row\",\"live\":\"assertive\"},\"text\":\"" LONG_ROW " "); break;
+    default: put("\",\"component\":\"TextField\",\"value\":{\"@path\":\"/rows/3\"},\"label\":\"" LONG_ROW " "); break;
     }
     put_number(index);
     put("\"}");
@@ -341,7 +343,7 @@ static bool long_text(uint32_t length, uint32_t label) {
 }
 
 static void one_component_holds_what_the_agent_is_told(ctest_t *test) {
-    enum { heads = 3 * word + 2 * 28 };
+    enum { heads = 3 * word + 2 * (records_program_header_bytes + records_size_op) };
     start();
     CHECK(test, long_text(json_string_cap, 1));
     CHECK_EQ_U64(test, core_refused, 0);

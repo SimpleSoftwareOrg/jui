@@ -132,7 +132,7 @@ export const changed = (entry, own = keys) => Object.fromEntries(Object.entries(
 // What `rows` brings says so, but for the text of `longer`.
 const isNew = (text) => text.startsWith(newer) || text === short;
 
-const plotted = ['labels', 'values', 'rowLabels', 'columnLabels'];
+const plotted = ['labels', 'values', 'unknown', 'rowLabels', 'columnLabels'];
 // What the agent turns to another month or page, by component: the bound properties and their new values.
 const turned = { Calendar: { value: '2031-10-20' }, DateRangePicker: { start: '2031-10-20', end: '2031-10-22' }, DataPager: { page: 1 } };
 const ahead = (entry) => (typeof entry === 'string' ? `${newer}${entry}` : entry);

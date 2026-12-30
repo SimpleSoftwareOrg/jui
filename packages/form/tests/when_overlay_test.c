@@ -321,7 +321,7 @@ static void scrolled_out_of_view_hides_overlay(ctest_t *test) {
     CHECK(test, frame->overlay_count == 1 && frame->overlays[0].boxed == 0 && jui_frame_hidden(frame, pane));
 }
 
-static void select_stays_when_scrolled_off(ctest_t *test) {
+static void select_closes_when_scrolled_off(ctest_t *test) {
     uint32_t kids[2] = {ok_slot_extra, ok_slot_select};
     ok_start(ok_width_narrow, ok_short_page, ok_scale_normal);
     ok_add_basic(ok_slot_root, "Column");
@@ -332,7 +332,8 @@ static void select_stays_when_scrolled_off(ctest_t *test) {
     uint32_t field = ok_node_of(ok_slot_select), pane = ok_pane_of(ok_slot_select);
     JuiFrame *frame = &ok_state.engine.frame;
     CHECK(test, sdk_top(frame->point[field]) >= ok_short_page && pane != jui_row_none);
-    CHECK(test, frame->overlay_count == 1 && !jui_frame_hidden(frame, pane));
+    CHECK_EQ_U64(test, frame->overlay_count, 0);
+    CHECK(test, jui_frame_hidden(frame, ok_node_of(ok_slot_option)));
 }
 
 static bool panel_drawn_at(JuiRect box) {
@@ -418,7 +419,7 @@ CTEST_SUITE("when_overlay",
             { "finger_on_field_scrolls_page_not_times", finger_on_field_scrolls_page_not_times },
             { "wheel_on_days_scrolls_cut_panel_not_times", wheel_on_days_scrolls_cut_panel_not_times },
             { "scrolled_out_of_view_hides_overlay", scrolled_out_of_view_hides_overlay },
-            { "select_stays_when_scrolled_off", select_stays_when_scrolled_off },
+            { "select_closes_when_scrolled_off", select_closes_when_scrolled_off },
             { "press_where_day_is_cut_off_misses_it", press_where_day_is_cut_off_misses_it },
             { "finger_moves_days_under_standing_panel", finger_moves_days_under_standing_panel },
             { "field_stays_seen_when_short_room", field_stays_seen_when_short_room })

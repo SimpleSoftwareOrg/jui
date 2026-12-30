@@ -120,7 +120,7 @@ bool android_fonts_ready(void) {
     return ready;
 }
 
-static void fill_font(struct text_atlas *atlas, struct text_font *font, uint32_t first) {
+__attribute__((noinline, minsize)) static void fill_font(struct text_atlas *atlas, struct text_font *font, uint32_t first) {
     font->count = 0;
     for (uint32_t index = first; index < first + android_script_count; index++) {
         uint32_t atlas_face = fonts.chunk_open[index] ? text_atlas_add_face(atlas, &fonts.chunk_faces[index]) : text_atlas_face_capacity;
@@ -132,7 +132,7 @@ static void fill_font(struct text_atlas *atlas, struct text_font *font, uint32_t
     }
 }
 
-bool android_fonts_attach(struct text_atlas *atlas) {
+__attribute__((minsize)) bool android_fonts_attach(struct text_atlas *atlas) {
     if (fonts.attached || !android_fonts_ready()) {
         return fonts.attached;
     }
@@ -168,7 +168,7 @@ const struct text_font *android_font_medium(void) {
     return &fonts.medium;
 }
 
-static bool in_chunks(uint32_t codepoint) {
+__attribute__((minsize)) static bool in_chunks(uint32_t codepoint) {
     for (uint32_t index = 0; index < android_script_count; index++) {
         if (fonts.chunk_open[index] && font_glyph(&fonts.chunk_faces[index], codepoint) != 0) {
             return true;
@@ -253,7 +253,7 @@ static uint32_t recall(uint32_t codepoint) {
     return verdict_unknown;
 }
 
-static bool covered(struct text_atlas *atlas, uint32_t codepoint) {
+__attribute__((minsize)) static bool covered(struct text_atlas *atlas, uint32_t codepoint) {
     if (codepoint < fonts_visible_first || in_chunks(codepoint)) {
         return true;
     }

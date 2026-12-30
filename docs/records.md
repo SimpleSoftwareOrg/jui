@@ -415,12 +415,16 @@ below `records_cap_named_key` (256). The web glue maps a DOM `KeyboardEvent.key`
 
 A program is a self-contained blob: the core can copy it out of the record and keep it. Its layout:
 
-- `RecordsProgram {op_count, pool_bytes}`, 8 bytes;
-- `op_count` ops of 20 bytes each, `RecordsOp {code, count, index, offset, length}`;
-- a constant pool of `pool_bytes` bytes.
+- `RecordsProgram {op_count, pool_bytes}`, two 16-bit numbers, 4 bytes;
+- `op_count` ops of 8 bytes each: the code and the catalog slot of a `call` (255: none) in a byte each, then three 16-bit numbers: `count` (of a
+  `call` its function slot, of a `component` its slot; 65,535: none), `offset` and `length`;
+- a constant pool of `pool_bytes` bytes. In the programs of the protocol (`records_program_share`) equal texts and numbers
+  stand in it once; the core, which writes few and short ones, keeps them as they come (`records_program_finish`).
 
-Op `offset`s count from the start of the blob and point into the pool. Read ops and numbers with `memcpy`:
-`records_program_op` does it for ops. The blob has no alignment.
+Op `offset`s count from the start of the blob and point into the pool. `records_program_op` (checked) and `records_op_read` (of a program that
+`records_program_check` has passed) read an op into a `RecordsOp {code, count, index,
+offset, length}`, `records_op_pack` writes one; numbers are read with `memcpy`. The blob has no alignment. A program has at most
+`records_cap_program_ops` ops and holds at most `records_program_values` values at once (`records_program_held`, checked by the protocol).
 
 It is a stack machine. Every op pushes exactly one value. A checked program leaves exactly one value: the result.
 
@@ -556,8 +560,9 @@ bytes (`catalog_<name>_wasm32` in `budgets.json`).
 Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds
 the names, kinds and enum values of that schema as data, not its text. `gen.py` adds JUI's Basic extensions from `tools/catalog/basic_extensions.json`
 (Text `juiVerbatim`, `juiTone` and `juiStrong`, TextField `readOnly` and `maxLength`, Button `juiShortcut`, `juiBusy`, `juiBusyOnPress` and `juiTone`, Icon `juiTone`, Column `juiRows`, List `juiSelection`, `juiSelectionMode` and `juiRows`,
-[catalogs/basic.md](catalogs/basic.md)) after each type's own properties, so their slots follow the upstream ones; the hash
-stays the upstream file's. Their schemas follow what the core reads: `readOnly` a DynamicBoolean, `maxLength` a DynamicNumber,
+Column `juiShown`, [catalogs/basic.md](catalogs/basic.md)) after each type's own properties, so their slots follow the upstream ones; the hash
+stays the upstream file's. JUI's own functions come from `tools/catalog/basic_functions.json` the same way. Every name stands in `catalogs/names.tsv`:
+`tools/catalog/names.py check` fails when a component, property or function is gone or has another type and `catalogs/breaks.tsv` does not say so. Their schemas follow what the core reads: `readOnly` a DynamicBoolean, `maxLength` a DynamicNumber,
 `juiShortcut` a DynamicString (the core evaluates it each frame), `juiSelection` a DataBinding only (the List writes the
 selection to that path, so a literal or a call is refused: the value kind `binding` takes nothing but a `path` program;
 a DataBinding as one branch of a union stays `dynamic_value`), `juiSelectionMode` the static enum `"single"` | `"multiple"`
@@ -763,10 +768,10 @@ window's items only: a later write at an index below O is refused with `DATA_ERR
 index up to N − 1 is accepted (not only up to `listIndex`), and `protocol_data_model` writes the array as the window's items.
 
 **Logs** ([log-view.md](log-view.md)). `{"version": "1.0", "juiAppendLog": {"surfaceId", "componentId", "lines", "clear"}}`
-becomes, in one committed message, one `log_append` record; the protocol accepts it in strict mode too. It refuses with
+becomes, in one committed message, one `log_append` record, or several when the lines pass one record; the protocol accepts it in strict mode too. It refuses with
 `VALIDATION_FAILED`: `componentId` missing or not a string (`/componentId`), `lines` missing or not an array of strings
 (`/lines`, or `/lines/N` for item N), a line holding a line break or U+0000 (`/lines/N`), `clear` not a boolean
-(`/clear`), and lines past one record ("Lines exceed the log record cap", `/lines`); a surface that is not active is an
+(`/clear`), and lines past one message ("Lines exceed what one message holds", `/lines`); a surface that is not active is an
 `INTEGRITY_ERROR`.
 
 **Answers.** `{"version": "1.0", "juiAnswered": {"press": "0123456789abcdef-7"}}` says that the answer to that press is complete, also when

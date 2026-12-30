@@ -11,12 +11,12 @@ typedef struct {
     uint64_t seen;
 } CallScope;
 
-static uint32_t fail_call(Protocol *protocol, uint32_t code, const char *message) {
+__attribute__((noinline, minsize)) static uint32_t fail_call(Protocol *protocol, uint32_t code, const char *message) {
     call_refuse(protocol);
     return protocol_fail_value(protocol, code, message, NULL);
 }
 
-static uint32_t fail_argument(Protocol *protocol, const char *message, const ProtocolText *argument) {
+__attribute__((noinline, minsize)) static uint32_t fail_argument(Protocol *protocol, const char *message, const ProtocolText *argument) {
     call_refuse(protocol);
     return protocol_fail_value(protocol, records_code_validation_failed, message, argument);
 }
@@ -124,6 +124,6 @@ uint32_t function_resolve(Protocol *protocol, const ProtocolText *name, uint32_t
     if (code != 0 || slot == RECORDS_NONE) {
         return code;
     }
-    call->count = slot;
+    call->count = slot & UINT16_MAX;
     return resolve_in(protocol, name, count, call);
 }

@@ -39,7 +39,8 @@ The Button is then red in all three variants, filled for `primary`. It is not fo
 
 - **The words say it too.** A tone is never the only carrier of a meaning: a red "12" says nothing to a person who does not see the red, and
   a screen reader is told nothing about tone or weight (`a_tone_and_a_weight_say_nothing` in `core/engine/tests/accessibility_test.c`). Write "12 failed".
-- **From the data.** Both may be a path, as a row of a List needs it: `"juiTone": {"@path": "tone"}`. A word that is no tone leaves the part plain.
+- **From the data.** Both may be a path, as a row of a List needs it: `"juiTone": {"@path": "tone"}`, or a call that chooses the word:
+  `"juiTone": {"@call": "juiChoose", "args": {"if": ..., "then": "error", "else": "success"}}`. A word that is no tone leaves the part plain.
 - **The ground decides.** On a filled or disabled Button and in a chosen row of a List the words take the colour that can be read there; their tone
   shows again when the row is no longer chosen. A borderless Button has no ground of its own, so a tone inside it stays. The same holds for an Icon; without a tone of its own it takes the colour of its Button's words.
 - **A client that does not know the setting** shows the plain part.
@@ -204,9 +205,52 @@ advertise them as `org_simplesoftware_jui_basic`.
 | Button | `juiBusy` | DynamicBoolean | while true the Button waits for the agent: it draws disabled with a progress mark before its label, takes no press, focus or shortcut, and is announced as busy and disabled ([busy Button](#busy-button-609)) |
 | List | `juiSelection` | DataBinding only | the path the List writes its selection to (the core selection model); a literal or a call is refused |
 | List | `juiSelectionMode` | `"single"` \| `"multiple"` | how many items can be selected (default `single`) |
+| Column | `juiShown` | DynamicBoolean, or a check such as `required` | false or not known: the Column takes no room and builds none of its children ([Functions that compute](#functions-that-compute)) |
 | Column, List | `juiRows` | boolean | children touch with one thin Divider-coloured line between them, no gap, at least `max(control_height, line_height_body + 2 * gap)` high ([Rows](#rows)) |
 | Column, List | `juiRowLines` | boolean | `false` draws no line and leaves no room for one between rows of `juiRows`; true or left out keeps the line |
 | TextField, CheckBox, ChoicePicker, Slider, DateTimeInput | `disabled` | DynamicBoolean | while true the input takes no focus, no tap and no change, draws the disabled look and is announced as disabled (ChoicePicker keeps it in slot 8, after `weight` at 7) |
+
+## Functions that compute
+
+*Ticket #2434.* Besides the functions of the Basic catalog, JUI knows these. They need no `catalogId`, stand in JSON and inside `${...}`, may be nested, and
+are listed under `functions` in the capability `org_simplesoftware_jui_basic`. An argument with a question mark may be left out.
+
+| Function | Arguments | Result |
+|---|---|---|
+| `juiAdd`, `juiSubtract`, `juiMultiply` | `a`, `b` | exact, so cents stay cents |
+| `juiDivide` | `a`, `b`, `decimals`? (0 to 6, 0) | a divided by b, rounded |
+| `juiShare` | `part`, `whole`, `decimals`? | part in percent of whole, rounded: 25 of 200 is 12.5 with one decimal |
+| `juiEqual`, `juiLess`, `juiGreater`, `juiAtLeast`, `juiAtMost` | `a`, `b` | true or false; numbers by size, two texts letter by letter, so dates as `2026-12-29` compare rightly and `'9'` stands after `'10'`; a text beside a number is read as a number |
+| `juiChoose` | `if`, `then`, `else`?, `unknown`? | one of the values; `unknown` when `if` is not known |
+| `juiPick` | `value`, `from` (an object, JSON only), `otherwise`? | the entry of `from` named like `value` |
+| `juiKnown` | `value`, `otherwise` | `value`, or `otherwise` when it is not known or an empty text |
+| `juiSum`, `juiSmallest`, `juiLargest` | `values`, `field`?, `where`?, `is`? | over a list; the sum of an empty one is 0, its smallest is not known |
+| `juiCount` | `values`, `where`?, `is`? | how many entries |
+| `juiMoney` | `value`, `currency`, `grouping`? | minor units as an amount: 431050 is `4,310.50 €`; not known while the currency is not |
+| `juiNumber` | `value`, `decimals`?, `grouping`? | a number as text without zeros at its end; with `decimals` always that many |
+
+- **Not known stays not known.** A value that is missing or is no number, a division by zero, and a number or an intermediate result of
+  4,611,686,018,427,387,904 (2^62) or more in its digits, true and false where a number is wanted, and a left out argument that is needed give null, never 0 and never a wrong number. So does every calculation with such a value in it,
+  and a sum in which one entry lacks the field. `juiMoney` and `juiNumber` write nothing for it: put `juiKnown` around them with the words that stand there instead.
+- **Rounding** happens once, at the end, to the nearest; exactly half goes away from zero.
+- `where` keeps the entries whose field of that name equals `is`; without `is`, those whose field is true. It knows no less or greater, and it does not know
+  which rows a page hides: rows hidden where `cents` is 0 are left out of a count by taking `juiCount` with `where: 'cents', is: 0` off the count of all.
+- `field` and `where` are names of the entries' own fields, not paths; one that begins with `/` is read from the top of the data model.
+- **A sum belongs outside the rows of a list.** `juiSum`, `juiCount`, `juiSmallest` and `juiLargest` read every entry each time, about 500 instructions an
+  entry. Once a page that is nothing; inside each row of a List of 400 it is 400 times 400 entries for one changed cell. Let the data carry a value
+  that every row needs, such as the total of a share.
+- `not` makes true out of not known, as in the specification. Take the opposite comparison instead.
+- A value is worked out again only when a record writes a path it reads.
+- A text that `juiChoose`, `juiPick` or `juiKnown` picks is drawn where it stands and takes no frame text ([limits.md](../limits.md#frame-text)).
+
+**Parts that come and go.** A `Column` with `juiShown` false or not known stays as one empty node: its children are not built, their values not worked out,
+its own `accessibility` is not read out, its `weight` takes no share, and among `juiRows` it is no row and gets no line. Left out, the Column is shown.
+
+```json
+{"id": "loss", "component": "Column", "juiShown": {"@call": "juiLess", "args": {"a": {"@path": "/left"}, "b": 0}}, "children": ["loss_words"]}
+```
+
+`scenarios/basic/computed.jsonl` shows a table whose total, share and words are computed in the page.
 
 ## Video and AudioPlayer
 
@@ -237,10 +281,12 @@ the scenarios' `accessible_name` check flags it until it has one. `scenarios/bas
   it takes up to 32 characters.
   A press beside the options stands on them and not in the filter, so that it opens no keyboard. For a screen reader the filter is a text box
   of its own inside the picker, with the picker's label.
-  Enter takes the first option that is left. ArrowDown goes into the options, where the arrows and Space act on them; ArrowUp from the
+  Enter takes the first option that is left when the filter holds text, and does nothing when it is empty. ArrowDown goes into the options, where the arrows and Space act on them; ArrowUp from the
   first one, a letter or Backspace goes back to the field. The filter stays when the focus leaves, but the core keeps two such texts in
-  all: when a third component wants to edit one, a filter without the focus is emptied: nothing chosen is lost. `scenarios/basic/choice_filter.jsonl`,
-  `choice_editor.jsonl`.
+  all: when a third component wants to edit one, a filter without the focus is emptied: nothing chosen is lost.
+  It works without a path in `value` too (#1552): the picker stays read-only and chooses nothing, while its filter takes input and opens the
+  keyboard, and the agent is told nothing until a person tries to choose an option. A disabled picker stays closed, its filter too.
+  `scenarios/basic/choice_filter.jsonl`, `choice_editor.jsonl`, `choice_filter_fixed.jsonl`.
 - The option that the arrow keys stand on is kept by its `value`. When options arrive in front or go between two keys, Enter and Space
   take the same option as before. When that option is gone, the one now in its place takes over (#1317). `scenarios/basic/choice_kept.jsonl`.
 - A `Modal` whose trigger is a Button opens when the Button activates (tap, Enter or Space), after the Button sends its own action.

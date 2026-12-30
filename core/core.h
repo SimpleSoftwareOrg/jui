@@ -8,7 +8,7 @@
 #include "core/replay/replay.h"
 
 enum {
-    jui_core_inbox_bytes = 65536,
+    jui_core_inbox_bytes = 32768,
     jui_core_instance_cap = 256,
     jui_core_atlas_side = 512,
     jui_core_upload_bytes = 16384,
@@ -52,6 +52,7 @@ uint32_t jui_web_inbox_capacity(void);
 uint32_t jui_web_accept(uint32_t length);
 uint32_t jui_web_frame(void);
 uint32_t jui_web_wake_ms(void);
+uint32_t jui_web_answered(void);
 uint32_t jui_web_outbox(void);
 uint32_t jui_web_outbox_take(void);
 uint32_t jui_web_commands(void);

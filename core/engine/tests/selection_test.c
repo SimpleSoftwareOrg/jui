@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 
 #include "ctest/ctest.h"
 #include "kit.h"
@@ -17,7 +18,9 @@ enum {
     ink_hash = 0x5eed0002,
     badge_height = 32,
     slot_row = 40,
-    slot_sign = 41
+    slot_sign = 41,
+    slot_group = 42,
+    nested_rows = 6
 };
 
 static JuiEngine engine;
@@ -312,6 +315,140 @@ static void badge_keeps_its_tone_and_size_under_ink(ctest_t *test) {
     CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), want);
 }
 
+static void click_mod(uint32_t left, uint32_t top, uint32_t modifiers) {
+    static _Alignas(8) uint8_t buffer[128];
+    static uint32_t sequence = 10000;
+    uint32_t phases[2] = {records_pointer_down, records_pointer_up};
+    for (uint32_t i = 0; i < 2; i++) {
+        RecordsWriter writer;
+        records_writer_open(&writer, buffer, sizeof buffer, sequence++);
+        RecordsPointer *record = records_writer_start(&writer, records_kind_pointer, 0);
+        record->phase = phases[i];
+        record->pos_x = (int32_t)left * jui_pointer_unit;
+        record->pos_y = (int32_t)top * jui_pointer_unit;
+        record->modifiers = modifiers;
+        record->time = engine.clock;
+        uint32_t length = records_writer_finish(&writer);
+        JuiApplyStatus status = jui_engine_apply(&engine, (JuiBytes){buffer, length});
+        (void)status;
+    }
+}
+
+static void put_nested_group(uint32_t index, const char *key, const char *prefix) {
+    static char path[48];
+    static char value[8];
+    snprintf(path, sizeof path, "/g/%u/id", index);
+    kit_data_text(&engine, path, key);
+    snprintf(path, sizeof path, "/g/%u/picked", index);
+    kit_data_container(&engine, path, records_value_array);
+    for (uint32_t row = 0; row < nested_rows; row++) {
+        snprintf(path, sizeof path, "/g/%u/rows/%u/id", index, row);
+        snprintf(value, sizeof value, "%s%u", prefix, row);
+        kit_data_text(&engine, path, value);
+        snprintf(path, sizeof path, "/g/%u/rows/%u/t", index, row);
+        kit_data_text(&engine, path, value);
+    }
+}
+
+static void put_nested(void) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, 300, 480);
+    kit_data_container(&engine, "/g", records_value_array);
+    put_nested_group(0, "g0", "a");
+    put_nested_group(1, "g1", "b");
+    kit_component(&engine, slot_item, "item", "Text");
+    kit_bound(&engine, slot_item, "text", "t");
+    kit_component(&engine, slot_group, "group", "List");
+    kit_template(&engine, slot_group, slot_item, "rows");
+    kit_bound(&engine, slot_group, "juiSelection", "picked");
+    kit_text(&engine, slot_group, "juiSelectionMode", "multiple");
+    kit_component(&engine, slot_list, "root", "List");
+    kit_template(&engine, slot_list, slot_group, "/g");
+    jui_engine_frame(&engine);
+}
+
+static uint32_t group_node(uint32_t group) {
+    return engine.frame.first[kit_node_of(&engine, slot_list)] + group;
+}
+
+static uint32_t nested_top(uint32_t group, uint32_t row) {
+    uint32_t node = engine.frame.first[group_node(group)] + row;
+    return sdk_top(engine.frame.point[node]) + 2;
+}
+
+static uint32_t drawn_picked(uint32_t group) {
+    uint32_t parent = group_node(group);
+    uint32_t count = 0;
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        if (draw->kind == jui_draw_rect && draw->style == sdk_box_selection && engine.frame.parent[draw->node] == parent) {
+            count++;
+        }
+    }
+    return count;
+}
+
+static uint32_t nested_picked_at(const char *path) {
+    JuiBytes key = {(const uint8_t *)path, (uint32_t)strlen(path)};
+    return jui_data_count(&engine.data, jui_data_find(&engine.data, jui_data_root(&engine.data, kit_surface), key));
+}
+
+static void nested_lists_shift_select_both_ways(ctest_t *test) {
+    put_nested();
+    click_mod(20, nested_top(0, 2), 0);
+    jui_engine_frame(&engine);
+    click_mod(20, nested_top(1, 0), records_modifier_shift);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, drawn_picked(0), 1);
+    CHECK_EQ_U64(test, drawn_picked(1), 1);
+    CHECK_EQ_U64(test, nested_picked_at("/g/1/picked"), 1);
+    click_mod(20, nested_top(1, 2), records_modifier_shift);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, drawn_picked(1), 3);
+    kit_key(&engine, key_down, records_modifier_shift);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, drawn_picked(0), 1);
+    CHECK_EQ_U64(test, drawn_picked(1), 4);
+    click_mod(20, nested_top(1, 4), records_modifier_control);
+    jui_engine_frame(&engine);
+    click_mod(20, nested_top(1, 2), records_modifier_shift);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, drawn_picked(1), 3);
+    click_mod(20, nested_top(0, 0), records_modifier_shift);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, drawn_picked(0), 1);
+    CHECK_EQ_U64(test, drawn_picked(1), 3);
+    CHECK_EQ_U64(test, nested_picked_at("/g/0/picked"), 1);
+}
+
+static void nested_lists_same_list_and_insert_before_first(ctest_t *test) {
+    put_nested();
+    click_mod(20, nested_top(0, 2), 0);
+    jui_engine_frame(&engine);
+    click_mod(20, nested_top(0, 4), records_modifier_shift);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, drawn_picked(0), 3);
+    click_mod(20, nested_top(0, 0), records_modifier_shift);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, drawn_picked(0), 3);
+    click_mod(20, nested_top(0, 2), 0);
+    jui_engine_frame(&engine);
+    put_nested_group(0, "gn", "n");
+    put_nested_group(1, "g0", "a");
+    put_nested_group(2, "g1", "b");
+    kit_data_text(&engine, "/g/1/picked/0", "a2");
+    jui_engine_frame(&engine);
+    kit_tick(&engine, 1000000);
+    jui_engine_frame(&engine);
+    click_mod(20, nested_top(2, 0), records_modifier_shift);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, drawn_picked(0), 0);
+    CHECK_EQ_U64(test, drawn_picked(1), 1);
+    CHECK_EQ_U64(test, drawn_picked(2), 1);
+    CHECK_EQ_U64(test, nested_picked_at("/g/2/picked"), 1);
+}
+
 CTEST_SUITE("selection",
             { "a_focused_item_above_the_view_costs_no_layout", a_focused_item_above_the_view_costs_no_layout },
             { "a_focused_child_above_the_view_costs_no_layout", a_focused_child_above_the_view_costs_no_layout },
@@ -324,4 +461,6 @@ CTEST_SUITE("selection",
             { "every_tone_reaches_words_and_signs_in_a_borderless_button", every_tone_reaches_words_and_signs_in_a_borderless_button },
             { "toned_caption_in_chosen_row_drops_only_its_tone", toned_caption_in_chosen_row_drops_only_its_tone },
             { "badge_keeps_its_tone_in_chosen_row", badge_keeps_its_tone_in_chosen_row },
-            { "badge_keeps_its_tone_and_size_under_ink", badge_keeps_its_tone_and_size_under_ink })
+            { "badge_keeps_its_tone_and_size_under_ink", badge_keeps_its_tone_and_size_under_ink },
+            { "nested_lists_shift_select_both_ways", nested_lists_shift_select_both_ways },
+            { "nested_lists_same_list_and_insert_before_first", nested_lists_same_list_and_insert_before_first })

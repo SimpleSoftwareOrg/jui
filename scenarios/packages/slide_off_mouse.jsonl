@@ -82,12 +82,12 @@
 {"pointer": ["move", 80, 748], "time": 28580000}
 {"pointer": ["up", 80, 748], "time": 28600000}
 {"pointer": ["down", 18, 748], "time": 30600000}
-{"pointer": ["move", 19, 748], "time": 31500000}
-{"pointer": ["move", 33, 748], "time": 31520000}
-{"pointer": ["move", 49, 748], "time": 31540000}
-{"pointer": ["move", 64, 748], "time": 31560000}
-{"pointer": ["move", 80, 748], "time": 31580000}
-{"pointer": ["up", 80, 748], "time": 31600000}
+{"pointer": ["move", 19, 748], "time": 31000000}
+{"pointer": ["move", 33, 748], "time": 31020000}
+{"pointer": ["move", 49, 748], "time": 31040000}
+{"pointer": ["move", 64, 748], "time": 31060000}
+{"pointer": ["move", 80, 748], "time": 31080000}
+{"pointer": ["up", 80, 748], "time": 31100000}
 {"expect": {"data": {"/sum": 7, "/day": "2026-12-24", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
 {"pointer": ["down", 18, 748], "time": 33600000}
 {"pointer": ["move", 76, 748], "time": 33620000}
@@ -96,12 +96,12 @@
 {"pointer": ["move", 250, 748], "time": 33680000}
 {"pointer": ["up", 250, 748], "time": 33700000}
 {"pointer": ["down", 18, 748], "time": 35700000}
-{"pointer": ["move", 19, 748], "time": 36600000}
-{"pointer": ["move", 76, 748], "time": 36620000}
-{"pointer": ["move", 134, 748], "time": 36640000}
-{"pointer": ["move", 192, 748], "time": 36660000}
-{"pointer": ["move", 250, 748], "time": 36680000}
-{"pointer": ["up", 250, 748], "time": 36700000}
+{"pointer": ["move", 19, 748], "time": 36100000}
+{"pointer": ["move", 76, 748], "time": 36120000}
+{"pointer": ["move", 134, 748], "time": 36140000}
+{"pointer": ["move", 192, 748], "time": 36160000}
+{"pointer": ["move", 250, 748], "time": 36180000}
+{"pointer": ["up", 250, 748], "time": 36200000}
 {"expect": {"data": {"/sum": 7, "/day": "2026-12-24", "/page": 2, "/milk": {"$count": 1}, "/count": 3}}}
 {"pointer": ["down", 20, 64], "time": 38700000}
 {"pointer": ["move", 41, 64], "time": 38720000}

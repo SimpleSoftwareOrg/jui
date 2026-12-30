@@ -200,6 +200,7 @@ static void restore_item_states(JuiEngine *engine, const JuiSnapshotState *state
 static void fill_focus(const JuiEngine *engine, JuiFocus *focus) {
     *focus = engine->focus;
     snapshot_slot(engine, &focus->row);
+    snapshot_slot(engine, &focus->within_row);
     snapshot_slot(engine, &focus->cut_row);
     snapshot_slot(engine, &focus->hover_row);
     snapshot_slot(engine, &focus->click_row);
@@ -366,6 +367,7 @@ static void restore_focus(JuiEngine *engine, const JuiSnapshotState *state) {
     engine->surface = state->surface;
     engine->focus = state->focus;
     engine->focus.row = row_of(engine, state->focus.row);
+    engine->focus.within_row = row_of(engine, state->focus.within_row);
     engine->focus.cut_row = row_of(engine, state->focus.cut_row);
     engine->focus.hover_row = row_of(engine, state->focus.hover_row);
     engine->focus.click_row = row_of(engine, state->focus.click_row);

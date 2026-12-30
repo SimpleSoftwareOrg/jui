@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "core/frame/identity.h"
 #include "core/frame/names.h"
 #include "packages/form/form.h"
 #include "records/records.h"
@@ -157,6 +158,10 @@ static void prop_action(uint32_t key, const char *name) {
     prop_program(key, records_property_event, program, length);
 }
 
+void month_prop_action(const char *name) {
+    prop_action(slot_cal_action, name);
+}
+
 void month_data_text(const char *path, const char *text) {
     RecordsWriter writer;
     open_record(&writer);
@@ -250,6 +255,16 @@ static void send_pointer(uint32_t phase, uint32_t left, uint32_t top) {
 void month_tap_point(uint32_t left, uint32_t top) {
     send_pointer(records_pointer_down, left, top);
     send_pointer(records_pointer_up, left, top);
+}
+
+void month_activate(const JuiA11yRow *entry) {
+    RecordsWriter writer;
+    open_record(&writer);
+    RecordsA11yAction *action = records_writer_start(&writer, records_kind_a11y_action, 0);
+    action->node = jui_frame_row_identity(&month_engine.frame, entry);
+    action->action = records_a11y_activate;
+    apply(&writer);
+    jui_engine_frame(&month_engine);
 }
 
 uint32_t month_node_of(uint32_t slot) {

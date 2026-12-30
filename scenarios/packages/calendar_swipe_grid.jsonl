@@ -1,0 +1,21 @@
+{"scenario": {"title": "Six Calendars each pressed once by the mouse take no kept word slots, so a DataGrid with 2 more on the same page still opens and folds", "matrix": ["ant-light-comfortable"], "pointer": "mouse", "knownReach": ["control_reachable:col_drop1#505", "control_reachable:col_drop2#505"]}}
+{"viewport": [320, 400]}
+{"preferences": {"scroll": "desktop"}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"d1": "2026-12-21", "d2": "2026-12-21", "d3": "2026-12-21", "d4": "2026-12-21", "d5": "2026-12-21", "d6": "2026-12-21"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["grid", "c1", "c2", "c3", "c4", "c5", "c6"]}, {"id": "grid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": [{"id": "r0", "name": "Ada", "city": "London", "role": "Lead", "note": "Draft"}, {"id": "r1", "name": "Ben", "city": "Berlin", "role": "Dev", "note": "Ready"}], "rowKey": "id", "children": ["col_keep", "col_mid", "col_drop1", "col_drop2"], "@accessibility": {"label": "Team"}}, {"@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "id": "col_keep", "field": "name", "title": "Keep", "width": 100, "priority": 1}, {"@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "id": "col_mid", "field": "city", "title": "Mid", "width": 100, "priority": 2}, {"@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "id": "col_drop1", "field": "role", "title": "Drop1", "width": 100, "priority": 5}, {"@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "id": "col_drop2", "field": "note", "title": "Drop2", "width": 100, "priority": 9}, {"id": "c1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "view": "week", "value": {"@path": "/d1"}}, {"id": "c2", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "view": "week", "value": {"@path": "/d2"}}, {"id": "c3", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "view": "week", "value": {"@path": "/d3"}}, {"id": "c4", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "view": "week", "value": {"@path": "/d4"}}, {"id": "c5", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "view": "week", "value": {"@path": "/d5"}}, {"id": "c6", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "view": "week", "value": {"@path": "/d6"}}]}}
+{"frame": 1766000000000, "time": 0}
+{"tap": "c1"}
+{"tap": "c2"}
+{"tap": "c3"}
+{"tap": "c4"}
+{"tap": "c5"}
+{"tap": "c6"}
+{"expect": {"a11yRows": {"grid": {"count": 7, "entries": [{"row": 4294967295, "column": 1, "role": "button", "name": "2 more"}, {"row": 0, "column": 1, "role": "cell", "name": "Ada"}, {"row": 0, "column": 2, "role": "cell", "name": "London"}]}}}}
+{"pointer": ["down", 290, 16]}
+{"pointer": ["up", 290, 16]}
+{"expect": {"a11yRows": {"grid": {"count": 8, "entries": [{"row": 0, "column": 1, "role": "cell", "name": "Ada"}, {"row": 0, "column": 2, "role": "cell", "name": "London"}, {"row": 0, "column": 3, "role": "cell", "name": "Lead"}]}}}}
+{"viewport": [520, 400]}
+{"expect": {"a11yRows": {"grid": {"count": 10, "entries": [{"row": 0, "column": 1, "role": "cell", "name": "Ada"}, {"row": 0, "column": 2, "role": "cell", "name": "London"}, {"row": 0, "column": 3, "role": "cell", "name": "Lead"}, {"row": 0, "column": 4, "role": "cell", "name": "Draft"}]}}}}
+{"viewport": [320, 400]}
+{"expect": {"a11yRows": {"grid": {"count": 7, "entries": [{"row": 4294967295, "column": 1, "role": "button", "name": "2 more"}, {"row": 0, "column": 1, "role": "cell", "name": "Ada"}, {"row": 0, "column": 2, "role": "cell", "name": "London"}]}}}}

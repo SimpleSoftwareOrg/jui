@@ -1,0 +1,22 @@
+[
+{"id": "root", "component": "Column", "children": ["calm", "posts"]},
+{"id": "calm", "component": "Column", "children": {"path": "/posts/none", "componentId": "calm_words"}},
+{"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+{"id": "posts", "component": "Column", "juiRows": true, "children": {"path": "/posts/rows", "componentId": "post"}},
+{"id": "post", "component": "Button", "variant": "borderless", "child": "post_all", "action": {"event": {"name": "_go", "context": {"to": {"@path": "open"}}}}},
+{"id": "post_all", "component": "Column", "children": ["post_line", "post_warnings", "post_holds"]},
+{"id": "post_line", "component": "Row", "align": "center", "children": ["post_left", "post_what"]},
+{"id": "post_what", "component": "Row", "align": "center", "weight": 5, "children": ["post_title", "post_leaves"]},
+{"id": "post_left", "component": "Column", "weight": 2, "children": ["post_night", "post_channels"]},
+{"id": "post_night", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "night"}},
+{"id": "post_channels", "component": "Column", "children": {"path": "channels", "componentId": "row_channel"}},
+{"id": "row_channel", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}},
+{"id": "post_title", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "title_short"}},
+{"id": "post_leaves", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "leaves"}},
+{"id": "post_warnings", "component": "Column", "children": {"path": "warnings", "componentId": "warning"}},
+{"id": "warning", "component": "Row", "align": "center", "children": ["warning_sign", "warning_words"]},
+{"id": "warning_sign", "component": "Icon", "name": "warning", "juiTone": "error"},
+{"id": "warning_words", "component": "Text", "juiVerbatim": true, "juiTone": "error", "weight": 1, "text": {"@path": "text"}},
+{"id": "post_holds", "component": "Column", "children": {"path": "holds", "componentId": "hold"}},
+{"id": "hold", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}}
+]

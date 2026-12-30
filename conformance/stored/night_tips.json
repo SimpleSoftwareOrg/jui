@@ -1,0 +1,10 @@
+[
+{"id": "root", "component": "Column", "children": {"path": "/money/rows", "componentId": "a"}},
+{"id": "a", "component": "Column", "children": ["b", "f"]},
+{"id": "b", "component": "Column", "juiRows": true, "children": {"path": "tips", "componentId": "c"}},
+{"id": "c", "component": "Row", "justify": "spaceBetween", "align": "center", "children": ["d", "e"]},
+{"id": "d", "component": "Text", "juiVerbatim": true, "weight": 1, "text": {"@path": "name"}},
+{"id": "e", "component": "Text", "juiVerbatim": true, "text": {"@path": "amount"}},
+{"id": "f", "component": "Column", "children": {"path": "notes", "componentId": "g"}},
+{"id": "g", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "text"}}
+]

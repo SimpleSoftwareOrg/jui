@@ -15,7 +15,7 @@ bool fetch_append(struct fetch_buffer *out, const uint8_t *bytes, uint32_t lengt
     return true;
 }
 
-bool fetch_append_number(struct fetch_buffer *out, uint32_t value) {
+__attribute__((minsize)) bool fetch_append_number(struct fetch_buffer *out, uint32_t value) {
     uint8_t digits[number_digits];
     uint32_t count = 0;
     do {

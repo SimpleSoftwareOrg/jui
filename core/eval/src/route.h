@@ -39,6 +39,10 @@ JuiExprStatus eval_dispatch(const EvalCall *call, EvalFunction function, JuiValu
 void eval_note_clear(void);
 void eval_note_reset_raw(const char *text, const uint8_t *bytes, uint32_t length);
 
+static inline uint32_t eval_place_of(EvalFunction function) {
+    return function > eval_not ? eval_add : function;
+}
+
 static inline JuiRouteError *route_keep_error(JuiRouteBook *book, uint32_t surface, JuiBytes message) {
     return route_keep_error_raw(book, surface, message.bytes, message.length);
 }

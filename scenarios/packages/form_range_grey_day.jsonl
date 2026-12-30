@@ -1,0 +1,56 @@
+{"scenario": {"title": "DateRangePicker (#2291): pressing a grey day before min or after max leaves the cursor where it was and paints no range up to it", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [390, 700]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"from": "2026-12-31", "to": "2026-12-31", "open": true, "from2": "2026-12-10", "to2": "2026-12-10", "open2": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["stay", "bounded"]}, {"id": "stay", "component": "DateRangePicker", "label": "Stay", "min": "2026-12-05", "start": {"@path": "/from"}, "end": {"@path": "/to"}, "open": {"@path": "/open"}}, {"id": "bounded", "component": "DateRangePicker", "label": "Bounded", "max": "2026-12-20", "start": {"@path": "/from2"}, "end": {"@path": "/to2"}, "open": {"@path": "/open2"}}]}}
+{"expect": {"data": {"/from": "2026-12-31", "/to": "2026-12-31", "/open": true}, "a11y": {"stay": {"role": "grid", "value": "2026-12-31", "description": ""}}}}
+{"pointer": ["down", 120, 254]}
+{"pointer": ["up", 120, 254]}
+{"expect": {"data": {"/from": "2026-12-31", "/to": "2026-12-31", "/open": true}, "a11y": {"stay": {"role": "grid", "value": "2026-12-09", "description": "2026-12-09 - last day"}}}}
+{"pointer": ["down", 76, 210]}
+{"pointer": ["up", 76, 210]}
+{"expect": {"data": {"/from": "2026-12-31", "/to": "2026-12-31", "/open": true}, "a11y": {"stay": {"role": "grid", "value": "2026-12-09", "description": "2026-12-09 - last day"}}}}
+{"pointer": ["down", 252, 254]}
+{"pointer": ["up", 252, 254]}
+{"expect": {"data": {"/from": "2026-12-09", "/to": "2026-12-12", "/open": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/from", "value": "2026-12-10"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/to", "value": "2026-12-10"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/open", "value": true}}
+{"pointer": ["down", 252, 254]}
+{"pointer": ["up", 252, 254]}
+{"expect": {"a11y": {"stay": {"role": "grid", "value": "2026-12-12", "description": "2026-12-12 - last day"}}}}
+{"pointer": ["down", 120, 254]}
+{"pointer": ["up", 120, 254]}
+{"expect": {"data": {"/from": "2026-12-09", "/to": "2026-12-12", "/open": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/open", "value": true}}
+{"key": "ArrowUp"}
+{"expect": {"a11y": {"stay": {"role": "grid", "value": "2026-12-02", "description": ""}}}}
+{"key": "Enter"}
+{"expect": {"data": {"/from": "2026-12-09", "/to": "2026-12-12", "/open": true}, "a11y": {"stay": {"role": "grid", "value": "2026-12-02", "description": ""}}}}
+{"pointer": ["down", 120, 254]}
+{"pointer": ["move", 252, 254]}
+{"pointer": ["up", 252, 254]}
+{"expect": {"data": {"/from": "2026-12-09", "/to": "2026-12-12", "/open": true}, "a11y": {"stay": {"role": "grid", "description": ""}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/from", "value": "2026-12-31"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/to", "value": "2026-12-31"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/open", "value": true}}
+{"expect": {"data": {"/from": "2026-12-31", "/to": "2026-12-31", "/open": true}, "a11y": {"stay": {"role": "grid", "value": "2026-12-31", "description": ""}}}}
+{"pointer": ["down", 76, 210]}
+{"pointer": ["up", 76, 210]}
+{"expect": {"data": {"/from": "2026-12-31", "/to": "2026-12-31", "/open": true}, "a11y": {"stay": {"role": "grid", "value": "2026-12-31", "description": ""}}}}
+{"key": "ArrowLeft"}
+{"expect": {"a11y": {"stay": {"role": "grid", "value": "2026-12-30", "description": ""}}}}
+{"key": "Escape"}
+{"expect": {"data": {"/open": false}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/open2", "value": true}}
+{"pointer": ["down", 120, 326]}
+{"pointer": ["up", 120, 326]}
+{"expect": {"a11y": {"bounded": {"role": "grid", "value": "2026-12-09", "description": "2026-12-09 - last day"}}}}
+{"pointer": ["down", 76, 414]}
+{"pointer": ["up", 76, 414]}
+{"expect": {"data": {"/from2": "2026-12-10", "/to2": "2026-12-10", "/open2": true}, "a11y": {"bounded": {"role": "grid", "value": "2026-12-09", "description": "2026-12-09 - last day"}}}}
+{"pointer": ["down", 252, 326]}
+{"pointer": ["up", 252, 326]}
+{"expect": {"data": {"/from2": "2026-12-09", "/to2": "2026-12-12", "/open2": false}}}

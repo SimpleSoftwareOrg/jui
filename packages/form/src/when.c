@@ -28,6 +28,17 @@ static uint32_t hit_or_word(SdkNode node, SdkPoint where, bool want_word) {
     return want_word ? form_month_word(&marks) : form_when_hit(&view, &marks, where);
 }
 
+static uint32_t panel_hit(SdkNode node, SdkPoint where) {
+    if (form_is_pane(node)) {
+        return hit_or_word(node, where, false);
+    }
+    uint32_t top = form_field_height(node, form_when_input_label) + sdk_token(sdk_token_gap);
+    if (sdk_top(where) < top) {
+        return form_when_hit_field;
+    }
+    return hit_or_word(node, sdk_point(sdk_left(where), sdk_top(where) - top), false);
+}
+
 void form_when_constrain(SdkNode node, SdkSize max) {
     if (!form_when_disabled(node) && form_when_stays_open(node, form_when_read(node, form_when_input_value, false)) && max != 0) {
         sdk_overlay_children(node, sdk_overlay_anchored);
@@ -43,8 +54,10 @@ SdkSize form_when_measure(SdkNode node, SdkSize max) {
 
 static void write_moment(SdkNode node, uint32_t serial, uint32_t minutes, bool with_time) {
     uint32_t next = form_when_pack(serial, minutes, with_time);
-    form_when_scratch_iso(next, with_time);
-    sdk_write_text(node, form_when_input_value, sdk_ref_scratch);
+    if (form_when_read(node, form_when_input_value, false) != next) {
+        form_when_scratch_iso(next, with_time);
+        sdk_write_text(node, form_when_input_value, sdk_ref_scratch);
+    }
     (void)sdk_set_word(node, form_when_word_last, next);
     (void)sdk_action(node, form_when_input_action);
 }
@@ -113,7 +126,7 @@ static void pick_time(SdkNode node, uint32_t index, uint32_t value) {
 
 static uint32_t pressed(SdkNode node, SdkPoint where, bool open) {
     uint32_t keep = sdk_state(node) & form_when_kept;
-    uint32_t hit = open && form_is_pane(node) ? hit_or_word(node, where, false) : form_when_hit_field;
+    uint32_t hit = open ? panel_hit(node, where) : form_when_hit_field;
     if (hit == form_when_hit_field) {
         sdk_set_state(node, keep | form_when_held_field);
     } else if (hit == form_hit_previous || hit == form_hit_next) {
@@ -154,19 +167,6 @@ static uint32_t released(SdkNode node, uint32_t inside, uint32_t value, bool ope
     return 1;
 }
 
-static uint32_t move_time_index(uint32_t key, uint32_t index, uint32_t first, uint32_t last) {
-    if (key == sdk_key_home) {
-        return first;
-    }
-    if (key == sdk_key_end) {
-        return last;
-    }
-    if (key == sdk_key_up) {
-        return index > first ? index - 1 : first;
-    }
-    return key == sdk_key_down ? (index < last ? index + 1 : last) : form_when_time_unset;
-}
-
 static uint32_t selected_time_index(SdkNode node, uint32_t value, const WhenRule *rule, uint32_t first) {
     uint32_t index = form_when_time_cursor(node);
     if (index != form_when_time_unset) {
@@ -194,11 +194,12 @@ static uint32_t key_in_times(SdkNode node, uint32_t key, uint32_t value, const W
     if (key == sdk_key_left || key == sdk_key_enter || key == sdk_key_space) {
         return act_in_times(node, key, index, value);
     }
-    uint32_t next = move_time_index(key, index, first, last);
-    if (next != form_when_time_unset) {
-        reveal_time(node, next, value, rule);
+    if (!form_list_key(key)) {
+        return 0;
     }
-    return next != form_when_time_unset ? 1 : 0;
+    uint32_t place = form_less(index > first ? index - first : 0, last - first);
+    reveal_time(node, first + form_list_target(place, last - first, key), value, rule);
+    return 1;
 }
 
 static uint32_t key_in_month(SdkNode node, uint32_t key, uint32_t value, const WhenRule *rule) {
@@ -269,7 +270,7 @@ static uint32_t dispatch_event(SdkNode node, uint32_t kind, uint32_t argument, u
     bool open = form_when_open(node);
     switch (kind) {
     case sdk_event_scroll: return scrolled(node, argument, value, open);
-    case sdk_event_part: return open && form_is_pane(node) ? hit_or_word(node, argument, false) : form_when_hit_field;
+    case sdk_event_part: return open ? panel_hit(node, argument) : form_when_hit_field;
     case sdk_event_parts: return word_of(node, open);
     case sdk_event_press: return pressed(node, argument, open);
     case sdk_event_release: return released(node, argument, value, open);

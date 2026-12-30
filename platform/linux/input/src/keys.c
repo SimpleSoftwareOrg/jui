@@ -24,8 +24,16 @@ enum {
     lead_two_bits = 0x1f,
     lead_three_bits = 0x0f,
     lead_four_bits = 0x07,
-    key_pair = 2
+    key_pair = 2,
+    command_modifiers = wayland_control | wayland_super,
+    row_top_first = 24,
+    row_home_first = 38,
+    row_bottom_first = 52
 };
+
+static const uint8_t row_top[] = {'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'};
+static const uint8_t row_home[] = {'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'};
+static const uint8_t row_bottom[] = {'z', 'x', 'c', 'v', 'b', 'n', 'm'};
 
 static const uint32_t named_keysyms[][key_pair] = {
     {0xff0d, platform_key_enter},     {0xff8d, platform_key_enter},     {0xff08, platform_key_backspace}, {0xffff, platform_key_delete},
@@ -77,12 +85,33 @@ static uint32_t unicode(uint32_t keysym) {
     return keysym >= keysym_unicode_first && keysym <= keysym_unicode_last ? keysym - keysym_unicode_flag : 0u;
 }
 
+static uint32_t latin_at(uint32_t button) {
+    if (button >= row_top_first && button < row_top_first + sizeof row_top) {
+        return row_top[button - row_top_first];
+    }
+    if (button >= row_home_first && button < row_home_first + sizeof row_home) {
+        return row_home[button - row_home_first];
+    }
+    if (button >= row_bottom_first && button < row_bottom_first + sizeof row_bottom) {
+        return row_bottom[button - row_bottom_first];
+    }
+    return 0u;
+}
+
 uint32_t linux_input_key_code(const struct wayland_input *event) {
     uint32_t code = named(event->keysym);
     if (code == 0) {
         code = unicode(event->keysym);
     }
-    return code != 0 ? code : only_scalar(event->text, event->length);
+    if (code == 0) {
+        code = only_scalar(event->text, event->length);
+    }
+    bool command = (event->modifiers & command_modifiers) != 0;
+    if (command && code > keysym_last_latin && code < records_key_named_base) {
+        uint32_t latin = latin_at(event->button);
+        return latin != 0 ? latin : code;
+    }
+    return code;
 }
 
 bool linux_input_moves_focus(const struct wayland_input *event) {

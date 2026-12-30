@@ -6,36 +6,36 @@
 {"expect": {}}
 {"pointer": ["down", 130, 100], "time": 1050000}
 {"pointer": ["move", 190, 104], "time": 1100000}
-{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Wed: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"pointer": ["down", 60, 300], "time": 1150000}
-{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Wed: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"pointer": ["move", 80, 305], "time": 1200000}
-{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Wed: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"pointer": ["up", 80, 305], "time": 1250000}
-{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Wed: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"pointer": ["move", 300, 104], "time": 1300000}
-{"expect": {"a11y": {"line": {"value": "4: 4"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Thu: 4"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"pointer": ["up", 300, 104], "time": 1350000}
-{"expect": {"a11y": {"line": {"value": "4: 4"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Thu: 4"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"frame": 1766000003350, "time": 3350000}
-{"expect": {"a11y": {"line": {"value": "4: 4"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Thu: 4"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"pointer": ["down", 300, 100], "time": 3400000}
 {"pointer": ["move", 190, 104], "time": 3450000}
 {"pointer": ["down", 30, 130], "time": 3500000}
-{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Wed: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"pointer": ["move", 40, 130], "time": 3550000}
 {"pointer": ["move", 130, 104], "time": 3600000}
-{"expect": {"a11y": {"line": {"value": "2: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Tue: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"pointer": ["up", 130, 104], "time": 3650000}
-{"expect": {"a11y": {"line": {"value": "2: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Tue: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"pointer": ["move", 60, 130], "time": 3700000}
-{"expect": {"a11y": {"line": {"value": "2: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Tue: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"pointer": ["up", 60, 130], "time": 3750000}
-{"expect": {"a11y": {"line": {"value": "2: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Tue: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"frame": 1766000005750, "time": 5750000}
-{"expect": {"a11y": {"line": {"value": "2: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Tue: 2"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"pointer": ["down", 300, 100], "time": 5800000}
 {"pointer": ["move", 190, 104], "time": 5850000}
-{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Wed: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
 {"pointer": ["up", 190, 104], "time": 5900000}
-{"expect": {"a11y": {"line": {"value": "3: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}
+{"expect": {"a11y": {"line": {"value": "Wed: 3"}, "heat": {"value": "1 to 12"}}, "actions": []}}

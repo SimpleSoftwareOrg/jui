@@ -54,7 +54,7 @@ static ProtocolText record_key(const ProtocolOutbox *outbox, uint32_t position) 
     return text;
 }
 
-bool component_key_taken(const Protocol *protocol, const ProtocolText *key) {
+__attribute__((noinline, minsize)) bool component_key_taken(const Protocol *protocol, const ProtocolText *key) {
     const ProtocolOutbox *outbox = &protocol->outbox;
     for (uint32_t place = protocol->message.component.start; place < outbox->used; place += outbox_record_length(outbox, place)) {
         ProtocolText taken = record_key(outbox, place);
@@ -119,7 +119,7 @@ uint32_t component_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolT
     return property_key(protocol, frame, key);
 }
 
-uint32_t component_intern(Protocol *protocol, const ProtocolText *text, uint32_t *slot) {
+__attribute__((noinline, minsize)) uint32_t component_intern(Protocol *protocol, const ProtocolText *text, uint32_t *slot) {
     uint32_t surface = protocol->message.surface == RECORDS_NONE ? surface_pending : protocol->message.surface;
     *slot = slot_intern(protocol, surface, text);
     if (*slot != RECORDS_NONE) {
@@ -129,7 +129,7 @@ uint32_t component_intern(Protocol *protocol, const ProtocolText *text, uint32_t
     return protocol_fail(protocol, records_code_validation_failed, message);
 }
 
-static uint32_t identity_check(Protocol *protocol, bool present, const JsonEvent *event) {
+__attribute__((noinline, minsize)) static uint32_t identity_check(Protocol *protocol, bool present, const JsonEvent *event) {
     if (present) {
         return protocol_fail(protocol, records_code_validation_failed, "Duplicate component field");
     }
@@ -229,7 +229,7 @@ static bool write_component(Protocol *protocol) {
     return outbox_finish(outbox);
 }
 
-uint32_t component_end(Protocol *protocol) {
+__attribute__((minsize)) uint32_t component_end(Protocol *protocol) {
     ProtocolComponent *component = &protocol->message.component;
     ProtocolOutbox *outbox = &protocol->outbox;
     uint32_t code = references_convert(protocol);

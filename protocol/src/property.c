@@ -20,7 +20,7 @@ RecordsProperty *property_start(Protocol *protocol, uint32_t value) {
     return record;
 }
 
-uint32_t property_done(Protocol *protocol) {
+__attribute__((noinline, minsize)) uint32_t property_done(Protocol *protocol) {
     if (!outbox_finish(&protocol->outbox)) {
         return outbox_is_full(protocol);
     }
@@ -42,7 +42,7 @@ static void fill_plain(Protocol *protocol, RecordsProperty *record, const JsonEv
     }
 }
 
-uint32_t property_plain(Protocol *protocol, const JsonEvent *event) {
+__attribute__((minsize)) uint32_t property_plain(Protocol *protocol, const JsonEvent *event) {
     static const uint8_t values[] = {records_value_null, records_value_null, records_value_null, records_value_null,
                                      records_value_null, records_value_null, records_value_null, records_value_string,
                                      records_value_number, records_value_boolean, records_value_boolean, records_value_null};
@@ -66,7 +66,7 @@ static uint32_t child_record(Protocol *protocol, const JsonEvent *event) {
     return children_single(protocol, &text);
 }
 
-uint32_t children_single(Protocol *protocol, const ProtocolText *text) {
+__attribute__((noinline, minsize)) uint32_t children_single(Protocol *protocol, const ProtocolText *text) {
     uint32_t code = list_open(protocol);
     code = code != 0 ? code : list_add(protocol, text);
     return code != 0 ? code : list_end(protocol, 1);
@@ -87,7 +87,7 @@ uint32_t list_begin(Protocol *protocol, const JsonEvent *event) {
     return list_open(protocol);
 }
 
-bool list_keeps(Protocol *protocol, const JsonEvent *event) {
+__attribute__((minsize)) bool list_keeps(Protocol *protocol, const JsonEvent *event) {
     if (event->kind == json_event_string) {
         return true;
     }
@@ -159,7 +159,7 @@ static bool is_template(const Protocol *protocol, ProtocolText *ident, ProtocolT
     return found == pairs && ident->bytes != NULL && path->bytes != NULL;
 }
 
-uint32_t children_convert(Protocol *protocol, bool *converted) {
+__attribute__((minsize)) uint32_t children_convert(Protocol *protocol, bool *converted) {
     ProtocolText ident = {NULL, 0};
     ProtocolText path = {NULL, 0};
     *converted = false;
@@ -185,12 +185,13 @@ static bool property_binds(const Protocol *protocol) {
     return index != RECORDS_NONE && kind_takes(catalog, &catalog->properties[entry->first + index], shape_path, NULL);
 }
 
-uint32_t program_store(Protocol *protocol, RecordsSpan *span) {
+__attribute__((minsize)) uint32_t program_store(Protocol *protocol, RecordsSpan *span) {
     uint32_t offset = outbox_align(&protocol->outbox);
     uint32_t room = 0;
     uint8_t *cursor = outbox_cursor(&protocol->outbox, &room);
-    uint32_t length = records_program_finish(&protocol->program, cursor, room);
-    if (protocol->program.failed || (length > 0 && !records_program_check(cursor, length, false))) {
+    uint32_t length = records_program_share(&protocol->program, cursor, room);
+    bool crowded = records_program_held(&protocol->program) > records_program_values;
+    if (crowded || protocol->program.failed || (length > 0 && !records_program_check(cursor, length, false))) {
         protocol->message.component.binds = property_binds(protocol);
         return protocol_fail(protocol, records_code_validation_failed, limit_value);
     }
@@ -238,7 +239,7 @@ static bool unwrapped(Protocol *protocol, uint32_t role) {
     return role == role_action;
 }
 
-uint32_t property_finish(Protocol *protocol) {
+__attribute__((minsize)) uint32_t property_finish(Protocol *protocol) {
     bool converted = false;
     uint32_t role = protocol->message.component.key_role;
     uint32_t code = role == role_children ? children_convert(protocol, &converted) : 0;

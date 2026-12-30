@@ -1,0 +1,42 @@
+{"scenario": {"title": "DataGrid ArrowDown, End and Home on a header move focus to the rows while ArrowUp stays on the header: Space selects and Enter sends the action without sorting again", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [480, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "r0", "name": "Espresso", "sold": 10}, {"id": "r1", "name": "Americano", "sold": 20}, {"id": "r2", "name": "Cortado", "sold": 30}, {"id": "r3", "name": "Latte", "sold": 40}], "grid": {"sort": "", "selection": []}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["grid", "done"]}, {"id": "grid", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "sort": {"@path": "/grid/sort"}, "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "selectAllLabel": "Select all rows", "action": {"event": {"name": "open", "context": {"selection": {"@path": "/grid/selection"}}}}, "children": ["name", "sold"], "@accessibility": {"label": "Orders"}}, {"id": "name", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "name", "title": "Product", "width": 160}, {"id": "sold", "@catalogId": "io.github.simplesoftwareorg.jui.table.v1", "component": "DataColumn", "field": "sold", "title": "Sold", "type": "number", "width": 120}, {"id": "done", "component": "Button", "child": "done_label", "action": {"event": {"name": "done"}}}, {"id": "done_label", "component": "Text", "text": "Done"}]}}
+{"expect": {"a11yRows": {"grid": {"entries": [{"row": 0, "role": "row", "active": true}]}}}}
+{"key": "Tab"}
+{"expect": {"focus": "name"}}
+{"key": "Tab"}
+{"expect": {"focus": "sold"}}
+{"key": "Enter"}
+{"expect": {"focus": "sold", "data": {"/grid/sort": "sold:asc"}, "actions": [{"name": "open", "context": {"selection": []}}]}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "grid", "data": {"/grid/sort": "sold:asc"}, "a11yRows": {"grid": {"entries": [{"row": 0, "role": "row", "active": false}, {"row": 1, "role": "row", "active": true}]}}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "sold"}}
+{"key": "ArrowUp"}
+{"expect": {"focus": "sold", "data": {"/grid/sort": "sold:asc"}, "a11yRows": {"grid": {"entries": [{"row": 0, "role": "row", "active": false}, {"row": 1, "role": "row", "active": true}]}}}}
+{"key": "Home"}
+{"expect": {"focus": "grid", "data": {"/grid/sort": "sold:asc"}, "a11yRows": {"grid": {"entries": [{"row": 0, "role": "row", "active": true}]}}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "sold"}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "grid", "data": {"/grid/sort": "sold:asc"}, "a11yRows": {"grid": {"entries": [{"row": 0, "role": "row", "active": false}, {"row": 1, "role": "row", "active": true}]}}}}
+{"key": " "}
+{"expect": {"focus": "grid", "data": {"/grid/sort": "sold:asc", "/grid/selection/0": "r1", "/grid/selection/1": "$absent"}}}
+{"key": "Enter"}
+{"expect": {"focus": "grid", "data": {"/grid/sort": "sold:asc"}, "actions": [{"name": "open", "context": {"selection": ["r1"]}}]}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "sold"}}
+{"key": "End"}
+{"expect": {"focus": "grid", "data": {"/grid/sort": "sold:asc"}, "a11yRows": {"grid": {"entries": [{"row": 3, "role": "row", "active": true}]}}}}
+{"key": " "}
+{"expect": {"focus": "grid", "data": {"/grid/sort": "sold:asc", "/grid/selection/0": "r1", "/grid/selection/1": "r3", "/grid/selection/2": "$absent"}}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "sold"}}
+{"key": "Home"}
+{"expect": {"focus": "grid", "data": {"/grid/sort": "sold:asc"}, "a11yRows": {"grid": {"entries": [{"row": 0, "role": "row", "active": true}]}}}}
+{"key": " "}
+{"expect": {"focus": "grid", "data": {"/grid/sort": "sold:asc", "/grid/selection/0": "r1", "/grid/selection/1": "r3", "/grid/selection/2": "r0", "/grid/selection/3": "$absent"}}}
+{"key": "Tab"}
+{"expect": {"focus": "done"}}

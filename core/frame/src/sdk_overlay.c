@@ -6,7 +6,7 @@
 #include "core/frame/scroll.h"
 #include "core/frame/window.h"
 
-uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node) {
+__attribute__((noinline)) uint32_t jui_frame_overlay_of(const JuiFrame *frame, uint32_t node) {
     for (uint32_t i = 0; i < frame->overlay_count; i++) {
         if (frame->overlays[i].node == node) {
             return i;
@@ -117,6 +117,7 @@ __attribute__((minsize)) void jui_frame_overlay_panel(JuiEngine *engine, uint32_
     JuiFrame *frame = &engine->frame;
     JuiOverlay *lifted = &frame->overlays[overlay];
     lifted->first_target = frame->target_count;
+    frame->target_floor = frame->target_count;
     if (caller_unseen(frame, lifted)) {
         return;
     }
@@ -163,6 +164,7 @@ void sdk_focus_move(SdkNode node) {
     engine->focus.caret = 0;
     engine->focus.anchor = 0;
     engine->focus.keyboard = jui_focus_shown;
+    engine->focus.by_tab = false;
     engine->focus.was_shown = !jui_frame_hidden(&engine->frame, node);
 }
 
@@ -241,4 +243,5 @@ void jui_frame_scrim(JuiEngine *engine, uint32_t node, uint32_t missing) {
         context_draw(jui_draw_scrim, rect, missing, none);
     }
     frame->modal_first = frame->target_count;
+    frame->target_floor = frame->target_count;
 }

@@ -7,7 +7,7 @@
 #include "core/host/host.h"
 #include "core/tables/tables.h"
 
-static void compose(uint32_t start, uint32_t end, JuiBytes over) {
+__attribute__((noinline, minsize)) static void compose(uint32_t start, uint32_t end, JuiBytes over) {
     JuiFocus *focus = &context_engine()->focus;
     focus->compose_over = jui_bytes_hash(over);
     focus->compose_start = start < end ? start : 0;
@@ -102,7 +102,8 @@ static uint32_t fitting(const Edit *edit, JuiBytes text) {
 
 static bool blocked(const Edit *edit) {
     const JuiFocus *focus = &context_engine()->focus;
-    return edit->length > 0 && focus->cut_text == edit_unread && focus->cut_row == focus->row && focus->cut_item == focus->item && edit->caret == edit->anchor;
+    bool unread = focus->cut_text == edit_unread || focus->cut_text == edit_money;
+    return edit->length > 0 && unread && focus->cut_row == focus->row && focus->cut_item == focus->item && edit->caret == edit->anchor;
 }
 
 static bool composes(const JuiTextInput *input, JuiBytes read) {
@@ -110,8 +111,8 @@ static bool composes(const JuiTextInput *input, JuiBytes read) {
     return input->phase == records_text_commit || same;
 }
 
-static bool readable(const Edit *edit, JuiTextInput *input) {
-    JuiBytes read = number_read(input->text);
+static bool readable(const Edit *edit, JuiTextInput *input, bool *money) {
+    JuiBytes read = number_read(input->text, money);
     bool good = read.bytes != 0 && (read.length == 0 || !blocked(edit)) && composes(input, read);
     if (good) {
         input->text = read;
@@ -144,6 +145,16 @@ static void replaced(Edit *edit, JuiTextInput *input) {
     }
 }
 
+static void decimal_text(Edit *edit, JuiTextInput *input) {
+    bool money = false;
+    if (readable(edit, input, &money)) {
+        replaced(edit, input);
+    }
+    if (input->phase == records_text_commit && money && edit_low(edit) > 0) {
+        edit_mark_money();
+    }
+}
+
 uint32_t jui_frame_editor_text(JuiEngine *engine, JuiTextInput *input) {
     jui_frame_enter(engine);
     Edit edit;
@@ -156,13 +167,15 @@ uint32_t jui_frame_editor_text(JuiEngine *engine, JuiTextInput *input) {
         cursor(&edit, input);
     } else if (written && !decimal) {
         return committed(&edit, input->text);
-    } else if (!decimal || readable(&edit, input)) {
+    } else if (decimal) {
+        decimal_text(&edit, input);
+    } else {
         replaced(&edit, input);
     }
     return 0;
 }
 
-void jui_frame_editor_cut(JuiEngine *engine) {
+__attribute__((minsize)) void jui_frame_editor_cut(JuiEngine *engine) {
     jui_frame_enter(engine);
     if (jui_frame_editor_at(engine, engine->frame.editor_node)) {
         edit_cut();
@@ -193,12 +206,19 @@ static uint32_t index_at(SdkPoint point) {
     return jui_host_text_index(shown, edit_plain(frame->editor_style), (left > origin ? left - origin : 0) + shift);
 }
 
-static void pick_word(const Edit *edit, uint32_t index) {
-    JuiBytes text = edit_text(edit);
-    bool whole = (edit_flags() & sdk_editor_masked) != 0;
-    uint32_t start = whole ? 0 : jui_host_text_move(text, index, jui_motion_word_start);
-    uint32_t end = whole ? jui_bytes_points(text) : jui_host_text_move(text, index, jui_motion_word_end);
-    edit_select(end, start);
+static uint32_t word_anchor(JuiBytes text, const Edit *edit) {
+    return edit->caret < edit->anchor ? jui_host_text_move(text, edit->anchor, jui_motion_cluster_previous) : edit->anchor;
+}
+
+static void pick_words(JuiBytes text, uint32_t first, uint32_t index) {
+    if ((edit_flags() & sdk_editor_masked) != 0) {
+        edit_select(jui_bytes_points(text), 0);
+        return;
+    }
+    uint32_t start = jui_host_text_move(text, index, jui_motion_word_start);
+    uint32_t from = jui_host_text_move(text, first, jui_motion_word_start);
+    uint32_t end = jui_host_text_move(text, start < from ? first : index, jui_motion_word_end);
+    edit_select(start < from ? start : end, start < from ? end : from);
 }
 
 void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick) {
@@ -207,14 +227,17 @@ void jui_frame_editor_pick(JuiEngine *engine, SdkPoint point, JuiPick pick) {
     if (!edit_open(&edit)) {
         return;
     }
+    JuiBytes text = edit_text(&edit);
     uint32_t index = index_at(point);
-    switch (pick) {
-    case jui_pick_caret: edit_select(index, index); break;
-    case jui_pick_extend: edit_select(index, edit.anchor); break;
-    case jui_pick_word: pick_word(&edit, index); break;
-    default: edit_select(jui_bytes_points(edit_text(&edit)), 0); break;
+    bool words = pick == jui_pick_word || (pick == jui_pick_extend && !engine->focus.finger && engine->focus.clicks > 1);
+    if (words) {
+        pick_words(text, pick == jui_pick_word ? index : word_anchor(text, &edit), index);
+    } else if (pick == jui_pick_all) {
+        edit_select(jui_bytes_points(text), 0);
+    } else {
+        edit_select(index, pick == jui_pick_caret ? index : edit.anchor);
     }
-    compose(0, 0, edit_text(&edit));
+    compose(0, 0, text);
 }
 
 static uint32_t lessened(uint32_t value, int32_t amount) {

@@ -5,7 +5,7 @@
 
 enum { size_hint_bytes = 4 };
 
-ProtocolText catalog_name(const Protocol *protocol, uint32_t slot) {
+__attribute__((noinline, minsize)) ProtocolText catalog_name(const Protocol *protocol, uint32_t slot) {
     const ProtocolCatalogs *catalogs = &protocol->catalogs;
     ProtocolText text = {NULL, 0};
     if (slot < catalogs->count) {
@@ -59,7 +59,7 @@ uint32_t catalog_add(Protocol *protocol, const ProtocolText *text) {
     return slot;
 }
 
-ProtocolText catalog_text(const ProtocolCatalog *catalog, uint32_t offset) {
+__attribute__((noinline, minsize)) ProtocolText catalog_text(const ProtocolCatalog *catalog, uint32_t offset) {
     ProtocolText text = {(const uint8_t *)catalog->strings + offset, text_size(catalog->strings + offset)};
     return text;
 }
@@ -112,7 +112,7 @@ uint32_t catalog_member(const ProtocolCatalog *catalog, uint32_t first, uint32_t
     return RECORDS_NONE;
 }
 
-uint32_t catalog_listed_at(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text) {
+__attribute__((minsize)) uint32_t catalog_listed_at(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text) {
     AnswerRows rows = {catalog, first, count, true};
     for (uint32_t i = 0; i < count; i++) {
         ProtocolText name = catalog_listed_name(&rows, i);
@@ -140,7 +140,7 @@ static bool announce_one(Protocol *protocol, uint32_t slot) {
     return outbox_finish(&protocol->outbox);
 }
 
-bool catalog_announce(Protocol *protocol) {
+__attribute__((minsize)) bool catalog_announce(Protocol *protocol) {
     uint32_t waiting = protocol->message.catalogs_used & ~protocol->catalogs.announced;
     for (uint32_t slot = 0; slot < protocol->catalogs.count; slot++) {
         if (((waiting >> slot) & 1) != 0 && !announce_one(protocol, slot)) {
@@ -170,7 +170,7 @@ static bool extends_held(const ProtocolCatalogs *held, const ProtocolCatalog *co
     return fits;
 }
 
-uint32_t protocol_add_catalogs(Protocol *protocol, const ProtocolCatalog *const *catalogs, uint32_t count) {
+__attribute__((minsize)) uint32_t protocol_add_catalogs(Protocol *protocol, const ProtocolCatalog *const *catalogs, uint32_t count) {
     ProtocolCatalogs *held = &protocol->catalogs;
     bool settled = held->configured_count > 0 && protocol_idle(protocol);
     if (!settled || !extends_held(held, catalogs, count)) {

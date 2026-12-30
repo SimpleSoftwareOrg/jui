@@ -141,7 +141,7 @@ uint32_t jui_data_item(const JuiData *data, uint32_t node, uint32_t index) {
     return current;
 }
 
-uint32_t jui_data_declared(const JuiData *data, uint32_t node) {
+__attribute__((noinline)) uint32_t jui_data_declared(const JuiData *data, uint32_t node) {
     if (jui_data_kind(data, node) != jui_kind_array || data->number[node].scale > jui_data_length_cap) {
         return 0;
     }

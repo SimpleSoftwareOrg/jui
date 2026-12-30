@@ -34,7 +34,7 @@ void jui_velocity_add(JuiVelocity *velocity, uint64_t time, uint32_t place) {
     velocity->count = velocity->count < jui_velocity_samples ? velocity->count + 1 : velocity->count;
 }
 
-static uint32_t slot_back(const JuiVelocity *velocity, uint32_t back) {
+__attribute__((noinline)) static uint32_t slot_back(const JuiVelocity *velocity, uint32_t back) {
     return (velocity->next + jui_velocity_samples - 1 - back) % jui_velocity_samples;
 }
 

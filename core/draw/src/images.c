@@ -71,7 +71,7 @@ static uint64_t texels_held(const JuiImages *images) {
     return held;
 }
 
-static JuiPicture *known(JuiImages *images, uint32_t key) {
+__attribute__((noinline)) static JuiPicture *known(JuiImages *images, uint32_t key) {
     for (uint32_t i = 0; i < jui_draw_picture_cap; i++) {
         if (images->pictures[i].state != state_free && images->pictures[i].key == key) {
             return &images->pictures[i];

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # tools/ci/tests/factory_check_test.sh: .github/factory/check.sh names the scenario that failed, also when it is followed by hundreds of `ok`
 # lines, and a red check makes the script red; an added scenario goes through the sweeps of the hosted jobs, and what they had no time for is
-# never called green without saying so; the short sweeps over all pages play at each change of what is drawn, and each sweep of ci.yml is
-# played or named as left out. A small repository with stand-ins for the runner and the scenario tools; nothing is built.
+# never called green without saying so, nor is one that no Chrome played; the short sweeps over all pages play at each change of what is drawn, and
+# each sweep of ci.yml is played or named as left out. A small repository with stand-ins for the runner and the scenario tools; nothing is built.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 work="$(mktemp -d)"
@@ -160,6 +160,24 @@ if (process.argv[1] && fileURLToPath(import.meta.url).endsWith('/' + basename(pr
 S
 for each in $sweeps; do [ "${each%:*}" = sweep ] || cp tools/scenario/explore/sweep.mjs "tools/scenario/explore/${each%:*}.mjs"; done
 echo '{"type":"module"}' > package.json
+mkdir -p platform/web/tests/live # the real one: factory_early_test.sh
+cat > platform/web/tests/live/early.mjs <<'S'
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const red = join(process.env.SAID, 'red-early');
+if (existsSync(red)) process.stdout.write(readFileSync(red));
+console.log(`early_live: ${process.argv.slice(2).join(' ')}`);
+process.exit(existsSync(red) ? 1 : 0);
+S
+cat > .github/factory/live.sh <<'S' # the real one: factory_live_test.sh
+#!/usr/bin/env bash
+[ -z "${GIT_INDEX_FILE:-}" ] || exit 9
+printf '%s\n' "$@" >> "$SAID/browser"
+[ ! -e "$SAID/live" ] || . "$SAID/live"
+echo "live: all played"
+S
+chmod +x .github/factory/live.sh
 echo '{}' > scenarios/packages/old.jsonl
 cat > tools/scenario/self.sh <<'S'
 #!/usr/bin/env bash
@@ -176,13 +194,36 @@ calls() { [ "$(sort "$work/calls" 2> /dev/null)" = "$1" ] || fail "the sweeps we
 echo after > demo/a.c
 judge 0 "CHECKS GREEN: 4"
 calls ""
+[ ! -e "$work/browser" ] || fail "a browser plays, and no scenario changed"
 rm demo/a.c && git checkout -q -- demo/a.c
 echo '{}' > scenarios/packages/new.jsonl
-judge 0 "CHECKS GREEN: 6"
+judge 0 "CHECKS GREEN: 8"
+[ "$(cat "$work/browser")" = scenarios/packages/new.jsonl ] || fail "not the new scenario alone is played in Chrome"
+grep -qx 'changed scenarios in Chrome: exit 0 | live: all played' "$work/said" || fail "the browser is not told"
 new=scenarios/packages/new.jsonl
 calls "$(for each in $sweeps; do [ "$each" = reach:default ] && echo "reach --densities touch,compact --scales 100 $new" || echo "${each%:*} $new"; done | sort)"
+grep -qx 'steps in a browser: exit 0 | early_live: . HEAD' "$work/said" || fail "the steps of a new scenario are not looked at"
+echo "FAIL $new:3: a step: a cure" > "$work/red-early"
+judge 1 "CHECKS RED: steps in a browser"
+grep -qxF "    FAIL $new:3: a step: a cure" "$work/said" || fail "the step that no browser can play is not told"
+rm "$work/red-early" "$work/calls"
+# what the browser saw otherwise is red, and what it did not play is never green without saying so
+printf 'echo "FAIL %s:22: by mouse: three actions"\necho "live: 1 red"\nexit 1\n' "$new" > "$work/live"
+judge 1 "CHECKS RED: changed scenarios in Chrome"
+grep -qxF "    FAIL $new:22: by mouse: three actions" "$work/said" || fail "the finding of the browser is not told"
+grep -qxF "    again: .github/factory/live.sh $new" "$work/said" || fail "the command for the browser is not told"
+printf 'echo "NOT PLAYED, no Chrome: %s"\necho "live: 0 red"\nexit 3\n' "$new" > "$work/live"
+judge 0 "CHECKS GREEN: 8, but NOT ALL PLAYED: 1 scenarios not all played in Chrome"
+grep -qxF "    NOT PLAYED, no Chrome: $new" "$work/said" || fail "what no browser played is not named"
+grep -qx 'changed scenarios in Chrome: exit 0 | live: 0 red, NOT ALL PLAYED' "$work/said" || fail "a browser that did not play counts as played"
+SWEEPS_WITHIN=0 judge 0 "CHECKS GREEN: 8, but NOT ALL PLAYED: 1 scenarios missed a sweep, 1 scenarios not all played in Chrome"
+for code in 1 3 127; do # nor does an end that says nothing count as green
+  echo "exit $code" > "$work/live"
+  judge 1 "CHECKS RED: changed scenarios in Chrome"
+done
+rm -f "$work/live" "$work/calls"
 touch "$work/idle-cut"
-judge 0 "CHECKS GREEN: 6"
+judge 0 "CHECKS GREEN: 8"
 grep -q '^    nothing to judge there for cut$' "$work/said" || fail "a sweep without anything to judge is not told"
 touch "$work/bad-smooth" "$work/bad-both"
 judge 1 "CHECKS RED: smooth.mjs, both.mjs"
@@ -191,7 +232,7 @@ grep -qxF "    FAIL $new: a rule: first: is wrong" "$work/said" || fail "the fin
 rm "$work"/bad-*
 # rows.mjs is harder on a page that is named: only its run as the job does it makes red
 touch "$work/bad-rows" "$work/named" && rm "$work/calls"
-judge 0 "CHECKS GREEN: 6"
+judge 0 "CHECKS GREEN: 8"
 [ "$(grep '^rows' "$work/calls")" = "rows $new"$'\nrows' ] || fail "rows is not judged again over the pages of the job"
 rm "$work/named"
 judge 1 "CHECKS RED: rows.mjs"
@@ -199,14 +240,14 @@ grep -qx '    again: node tools/scenario/explore/rows.mjs' "$work/said" || fail 
 rm "$work"/bad-* "$work"/idle-* "$work/calls"
 # the page of a demo is no page of reach, twins and rows; one that opens like an earlier page is none of most sweeps
 mv "$new" scenarios/demo/same.jsonl
-judge 0 "CHECKS GREEN: 6"
+judge 0 "CHECKS GREEN: 8"
 calls "$(printf '%s scenarios/demo/same.jsonl\n' both many)"
 grep -q 'opens like an earlier page.*: scenarios/demo/same.jsonl$' "$work/said" || fail "a page that most sweeps leave out is not told"
 mv scenarios/demo/same.jsonl "$new"
 # only the closing line of a sweep says that nothing was there to judge, and no finding stands beside it
 idle() { # idle NAME LINE...: the sweep NAME says these lines and ends with 1, which is told as nothing to judge
   printf '%s\n' "${@:2}" > "$work/says-$1"
-  judge 0 "CHECKS GREEN: 6"
+  judge 0 "CHECKS GREEN: 8"
   grep -qx "    nothing to judge there for $1" "$work/said" || fail "$1.mjs without anything to judge is not told"
   rm "$work/says-$1"
 }
@@ -236,7 +277,7 @@ SWEEPS_WITHIN=5 FILE_WITHIN=5 judge 1 "CHECKS RED: smooth.mjs, and NOT ALL PLAYE
 grep -qxF "    FAIL $new: does not end within 5 s" "$work/said" || fail "the file that does not end is not named"
 grep -qxF "    NOT PLAYED, no time left: $new:$(unplayed "${sweeps#* }")" "$work/said" || fail "what had no time left is not named"
 rm "$work/hang-smooth"
-SWEEPS_WITHIN=0 judge 0 "CHECKS GREEN: 6, but NOT ALL PLAYED: 1 scenarios missed a sweep"
+SWEEPS_WITHIN=0 judge 0 "CHECKS GREEN: 8, but NOT ALL PLAYED: 1 scenarios missed a sweep"
 grep -q '^sweeps of changed scenarios: exit 0 .*NOT ALL PLAYED$' "$work/said" || fail "a sweep without time counts as played"
 grep -qxF "    NOT PLAYED, no time left: $new:$(unplayed "$sweeps")" "$work/said" || fail "what was not played is not named"
 # whatever a file is called, it goes through every sweep, is told as it is, and its name is only a name
@@ -244,12 +285,12 @@ rm "$new"
 names=('a b' 'größe' 'new; 0 fail,' "it's \$(touch ran)\`touch ran\`]" $'one\ntwo"\t*')
 for name in "${names[@]}"; do echo '{}' > "scenarios/packages/$name.jsonl"; done
 rm "$work/calls"
-judge 0 "CHECKS GREEN: 6"
+judge 0 "CHECKS GREEN: 8"
 calls "$(for name in "${names[@]}"; do
   for each in $sweeps; do [ "$each" = reach:default ] && echo "reach --densities touch,compact --scales 100 scenarios/packages/$name.jsonl" || echo "${each%:*} scenarios/packages/$name.jsonl"; done
 done | sort)"
 ! grep -q 'opens like an earlier page' "$work/said" || fail "a name is taken for a page that opens like an earlier one"
-SWEEPS_WITHIN=0 judge 0 "CHECKS GREEN: 6, but NOT ALL PLAYED: ${#names[@]} scenarios missed a sweep"
+SWEEPS_WITHIN=0 judge 0 "CHECKS GREEN: 8, but NOT ALL PLAYED: ${#names[@]} scenarios missed a sweep"
 for name in "${names[@]}"; do
   grep -qxF "    NOT PLAYED, no time left: scenarios/packages/${name//[$'\n\t']/?}.jsonl:$(unplayed "$sweeps")" "$work/said" || fail "\"$name\" is not told as it is"
 done
@@ -282,4 +323,7 @@ rm "$work/steps"
 git rm -q --cached tools/scenario/explore/swipe.mjs && rm tools/scenario/explore/swipe.mjs
 judge 1 "CHECKS RED: sweeps of changed scenarios"
 "$root/tools/ci/tests/factory_closing_test.sh"
+"$root/tools/ci/tests/factory_early_test.sh"
+"$root/tools/ci/tests/factory_counts_test.sh"
+"$root/tools/ci/tests/factory_live_test.sh"
 echo "factory_check_test: ok"

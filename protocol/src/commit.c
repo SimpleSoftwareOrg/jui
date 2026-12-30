@@ -140,8 +140,8 @@ static uint32_t commit_delete(Protocol *protocol) {
 static const uint8_t component_path[] = "/componentId";
 static const uint8_t lines_path[] = "/lines";
 
-static void log_word(Protocol *protocol, size_t field, uint32_t value) {
-    memcpy(outbox_bytes(&protocol->outbox) + protocol->message.log_record + field, &value, sizeof value);
+static void log_word(Protocol *protocol, uint32_t record, size_t field, uint32_t value) {
+    memcpy(outbox_bytes(&protocol->outbox) + record + field, &value, sizeof value);
 }
 
 static uint32_t commit_log(Protocol *protocol) {
@@ -157,8 +157,10 @@ static uint32_t commit_log(Protocol *protocol) {
         return fail_path(protocol, records_code_validation_failed, "lines is required", lines_path);
     }
     slot_resolve_pending(protocol, message->surface);
-    log_word(protocol, offsetof(RecordsLogAppend, component), message->log_slot);
-    log_word(protocol, offsetof(RecordsLogAppend, flags), message->log_clear ? records_log_clear : 0);
+    for (uint32_t part = message->log_record; part < protocol->outbox.used; part += outbox_record_length(&protocol->outbox, part)) {
+        log_word(protocol, part, offsetof(RecordsLogAppend, component), message->log_slot);
+    }
+    log_word(protocol, message->log_record, offsetof(RecordsLogAppend, flags), message->log_clear ? records_log_clear : 0);
     return 0;
 }
 

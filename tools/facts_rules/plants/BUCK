@@ -1,0 +1,12 @@
+load("@gate//rules:c.bzl", "c_library", "c_test")
+
+# Faults on purpose, for tools/facts_rules/check.py: each rule of blocks.tsv must name its target here, or it does not look. No product uses them.
+c_library(name = "faults", srcs = ["faults.c"])
+
+c_library(name = "kit", srcs = ["tests/kit.c"], system_libs = ["pthread"])
+
+c_library(name = "reaches", srcs = ["reaches.c"], deps = [":kit"])
+
+c_test(name = "thread_test", srcs = ["tests/thread_test.c"], deps = [":kit"])
+
+c_test(name = "alone_test", srcs = ["tests/alone_test.c"], threads = True)

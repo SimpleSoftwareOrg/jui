@@ -1,7 +1,7 @@
 #ifndef JUI_PACKAGES_CHART_SRC_CATALOG_H
 #define JUI_PACKAGES_CHART_SRC_CATALOG_H
 
-#define chart_catalog_hash 0x3a62b6f7u
+#define chart_catalog_hash 0x2ab093d8u
 
 enum {
     chart_series = 0,
@@ -19,6 +19,8 @@ enum {
     chart_series_label = 1,
     chart_series_x = 2,
     chart_series_color = 3,
+    chart_series_unknown = 4,
+    chart_series_unknown_label = 5,
     chart_line_chart_labels = 0,
     chart_line_chart_area = 1,
     chart_line_chart_decimals = 2,
@@ -35,6 +37,8 @@ enum {
     chart_pie_chart_donut = 2,
     chart_pie_chart_decimals = 3,
     chart_pie_chart_height = 4,
+    chart_pie_chart_unknown = 5,
+    chart_pie_chart_unknown_label = 6,
     chart_scatter_chart_decimals = 0,
     chart_scatter_chart_height = 1,
     chart_heat_map_values = 0,

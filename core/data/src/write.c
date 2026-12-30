@@ -159,7 +159,7 @@ __attribute__((noinline, minsize)) static JuiDataStatus shift_one(JuiData *data,
 static JuiDataStatus erase_last(JuiData *data, uint32_t container, JuiBytes segment, bool cut) {
     uint32_t existing = is_container(data, container) ? tree_step(data, container, segment) : jui_data_none;
     if (existing == jui_data_none) {
-        return jui_data_unchanged;
+        return cut ? jui_data_invalid : jui_data_unchanged;
     }
     JuiDataStatus status = cut || data->next[existing] == jui_data_none ? shift_one(data, existing, true) : jui_data_invalid;
     if (status == jui_data_ok || cut) {

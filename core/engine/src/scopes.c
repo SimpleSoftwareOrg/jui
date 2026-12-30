@@ -21,7 +21,7 @@ static uint32_t scope_of(const JuiEngine *engine, uint32_t node) {
     return jui_scope_cap;
 }
 
-void scope_drop(JuiEngine *engine, uint32_t index) {
+__attribute__((noinline, minsize)) void scope_drop(JuiEngine *engine, uint32_t index) {
     engine->scope_count--;
     memmove(&engine->scopes[index], &engine->scopes[index + 1], (engine->scope_count - index) * sizeof engine->scopes[0]);
 }
@@ -36,7 +36,7 @@ __attribute__((minsize)) bool scope_add(JuiEngine *engine, uint32_t row, uint32_
     if (engine->scope_count >= jui_scope_cap) {
         return false;
     }
-    engine->scopes[engine->scope_count] = (JuiScope){row, item, focus->row, focus->item, trap, focus->list, focus->index};
+    engine->scopes[engine->scope_count] = (JuiScope){row, item, focus->row, focus->item, trap, focus->list, focus->index, focus->caret, focus->anchor};
     engine->scope_count++;
     return true;
 }
@@ -48,8 +48,10 @@ void scope_return(JuiEngine *engine, const JuiScope *scope) {
     focus->list = scope->list;
     focus->index = scope->index;
     focus->keyboard = focus->keyboard == jui_focus_shown ? jui_focus_shown : jui_focus_pointed;
-    focus->caret = 0;
-    focus->anchor = 0;
+    focus->caret = scope->caret;
+    focus->anchor = scope->anchor;
+    focus->caret_column = 0;
+    focus->select_all = false;
 }
 
 __attribute__((minsize)) static void close_scope(JuiEngine *engine, uint32_t index) {

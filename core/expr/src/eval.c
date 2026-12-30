@@ -8,7 +8,7 @@ typedef struct {
     RecordsOp instruction;
 } Step;
 
-void value_blank(JuiType type, JuiValue *value) {
+__attribute__((noinline)) void value_blank(JuiType type, JuiValue *value) {
     memset(value, 0, sizeof *value);
     value->type = type;
     value->node = jui_data_none;
@@ -86,8 +86,8 @@ static JuiExprStatus gather(JuiExpr *expr, JuiType type, uint32_t count) {
     JuiValue *newest = &expr->members[jui_expr_member_cap - expr->stack_used];
     JuiValue value;
     value_blank(type, &value);
-    value.first = expr->member_used;
-    value.count = count;
+    value.first = expr->member_used & UINT16_MAX;
+    value.count = count & UINT16_MAX;
     expr->stack_used -= count;
     reverse(newest, count);
     memmove(&expr->members[expr->member_used], newest, count * sizeof *newest);
@@ -210,7 +210,10 @@ JuiExprStatus jui_expr_start_raw(JuiExpr *expr, const JuiExprInput *input) {
 static JuiExprStatus steps(JuiExpr *expr, const JuiExprInput *input) {
     Step step = {expr, input, {0, 0, 0, 0, 0}};
     JuiExprStatus status = jui_expr_ok;
-    while (status == jui_expr_ok && records_program_op(input->program.bytes, input->program.length, expr->position, &step.instruction)) {
+    RecordsProgram head;
+    memcpy(&head, input->program.bytes, sizeof head);
+    while (status == jui_expr_ok && expr->position < head.op_count) {
+        records_op_read(input->program.bytes, expr->position, &step.instruction);
         expr->position++;
         status = run(&step);
     }
@@ -227,7 +230,21 @@ JuiExprStatus jui_expr_resume_raw(JuiExpr *expr, const JuiExprInput *input, JuiV
     return status == jui_expr_ok ? jui_expr_invalid : status;
 }
 
+static void arguments_release(JuiExpr *expr) {
+    uint32_t lowest = expr->arguments.first;
+    for (uint32_t i = expr->member_used; i > lowest; i--) {
+        const JuiValue *member = &expr->members[i - 1];
+        bool gathered = member->type == jui_type_list || member->type == jui_type_object;
+        lowest = gathered && member->first < lowest ? member->first : lowest;
+    }
+    expr->member_used = lowest;
+}
+
 JuiExprStatus jui_expr_answer_raw(JuiExpr *expr, const JuiValue *value) {
+    bool newest = expr->arguments.type == jui_type_object && expr->arguments.first + expr->arguments.count == expr->member_used;
+    if (newest && value->type <= jui_type_node) {
+        arguments_release(expr);
+    }
     return push(expr, value);
 }
 

@@ -146,7 +146,7 @@ static bool action_line(Protocol *protocol, const ConstantTree *tree, const Acti
     return !writer.failed;
 }
 
-bool action_json(Protocol *protocol, const uint8_t *record, bool *valid) {
+__attribute__((minsize)) bool action_json(Protocol *protocol, const uint8_t *record, bool *valid) {
     ConstantTree tree;
     RecordsAction action;
     ActionParts parts;

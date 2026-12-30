@@ -204,6 +204,8 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_FIELD(tag_gutter, JuiGutter, height, LAYOUT_NAME_08("height")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, row, LAYOUT_NAME_04("row")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, item, LAYOUT_NAME_04("item")) +
+    LAYOUT_FIELD(tag_focus, JuiFocus, within_row, LAYOUT_NAME_12("within_row")) +
+    LAYOUT_FIELD(tag_focus, JuiFocus, within_item, LAYOUT_NAME_12("within_item")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, list, LAYOUT_NAME_04("list")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, index, LAYOUT_NAME_08("index")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, caret, LAYOUT_NAME_08("caret")) +
@@ -229,7 +231,9 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_FIELD(tag_focus, JuiFocus, selecting, LAYOUT_NAME_12("selecting")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, select_all, LAYOUT_NAME_12("select_all")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, caret_reveal, LAYOUT_NAME_12("caret_reveal")) +
+    LAYOUT_FIELD(tag_focus, JuiFocus, by_tab, LAYOUT_NAME_08("by_tab")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, tab_pending, LAYOUT_NAME_12("tab_pending")) +
+    LAYOUT_FIELD(tag_focus, JuiFocus, caret_column, LAYOUT_NAME_12("caret_column")) +
     LAYOUT_FIELD(tag_focus, JuiFocus, order, LAYOUT_NAME_08("order")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, place, LAYOUT_NAME_08("place")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, axis, LAYOUT_NAME_04("axis")) +
@@ -312,6 +316,8 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_FIELD(tag_scope, JuiScope, trap, LAYOUT_NAME_04("trap")) +
     LAYOUT_FIELD(tag_scope, JuiScope, list, LAYOUT_NAME_04("list")) +
     LAYOUT_FIELD(tag_scope, JuiScope, index, LAYOUT_NAME_08("index")) +
+    LAYOUT_FIELD(tag_scope, JuiScope, caret, LAYOUT_NAME_08("caret")) +
+    LAYOUT_FIELD(tag_scope, JuiScope, anchor, LAYOUT_NAME_08("anchor")) +
     LAYOUT_FIELD(tag_open_overlay, JuiOpenOverlay, component, LAYOUT_NAME_12("component")) +
     LAYOUT_FIELD(tag_open_overlay, JuiOpenOverlay, item, LAYOUT_NAME_04("item")) +
     LAYOUT_FIELD(tag_open_overlay, JuiOpenOverlay, layer, LAYOUT_NAME_08("layer")) +

@@ -352,6 +352,10 @@ uint32_t jui_web_frame(void) {
     return changed || look_again ? new_frame() : 0;
 }
 
+uint32_t jui_web_answered(void) {
+    return jui_engine_answered(&engine);
+}
+
 uint32_t jui_web_wake_ms(void) {
     uint64_t wake = jui_engine_wake_at(&engine);
     if (wake == UINT64_MAX || wake <= engine.clock) {

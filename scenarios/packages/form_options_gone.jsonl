@@ -1,0 +1,85 @@
+{"scenario": {"title": "Select and AutoComplete: when the agent removes the focused option from a template list, a Select, or written children, focus returns to the field with the caret behind the text and typing goes on; a moved option keeps focus, an empty answer keeps focus on the field, removing the field clears focus, a Select in a Dialog returns focus inside or closes as today, and two items in a List return focus to the right item", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 640]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"guest": "", "rows": [], "drink": [], "open": false, "items": [{"id": "d1", "v": "tea", "l": "Tea"}, {"id": "d2", "v": "coffee", "l": "Coffee"}, {"id": "d3", "v": "water", "l": "Water"}], "city": "", "next": "", "dlg": false, "ddrink": [], "dopen": false, "ditems": [{"id": "x1", "v": "one", "l": "One"}, {"id": "x2", "v": "two", "l": "Two"}], "list": [{"id": "p0", "q": "", "opts": [{"id": "a1", "v": "Alpha", "l": "Alpha"}]}, {"id": "p1", "q": "", "opts": [{"id": "b1", "v": "Beta", "l": "Beta"}, {"id": "b2", "v": "Gamma", "l": "Gamma"}]}, {"id": "p2", "q": "", "opts": []}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["guest", "drink", "city", "next", "list", "dlg"]}, {"id": "guest", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "Guest", "value": {"@path": "/guest"}, "action": {"event": {"name": "suggest", "context": {"v": {"@path": "/guest"}}}}, "children": {"path": "/rows", "componentId": "opt"}}, {"id": "opt", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": {"@path": "l"}, "value": {"@path": "v"}}, {"id": "drink", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "Drink", "placeholder": "Choose", "value": {"@path": "/drink"}, "open": {"@path": "/open"}, "children": {"path": "/items", "componentId": "opt"}}, {"id": "city", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "City", "value": {"@path": "/city"}, "action": {"event": {"name": "city", "context": {"v": {"@path": "/city"}}}}, "children": ["c1", "c2", "c3"]}, {"id": "c1", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Oslo", "value": "Oslo"}, {"id": "c2", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Rome", "value": "Rome"}, {"id": "c3", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "SelectOption", "label": "Bern", "value": "Bern"}, {"id": "next", "component": "TextField", "label": "Next", "value": {"@path": "/next"}}, {"id": "list", "component": "List", "children": {"path": "/list", "componentId": "row_ac"}}, {"id": "row_ac", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "Item", "value": {"@path": "q"}, "action": {"event": {"name": "item", "context": {"v": {"@path": "q"}}}}, "children": {"path": "opts", "componentId": "opt"}}, {"id": "dlg", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Pick", "open": {"@path": "/dlg"}, "children": ["dlg_col"]}, {"id": "dlg_col", "component": "Column", "children": ["dsel", "dlg_pad", "dlg_pad2", "dlg_pad3"]}, {"id": "dsel", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Select", "label": "In dialog", "value": {"@path": "/ddrink"}, "open": {"@path": "/dopen"}, "children": {"path": "/ditems", "componentId": "opt"}}, {"id": "dlg_pad", "component": "Text", "text": "Line 1"}, {"id": "dlg_pad2", "component": "Text", "text": "Line 2"}, {"id": "dlg_pad3", "component": "Text", "text": "Line 3"}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "guest"}}
+{"type": "a"}
+{"expect": {"data": {"/guest": "a"}, "actions": [{"name": "suggest", "context": {"v": "a"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "g1", "v": "Anna", "l": "Anna"}, {"id": "g2", "v": "Maya", "l": "Maya"}, {"id": "g3", "v": "Clara", "l": "Clara"}]}}
+{"expect": {"focus": "guest", "data": {"/guest": "a"}}}
+{"key": "ArrowUp"}
+{"expect": {"focus": ["opt", 2]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "g1", "v": "Anna", "l": "Anna"}, {"id": "g2", "v": "Maya", "l": "Maya"}]}}
+{"expect": {"focus": "guest", "edit": {"selection": [1, 1], "compose": [0, 0]}, "a11y": {"guest": {"flags": {"expanded": true}}}}}
+{"type": "n"}
+{"expect": {"focus": "guest", "data": {"/guest": "an"}, "edit": {"selection": [2, 2], "compose": [0, 0]}, "actions": [{"name": "suggest", "context": {"v": "an"}}]}}
+{"key": "ArrowDown"}
+{"expect": {"focus": ["opt", 0]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": []}}
+{"expect": {"focus": "guest", "edit": {"selection": [2, 2], "compose": [0, 0]}}}
+{"type": "n"}
+{"expect": {"focus": "guest", "data": {"/guest": "ann"}, "edit": {"selection": [3, 3], "compose": [0, 0]}, "actions": [{"name": "suggest", "context": {"v": "ann"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "g1", "v": "Anna", "l": "Anna"}, {"id": "g2", "v": "Maya", "l": "Maya"}]}}
+{"expect": {"focus": "guest"}}
+{"key": "ArrowDown"}
+{"key": "ArrowDown"}
+{"expect": {"focus": ["opt", 1]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows", "value": [{"id": "g2", "v": "Maya", "l": "Maya"}, {"id": "g1", "v": "Anna", "l": "Anna"}]}}
+{"expect": {"focus": ["opt", 0]}}
+{"key": "Escape"}
+{"key": "Tab"}
+{"expect": {"focus": "drink"}}
+{"key": "ArrowDown"}
+{"key": "ArrowUp"}
+{"expect": {"focus": ["opt", 2], "data": {"/open": true}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/items", "value": [{"id": "d1", "v": "tea", "l": "Tea"}, {"id": "d2", "v": "coffee", "l": "Coffee"}]}}
+{"expect": {"focus": "drink"}}
+{"key": "Enter"}
+{"expect": {"focus": "drink", "data": {"/open": true}, "a11y": {"drink": {"flags": {"expanded": true}}}}}
+{"key": "ArrowDown"}
+{"key": "Enter"}
+{"expect": {"focus": "drink", "data": {"/drink/0": "tea", "/open": false}}}
+{"key": "Tab"}
+{"expect": {"focus": "city"}}
+{"type": "o"}
+{"expect": {"focus": "city", "data": {"/city": "o"}, "actions": [{"name": "city", "context": {"v": "o"}}]}}
+{"key": "ArrowUp"}
+{"expect": {"focus": "c3"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "city", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "AutoComplete", "label": "City", "value": {"@path": "/city"}, "action": {"event": {"name": "city", "context": {"v": {"@path": "/city"}}}}, "children": ["c1", "c2"]}]}}
+{"expect": {"focus": "city", "edit": {"selection": [1, 1], "compose": [0, 0]}, "a11y": {"city": {"flags": {"expanded": true}}}}}
+{"type": "s"}
+{"expect": {"focus": "city", "data": {"/city": "os"}, "edit": {"selection": [2, 2], "compose": [0, 0]}, "actions": [{"name": "city", "context": {"v": "os"}}]}}
+{"key": "ArrowUp"}
+{"expect": {"focus": "c2"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["guest", "drink", "next", "list", "dlg"]}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"focus": ["row_ac", 1]}}
+{"type": "b"}
+{"expect": {"focus": ["row_ac", 1], "data": {"/list/1/q": "b"}, "actions": [{"name": "item", "context": {"v": "b"}}]}}
+{"key": "ArrowUp"}
+{"expect": {"focus": "opt"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/list/1/opts", "value": [{"id": "b1", "v": "Beta", "l": "Beta"}]}}
+{"expect": {"focus": ["row_ac", 1], "edit": {"selection": [1, 1], "compose": [0, 0]}}}
+{"type": "e"}
+{"expect": {"focus": ["row_ac", 1], "data": {"/list/1/q": "be"}, "edit": {"selection": [2, 2], "compose": [0, 0]}, "actions": [{"name": "item", "context": {"v": "be"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dlg", "value": true}}
+{"expect": {"focus": "dsel"}}
+{"key": "ArrowDown"}
+{"key": "ArrowUp"}
+{"expect": {"focus": ["opt", 1], "data": {"/dopen": true}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/ditems", "value": [{"id": "x1", "v": "one", "l": "One"}]}}
+{"expect": {"focus": "dsel"}}
+{"key": "Enter"}
+{"expect": {"focus": "dsel", "data": {"/dopen": true}, "a11y": {"dsel": {"flags": {"expanded": true}}}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": ["opt", 0]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dlg", "value": false}}
+{"expect": {"focus": ["row_ac", 1]}}

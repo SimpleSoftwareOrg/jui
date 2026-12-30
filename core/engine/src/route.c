@@ -11,7 +11,7 @@ static uint32_t node_of_row(const JuiFrame *frame, uint32_t row) {
 }
 
 JuiApplyStatus route_arrived(JuiEngine *engine, const RecordsRoute *record) {
-    const uint8_t *bytes = records_span_bytes(&record->header, record->route);
+    const uint8_t *bytes = jui_span_bytes(&record->header, record->route).bytes;
     uint32_t node = node_of_row(&engine->frame, engine->calls.route.row);
     if (record->route.length > jui_scratch_bytes) {
         return jui_apply_full;

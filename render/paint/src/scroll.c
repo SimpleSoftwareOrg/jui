@@ -20,7 +20,7 @@ struct bar_line {
     int32_t thickness;
 };
 
-static int32_t scaled_shift(int32_t shift, int32_t scale) {
+__attribute__((noinline)) static int32_t scaled_shift(int32_t shift, int32_t scale) {
     int32_t scaled = paint_scaled(jui_unsigned_part(shift < 0 ? -(int64_t)shift : shift), scale);
     return shift < 0 ? -scaled : scaled;
 }

@@ -181,7 +181,7 @@ static void describe_hint(JuiFrame *frame, uint32_t node, const JuiNameFrom *mar
     }
 }
 
-static const JuiNameFrom *hint_of(const JuiMarks *marks, uint32_t node) {
+__attribute__((noinline)) static const JuiNameFrom *hint_of(const JuiMarks *marks, uint32_t node) {
     for (uint32_t i = 0; i < marks->name_count; i++) {
         if (marks->names[i].node == node) {
             return &marks->names[i];

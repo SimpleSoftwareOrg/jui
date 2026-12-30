@@ -9,6 +9,7 @@ typedef struct {
     uint32_t drawn;
     uint32_t listed;
     int64_t total;
+    uint32_t turns;
     SdkPoint middle;
     uint32_t radius;
     uint32_t inner;
@@ -18,6 +19,7 @@ typedef struct {
     uint32_t total_style;
     uint32_t total_format;
     bool donut;
+    bool partly;
     bool below;
     bool under;
 } ChartPie;

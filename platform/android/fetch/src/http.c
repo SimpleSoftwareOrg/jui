@@ -41,7 +41,7 @@ static bool append_body(struct fetch_buffer *out, const struct fetch_request *re
            fetch_append(out, request->body, request->body_length);
 }
 
-bool fetch_format(const struct fetch_request *request, struct fetch_buffer *out) {
+__attribute__((minsize)) bool fetch_format(const struct fetch_request *request, struct fetch_buffer *out) {
     out->used = 0;
     if (request->method > fetch_post || !safe_text(request->host) || !safe_text(request->path)) {
         return false;

@@ -1,3 +1,4 @@
+#include "packages/shared/shared.h"
 #include "parts.h"
 
 static bool is_item(SdkNode node) {
@@ -81,6 +82,25 @@ static uint32_t closed(SdkNode node) {
         return 1;
     }
     return is_item(sdk_parent(node)) ? move_to(sdk_parent(node)) : 0;
+}
+
+static SdkNode next_item(SdkNode node) {
+    SdkNode next = below(node);
+    return next != sdk_node_none ? next : end_of(node, false);
+}
+
+uint32_t display_item_letter(SdkNode node, uint32_t letter) {
+    uint8_t want[shared_letter_bytes];
+    uint32_t length = shared_letter_fold(node, letter, want);
+    if (length == 0) {
+        return 0;
+    }
+    for (SdkNode item = next_item(node); item != sdk_node_none && item != node; item = next_item(item)) {
+        if (shared_starts_with(item, display_tree_item_label, want, length)) {
+            return move_to(item);
+        }
+    }
+    return 0;
 }
 
 uint32_t display_item_key(SdkNode node, uint32_t key) {
