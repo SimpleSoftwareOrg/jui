@@ -61,7 +61,7 @@ of 500 lines, lines of 160 characters, no recursion, no VLAs, every return value
 - **Static memory.** No `malloc` or any other allocation, ever: fixed pools sized at startup, caller storage handed in.
 
 `tools/style/check.sh` checks the text rules (comments, pragmas, macros, short names, allocation calls, a text drawn without the width it was measured with) on every C file but those of
-`gate/`, `prototypes/` and `spikes/`; `.github/ci/gate.sh` runs the gate's structure check (`gate/tools/debt.sh`) without a baseline on
+`gate/`, `prototypes/`, `spikes/` and `tools/facts_rules/plants/` (faults on purpose); `.github/ci/gate.sh` runs the gate's structure check (`gate/tools/debt.sh`) without a baseline on
 every graded directory (`.github/ci/graded.sh`), so any finding fails. `.github/ci/gate_job.sh` runs every check of CI's gate job
 (style, the tools' tests, generated files current, the WebGL2 budget numbers, then `gate.sh`) in the same order; CI's gate job runs that
 script, so run it before pushing: when it passes locally, the gate job passes in CI.
@@ -73,7 +73,7 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build ca
 
 | Job | What |
 |---|---|
-| `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); budget numbers of x86_64 |
+| `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); two stages of the gate over the facts that the release build left (`tools/facts_rules/check.py`): the rules of `blocks.tsv` fail, the others are counted; budget numbers of x86_64 |
 | `scenarios relations`, `scenarios changed` | the relations of `tools/scenario` on every scenario (`variants.sh`); every relation on the scenarios a change adds or edits (`changed_variants.sh`); each builds the runner alone |
 | `scenarios sweeps`, `scenarios gestures`, `scenarios presses` | every scenario natively, the sweeps of `tools/scenario/explore` (swipes and settings in the second, presses, limits and both-at-once in the third) and the self test; each builds the runner alone |
 | `build wasm32` | every `c_wasm` module; budget numbers of wasm32 |
@@ -117,7 +117,25 @@ A number over its budget fails `ci green`. The only way past it is a change of `
 it. Every push to `main` adds its record to `history.jsonl` on the branch `ledger` (and `latest.json`, which pull requests are compared
 against); each run also keeps its record as the artifact `budget-record-<commit>` for 90 days.
 
-A shipped size that a pull request changes and that has 16 bytes or less left is a warning in its `ci green` (#1908): compressed sizes do not
+A shipped size (`gz`, `br`, `stripped`, `file` and `apk` bytes) passes up to 0.5 % above its budget. The budget stays the fixed point, so
+small steps cannot add up; the run says how far above it a size is and what is left. Exact are the web's total (its parts have the 0.5 %),
+memory, counts, times and work ([`tolerance.jq`](tools/budget/tolerance.jq)). So that the budget itself does not walk, a pull request may
+not raise a size's budget by 0.5 % or less, holds a size whose budget it raises to the new one exactly, and may not take the budget away
+from a number that is still measured.
+
+**A raised limit says what it buys.** Whoever raises a number in `budgets.json` writes one sentence in the same target, beside `budgets` and under the
+same name:
+
+```json
+"buys": {"gz_bytes": "a person can move the bars between the docks with the keyboard"},
+"budgets": {"gz_bytes": 6656}
+```
+
+[`tools/budget/reasons.sh`](tools/budget/reasons.sh) compares with `main` and makes `ci green` red when the sentence is missing, has fewer than five different
+words, or stood there before: the next raise replaces it. A limit that falls, stays or is new needs none. A dearer line in `tools/budget/raises` is held to
+the same. Before the push: `tools/budget/reasons.sh origin/main`.
+
+A total or a raised size that a pull request changes and that has 16 bytes or less left is a warning in its `ci green` (#1908): compressed sizes do not
 add up, so the merge queue may find it over together with another change.
 
 ## Commits and pull requests

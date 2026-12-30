@@ -112,7 +112,8 @@ ChartTipRow chart_pie_row(SdkNode node, uint32_t mark, uint32_t order) {
     ChartTipRow row = {.node = node, .name = sdk_slot_count, .present = true};
     ChartPie pie = chart_pie_shares(node);
     if (order > 0) {
-        row.share = chart_share(sdk_list_wide(node, chart_pie_chart_values, mark), pie.total);
+        row.share = chart_share(chart_known(node, chart_pie_chart_values, mark), pie.total);
+        row.present = !pie.partly;
         return row;
     }
     ChartSlice slice = chart_slice_of(&pie, mark);
@@ -132,7 +133,7 @@ static uint32_t next_shown(const ChartPie *pie, uint32_t from, uint32_t key) {
         if (mark == 0 || mark > pie->count) {
             return 0;
         }
-        if (sdk_list_wide(pie->node, chart_pie_chart_values, mark - 1) > 0) {
+        if (chart_known(pie->node, chart_pie_chart_values, mark - 1) > 0 || chart_unknown(pie->node, mark - 1)) {
             return mark;
         }
     }

@@ -4,12 +4,14 @@
 #   - every scenario, after a change in a folder the scenarios draw with; otherwise the added and changed ones;
 #   - every relation of the added and changed scenarios (tools/scenario/changed_variants.sh);
 #   - every step of the added and changed scenarios, as the browser's player will read it, without a browser (platform/web/tests/live/early.mjs);
+#   - the added and changed scenarios in a real Chrome, by mouse and by touch, as the hosted jobs `web live` play them (.github/factory/live.sh); what
+#     had no time left there, or all of them where Chrome does not start, is named as NOT PLAYED, also in the last line;
 #   - the sweeps of the hosted jobs that take scenario files (tools/scenario/explore, `sweeps` below), on the added and changed ones alone,
 #     each file by itself: one that does not end in time (FILE_WITHIN seconds, 60) is red. What was not begun when SWEEPS_WITHIN seconds (300)
 #     were over is named as NOT PLAYED, also in the last line;
 #   - two short sweeps of the hosted jobs that take no scenario file (`whole` below), over all their pages, after a change in any folder named
-#     so far. Not here, for they are longer: hover, motion, settings, editors, gestures, roots and large; nor what needs a browser or Vulkan:
-#     platform/web/tests/run.sh and render/tests/frames.sh;
+#     so far. Not here, for they are longer: hover, motion, settings, editors, gestures, roots and large; nor the other browser
+#     tests and those that need Vulkan: platform/web/tests/run.sh and render/tests/frames.sh;
 #   - the self test of the scenario tools, after a change in scenarios/, catalogs/, protocol/ or tools/scenario/;
 #   - the sizes of the core and of each package whose code changed, against budgets.json.
 # One line for each check with its exit status and last words, then of each red one its first FAIL lines (else its first errors), before them the red
@@ -41,6 +43,7 @@ touches() { grep -qE "^($1)" "$work/changed"; }
 red=()
 count=0
 played=() # the added and changed scenarios, as they are named on the disk
+chrome="" # not empty: changed scenarios that were not played in Chrome
 missed=() # by the number of the scenario in `played`: the sweeps that had no time left
 # The self test and limits.mjs write no FAIL lines: the names of what broke off and what it said, which would else be lost where only FAIL lines are kept.
 first_errors() { grep -aE '^[A-Za-z]*Error\b|^(self_test|nothing_lost|advice_works|refusal_says): ' "$work/said" | grep -avE '^(self_test: (ran|ok)|[a-z_]+: judged [0-9]+ )' | head -n 5 | sed 's/^/FAIL /'; }
@@ -168,6 +171,17 @@ play_sweeps() {
   done
   for number in "${!missed[@]}"; do echo "    NOT PLAYED, no time left: $(shown "${played[number]}"):${missed[number]}"; done
 }
+play_in_chrome() {
+  local code=0 name="changed scenarios in Chrome" files
+  count=$((count + 1))
+  mapfile -d '' -t files < <(git diff -z --name-only --diff-filter=AMR "$base" -- 'scenarios/*.jsonl')
+  env -u GIT_INDEX_FILE .github/factory/live.sh "${files[@]}" < /dev/null > "$work/said" 2>&1 || code=$?
+  ! grep -qa '^NOT PLAYED' "$work/said" || chrome="${#files[@]} scenarios not all played in Chrome"
+  [ "$code" != 3 ] || [ -z "$chrome" ] || code=0 # it says of itself that nothing was red
+  echo "$name: exit $code | $(tail -n 1 "$work/said" | cut -c 1-200)${chrome:+, NOT ALL PLAYED}"
+  sed '$d' "$work/said" | tail -n 14 | cut -c 1-2100 | sed 's/^/    /'
+  [ "$code" = 0 ] || { red+=("$name"); echo "    again: .github/factory/live.sh$(printf ' %q' "${files[@]}")"; }
+}
 size() { # size TARGET: measured, every number within its limit
   tools/budget/measure.sh "$1" "$work/size.json" > /dev/null || return 1
   tools/budget/early.sh "$work/size.json" || return 1
@@ -176,8 +190,8 @@ size() { # size TARGET: measured, every number within its limit
 }
 core_size() { # the core as it ships is the recording one less what recording adds: that number has its own limit, under the target wasm32
   size wasm32_recording || return 1
-  jq --slurpfile limits budgets.json -r '(.gz_bytes - .over_gz_bytes) as $core | $limits[0].targets.wasm32.budgets.gz_bytes as $most
-    | "gz_bytes \($core) of \($most)", (if $core > $most then "over the limit\n" | halt_error(1) else empty end)' "$work/size.json"
+  jq -L tools/budget --slurpfile limits budgets.json -r 'include "tolerance"; (.gz_bytes - .over_gz_bytes) as $core | $limits[0].targets.wasm32.budgets.gz_bytes as $most
+    | "gz_bytes \($core) of \($most)", (if $core > allowed("gz_bytes"; $most) then "over the limit\n" | halt_error(1) else empty end)' "$work/size.json"
 }
 
 drawn='core/|packages/|catalogs/|records/|theme/|render/|text/|icons/|protocol/|demo/|tools/(fonts|looks|scenario)/'
@@ -195,7 +209,7 @@ if touches "scenarios/|platform/web/js/text_input\.js|$drawn"; then
     check "changed scenarios" tools/scenario/run.sh "${scenarios[@]}"
   fi
   check "relations of changed scenarios" tools/scenario/changed_variants.sh "$base"
-  [ "${#scenarios[@]}" = 0 ] || play_sweeps
+  [ "${#scenarios[@]}" = 0 ] || { play_in_chrome; play_sweeps; }
   for each in "${whole[@]}"; do check "$each.mjs" env OUT="$work/whole/$each" node "tools/scenario/explore/$each.mjs"; done
   ! touches 'scenarios/|catalogs/|protocol/|tools/scenario/' || check "self test of the scenario tools" env -u GIT_INDEX_FILE tools/scenario/tests/self_test.sh
 fi
@@ -213,7 +227,9 @@ while read -r target; do
   fi
 done < "$work/packages"
 
-unplayed="${missed[*]:+NOT ALL PLAYED: ${#missed[@]} scenarios missed a sweep}"
+unplayed="${missed[*]:+${#missed[@]} scenarios missed a sweep}"
+unplayed="$unplayed${chrome:+${unplayed:+, }$chrome}"
+unplayed="${unplayed:+NOT ALL PLAYED: $unplayed}"
 if [ "${#red[@]}" -gt 0 ]; then
   printf -v names '%s, ' "${red[@]}"
   echo "CHECKS RED: ${names%, }${unplayed:+, and $unplayed}"

@@ -1,0 +1,57 @@
+{"scenario": {"title": "Tabs: Home and End go to the first and last tab, keep typed text, do not scroll an outer List, leave TextField carets and inner Lists alone, and handle one or no tabs (#2253)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [600, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"f1": "", "f2": "", "f3": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tabs"]}, {"id": "tabs", "component": "Tabs", "accessibility": {"label": "Sections"}, "tabs": [{"title": "One", "child": "f1"}, {"title": "Two", "child": "f2"}, {"title": "Three", "child": "f3"}]}, {"id": "f1", "component": "TextField", "label": "First", "value": {"@path": "/f1"}}, {"id": "f2", "component": "TextField", "label": "Second", "value": {"@path": "/f2"}}, {"id": "f3", "component": "TextField", "label": "Third", "value": {"@path": "/f3"}}]}}
+{"key": "Tab"}
+{"expect": {"focus": "tabs"}}
+{"key": "ArrowRight"}
+{"key": "End"}
+{"key": "Tab"}
+{"expect": {"focus": "f3"}}
+{"key": ["Tab", "shift"]}
+{"key": "Home"}
+{"key": "Tab"}
+{"expect": {"focus": "f1"}}
+{"type": "bc"}
+{"key": "Home"}
+{"type": "a"}
+{"key": "End"}
+{"type": "d"}
+{"expect": {"focus": "f1", "data": {"/f1": "abcd"}}}
+{"key": ["Tab", "shift"]}
+{"key": "End"}
+{"key": "Tab"}
+{"expect": {"focus": "f3"}}
+{"key": ["Tab", "shift"]}
+{"key": "Home"}
+{"key": "Tab"}
+{"expect": {"focus": "f1", "data": {"/f1": "abcd"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "accessibility": {"label": "Outer"}, "children": ["tabs", "pad0", "pad1", "pad2", "pad3", "pad4", "pad5", "pad6", "pad7", "pad8", "pad9", "pad10", "pad11", "pad12", "pad13", "pad14"]}, {"id": "pad0", "component": "Text", "text": "Line 0"}, {"id": "pad1", "component": "Text", "text": "Line 1"}, {"id": "pad2", "component": "Text", "text": "Line 2"}, {"id": "pad3", "component": "Text", "text": "Line 3"}, {"id": "pad4", "component": "Text", "text": "Line 4"}, {"id": "pad5", "component": "Text", "text": "Line 5"}, {"id": "pad6", "component": "Text", "text": "Line 6"}, {"id": "pad7", "component": "Text", "text": "Line 7"}, {"id": "pad8", "component": "Text", "text": "Line 8"}, {"id": "pad9", "component": "Text", "text": "Line 9"}, {"id": "pad10", "component": "Text", "text": "Line 10"}, {"id": "pad11", "component": "Text", "text": "Line 11"}, {"id": "pad12", "component": "Text", "text": "Line 12"}, {"id": "pad13", "component": "Text", "text": "Line 13"}, {"id": "pad14", "component": "Text", "text": "Line 14"}]}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "tabs", "a11y": {"tabs": {"box": [0, 0, 600, 92]}}}}
+{"key": "Home"}
+{"expect": {"focus": "tabs", "a11y": {"tabs": {"box": [0, 0, 600, 92]}}}}
+{"key": "End"}
+{"key": "End"}
+{"expect": {"focus": "tabs", "a11y": {"tabs": {"box": [0, 0, 600, 92]}}}}
+{"key": "Tab"}
+{"expect": {"focus": "f3"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tabs"]}, {"id": "tabs", "component": "Tabs", "accessibility": {"label": "Sections"}, "tabs": [{"title": "One", "child": "list"}, {"title": "Two", "child": "f2"}]}, {"id": "list", "component": "List", "juiRows": true, "accessibility": {"label": "Rows"}, "children": ["r0", "r1", "r2", "r3"]}, {"id": "r0", "component": "Button", "variant": "borderless", "child": "r0_t", "action": {"event": {"name": "r0"}}}, {"id": "r0_t", "component": "Text", "text": "Row 0"}, {"id": "r1", "component": "Button", "variant": "borderless", "child": "r1_t", "action": {"event": {"name": "r1"}}}, {"id": "r1_t", "component": "Text", "text": "Row 1"}, {"id": "r2", "component": "Button", "variant": "borderless", "child": "r2_t", "action": {"event": {"name": "r2"}}}, {"id": "r2_t", "component": "Text", "text": "Row 2"}, {"id": "r3", "component": "Button", "variant": "borderless", "child": "r3_t", "action": {"event": {"name": "r3"}}}, {"id": "r3_t", "component": "Text", "text": "Row 3"}]}}
+{"key": "Tab"}
+{"expect": {"focus": "r1"}}
+{"key": "End"}
+{"expect": {"focus": "r3"}}
+{"key": "Home"}
+{"expect": {"focus": "r0"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tabs"]}, {"id": "tabs", "component": "Tabs", "accessibility": {"label": "Single"}, "tabs": [{"title": "Only", "child": "f1"}]}]}}
+{"key": "Tab"}
+{"key": "Home"}
+{"key": "End"}
+{"key": "Tab"}
+{"expect": {"focus": "f1"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["tabs"]}, {"id": "tabs", "component": "Tabs", "accessibility": {"label": "Empty"}, "tabs": []}]}}
+{"key": ["Tab", "shift"]}
+{"key": "Home"}
+{"key": "End"}
+{"expect": {}}

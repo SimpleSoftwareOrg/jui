@@ -1,0 +1,39 @@
+{"scenario": {"title": "A finger that swipes sideways over a Calendar turns the month once per swipe (left: next, right: previous), keeps the chosen day and sends the action; a short swipe does nothing", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [390, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"day": "2026-12-24", "month": "2026-12"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["cal"]}, {"id": "cal", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/day"}, "month": {"@path": "/month"}, "action": {"event": {"name": "turn"}}}]}}
+{"frame": 1766000000000, "time": 0}
+{"expect": {"data": {"/day": "2026-12-24", "/month": "2026-12"}, "a11yRows": {"cal": {"entries": [{"row": 1, "column": 2, "role": "cell", "name": "2026-12-01"}]}}}}
+{"pointer": ["down", 300, 200], "time": 1000000}
+{"pointer": ["move", 260, 200], "time": 1020000}
+{"pointer": ["move", 220, 200], "time": 1040000}
+{"pointer": ["move", 180, 200], "time": 1060000}
+{"pointer": ["move", 140, 200], "time": 1080000}
+{"pointer": ["move", 100, 200], "time": 1100000}
+{"pointer": ["move", 60, 200], "time": 1120000}
+{"pointer": ["up", 60, 200], "time": 1140000}
+{"expect": {"data": {"/day": "2026-12-24", "/month": "2027-01"}, "actions": [{"name": "turn"}], "a11yRows": {"cal": {"entries": [{"row": 1, "column": 5, "role": "cell", "name": "2027-01-01"}]}}}}
+{"pointer": ["down", 60, 200], "time": 2000000}
+{"pointer": ["move", 100, 200], "time": 2020000}
+{"pointer": ["move", 140, 200], "time": 2040000}
+{"pointer": ["move", 180, 200], "time": 2060000}
+{"pointer": ["move", 220, 200], "time": 2080000}
+{"pointer": ["move", 260, 200], "time": 2100000}
+{"pointer": ["move", 300, 200], "time": 2120000}
+{"pointer": ["up", 300, 200], "time": 2140000}
+{"expect": {"data": {"/day": "2026-12-24", "/month": "2026-12"}, "actions": [{"name": "turn"}], "a11yRows": {"cal": {"entries": [{"row": 1, "column": 2, "role": "cell", "name": "2026-12-01"}]}}}}
+{"pointer": ["down", 60, 200], "time": 3000000}
+{"pointer": ["move", 100, 200], "time": 3020000}
+{"pointer": ["move", 140, 200], "time": 3040000}
+{"pointer": ["move", 180, 200], "time": 3060000}
+{"pointer": ["move", 220, 200], "time": 3080000}
+{"pointer": ["move", 260, 200], "time": 3100000}
+{"pointer": ["move", 300, 200], "time": 3120000}
+{"pointer": ["up", 300, 200], "time": 3140000}
+{"expect": {"data": {"/day": "2026-12-24", "/month": "2026-11"}, "actions": [{"name": "turn"}], "a11yRows": {"cal": {"entries": [{"row": 1, "column": 7, "role": "cell", "name": "2026-11-01"}]}}}}
+{"pointer": ["down", 180, 200], "time": 4000000}
+{"pointer": ["move", 140, 200], "time": 4020000}
+{"pointer": ["move", 180, 200], "time": 4040000}
+{"pointer": ["up", 180, 200], "time": 4060000}
+{"expect": {"data": {"/day": "2026-12-24", "/month": "2026-11"}, "actions": [], "a11yRows": {"cal": {"entries": [{"row": 1, "column": 7, "role": "cell", "name": "2026-11-01"}]}}}}

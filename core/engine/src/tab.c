@@ -3,16 +3,8 @@
 #include "core/components/basic/basic.h"
 #include "core/frame/panels.h"
 
-typedef struct {
-    uint64_t key;
-    uint32_t index;
-} Order;
-
-enum {
-    rank_bits = JUI_ORDER_RANK_BITS,
-    index_bits = JUI_ORDER_INDEX_BITS,
-    place_bits = sdk_pack_shift + sdk_pack_shift + index_bits
-};
+typedef struct { uint64_t key; uint32_t index; } Order;
+enum { rank_bits = JUI_ORDER_RANK_BITS, index_bits = JUI_ORDER_INDEX_BITS, place_bits = sdk_pack_shift + sdk_pack_shift + index_bits };
 
 static uint32_t preorder[jui_frame_node_cap];
 
@@ -30,7 +22,7 @@ static uint32_t next_outside(const JuiFrame *frame, uint32_t node) {
     return jui_row_none;
 }
 
-static void rank_paint_order(const JuiEngine *engine, uint32_t *layer_rank) {
+__attribute__((noinline)) static void rank_paint_order(const JuiEngine *engine, uint32_t *layer_rank) {
     const JuiFrame *frame = &engine->frame;
     uint32_t node = 0;
     for (uint32_t rank = 0; node < frame->nodes && rank < frame->nodes; rank++) {
@@ -126,13 +118,7 @@ typedef struct {
     uint32_t side;
 } Spot;
 
-enum {
-    side_before = 0,
-    side_at = 1,
-    side_after = 2,
-    tab_ahead = 1,
-    tab_back = 2
-};
+enum { side_before = 0, side_at = 1, side_after = 2, tab_ahead = 1, tab_back = 2 };
 
 typedef struct {
     Spot from;
@@ -201,7 +187,7 @@ static bool virtual_list(const JuiEngine *engine, uint32_t node) {
     return list && jui_frame_scroll_of(frame, node) != 0 && jui_frame_selection_of(frame, node) == jui_row_none;
 }
 
-static void consider(const Leap *leap, const Gap *gap, Gap *best) {
+__attribute__((noinline, minsize)) static void consider(const Leap *leap, const Gap *gap, Gap *best) {
     bool past_from = ahead(leap, &gap->spot, &leap->from);
     bool short_of_toward = ahead(leap, &leap->toward, &gap->spot);
     bool crossed = leap->wrapped ? past_from || short_of_toward : past_from && short_of_toward;
@@ -322,14 +308,15 @@ static bool tab_step(JuiEngine *engine, uint32_t index, uint32_t skip, Leap *lea
     }
     if (next != jui_row_none) {
         input_focus_shown(engine, next);
+        engine->focus.by_tab = true;
     }
     return next != jui_row_none;
 }
 
 static uint32_t opener_of(const JuiEngine *engine, const JuiLeft *left) {
     const JuiFrame *frame = &engine->frame;
-    bool own = left->opener != jui_row_none && jui_frame_within(frame, frame->targets[left->opener].node, left->caller);
-    return left->items || own ? left->opener : input_first_within(engine, left->caller, false);
+    bool keep = left->opener != jui_row_none && (left->items || jui_frame_within(frame, frame->targets[left->opener].node, left->caller));
+    return keep ? left->opener : input_first_within(engine, left->caller, false);
 }
 
 static bool tab_leaves(JuiEngine *engine, const JuiLeft *left, uint32_t *index, bool backward) {
@@ -360,12 +347,25 @@ static bool tab_through(JuiEngine *engine, uint32_t *index, uint32_t *skip, Leap
     return false;
 }
 
+static uint32_t tab_start(const JuiEngine *engine, uint32_t *skip) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t index = parts_target_of(frame, engine->focus.row, engine->focus.item);
+    uint32_t parent = index != jui_row_none ? frame->parent[frame->targets[index].node] : jui_row_none;
+    bool lifted = parent < frame->nodes && jui_frame_overlay_of(frame, parent) < jui_overlay_cap;
+    uint32_t owner = lifted ? parts_target_of(frame, frame->row[parent], frame->item[parent]) : jui_row_none;
+    if (owner == jui_row_none || engine->focus.by_tab) {
+        return index;
+    }
+    *skip = parent;
+    return owner;
+}
+
 void tab_move(JuiEngine *engine, bool backward) {
     frame_cost_tab_start();
     uint32_t layer_rank[jui_overlay_cap + 1];
     rank_paint_order(engine, layer_rank);
-    uint32_t index = parts_target_of(&engine->frame, engine->focus.row, engine->focus.item);
     uint32_t skip = jui_row_none;
+    uint32_t index = tab_start(engine, &skip);
     Leap leap = {{0, side_at}, {0, side_at}, false, backward, jui_row_none, layer_rank};
     if (!tab_through(engine, &index, &skip, &leap)) {
         leap.inside = jui_row_none;
@@ -402,6 +402,7 @@ uint32_t input_first_within(const JuiEngine *engine, uint32_t node, bool wrong) 
 static void focus_clear(JuiEngine *engine) {
     engine->focus.row = jui_row_none;
     engine->focus.item = jui_row_none;
+    engine->focus.list = jui_row_none;
     engine->focus.caret = 0;
     engine->focus.anchor = 0;
     engine->focus.was_shown = false;
@@ -424,16 +425,54 @@ static uint32_t hidden_parent_target(const JuiEngine *engine, uint32_t node) {
     return jui_row_none;
 }
 
+static void note_within(JuiEngine *engine, uint32_t node) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t parent = frame->parent[node];
+    bool lifted = parent < frame->nodes && jui_frame_overlay_of(frame, parent) < jui_overlay_cap;
+    engine->focus.within_row = lifted ? frame->row[parent] : jui_row_none;
+    engine->focus.within_item = lifted ? frame->item[parent] : jui_row_none;
+}
+
+static uint32_t within_target(const JuiEngine *engine) {
+    const JuiFrame *frame = &engine->frame;
+    if (engine->focus.within_row == jui_row_none) {
+        return jui_row_none;
+    }
+    uint32_t parent = jui_frame_find(frame, engine->focus.within_row, engine->focus.within_item);
+    bool open = parent != jui_row_none && scopes_allow(engine, parent);
+    return open ? parts_target_of(frame, engine->focus.within_row, engine->focus.within_item) : jui_row_none;
+}
+
+static uint64_t place_left(const JuiEngine *engine, const uint32_t *layer_rank) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t list = frame->gone_from;
+    if (list == jui_row_none) {
+        return engine->focus.order & ~(((uint64_t)1 << place_bits) - 1);
+    }
+    uint32_t end = frame->first[list] + frame->count[list];
+    uint32_t node = frame->first[list];
+    while (node < end && frame->index[node] < frame->gone_index) {
+        node++;
+    }
+    node = node < end ? node : next_outside(frame, list);
+    uint64_t rank = node != jui_row_none ? preorder[node] + 1 : frame->nodes + 1;
+    return ((uint64_t)layer_of(frame, layer_rank, list) << rank_bits | rank) << place_bits;
+}
+
 static void focus_lost(JuiEngine *engine, const uint32_t *layer_rank) {
     uint32_t there = still_there(engine);
-    uint32_t around = hidden_parent_target(engine, there);
+    uint32_t around = there != jui_row_none ? hidden_parent_target(engine, there) : within_target(engine);
     if (around != jui_row_none) {
         input_focus_target(engine, around);
+        if (there == jui_row_none) {
+            engine->focus.caret = UINT32_MAX;
+            engine->focus.anchor = UINT32_MAX;
+        }
         engine->focus.order = order_key(&engine->frame, layer_rank, around);
         return;
     }
     openers_leave(engine);
-    engine->focus.order = there != jui_row_none ? 0 : engine->focus.order & ~(((uint64_t)1 << place_bits) - 1);
+    engine->focus.order = there != jui_row_none ? 0 : place_left(engine, layer_rank);
     focus_clear(engine);
 }
 
@@ -450,6 +489,7 @@ bool tab_fixup(JuiEngine *engine) {
         focus_lost(engine, layer_rank);
         return true;
     }
+    note_within(engine, node);
     engine->focus.was_shown = true;
     engine->focus.muted = engine->focus.muted || (index == jui_row_none && engine->focus.finger);
     engine->focus.order = index != jui_row_none ? order_key(frame, layer_rank, index) : place_key(frame, layer_rank, node, frame->point[node]);

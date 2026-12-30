@@ -163,9 +163,9 @@ static void the_page_is_told(ctest_t *test) {
 
 static void a_message_too_long_is_told(ctest_t *test) {
     open_page();
-    put_list("/rows", "{\"abcdefgh\":1}", 900);
+    put_list("/rows_of_a_list_with_a_long_name_that_each_record_repeats", "{\"abcdefgh\":1}", 900);
     CHECK_EQ_U64(test, errors_of(), 1);
-    CHECK(test, capture_has(&capture, "\"path\":\"/value\",\"message\":\"One message becomes at most 114688 bytes of records"));
+    CHECK(test, capture_has(&capture, "\"path\":\"/value\",\"message\":\"One message becomes at most 147456 bytes of records"));
     CHECK(test, strstr(harness_describe(&capture), "commit 0\nerror 0 1\n") != NULL);
 }
 

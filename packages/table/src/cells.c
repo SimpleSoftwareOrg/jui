@@ -25,7 +25,6 @@ typedef struct {
 
 static KeptDecimals kept[decimals_kept];
 static uint8_t field_text[table_field_cap];
-static uint8_t edit_text[table_text_cap];
 
 static bool figures(uint32_t type) {
     return type == table_data_column_type_number || type == table_data_column_type_money;
@@ -276,20 +275,34 @@ static void drop_own_sort(SdkNode grid, SdkNode column) {
     }
 }
 
-void table_write_sort(SdkNode column, uint32_t state) {
-    SdkNode grid = sdk_parent(column);
-    TableBytes sort = table_control_bytes(grid, table_data_grid_sort);
-    TableSortEdit edit = {table_read(column, table_data_column_field, field_text, table_field_cap), state, false};
-    edit.adds = table_shift_held();
-    TableText out = {edit_text, 0, table_text_cap};
-    if (grid == sdk_node_none || !table_sort_edit(sort, edit, &out)) {
-        return;
-    }
-    for (uint32_t i = 0; !edit.adds && i < sdk_child_count(grid); i++) {
+static bool edit_sort(SdkNode grid, TableSortEdit edit, TableText *out) {
+    bool whole = !edit.adds || sdk_text_copy(grid, table_data_grid_sort, 0) <= table_text_cap;
+    return whole && table_sort_edit(table_control_bytes(grid, table_data_grid_sort), edit, out);
+}
+
+static void clear_others(SdkNode grid, SdkNode column) {
+    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
         SdkNode other = sdk_child(grid, i);
         if (other != column && table_column_sort(other) != table_sort_none) {
             table_set_column_sort(other, table_sort_none);
         }
+    }
+}
+
+void table_write_sort(SdkNode column, uint32_t state) {
+    SdkNode grid = sdk_parent(column);
+    TableSortEdit edit = {table_read(column, table_data_column_field, field_text, table_field_cap), state, false};
+    edit.adds = table_shift_held();
+    TableText out = {table_edit_room(), 0, table_text_cap};
+    if (grid == sdk_node_none) {
+        return;
+    }
+    if (!edit_sort(grid, edit, &out)) {
+        drop_own_sort(grid, column);
+        return;
+    }
+    if (!edit.adds) {
+        clear_others(grid, column);
     }
     table_put_scratch(out.bytes, out.length);
     sdk_write_to(column, grid, table_data_grid_sort, sdk_ref_scratch);

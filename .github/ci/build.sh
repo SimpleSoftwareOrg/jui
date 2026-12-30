@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # .github/ci/build.sh TARGET OUT: build and test JUI for TARGET on this machine (local.buckconfig: every action here, no cache):
-#   linux    every target in release, then in san (linux_release, linux_san); building a c_test's <name>_results runs the test
+#   linux    every target in release, then in san (linux_release, linux_san); building a c_test's <name>_results runs the test. Then two stages of the
+#            gate over the facts that the release build left (tools/facts_rules/check.py)
 #   wasm32   every c_wasm module, every package window module and the package release (tools/packages) for toolchains//:wasm32_release
 #   android  every target for toolchains//:android_release (c_android_so and the libraries; tests do not run there)
-# Writes OUT.<platform>.listing (Buck2's --show-full-output) for each build; Buck2's console goes to stderr. Then checks the test results
+# Writes OUT.<platform>.listing (Buck2's --show-full-output) and OUT.<platform>.actions (its action ends) for each build; Buck2's console goes to stderr. Then checks the test results
 # of the listings (results.sh). Exit status: that of the first build or check that failed.
 set -uo pipefail
 target="$1" out="$2"
@@ -15,13 +16,18 @@ build() { # build PLATFORM PATTERN...
   local platform="$1" start=$SECONDS
   shift
   "$buck2" build "${flags[@]}" --target-platforms "toolchains//:$platform" "$@" > "$out.$platform.listing" || { status=$?; [ "$code" != 0 ] || code=$status; }
+  "$buck2" log show 2> /dev/null | grep '"SpanEnd".*"ActionExecution"' > "$out.$platform.actions" || true # for the record of the run (gate-record)
   echo "build $platform: exit $code in $((SECONDS - start)) s, $(wc -l < "$out.$platform.listing") outputs" >&2
 }
 case "$target" in
   linux)
-    build linux_release //...
+    mapfile -t extra < <(python3 -I "$here/../../tools/facts_rules/check.py" --extra)
+    build linux_release //... "${extra[@]}"
     build linux_san //...
-    [ "$code" != 0 ] || "$here/results.sh" "$out".linux_*.listing || code=$?
+    if [ "$code" = 0 ]; then # both, so that a finding does not hide a failed test
+      python3 -I "$here/../../tools/facts_rules/check.py" "$out.linux_release.listing" "$out.facts_rules" || code=$?
+      "$here/results.sh" "$out".linux_*.listing || { status=$?; [ "$code" != 0 ] || code=$status; }
+    fi
     ;;
   wasm32)
     mapfile -t modules < <("$buck2" uquery --config-file .github/ci/local.buckconfig 'kind("^(wasm_module|window_module|package_release)$", //...)' 2> /dev/null)

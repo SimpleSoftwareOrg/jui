@@ -1,0 +1,37 @@
+{"scenario": {"title": "DataGrid filter excludes rows without a value from number, money and date comparisons while keeping real zero, empty date equality, text filters, live writes, hidden chosen count and empty filter message", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [440, 360]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.table.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "1", "name": "Ana", "paid": 0, "due": "2026-06-01", "qty": 0}, {"id": "2", "name": "Boris", "paid": null, "due": null, "qty": null}, {"id": "3", "name": "Cora", "paid": 500, "due": "2027-02-01", "qty": "0"}, {"id": "4", "name": "Galya", "due": ""}], "grid": {"sort": "", "filter": "paid:le:1", "selection": []}}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "DataGrid", "rows": {"@path": "/rows"}, "rowKey": "id", "sort": {"@path": "/grid/sort"}, "filter": {"@path": "/grid/filter"}, "selection": {"@path": "/grid/selection"}, "selectionMode": "multiple", "selectAllLabel": "Select all guests", "children": ["name", "paid", "due", "qty"], "@accessibility": {"label": "Guests"}}, {"id": "name", "component": "DataColumn", "field": "name", "title": "Name", "width": 96}, {"id": "paid", "component": "DataColumn", "field": "paid", "title": "Paid", "type": "money", "width": 96}, {"id": "due", "component": "DataColumn", "field": "due", "title": "Due", "type": "date", "width": 112}, {"id": "qty", "component": "DataColumn", "field": "qty", "title": "Qty", "type": "number", "width": 80}]}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 2, 0, 4]}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "paid:eq:0"}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 2, 0, 4]}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "paid:ge:0"}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 3, 0, 4]}, {"row": 2, "position": [3, 3, 0, 4]}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "due:le:2026-12-31"}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 2, 0, 4]}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "due:ge:2026-01-01"}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 3, 0, 4]}, {"row": 2, "position": [3, 3, 0, 4]}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "due:eq:2026-06-01"}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 2, 0, 4]}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "name:contains:a"}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 4, 0, 4]}, {"row": 2, "position": [3, 4, 0, 4]}, {"row": 3, "position": [4, 4, 0, 4]}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "paid:le:1,due:ge:2026-01-01"}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 2, 0, 4]}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "due:eq:"}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 1, "position": [2, 3, 0, 4]}, {"row": 3, "position": [3, 3, 0, 4]}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "paid:eq:"}}
+{"expect": {"a11y": {"root": {"role": "grid", "description": "No rows for this filter"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "paid:ge:10"}}
+{"expect": {"a11y": {"root": {"role": "grid", "description": "No rows for this filter"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "qty:eq:0"}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 3, 0, 4]}, {"row": 2, "position": [3, 3, 0, 4]}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/selection", "value": ["2"]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/filter", "value": "paid:le:1"}}
+{"expect": {"a11y": {"root": {"role": "grid", "description": "Hidden by the filter: 1 chosen"}}, "a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 2, 0, 4]}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/1/paid", "value": 50}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 3, 0, 4]}, {"row": 1, "position": [3, 3, 0, 4]}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/rows/3/paid", "value": 200}}
+{"expect": {"a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 3, 0, 4]}, {"row": 1, "position": [3, 3, 0, 4]}]}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/grid/selection", "value": []}}
+{"expect": {"a11y": {"root": {"role": "grid", "description": ""}}, "a11yRows": {"root": {"entries": [{"row": 0, "position": [2, 3, 0, 4]}, {"row": 1, "position": [3, 3, 0, 4]}]}}}}

@@ -26,7 +26,7 @@ static bool member_present(const ConstantTree *tree, uint32_t object, const Prot
     return false;
 }
 
-static void write_missing(ProtocolWriter *writer, const DefaultScope *scope, uint32_t object, bool *written) {
+__attribute__((minsize)) static void write_missing(ProtocolWriter *writer, const DefaultScope *scope, uint32_t object, bool *written) {
     for (uint32_t i = 0; i < scope->count; i++) {
         const CatalogProperty *row = &scope->catalog->properties[scope->first + i];
         ProtocolText name = catalog_text(scope->catalog, row->name);
@@ -65,7 +65,7 @@ static void write_argument(ProtocolWriter *writer, const DefaultScope *scope, ui
     write_filled(writer, &members, value);
 }
 
-void defaults_write(ProtocolWriter *writer, const ProtocolCatalog *catalog, const CatalogFunction *entry, const ConstantTree *tree) {
+__attribute__((minsize)) void defaults_write(ProtocolWriter *writer, const ProtocolCatalog *catalog, const CatalogFunction *entry, const ConstantTree *tree) {
     uint32_t root = tree->count - 1;
     if (catalog == NULL || entry == NULL || catalog->defaults == NULL || tree->ops[root].code != records_op_object) {
         constant_write(writer, tree, root);

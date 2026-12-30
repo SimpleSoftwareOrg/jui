@@ -21,15 +21,9 @@ static const uint32_t whole_row = 0x40000000u;
 static const uint32_t no_row = 0x3FFFFFFFu;
 static const char word_ascending[] = "ascending";
 static const char word_descending[] = "descending";
-static const char word_stuck[] = "More than 256 rows: not sorted or filtered";
-_Static_assert(table_sort_cap == 256, "word_stuck names table_sort_cap");
-
-static uint32_t note_height(SdkNode grid, uint32_t width) {
-    return table_noted(grid) ? table_row_height() : table_hidden_height(grid, width, table_hidden_chosen(grid));
-}
 
 uint32_t table_rows_height(SdkNode grid, SdkSize size) {
-    uint32_t below = note_height(grid, sdk_width(size)) + (table_skip_limit(grid) > 0 ? sdk_scroll_room() : 0);
+    uint32_t below = table_note_height(grid, sdk_width(size)) + (table_skip_limit(grid) > 0 ? sdk_scroll_room() : 0);
     return sdk_height(size) > below ? sdk_height(size) - below : 0;
 }
 
@@ -293,15 +287,7 @@ static void paint_note(SdkNode grid, SdkPoint point, SdkSize size) {
         paint_other_note(grid, point, size);
         return;
     }
-    uint32_t padding = sdk_token(sdk_token_control_padding);
-    uint32_t room = sdk_width(size) > padding ? sdk_width(size) - padding : 0;
-    uint32_t top = table_centered(table_row_height(), sdk_token(sdk_token_line_height_caption));
-    SdkPoint line = sdk_point(sdk_left(point), sdk_top(point) + table_rows_height(grid, size));
-    sdk_rect(line, sdk_size(sdk_width(size), sdk_token(sdk_token_divider_thickness)), sdk_box_divider);
-    sdk_scratch_clear();
-    table_speak_bytes(word_stuck, sizeof word_stuck - 1);
-    sdk_text_draw_width(grid, sdk_ref_scratch, sdk_point(sdk_left(line) + padding, sdk_top(line) + top),
-                        sdk_style_caption | sdk_text_one_line | room << sdk_text_width_shift);
+    table_draw_note(grid, point, size);
     sdk_a11y_description(grid, sdk_ref_scratch);
     (void)sdk_acts(grid, table_data_grid_action, table_sort_cap);
 }
@@ -384,6 +370,7 @@ static uint32_t layout_grid(SdkNode node, SdkSize size) {
 
 void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t width = layout_grid(node, size);
+    table_note_paint(node);
     table_end_expanded(node);
     SdkSize inner = sdk_size(width, table_rows_height(node, size));
     table_export_resume(node);

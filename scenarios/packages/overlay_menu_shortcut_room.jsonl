@@ -1,0 +1,17 @@
+{"scenario": {"title": "Menu and ContextMenu at 200 % text on a 360 px touch screen (#2296): when label and shortcut do not fit side by side, the shortcut gives way, its action still fires on Ctrl+Shift+P, and assistive tools still receive its description", "matrix": ["ant-light-touch", "material-light-touch"]}}
+{"viewport": [360, 500]}
+{"preferences": {"textScale": 200}}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"menu": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["menu", "context"]}, {"id": "menu", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Menu", "open": {"@path": "/menu"}, "children": ["menu_anchor", "m_edit", "m_print", "m_long"]}, {"id": "menu_anchor", "component": "Button", "child": "menu_anchor_word", "action": {"event": {"name": "openMenu"}}}, {"id": "menu_anchor_word", "component": "Text", "text": "More"}, {"id": "m_edit", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Edit", "icon": "edit", "shortcut": "E", "action": {"event": {"name": "edit"}}}, {"id": "m_print", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Print the bill", "icon": "print", "shortcut": "Ctrl+Shift+P", "action": {"event": {"name": "print"}}}, {"id": "m_long", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Print the bill for every single guest sitting at the patio table", "icon": "print", "shortcut": "Ctrl+Shift+L", "action": {"event": {"name": "printLong"}}}, {"id": "context", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "ContextMenu", "children": ["target", "c_print"]}, {"id": "target", "component": "Button", "child": "target_word", "action": {"event": {"name": "target"}}}, {"id": "target_word", "component": "Text", "text": "Table 4"}, {"id": "c_print", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "MenuItem", "label": "Print the bill", "icon": "print", "shortcut": "Ctrl+Shift+P", "action": {"event": {"name": "ctxPrint"}}}]}}
+{"expect": {"data": {"/menu": false}}}
+{"tap": "menu"}
+{"expect": {"data": {"/menu": true}, "a11y": {"m_edit": {"role": "menuitem", "name": "Edit", "description": "E"}, "m_print": {"role": "menuitem", "name": "Print the bill", "description": "Ctrl+Shift+P"}, "m_long": {"role": "menuitem", "name": "Print the bill for every single guest sitting at the patio table", "description": "Ctrl+Shift+L"}}}}
+{"key": ["p", "control", "shift"]}
+{"expect": {"actions": [{"name": "print", "sourceComponentId": "m_print"}], "data": {"/menu": false}}}
+{"tap": "target"}
+{"expect": {"actions": [{"name": "target", "sourceComponentId": "target"}]}}
+{"key": "ContextMenu"}
+{"expect": {"a11y": {"c_print": {"role": "menuitem", "name": "Print the bill", "description": "Ctrl+Shift+P"}}}}
+{"key": "Escape"}
+{"expect": {}}

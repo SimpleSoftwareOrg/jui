@@ -13,6 +13,8 @@ enum {
     code_down = records_key_named_base + records_named_arrow_down,
     code_home = records_key_named_base + records_named_home,
     code_end = records_key_named_base + records_named_end,
+    code_shift = records_key_named_base + records_named_shift,
+    code_meta = records_key_named_base + records_named_meta,
     command_bits = records_modifier_control | records_modifier_meta
 };
 
@@ -158,7 +160,7 @@ bool collection_key(JuiEngine *engine, const RecordsKey *key) {
     jui_frame_enter(engine);
     uint32_t index = parts_focused_target(engine);
     uint32_t container = index != jui_row_none ? jui_frame_selection_container(engine, engine->frame.targets[index].node) : jui_row_none;
-    if (container == jui_row_none) {
+    if (container == jui_row_none || (key->code >= code_shift && key->code <= code_meta)) {
         return false;
     }
     engine->focus.keyboard = jui_focus_shown;

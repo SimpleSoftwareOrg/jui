@@ -1,0 +1,79 @@
+{"scenario": {"title": "Select multi-letter type-ahead: typing s then o in an open Select finds Sofia and Enter writes Sofia; s then s steps to Sliven; s then v finds Varna; s then ArrowDown then o counts o alone; Cyrillic с then о finds София; close and reopen resets the prefix; multiple mode moves focus without choosing; closed field ignores two letters", "matrix": ["ant-light-comfortable", "material-dark-comfortable"]}}
+{"viewport": [390, 600]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"city": [], "open": false, "cyr": [], "cyrOpen": false, "many": [], "manyOpen": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["city", "cyr", "many"]}, {"id": "city", "component": "Select", "label": "City", "placeholder": "Choose", "value": {"@path": "/city"}, "open": {"@path": "/open"}, "children": ["v0", "v1", "v2", "v3"], "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "v0", "component": "SelectOption", "label": "Sandanski", "value": "Sandanski", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "v1", "component": "SelectOption", "label": "Sliven", "value": "Sliven", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "v2", "component": "SelectOption", "label": "Sofia", "value": "Sofia", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "v3", "component": "SelectOption", "label": "Varna", "value": "Varna", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "cyr", "component": "Select", "label": "Град", "placeholder": "Pick", "value": {"@path": "/cyr"}, "open": {"@path": "/cyrOpen"}, "children": ["c0", "c1", "c2", "c3"], "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "c0", "component": "SelectOption", "label": "Сандански", "value": "Сандански", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "c1", "component": "SelectOption", "label": "Сливен", "value": "Сливен", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "c2", "component": "SelectOption", "label": "София", "value": "София", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "c3", "component": "SelectOption", "label": "Варна", "value": "Варна", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "many", "component": "Select", "label": "Many", "placeholder": "Pick", "mode": "multiple", "value": {"@path": "/many"}, "open": {"@path": "/manyOpen"}, "children": ["m0", "m1", "m2", "m3"], "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "m0", "component": "SelectOption", "label": "Sandanski", "value": "Sandanski", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "m1", "component": "SelectOption", "label": "Sliven", "value": "Sliven", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "m2", "component": "SelectOption", "label": "Sofia", "value": "Sofia", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}, {"id": "m3", "component": "SelectOption", "label": "Varna", "value": "Varna", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1"}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "city", "data": {"/open": false, "/city/0": "$absent"}}}
+{"type": "s"}
+{"type": "o"}
+{"expect": {"focus": "city", "data": {"/open": false, "/city/0": "$absent"}}}
+{"key": "Enter"}
+{"expect": {"focus": "city", "data": {"/open": true, "/city/0": "$absent"}}}
+{"type": "s"}
+{"expect": {"focus": "v0", "data": {"/open": true, "/city/0": "$absent"}}}
+{"type": "o"}
+{"expect": {"focus": "v2", "data": {"/open": true, "/city/0": "$absent"}}}
+{"key": "Enter"}
+{"expect": {"focus": "city", "data": {"/open": false, "/city/0": "Sofia", "/city/1": "$absent"}}}
+{"key": "Enter"}
+{"expect": {"focus": "city", "data": {"/open": true}}}
+{"type": "s"}
+{"expect": {"focus": "v0", "data": {"/open": true}}}
+{"type": "s"}
+{"expect": {"focus": "v1", "data": {"/open": true}}}
+{"type": "s"}
+{"expect": {"focus": "v2", "data": {"/open": true}}}
+{"type": "s"}
+{"expect": {"focus": "v0", "data": {"/open": true}}}
+{"type": "v"}
+{"expect": {"focus": "v3", "data": {"/open": true}}}
+{"type": "s"}
+{"expect": {"focus": "v0", "data": {"/open": true}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "v1", "data": {"/open": true}}}
+{"type": "o"}
+{"expect": {"focus": "v1", "data": {"/open": true}}}
+{"type": "s"}
+{"expect": {"focus": "v2", "data": {"/open": true}}}
+{"type": "s"}
+{"expect": {"focus": "v0", "data": {"/open": true}}}
+{"key": "Escape"}
+{"expect": {"focus": "city", "data": {"/open": false}}}
+{"key": "Enter"}
+{"expect": {"focus": "city", "data": {"/open": true}}}
+{"type": "o"}
+{"expect": {"focus": "city", "data": {"/open": true}}}
+{"key": "Escape"}
+{"expect": {"focus": "city", "data": {"/open": false}}}
+{"key": "Tab"}
+{"expect": {"focus": "cyr", "data": {"/cyrOpen": false}}}
+{"key": "Enter"}
+{"expect": {"focus": "cyr", "data": {"/cyrOpen": true}}}
+{"type": "с"}
+{"expect": {"focus": "c0", "data": {"/cyrOpen": true, "/cyr/0": "$absent"}}}
+{"type": "о"}
+{"expect": {"focus": "c2", "data": {"/cyrOpen": true, "/cyr/0": "$absent"}}}
+{"key": "Enter"}
+{"expect": {"focus": "cyr", "data": {"/cyrOpen": false, "/cyr/0": "София", "/cyr/1": "$absent"}}}
+{"key": "Tab"}
+{"expect": {"focus": "many", "data": {"/manyOpen": false}}}
+{"key": "Enter"}
+{"expect": {"focus": "many", "data": {"/manyOpen": true}}}
+{"type": "s"}
+{"expect": {"focus": "m0", "data": {"/manyOpen": true, "/many/0": "$absent"}}}
+{"type": "o"}
+{"expect": {"focus": "m2", "data": {"/manyOpen": true, "/many/0": "$absent"}}}
+{"type": "s"}
+{"expect": {"focus": "m0", "data": {"/manyOpen": true, "/many/0": "$absent"}}}
+{"key": "Escape"}
+{"expect": {"focus": "many", "data": {"/manyOpen": false, "/many/0": "$absent"}}}
+{"key": "Enter"}
+{"expect": {"focus": "many", "data": {"/manyOpen": true, "/many/0": "$absent"}}}
+{"key": "ArrowDown"}
+{"expect": {"focus": "m0", "data": {"/manyOpen": true, "/many/0": "$absent"}}}
+{"type": "o"}
+{"expect": {"focus": "m0", "data": {"/manyOpen": true, "/many/0": "$absent"}}}
+{"key": "Escape"}
+{"expect": {"focus": "many", "data": {"/manyOpen": false, "/many/0": "$absent"}}}

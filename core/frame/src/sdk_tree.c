@@ -229,11 +229,45 @@ uint32_t sdk_opens(SdkNode node) {
     return marked(marks->menus, node) ? sdk_opens_menu : sdk_opens_panel;
 }
 
+__attribute__((minsize)) void jui_frame_hide_unmounted(JuiFrame *frame, uint32_t node) {
+    if (node < frame->nodes && !jui_frame_hidden(frame, node)) {
+        jui_frame_hide(frame, node);
+        mark(frame->unmounted, node);
+    }
+}
+
+__attribute__((minsize)) void jui_frame_hide_below(JuiFrame *frame, uint32_t node) {
+    if (marked(frame->unmounted, frame->parent[node])) {
+        jui_frame_hide_unmounted(frame, node);
+    } else {
+        jui_frame_hide(frame, node);
+    }
+}
+
+__attribute__((minsize)) static void show_range(JuiFrame *frame, uint32_t node) {
+    uint32_t first = frame->first[node];
+    for (uint32_t child = first; child < first + frame->count[node]; child++) {
+        uint32_t word = child / jui_frame_hidden_bits;
+        uint32_t mask = frame->unmounted[word] & (uint32_t)1 << (child % jui_frame_hidden_bits);
+        frame->hidden[word] &= ~mask;
+        frame->unmounted[word] &= ~mask;
+    }
+}
+
+__attribute__((minsize)) void jui_frame_show_children(JuiFrame *frame, uint32_t node) {
+    if (jui_frame_is_pane(frame, node)) {
+        return;
+    }
+    show_range(frame, node);
+    uint32_t pane = jui_frame_pane_of(frame, node);
+    if (pane != jui_row_none) {
+        show_range(frame, pane);
+    }
+}
+
 void sdk_hide(SdkNode child) {
     if (context_node(child)) {
-        JuiFrame *frame = &context_engine()->frame;
-        jui_frame_hide(frame, child);
-        frame->unmounted[child / jui_frame_hidden_bits] |= (uint32_t)1 << (child % jui_frame_hidden_bits);
+        jui_frame_hide_unmounted(&context_engine()->frame, child);
     }
 }
 

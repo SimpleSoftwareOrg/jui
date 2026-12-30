@@ -13,6 +13,8 @@ import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const control = 2;
+const shift = 8;
+const bulgarian = { a: '\u0430', c: '\u0446', v: '\u0436', x: '\u044c', z: '\u0437', Z: '\u0417' };
 const wait = 5000;
 const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const messages = [
@@ -42,8 +44,8 @@ const selectionScript = `(() => {
   window.Worker.prototype = Native.prototype;
 })();`;
 
-async function key(session, name, modifiers = 0) {
-  const event = { key: name, code: name.length === 1 ? `Key${name.toUpperCase()}` : name, windowsVirtualKeyCode: codes[name], modifiers };
+async function key(session, name, modifiers = 0, shown = name) {
+  const event = { key: shown, code: name.length === 1 ? `Key${name.toUpperCase()}` : name, windowsVirtualKeyCode: codes[name], modifiers };
   const extra = modifiers && commands[name] ? { commands: [commands[name]] } : {};
   await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event, ...extra });
   await session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
@@ -80,6 +82,12 @@ async function waitClipboard(session, wanted) {
     got = await evaluate(session, 'navigator.clipboard.readText()');
   }
   return got;
+}
+
+async function clipboard(session, wanted, what, failures) {
+  const got = await waitClipboard(session, wanted);
+  console.log(`${got === wanted ? 'ok  ' : 'FAIL'} ${what}: ${JSON.stringify(got)}`);
+  if (got !== wanted) failures.push(what);
 }
 
 async function value(session, wanted, what, failures) {
@@ -165,6 +173,45 @@ async function main() {
     await selectInTextarea(session, 3, 3);
     await recompose(session, 0, 5, ['Table', 'Tables']);
     await value(session, 'Tables 7b', 'a recomposed word around the caret is replaced whole', failures);
+    await key(session, 'a', control, bulgarian.a);
+    await selected(session, 9);
+    console.log('ok   Cyrillic Ctrl+A selects all');
+    await mark(session);
+    await key(session, 'c', control, bulgarian.c);
+    await clipboard(session, 'Tables 7b', 'Cyrillic Ctrl+C copies the selection', failures);
+    await mark(session);
+    await key(session, 'x', control, bulgarian.x);
+    await clipboard(session, 'Tables 7b', 'Cyrillic Ctrl+X copies before deleting', failures);
+    await value(session, '', 'Cyrillic Ctrl+X deletes the selection', failures);
+    await key(session, 'v', control, bulgarian.v);
+    await value(session, 'Tables 7b', 'Cyrillic Ctrl+V pastes the cut text back', failures);
+    await key(session, 'z', control, bulgarian.z);
+    await value(session, '', 'Cyrillic Ctrl+Z undoes the paste', failures);
+    await key(session, 'z', control | shift, bulgarian.Z);
+    await value(session, 'Tables 7b', 'Cyrillic Ctrl+Shift+Z redoes the paste', failures);
+    await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Control', code: 'ControlLeft', windowsVirtualKeyCode: 17, modifiers: control });
+    await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: bulgarian.z, code: 'KeyZ', windowsVirtualKeyCode: codes.z, modifiers: control });
+    await value(session, '', 'Cyrillic Ctrl+Z before Control is released undoes', failures);
+    await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Control', code: 'ControlLeft', windowsVirtualKeyCode: 17, modifiers: 0 });
+    await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: bulgarian.z, code: 'KeyZ', windowsVirtualKeyCode: codes.z, modifiers: 0 });
+    await sleep(100);
+    await value(session, '', 'releasing the Cyrillic key after Control changes nothing and types nothing', failures);
+    const ownLost = await evaluate(session, `(() => {
+      const lost = [];
+      for (const target of [document.querySelector('textarea'), document.getElementById('screen')]) {
+        for (const [key, code] of [['${bulgarian.c}', 'KeyC'], ['${bulgarian.v}', 'KeyV'], ['${bulgarian.x}', 'KeyX'], ['\\u0440', 'KeyR']]) {
+          const event = new KeyboardEvent('keydown', { key, code, ctrlKey: true, bubbles: true, cancelable: true });
+          if (!target.dispatchEvent(event)) lost.push(target.tagName + ' cancelled Ctrl+' + code);
+        }
+        for (const [key, code] of [['${bulgarian.c}', 'Comma'], ['Ä', 'Quote'], ['ç', 'KeyC']]) {
+          const event = new KeyboardEvent('keydown', { key, code, ctrlKey: true, bubbles: true, cancelable: true });
+          if (target.dispatchEvent(event)) lost.push(target.tagName + ' left Ctrl+' + key + '/' + code + ' to the browser');
+        }
+      }
+      return lost.join('; ');
+    })()`);
+    console.log(`${ownLost ? 'FAIL' : 'ok  '} Cyrillic Ctrl+C/V/X/R stay the browser's; non-Key codes and Latin letters are unchanged${ownLost ? `: ${ownLost}` : ''}`);
+    if (ownLost) failures.push('Cyrillic own chords');
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     if (lines.length) { console.log(`FAIL console: ${lines.join(' | ')}`); failures.push('console'); }
     await key(session, 'Tab');
@@ -178,6 +225,12 @@ async function main() {
     const copied = await waitClipboard(session, 'kept');
     console.log(`${copied === 'kept' ? 'ok  ' : 'FAIL'} a read-only field copies its selection: ${JSON.stringify(copied)}`);
     if (copied !== 'kept') failures.push('read-only copy');
+    const imeBeforeBg = await evaluate(session, 'window.__imeSeen');
+    await key(session, 'a', control, bulgarian.a);
+    await until(session, `window.__imeSeen > ${imeBeforeBg} ? "x" : null`, wait, 'the answer to Cyrillic select-all in the read-only field');
+    await mark(session);
+    await key(session, 'c', control, bulgarian.c);
+    await clipboard(session, 'kept', 'a read-only field copies its selection with Cyrillic Ctrl+A and Ctrl+C', failures);
   } finally {
     chrome.kill('SIGTERM');
     server.close();

@@ -457,6 +457,7 @@ function collect(state) {
   const [agent, person] = state.recordSources;
   let [pointers, messages, others] = [0, 0, false];
   state.recordSources.forEach((source) => fill(state, source));
+  state.felt?.hear(person);
   each(person, (is, sequence, end) => {
     state.seenSeq = sequence;
     state.unanswered ||= is === kind.text || is === kind.key;
@@ -529,6 +530,7 @@ function frame(state) {
 function present(state, tick) {
   // A frame with a broken shader counts, and shows nothing.
   if (!state.drawnCount++) Promise.resolve(state.fault).then((wrong) => wrong || state.post({ type: 'drawn' }));
+  state.felt?.drawn();
   if (!state.debugMode) return;
   const submitted = now();
   state.gpu.device.queue.onSubmittedWorkDone().then(() => state.post({ type: 'frame', tick, submitted, done: now(), drawn: state.drawnCount }));
@@ -701,6 +703,7 @@ export async function startRender(message, post, raf) {
   if (wrong) throw Error(`${file}: ${wrong.message}`);
   post({ type: 'ready', adapter: info, started, at: now(), isolated: self.crossOriginIsolated === true, format: state.gpu.format });
   wake(state);
+  if (config.felt) import('./felt.js').then(({ open }) => open(state, each)).catch(() => {}); // a page that cannot measure works all the same
   return state;
 }
 

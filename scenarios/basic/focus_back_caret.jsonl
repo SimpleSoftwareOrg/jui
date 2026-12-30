@@ -1,0 +1,100 @@
+{"scenario": {"title": "After a Dialog closes, a field keeps its caret and selection instead of jumping to the start or selecting all (#2249)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [600, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "inner": "", "pay": 0, "o": false, "o2": false}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["field", "pay", "open_btn", "dialog"]}, {"id": "field", "component": "TextField", "label": "Text", "value": {"@path": "/t"}}, {"id": "pay", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "MoneyInput", "label": "Pay", "value": {"@path": "/pay"}, "currency": "EUR", "locale": "en-GB"}, {"id": "open_btn", "component": "Button", "child": "open_t", "action": {"event": {"name": "open"}}}, {"id": "open_t", "component": "Text", "text": "Open"}, {"id": "dialog", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Dialog", "open": {"@path": "/o"}, "children": ["ok", "inner_field", "dialog2"]}, {"id": "ok", "component": "Button", "child": "ok_t", "action": {"event": {"name": "ok"}}}, {"id": "ok_t", "component": "Text", "text": "OK"}, {"id": "inner_field", "component": "TextField", "label": "Inner", "value": {"@path": "/inner"}}, {"id": "dialog2", "@catalogId": "io.github.simplesoftwareorg.jui.overlay.v1", "component": "Dialog", "title": "Second", "open": {"@path": "/o2"}, "children": ["ok2"]}, {"id": "ok2", "component": "Button", "child": "ok2_t", "action": {"event": {"name": "ok2"}}}, {"id": "ok2_t", "component": "Text", "text": "OK"}]}}
+{"tap": "field"}
+{"type": "ab"}
+{"expect": {"data": {"/t": "ab"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"focus": "ok"}}
+{"key": "Escape"}
+{"expect": {"focus": "field", "edit": {"selection": [2, 2]}}}
+{"type": "c"}
+{"expect": {"data": {"/t": "abc"}}}
+{"key": "Backspace"}
+{"expect": {"focus": "field", "edit": {"selection": [2, 2]}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"focus": "ok"}}
+{"key": "Tab"}
+{"expect": {"focus": "inner_field"}}
+{"key": "Tab"}
+{"expect": {"focus": "ok"}}
+{"key": "Escape"}
+{"expect": {"focus": "field", "edit": {"selection": [2, 2]}}}
+{"type": "c"}
+{"expect": {"data": {"/t": "abc"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/t", "value": "abc def"}}
+{"key": "End"}
+{"key": ["ArrowLeft", "shift"]}
+{"key": ["ArrowLeft", "shift"]}
+{"key": ["ArrowLeft", "shift"]}
+{"expect": {"edit": {"selection": [7, 4]}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"focus": "ok"}}
+{"key": "Tab"}
+{"expect": {"focus": "inner_field"}}
+{"key": "Tab"}
+{"expect": {"focus": "ok"}}
+{"key": "Escape"}
+{"expect": {"focus": "field", "edit": {"selection": [7, 4]}}}
+{"type": "x"}
+{"expect": {"data": {"/t": "abc x"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/t", "value": "abcdef"}}
+{"key": "End"}
+{"expect": {"edit": {"selection": [6, 6]}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"focus": "ok"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/t", "value": "xy"}}
+{"key": "Escape"}
+{"expect": {"focus": "field", "edit": {"selection": [2, 2]}}}
+{"type": "z"}
+{"expect": {"data": {"/t": "xyz"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/t", "value": "mn"}}
+{"key": "End"}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"focus": "ok"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": false}}
+{"expect": {"focus": "field", "edit": {"selection": [2, 2]}}}
+{"type": "o"}
+{"expect": {"data": {"/t": "mno"}}}
+{"key": "Tab"}
+{"expect": {"focus": "pay"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": "field", "edit": {"selection": [0, 3]}}}
+{"key": "End"}
+{"expect": {"edit": {"selection": [3, 3]}}}
+{"tap": "open_btn"}
+{"expect": {"focus": "open_btn", "actions": [{"name": "open"}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"focus": "ok"}}
+{"key": "Escape"}
+{"expect": {"focus": "open_btn"}}
+{"tap": "field"}
+{"key": "End"}
+{"expect": {"edit": {"selection": [3, 3]}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"focus": "ok"}}
+{"key": "Tab"}
+{"expect": {"focus": "inner_field"}}
+{"type": "1234"}
+{"expect": {"data": {"/inner": "1234"}, "edit": {"selection": [4, 4]}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o2", "value": true}}
+{"expect": {"focus": "ok2"}}
+{"key": "Escape"}
+{"expect": {"focus": "inner_field", "edit": {"selection": [4, 4]}}}
+{"type": "5"}
+{"expect": {"data": {"/inner": "12345"}}}
+{"key": "Escape"}
+{"expect": {"focus": "field", "edit": {"selection": [3, 3]}}}
+{"type": "d"}
+{"expect": {"data": {"/t": "mnod"}}}
+{"tap": "pay"}
+{"type": "34"}
+{"expect": {"data": {"/pay": 3400}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/o", "value": true}}
+{"expect": {"focus": "ok"}}
+{"key": "Escape"}
+{"expect": {"focus": "pay"}}
+{"type": "5"}
+{"expect": {"data": {"/pay": 34500}}}

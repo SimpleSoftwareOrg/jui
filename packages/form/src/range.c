@@ -29,11 +29,15 @@ static uint32_t cursor(SdkNode node) {
     uint32_t moved = sdk_state(node) & form_serial_mask;
     uint32_t start = form_serial_in(node, form_date_range_picker_start);
     uint32_t least = form_serial_in(node, form_date_range_picker_min);
-    uint32_t fallback = least != 0 ? least : form_serial(form_today());
+    uint32_t most = form_serial_in(node, form_date_range_picker_max);
     if (moved != 0) {
         return moved;
     }
-    return start != 0 ? start : fallback;
+    if (start != 0) {
+        return start;
+    }
+    uint32_t today = form_serial(form_today());
+    return form_more(least, most != 0 ? form_less(today, most) : today);
 }
 
 static FormDayMarks marks_of(SdkNode node) {
@@ -200,6 +204,7 @@ static void describe_pending(SdkNode node, uint32_t chosen) {
 }
 
 void form_range_paint(SdkNode node, SdkPoint point, SdkSize size) {
+    form_month_drop_pan(node);
     if (sdk_mark(node) != 0 && pending(node) == 0) {
         forget(node);
     }
@@ -262,16 +267,20 @@ static bool outside_grid(SdkNode node, SdkPoint where) {
 }
 
 static uint32_t pressed(SdkNode node, SdkPoint where) {
-    uint32_t keep = sdk_state(node) & form_serial_mask;
+    uint32_t mouse = (uint32_t)form_pan_mouse << form_pan_shift;
+    uint32_t keep = (sdk_state(node) & form_serial_mask) | mouse;
     uint32_t hit = part_of(node, where);
     if (hit == field_held) {
         sdk_set_state(node, keep | field_held);
     } else if (hit == form_hit_previous || hit == form_hit_next) {
         sdk_set_state(node, keep | (hit == form_hit_previous ? held_previous : held_next));
     } else if (hit != form_hit_none) {
-        sdk_set_state(node, hit | held_day);
+        FormDayMarks marks = marks_of(node);
+        sdk_set_state(node, form_allowed(&marks, hit) ? (hit | mouse | held_day) : keep);
     } else if (opened(node) && outside_grid(node, where)) {
         sdk_set_state(node, keep | outside_held);
+    } else {
+        sdk_set_state(node, keep);
     }
     return 1;
 }
@@ -279,6 +288,15 @@ static uint32_t pressed(SdkNode node, SdkPoint where) {
 static void paged(SdkNode node, uint32_t state) {
     uint32_t serial = form_months_moved(cursor(node), (state & held_previous) != 0 ? -1 : 1);
     sdk_set_state(node, serial);
+}
+
+static uint32_t panned(SdkNode node, uint32_t argument) {
+    int32_t delta = 0;
+    uint32_t used = opened(node) ? form_month_pan(node, argument, &delta) : 0;
+    if (delta != 0) {
+        sdk_set_state(node, form_months_moved(cursor(node), delta) | ((uint32_t)form_pan_turned << form_pan_shift));
+    }
+    return used;
 }
 
 static uint32_t released(SdkNode node, uint32_t inside) {
@@ -308,6 +326,7 @@ static uint32_t closed_key(SdkNode node, uint32_t key) {
 }
 
 static uint32_t keyed(SdkNode node, uint32_t key) {
+    sdk_set_state(node, (sdk_state(node) & form_serial_mask) | form_month_mouse(node));
     if (!opened(node)) {
         return closed_key(node, key);
     }
@@ -323,7 +342,7 @@ static uint32_t keyed(SdkNode node, uint32_t key) {
     if (next == 0 || next > form_serial_mask) {
         return 0;
     }
-    sdk_set_state(node, next);
+    sdk_set_state(node, next | form_month_mouse(node));
     return 1;
 }
 
@@ -339,6 +358,8 @@ uint32_t form_range_event(SdkNode node, uint32_t kind, uint32_t argument) {
     case sdk_event_parts: return word_of(node);
     case sdk_event_press: return pressed(node, argument);
     case sdk_event_release: return released(node, argument);
+    case sdk_event_scroll: return panned(node, argument);
+    case sdk_event_context: return form_month_context(node);
     case sdk_event_key: return keyed(node, argument);
     default: return 0;
     }

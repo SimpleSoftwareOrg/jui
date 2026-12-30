@@ -32,10 +32,11 @@ check "House rules of the C files (tools/style)" 'tools/style/tests/style_test.s
 check "Every key of a component is in its catalog (tools/scenario)" 'tools/scenario/tests/unknown_keys_test.sh; node tools/scenario/js/unknown_keys.mjs scenarios'
 check "A change to typed text plays coalescing on the scenarios that type (tools/scenario/tests)" 'tools/scenario/tests/changed_variants_test.sh'
 check "The self test of the scenario tools plays every step and names what is red (tools/scenario/tests)" 'tools/scenario/tests/beside_test.sh'
-check "Tests of the budget tools (tools/budget/tests)" 'tools/budget/tests/check_test.sh; tools/budget/tests/ledger_test.sh'
+check "Tests of the budget tools (tools/budget/tests)" 'tools/budget/tests/check_test.sh; tools/budget/tests/reasons_test.sh; tools/budget/tests/ledger_test.sh'
 check "The meter of the check work counts right (tools/work/tests)" 'node tools/work/tests/meter_test.mjs'
 check "Main reuses only a green merge group run (tools/ci/tests)" 'tools/ci/tests/reuse_test.sh'
 check "ci green is green only when every job succeeded (tools/ci/tests)" 'tools/ci/tests/green_test.sh'
+check "A results file that is cut short and a fuzz target that nobody read are red (tools/ci/tests)" 'tools/ci/tests/results_test.sh'
 check "The factory's own checks name what is red (tools/ci/tests)" 'tools/ci/tests/factory_check_test.sh'
 check "A stalled apt-get is retried and ends (tools/ci/tests)" 'tools/ci/tests/apt_test.sh'
 check "What the night keeps is what the jobs read, and a wrong wasm-opt is thrown away (tools/ci/tests)" 'tools/ci/tests/kept_test.sh'
@@ -57,6 +58,7 @@ check "Package windows and catalogs (tools/packages/tests)" 'tools/packages/test
 check "Triage and ledger of the nightly fuzz campaign (tools/fuzz/tests)" 'tools/fuzz/tests/triage_test.sh > /dev/null'
 check "Shared numbers are used once and only appended (tools/registry)" '[ -z "${BASE:-}" ] || git cat-file -e "$BASE^{commit}" 2> /dev/null || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE"; tools/registry/tests/check_test.sh > /dev/null; tools/registry/check.sh'
 check "The list of the files that judge a change has a place for every file a check calls (tools/guard)" 'python3 -I tools/guard/tests/names_every_check_test.py; python3 -I tools/guard/tests/names_every_check.py'
+check "No answer of the judge is no green (tools/facts_rules/tests; build.sh runs the check on the real facts)" 'python3 -I tools/facts_rules/tests/check_test.py'
 check "The gate's structure check, no baseline (.github/ci/gate.sh)" '.github/ci/gate.sh'
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   { echo "### Gate job"; echo; echo "| Check | Result | Time |"; echo "|---|---|---|"; printf '%s\n' "${rows[@]}"; } >> "$GITHUB_STEP_SUMMARY"

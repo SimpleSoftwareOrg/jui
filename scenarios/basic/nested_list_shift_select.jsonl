@@ -1,0 +1,54 @@
+{"scenario": {"title": "Shift+click in nested Lists sharing one template (#1025): anchor stays in the clicked List in both directions, continues from the new row, survives an item inserted before the first List, and keeps same-List Shift and Control ranges", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [300, 480]}
+{"frame": 1766000000000, "time": 0}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"g": [{"id": "g0", "picked": [], "rows": [{"id": "a0", "t": "A0"}, {"id": "a1", "t": "A1"}, {"id": "a2", "t": "A2"}, {"id": "a3", "t": "A3"}, {"id": "a4", "t": "A4"}, {"id": "a5", "t": "A5"}]}, {"id": "g1", "picked": [], "rows": [{"id": "b0", "t": "B0"}, {"id": "b1", "t": "B1"}, {"id": "b2", "t": "B2"}, {"id": "b3", "t": "B3"}, {"id": "b4", "t": "B4"}, {"id": "b5", "t": "B5"}]}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/g", "componentId": "group"}}, {"id": "group", "component": "List", "children": {"path": "rows", "componentId": "item"}, "juiSelection": {"@path": "picked"}, "juiSelectionMode": "multiple"}, {"id": "item", "component": "Text", "text": {"@path": "t"}}]}}
+{"expect": {"data": {"/g/0/picked": {"$count": 0}, "/g/1/picked": {"$count": 0}}}}
+{"hover": [20, 71]}
+{"pointer": ["down", 20, 71]}
+{"pointer": ["up", 20, 71]}
+{"expect": {"data": {"/g/0/picked": {"$count": 1}, "/g/0/picked/0": "a2", "/g/1/picked": {"$count": 0}}}}
+{"hover": [20, 191]}
+{"pointer": ["down", 20, 191, "shift"]}
+{"pointer": ["up", 20, 191, "shift"]}
+{"expect": {"data": {"/g/0/picked": {"$count": 1}, "/g/0/picked/0": "a2", "/g/1/picked": {"$count": 1}, "/g/1/picked/0": "b0"}}}
+{"hover": [20, 251]}
+{"pointer": ["down", 20, 251, "shift"]}
+{"pointer": ["up", 20, 251, "shift"]}
+{"expect": {"data": {"/g/0/picked": {"$count": 1}, "/g/0/picked/0": "a2", "/g/1/picked": {"$count": 3}, "/g/1/picked/0": "b0", "/g/1/picked/1": "b1", "/g/1/picked/2": "b2"}}}
+{"key": ["ArrowDown", "shift"]}
+{"expect": {"data": {"/g/0/picked": {"$count": 1}, "/g/0/picked/0": "a2", "/g/1/picked": {"$count": 4}, "/g/1/picked/0": "b0", "/g/1/picked/3": "b3"}}}
+{"hover": [20, 311]}
+{"pointer": ["down", 20, 311, "control"]}
+{"pointer": ["up", 20, 311, "control"]}
+{"hover": [20, 251]}
+{"pointer": ["down", 20, 251, "shift"]}
+{"pointer": ["up", 20, 251, "shift"]}
+{"expect": {"data": {"/g/0/picked": {"$count": 1}, "/g/0/picked/0": "a2", "/g/1/picked": {"$count": 3}, "/g/1/picked/0": "b2", "/g/1/picked/1": "b3", "/g/1/picked/2": "b4"}}}
+{"hover": [20, 11]}
+{"pointer": ["down", 20, 11, "shift"]}
+{"pointer": ["up", 20, 11, "shift"]}
+{"expect": {"data": {"/g/0/picked": {"$count": 1}, "/g/0/picked/0": "a0", "/g/1/picked": {"$count": 3}, "/g/1/picked/0": "b2", "/g/1/picked/1": "b3", "/g/1/picked/2": "b4"}}}
+{"hover": [20, 71]}
+{"pointer": ["down", 20, 71]}
+{"pointer": ["up", 20, 71]}
+{"hover": [20, 131]}
+{"pointer": ["down", 20, 131, "shift"]}
+{"pointer": ["up", 20, 131, "shift"]}
+{"expect": {"data": {"/g/0/picked": {"$count": 3}, "/g/0/picked/0": "a2", "/g/0/picked/1": "a3", "/g/0/picked/2": "a4"}}}
+{"hover": [20, 11]}
+{"pointer": ["down", 20, 11, "shift"]}
+{"pointer": ["up", 20, 11, "shift"]}
+{"expect": {"data": {"/g/0/picked": {"$count": 3}, "/g/0/picked/0": "a0", "/g/0/picked/1": "a1", "/g/0/picked/2": "a2"}}}
+{"hover": [20, 71]}
+{"pointer": ["down", 20, 71]}
+{"pointer": ["up", 20, 71]}
+{"expect": {"data": {"/g/0/picked": {"$count": 1}, "/g/0/picked/0": "a2"}}}
+{"frame": 1766000001000, "time": 1000000}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/g", "value": [{"id": "gn", "picked": [], "rows": [{"id": "n0", "t": "N0"}, {"id": "n1", "t": "N1"}, {"id": "n2", "t": "N2"}, {"id": "n3", "t": "N3"}, {"id": "n4", "t": "N4"}, {"id": "n5", "t": "N5"}]}, {"id": "g0", "picked": ["a2"], "rows": [{"id": "a0", "t": "A0"}, {"id": "a1", "t": "A1"}, {"id": "a2", "t": "A2"}, {"id": "a3", "t": "A3"}, {"id": "a4", "t": "A4"}, {"id": "a5", "t": "A5"}]}, {"id": "g1", "picked": ["b2", "b3", "b4"], "rows": [{"id": "b0", "t": "B0"}, {"id": "b1", "t": "B1"}, {"id": "b2", "t": "B2"}, {"id": "b3", "t": "B3"}, {"id": "b4", "t": "B4"}, {"id": "b5", "t": "B5"}]}]}}
+{"expect": {}}
+{"hover": [20, 371]}
+{"pointer": ["down", 20, 371, "shift"]}
+{"pointer": ["up", 20, 371, "shift"]}
+{"expect": {"data": {"/g/0/picked": {"$count": 0}, "/g/1/picked": {"$count": 1}, "/g/1/picked/0": "a2", "/g/2/picked": {"$count": 1}, "/g/2/picked/0": "b0"}}}

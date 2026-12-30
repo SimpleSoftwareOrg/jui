@@ -4,7 +4,7 @@
 
 uint32_t jui_eval_function_bit_raw(const uint8_t *bytes, uint32_t length) {
     EvalFunction function = eval_function_of((JuiBytes){bytes, length});
-    return function == eval_function_count ? 0 : 1u << function;
+    return function == eval_function_count ? 0 : 1u << eval_place_of(function);
 }
 
 JuiExprStatus eval_local(JuiExpr *expr, const JuiData *data, EvalFunction function, const JuiRoute *route) {

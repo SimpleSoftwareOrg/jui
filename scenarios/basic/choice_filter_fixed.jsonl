@@ -1,0 +1,38 @@
+{"scenario": {"title": "The filter of a ChoicePicker with a fixed value takes letters, Backspace, Escape, Ctrl+Z, paste and composition, and opens the keyboard; the picker stays read-only, chooses nothing and tells the agent once when a person tries to choose an option; a disabled filterable picker takes nothing (#1552)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [400, 500]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["drinks", "note", "locked"]}, {"id": "drinks", "component": "ChoicePicker", "label": "Drinks", "filterable": true, "value": ["a"], "options": [{"label": "Apple", "value": "a"}, {"label": "Beer", "value": "b"}, {"label": "Cola", "value": "c"}]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/note"}}, {"id": "locked", "component": "ChoicePicker", "label": "Locked", "filterable": true, "disabled": true, "value": ["a"], "options": [{"label": "Apple", "value": "a"}, {"label": "Beer", "value": "b"}]}]}}
+{"expect": {"data": {"/note": ""}, "a11y": {"drinks": {"flags": {"readOnly": true}}, "note": {"flags": {"readOnly": false}}, "locked": {"flags": {"readOnly": true, "disabled": true}}}, "a11yRows": {"drinks": {"count": 4, "entries": [{"row": 0, "role": "textbox", "name": "Drinks", "flags": {"readOnly": false}}, {"row": 3826002221, "name": "Apple"}, {"row": 3876335077, "name": "Beer"}, {"row": 3859557459, "name": "Cola"}]}}, "told": []}}
+{"key": "Tab"}
+{"type": "b"}
+{"type": "e"}
+{"expect": {"keyboard": "text", "focus": "drinks", "edit": {"selection": [2, 2]}, "a11yRows": {"drinks": {"count": 2, "entries": [{"row": 0, "role": "textbox", "name": "Drinks", "flags": {"readOnly": false}}, {"row": 3876335077, "name": "Beer"}]}}, "told": []}}
+{"key": "Backspace"}
+{"key": "Backspace"}
+{"expect": {"keyboard": "text", "edit": {"selection": [0, 0]}, "a11yRows": {"drinks": {"count": 4, "entries": [{"row": 0, "role": "textbox"}, {"row": 3826002221, "name": "Apple"}, {"row": 3876335077, "name": "Beer"}, {"row": 3859557459, "name": "Cola"}]}}, "told": []}}
+{"type": "co"}
+{"key": ["z", "control"]}
+{"expect": {"edit": {"selection": [2, 2]}, "a11yRows": {"drinks": {"count": 2, "entries": [{"row": 0, "role": "textbox"}, {"row": 3859557459, "name": "Cola"}]}}, "told": []}}
+{"key": "Escape"}
+{"expect": {"edit": {"selection": [2, 2]}, "a11yRows": {"drinks": {"count": 2, "entries": [{"row": 0, "role": "textbox"}, {"row": 3859557459, "name": "Cola"}]}}, "told": []}}
+{"key": ["a", "control"]}
+{"key": "Backspace"}
+{"ime": {"phase": "preedit", "text": "a", "start": 1, "end": 1}}
+{"expect": {"edit": {"selection": [1, 1], "compose": [0, 1]}, "told": []}}
+{"ime": {"phase": "preedit", "text": ""}}
+{"type": "ap"}
+{"expect": {"edit": {"selection": [2, 2], "compose": [0, 0]}, "a11yRows": {"drinks": {"count": 2, "entries": [{"row": 0, "role": "textbox"}, {"row": 3826002221, "name": "Apple"}]}}, "told": []}}
+{"key": ["a", "control"]}
+{"key": "Backspace"}
+{"type": "be"}
+{"expect": {"edit": {"selection": [2, 2]}, "a11yRows": {"drinks": {"count": 2, "entries": [{"row": 0, "role": "textbox"}, {"row": 3876335077, "name": "Beer"}]}}, "told": []}}
+{"pointer": ["down", 24, 84]}
+{"pointer": ["up", 24, 84]}
+{"expect": {"actions": [], "data": {"/note": ""}, "told": [{"componentId": "drinks", "message": "The property this input writes has no path; the input is read-only"}]}}
+{"key": "ArrowDown"}
+{"key": "Space"}
+{"expect": {"actions": [], "data": {"/note": ""}, "told": []}}
+{"key": "Tab"}
+{"type": "x"}
+{"expect": {"focus": "note", "data": {"/note": "x"}, "keyboard": "text", "told": []}}

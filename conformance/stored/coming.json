@@ -1,0 +1,20 @@
+[
+{"id": "root", "component": "Column", "children": ["calm", "nights"]},
+{"id": "calm", "component": "Column", "children": {"path": "/nights/none", "componentId": "calm_words"}},
+{"id": "calm_words", "component": "Text", "juiVerbatim": true, "text": {"@path": "text"}},
+{"id": "nights", "component": "Column", "juiRows": true, "children": {"path": "/nights/rows", "componentId": "night"}},
+{"id": "night", "component": "Column", "juiRows": true, "children": ["this", "next", "later", "night_open"]},
+{"id": "this", "component": "Column", "children": {"path": "begins_this", "componentId": "this_words"}},
+{"id": "this_words", "component": "Text", "juiTone": "quiet", "text": "#### This week"},
+{"id": "next", "component": "Column", "children": {"path": "begins_next", "componentId": "next_words"}},
+{"id": "next_words", "component": "Text", "juiTone": "quiet", "text": "#### Next week"},
+{"id": "later", "component": "Column", "children": {"path": "begins_later", "componentId": "later_words"}},
+{"id": "later_words", "component": "Text", "juiTone": "quiet", "text": "#### Later"},
+{"id": "night_open", "component": "Button", "variant": "borderless", "child": "night_row", "action": {"event": {"name": "_go", "context": {"to": {"@path": "to"}}}}},
+{"id": "night_row", "component": "Row", "align": "center", "children": ["night_line", "night_go"]},
+{"id": "night_line", "component": "Row", "align": "center", "weight": 1, "children": ["night_day", "night_title", "night_end"]},
+{"id": "night_day", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "weight": 2, "text": {"@path": "day_short"}},
+{"id": "night_title", "component": "Text", "juiVerbatim": true, "weight": 7, "text": {"@path": "title_short"}},
+{"id": "night_end", "component": "Text", "juiVerbatim": true, "juiTone": "quiet", "text": {"@path": "end_words"}},
+{"id": "night_go", "component": "Icon", "name": "arrowForward", "juiTone": "quiet"}
+]

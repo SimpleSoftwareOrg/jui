@@ -19,12 +19,12 @@ void template_fail(Template *template, const char *message) {
     }
 }
 
-void template_slice(Template *template, uint32_t code, uint32_t start, uint32_t length) {
+__attribute__((minsize)) void template_slice(Template *template, uint32_t code, uint32_t start, uint32_t length) {
     RecordsProgramWriter *program = &template->protocol->program;
     records_program_text(program, code, NULL, 0);
     if (!program->failed && length > 0) {
-        program->ops[program->op_count - 1].offset = template->base + start;
-        program->ops[program->op_count - 1].length = length;
+        program->ops[program->op_count - 1].offset = (template->base + start) & UINT16_MAX;
+        program->ops[program->op_count - 1].length = length & UINT16_MAX;
     }
 }
 

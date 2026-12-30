@@ -4,4 +4,4 @@ A change whose work (tools/work) is knowingly dearer than main plus 2 % (at leas
 
 (tools/budget/check.sh).
 
-The why says what the change buys. Up to 5 % over main the author writes the line himself; more than 5 % needs a maintainer's agreement first.
+The why says what the change buys, in one new sentence of at least five different words (tools/budget/reasons.sh). Up to 5 % over main the author writes the line himself; more than 5 % needs a maintainer's agreement first.

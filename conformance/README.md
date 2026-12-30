@@ -2,7 +2,7 @@
 
 `conformance/run.sh A2UI_DIR` runs the A2UI v1.0 conformance suites of an a2ui checkout (at the commit of `a2ui.version`) against
 `//protocol:protocol` and holds the result to the shrink-only `baseline.txt`; the header of `run.sh` says how, the CI job
-`conformance` runs it on every pull request. `tools/gen_cases.py` turns each case into C tables, `tests/runner` runs them and
+`conformance` runs it on every pull request, and `.github/factory/conformance.sh` where the files of a2ui are at hand. `tools/gen_cases.py` turns each case into C tables, `tests/runner` runs them and
 `tests/model` folds the records into a reference model the runner compares with the case's expectations.
 
 Each case ends in one of four columns: **pass**; **fail (baseline)**, which only `baseline.txt` may hold; **not implemented**,
@@ -65,6 +65,7 @@ At a2ui `1dec625a` (`a2ui.version`): 705 pass, 0 fail (baseline), 7 not implemen
 | url_security_policy | a URL policy for media, navigation and embeds | none yet | other: a proposal (`specification/proposals/url_security_policy.md`), not part of v1.0; no upstream core harness runs it (#4045) |
 | data_context | v0.9 | none | other |
 | jui_basic_extensions | JUI's Basic extension properties and their capabilities key ([above](#juis-own-cases)) | protocol | pass |
+| jui_stored | `conformance/stored/<name>.json`, screens as an application keeps them for years, each a list of components, one a line: every build must accept each of them in strict mode with all catalogs of this repository. Files are added and never changed; most are screens of the public repository SimpleSoftwareOrg/Simple | protocol | pass |
 | jui_package_catalogs | package enumeration values as numbers, the nine known catalogs and the catalog cap in one connection ([above](#juis-own-cases)) | protocol | pass |
 
 The baseline is empty. `data_model/test_data_model_rejects_excessive_list_index` is counted as other (not applicable): it

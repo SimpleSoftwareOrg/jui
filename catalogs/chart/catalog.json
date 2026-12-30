@@ -41,6 +41,14 @@
           ],
           "default": "auto"
         },
+        "unknown": {
+          "$ref": "#/$defs/NumberList",
+          "description": "Line, Bar: 1 for each entry of `values` that is not known, 0 for the others; entries that are missing count as 0. The number sent there is not used: the place stays empty with a mark, the scale and a stack leave it out, a line breaks, and the tooltip says `unknownLabel`."
+        },
+        "unknownLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The words for a value that is not known, in the tooltip and for a screen reader. Without it: `not known`."
+        },
         "weight": {
           "$ref": "#/$defs/Weight"
         }
@@ -185,6 +193,14 @@
           "type": "number",
           "description": "The height of the pie in pixels. Where the legend would cut a name beside the pie it goes under it, and the chart is higher by the legend.",
           "default": 200
+        },
+        "unknown": {
+          "$ref": "#/$defs/NumberList",
+          "description": "1 for each entry of `values` that is not known, 0 for the others; entries that are missing count as 0. It has no slice, the total and the shares leave it out, and the legend says `unknownLabel` beside its name."
+        },
+        "unknownLabel": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The words for a value that is not known, in the legend, in the tooltip and for a screen reader. Without it: `not known`."
         },
         "weight": {
           "$ref": "#/$defs/Weight"

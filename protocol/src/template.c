@@ -73,7 +73,7 @@ static void unescaped(Template *template, uint32_t start, uint32_t length) {
         kept++;
         place++;
     }
-    instruction->length = kept;
+    instruction->length = kept & UINT16_MAX;
     program->pool_used = instruction->offset + kept;
 }
 
@@ -109,7 +109,7 @@ static bool number_start(const Template *template) {
     return digit(template_peek(template, signed_start)) || (template_peek(template, signed_start) == '.' && digit(template_peek(template, signed_start + 1)));
 }
 
-static void skip_number(Template *template) {
+__attribute__((minsize)) static void skip_number(Template *template) {
     template->place += sign(template_peek(template, 0)) ? 1 : 0;
     while (digit(template_peek(template, 0)) || template_peek(template, 0) == '.') {
         template->place++;
@@ -185,7 +185,7 @@ static uint32_t path_size(const Template *template) {
     return mark ? 1 : template_identifier_size(template, template->place, xid_continue);
 }
 
-static bool scan_token(Template *template) {
+__attribute__((minsize)) static bool scan_token(Template *template) {
     if (template_peek(template, 0) == '@') {
         bool valid = system_name(template);
         if (!valid) {
@@ -273,7 +273,7 @@ static void resolve_nested(Template *template, const TemplateFrame *frame) {
     const ProtocolCatalog *catalog = catalog_table(protocol, template->catalog);
     RecordsOp *call = &protocol->program.ops[protocol->program.op_count - 1];
     ProtocolText name = {template->text + frame->name, frame->name_length};
-    call->count = template->catalog;
+    call->count = template->catalog & UINT16_MAX;
     call->index = catalog_function(catalog, &name);
     bool open = (catalog->flags & catalog_open_functions) != 0;
     if (call->index == RECORDS_NONE && !open && protocol->strict) {

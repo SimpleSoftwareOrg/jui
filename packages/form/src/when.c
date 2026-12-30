@@ -168,19 +168,6 @@ static uint32_t released(SdkNode node, uint32_t inside, uint32_t value, bool ope
     return 1;
 }
 
-static uint32_t move_time_index(uint32_t key, uint32_t index, uint32_t first, uint32_t last) {
-    if (key == sdk_key_home) {
-        return first;
-    }
-    if (key == sdk_key_end) {
-        return last;
-    }
-    if (key == sdk_key_up) {
-        return index > first ? index - 1 : first;
-    }
-    return key == sdk_key_down ? (index < last ? index + 1 : last) : form_when_time_unset;
-}
-
 static uint32_t selected_time_index(SdkNode node, uint32_t value, const WhenRule *rule, uint32_t first) {
     uint32_t index = form_when_time_cursor(node);
     if (index != form_when_time_unset) {
@@ -208,11 +195,12 @@ static uint32_t key_in_times(SdkNode node, uint32_t key, uint32_t value, const W
     if (key == sdk_key_left || key == sdk_key_enter || key == sdk_key_space) {
         return act_in_times(node, key, index, value);
     }
-    uint32_t next = move_time_index(key, index, first, last);
-    if (next != form_when_time_unset) {
-        reveal_time(node, next, value, rule);
+    if (!form_list_key(key)) {
+        return 0;
     }
-    return next != form_when_time_unset ? 1 : 0;
+    uint32_t place = form_less(index > first ? index - first : 0, last - first);
+    reveal_time(node, first + form_list_target(place, last - first, key), value, rule);
+    return 1;
 }
 
 static uint32_t key_in_month(SdkNode node, uint32_t key, uint32_t value, const WhenRule *rule) {

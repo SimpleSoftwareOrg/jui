@@ -5,6 +5,9 @@ const aligns = { u32: 4, i32: 4, u64: 8, i64: 8, f64: 8, span: 4, index: 4, opti
 
 export const NONE = 0xffffffff;
 export const NO_CATALOG = 0xffff;
+const programHeader = 4;
+const opBytes = 8;
+const noCatalog = 0xff;
 export const headerBytes = 16;
 const alignUp = (value, align) => Math.ceil(value / align) * align;
 
@@ -124,14 +127,18 @@ export class ProgramWriter {
   }
 
   finish() {
-    const start = 8 + this.ops.length * 20;
+    const start = programHeader + this.ops.length * opBytes;
     const blob = new Uint8Array(start + this.poolBytes);
     const view = new DataView(blob.buffer);
-    view.setUint32(0, this.ops.length, true);
-    view.setUint32(4, this.poolBytes, true);
+    view.setUint16(0, this.ops.length, true);
+    view.setUint16(2, this.poolBytes, true);
     this.ops.forEach((op, position) => {
-      const at = 8 + position * 20;
-      [op.code, op.count, op.index, op.length ? op.offset + start : 0, op.length].forEach((word, slot) => view.setUint32(at + slot * 4, word, true));
+      const at = programHeader + position * opBytes;
+      const call = op.code === this.table.ops.call;
+      const named = call || op.code === this.table.ops.component;
+      view.setUint8(at, op.code);
+      view.setUint8(at + 1, call ? Math.min(op.count, noCatalog) : 0);
+      [named ? op.index : op.count, op.length ? op.offset + start : 0, op.length].forEach((word, slot) => view.setUint16(at + 2 + slot * 2, word, true));
     });
     let at = start;
     for (const piece of this.pool) {
@@ -146,10 +153,11 @@ export function evaluateConstant(table, blob) {
   const view = new DataView(blob.buffer, blob.byteOffset, blob.byteLength);
   const names = Object.fromEntries(Object.entries(table.ops).map(([name, code]) => [code, name]));
   const stack = [];
-  const count = view.getUint32(0, true);
+  const count = view.getUint16(0, true);
   for (let position = 0; position < count; position++) {
-    const at = 8 + position * 20;
-    const [code, size, , offset, length] = [0, 1, 2, 3, 4].map((slot) => view.getUint32(at + slot * 4, true));
+    const at = programHeader + position * opBytes;
+    const code = view.getUint8(at);
+    const [size, offset, length] = [1, 2, 3].map((slot) => view.getUint16(at + slot * 2, true));
     const operand = blob.subarray(offset, offset + length);
     stack.push(constantOp(names[code], size, operand, stack));
   }

@@ -29,7 +29,7 @@ static jstring cache_path_of(JNIEnv *env, jobject activity) {
     return android_cleared(env, "cache directory unknown") ? NULL : (jstring)path;
 }
 
-static bool join(char *target, const char *first, const char *second) {
+__attribute__((noinline, minsize)) static bool join(char *target, const char *first, const char *second) {
     size_t left = strlen(first);
     size_t right = strlen(second);
     if (left >= android_path_bytes - 1 || right >= android_path_bytes - 1 - left) {
@@ -90,7 +90,7 @@ bool android_map_file(const char *path, struct android_mapped *mapped) {
     return true;
 }
 
-void android_unmap(struct android_mapped *mapped) {
+__attribute__((noinline, minsize)) void android_unmap(struct android_mapped *mapped) {
     if (mapped->base != NULL && munmap(mapped->base, mapped->size) != 0) {
         android_note("font unmap failed", errno, 0);
     }

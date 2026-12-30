@@ -1,0 +1,49 @@
+{"scenario": {"title": "MoneyInput (#2178): an amount in accounting brackets such as (5,00) is not read as positive; it shows Not an amount and keeps the previous value, also when negative amounts are disallowed", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 260]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 1200, "pos": 1200}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["price", "positive"]}, {"id": "price", "component": "MoneyInput", "label": "Price", "value": {"@path": "/v"}, "currency": "BGN", "locale": "bg-BG", "min": -100000}, {"id": "positive", "component": "MoneyInput", "label": "Positive", "value": {"@path": "/pos"}, "currency": "BGN", "locale": "bg-BG", "min": 0}]}}
+{"expect": {}}
+{"key": "Tab"}
+{"type": "(5,00)"}
+{"expect": {"data": {"/v": 1200}, "a11y": {"price": {"flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"key": ["a", "control"]}
+{"type": "7,00"}
+{"expect": {"data": {"/v": 700}, "a11y": {"price": {"value": "7,00", "flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "(5,00"}
+{"expect": {"data": {"/v": 700}, "a11y": {"price": {"flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"key": ["a", "control"]}
+{"type": "( 5,00 )"}
+{"expect": {"data": {"/v": 700}, "a11y": {"price": {"flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"key": ["a", "control"]}
+{"type": "(5,00) лв."}
+{"expect": {"data": {"/v": 700}, "a11y": {"price": {"flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"key": ["a", "control"]}
+{"type": "-5,00"}
+{"expect": {"data": {"/v": -500}, "a11y": {"price": {"value": "-5,00", "flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "5,00 лв."}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "5,00 лв.", "flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "€ 5,00"}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "€ 5,00", "flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "BGN 5,00"}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "BGN 5,00", "flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "5,00 (с ДДС)"}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "5,00 (с ДДС)", "flags": {"invalid": false}}}}}
+{"key": ["a", "control"]}
+{"type": "5,00)"}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "5,00)", "flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"key": ["a", "control"]}
+{"type": "("}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "(", "flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"key": "Tab"}
+{"expect": {"data": {"/v": 500}, "a11y": {"price": {"value": "5,00 BGN", "flags": {"invalid": false}}}}}
+{"type": "(5,00)"}
+{"expect": {"data": {"/pos": 1200}, "a11y": {"positive": {"flags": {"invalid": true}, "description": "Not an amount"}}}}
+{"key": ["a", "control"]}
+{"type": "7,00"}
+{"expect": {"data": {"/pos": 700}, "a11y": {"positive": {"value": "7,00", "flags": {"invalid": false}}}}}

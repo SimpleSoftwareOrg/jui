@@ -49,6 +49,36 @@ static uint32_t after_key(uint32_t key) {
     return engine.focus.caret;
 }
 
+static void column_screen(uint32_t width, const char *text) {
+    jui_engine_init(&engine);
+    kit_create(&engine);
+    kit_viewport(&engine, width, 300);
+    uint32_t children[] = {slot_note};
+    kit_component(&engine, slot_root, "root", "Column");
+    kit_children(&engine, slot_root, children, 1);
+    kit_component(&engine, slot_note, "note", "TextField");
+    kit_bound(&engine, slot_note, "value", "/note");
+    kit_text(&engine, slot_note, "variant", "longText");
+    kit_data_text(&engine, "/note", text);
+    jui_engine_frame(&engine);
+    kit_click(&engine, 20, 16);
+    kit_key(&engine, records_key_named_base + records_named_home, records_modifier_control);
+    jui_engine_frame(&engine);
+}
+
+static void right_times(uint32_t count) {
+    for (uint32_t i = 0; i < count; i++) {
+        kit_key(&engine, records_key_named_base + records_named_arrow_right, 0);
+    }
+    jui_engine_frame(&engine);
+}
+
+static uint32_t after_shift(uint32_t key) {
+    kit_key(&engine, key, records_modifier_shift);
+    jui_engine_frame(&engine);
+    return engine.focus.caret;
+}
+
 static void up_and_down_move_a_line_in_long_text(ctest_t *test) {
     note_screen("longText");
     CHECK_EQ_U64(test, engine.focus.caret, text_end);
@@ -56,7 +86,7 @@ static void up_and_down_move_a_line_in_long_text(ctest_t *test) {
     CHECK_EQ_U64(test, after_key(key_down), text_end);
     CHECK_EQ_U64(test, after_key(key_up), above_end);
     CHECK_EQ_U64(test, after_key(key_up), 0);
-    CHECK_EQ_U64(test, after_key(key_down), second_line_start);
+    CHECK_EQ_U64(test, after_key(key_down), text_end);
     CHECK_EQ_U64(test, after_key(key_down), text_end);
 }
 
@@ -273,8 +303,99 @@ static void a_composition_stays_when_the_focus_goes_on(ctest_t *test) {
     CHECK(test, note_is("aaaa bbbb cccc dddd eeee ffff gggg hhhhni"));
 }
 
+static void up_and_down_keep_the_column_across_a_shorter_line(ctest_t *test) {
+    column_screen(120, "abcdefghij ab abcdefghij");
+    right_times(8);
+    CHECK_EQ_U64(test, after_key(key_down), 13);
+    CHECK_EQ_U64(test, after_key(key_down), 22);
+    CHECK_EQ_U64(test, after_key(key_up), 13);
+    CHECK_EQ_U64(test, after_key(key_up), 8);
+    CHECK_EQ_U64(test, after_shift(key_down), 13);
+    CHECK_EQ_U64(test, after_shift(key_down), 22);
+    CHECK_EQ_U64(test, engine.focus.anchor, 8);
+    CHECK_EQ_U64(test, after_shift(key_up), 13);
+    CHECK_EQ_U64(test, after_shift(key_up), 8);
+    CHECK_EQ_U64(test, after_key(key_down), 13);
+    CHECK_EQ_U64(test, after_key(key_down), 22);
+    kit_type(&engine, "V");
+    CHECK(test, note_is("abcdefghij ab abcdefghVij"));
+}
+
+static void other_moves_reset_the_kept_column(ctest_t *test) {
+    column_screen(120, "abcdefghij ab abcdefghij");
+    right_times(8);
+    CHECK_EQ_U64(test, after_key(key_down), 13);
+    CHECK_EQ_U64(test, after_key(records_key_named_base + records_named_arrow_left), 12);
+    CHECK_EQ_U64(test, after_key(key_down), 15);
+    kit_type(&engine, "V");
+    CHECK(test, note_is("abcdefghij ab aVbcdefghij"));
+    column_screen(120, "abcdefghij ab abcdefghij");
+    right_times(8);
+    CHECK_EQ_U64(test, after_key(key_down), 13);
+    kit_type(&engine, "x");
+    CHECK_EQ_U64(test, after_key(key_down), 18);
+    kit_type(&engine, "V");
+    CHECK(test, note_is("abcdefghij abx abcVdefghij"));
+    column_screen(120, "abcdefghij ab abcdefghij");
+    right_times(8);
+    CHECK_EQ_U64(test, after_key(key_down), 13);
+    CHECK_EQ_U64(test, after_key(key_down), 22);
+    CHECK_EQ_U64(test, after_key(key_down), 24);
+    CHECK_EQ_U64(test, after_key(key_up), 13);
+    CHECK_EQ_U64(test, after_key(key_up), 8);
+    CHECK_EQ_U64(test, after_key(key_down), 13);
+    SdkPoint origin = engine.frame.editor_point;
+    kit_click_at(&engine, (KitPlace){sdk_left(origin) + 8, sdk_top(origin) + 4, stood_us});
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.caret, 1);
+    CHECK_EQ_U64(test, after_key(key_down), 12);
+    CHECK_EQ_U64(test, after_key(key_down), 15);
+}
+
+static void undo_and_tab_reset_the_kept_column(ctest_t *test) {
+    column_screen(120, "abcdefghij ab abcdefghij");
+    right_times(8);
+    kit_type(&engine, "X");
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, after_key(key_down), 14);
+    kit_key(&engine, 'z', records_modifier_control);
+    jui_engine_frame(&engine);
+    CHECK_EQ_U64(test, engine.focus.caret, 8);
+    CHECK_EQ_U64(test, after_key(key_down), 13);
+    CHECK_EQ_U64(test, after_key(key_down), 22);
+    two_fields_screen();
+    kit_viewport(&engine, 120, 300);
+    kit_text(&engine, slot_first, "variant", "longText");
+    kit_text(&engine, slot_note, "variant", "longText");
+    kit_data_text(&engine, "/first", "abcdefghij ab abcdefghij");
+    kit_data_text(&engine, "/note", "abcdefghij ab abcdefghij");
+    jui_engine_frame(&engine);
+    kit_key(&engine, records_key_named_base + records_named_home, records_modifier_control);
+    right_times(8);
+    CHECK_EQ_U64(test, after_key(key_down), 13);
+    CHECK_EQ_U64(test, after_key(key_tab), 24);
+    CHECK_EQ_U64(test, after_key(key_up), 13);
+    CHECK_EQ_U64(test, after_key(key_up), 10);
+}
+
+static void wrapped_paragraph_keeps_the_column(ctest_t *test) {
+    column_screen(120, "abcdefghij ab abcdefghij");
+    right_times(8);
+    uint32_t start = engine.focus.caret;
+    CHECK_EQ_U64(test, start, 8);
+    uint32_t down_one = after_key(key_down);
+    uint32_t down_two = after_key(key_down);
+    CHECK(test, down_one > start && down_two > down_one);
+    CHECK_EQ_U64(test, after_key(key_up), down_one);
+    CHECK_EQ_U64(test, after_key(key_up), start);
+}
+
 CTEST_SUITE("lines",
             { "up_and_down_move_a_line_in_long_text", up_and_down_move_a_line_in_long_text },
+            { "up_and_down_keep_the_column_across_a_shorter_line", up_and_down_keep_the_column_across_a_shorter_line },
+            { "other_moves_reset_the_kept_column", other_moves_reset_the_kept_column },
+            { "undo_and_tab_reset_the_kept_column", undo_and_tab_reset_the_kept_column },
+            { "wrapped_paragraph_keeps_the_column", wrapped_paragraph_keeps_the_column },
             { "points_and_hits_follow_the_wrap", points_and_hits_follow_the_wrap },
             { "a_label_leaves_the_carets_lines_alone", a_label_leaves_the_carets_lines_alone },
             { "wrapped_text_keeps_the_right_padding", wrapped_text_keeps_the_right_padding },

@@ -7,7 +7,7 @@ enum {
 };
 
 static const uint8_t digit_glyphs[] = "0123456789";
-static const uint8_t minus_sign[] = "-";
+static const uint8_t minus_sign[] = "-\xe2\x88\x92";
 static const uint8_t decimal_point[] = ".";
 static const uint8_t group_separator[] = ",";
 
@@ -28,7 +28,7 @@ bool scratch_put(JuiExpr *expr, const uint8_t *bytes, uint32_t length) {
     return true;
 }
 
-static bool scale_up(int64_t *mantissa, uint32_t steps) {
+bool jui_expr_raised(int64_t *mantissa, uint32_t steps) {
     for (uint32_t i = 0; i < steps; i++) {
         if (*mantissa > INT64_MAX / decimal_base || *mantissa < INT64_MIN / decimal_base) {
             return false;
@@ -58,7 +58,7 @@ static bool rounded(JuiNumber number, uint32_t decimals, int64_t *mantissa) {
         *mantissa = scale_down(number.mantissa, number.scale - decimals);
         return true;
     }
-    return scale_up(mantissa, decimals - number.scale);
+    return jui_expr_raised(mantissa, decimals - number.scale);
 }
 
 static void split_digits(int64_t mantissa, Digits *digits) {
@@ -76,12 +76,13 @@ static bool put_digit(JuiExpr *expr, const Digits *digits, uint32_t position) {
     return scratch_put(expr, &digits->digits[position], 1);
 }
 
-static bool put_whole(JuiExpr *expr, const Digits *digits, uint32_t whole, bool grouping) {
-    bool fine = !digits->negative || scratch_put(expr, minus_sign, 1);
+static bool put_whole(JuiExpr *expr, const Digits *digits, uint32_t whole, JuiNumberStyle style) {
+    uint32_t sign = style.typeset ? 1 : 0;
+    bool fine = !digits->negative || scratch_put(expr, minus_sign + sign, 1 + sign + sign);
     for (uint32_t i = 0; i < whole && fine; i++) {
         uint32_t remaining = whole - i;
         fine = put_digit(expr, digits, digits->count - 1 - i);
-        if (fine && grouping && remaining > 1 && (remaining - 1) % group_size == 0) {
+        if (fine && style.grouping && remaining > 1 && (remaining - 1) % group_size == 0) {
             fine = scratch_put(expr, group_separator, 1);
         }
     }
@@ -111,7 +112,7 @@ static bool put_fraction(JuiExpr *expr, const Digits *digits, uint32_t decimals,
     return fine;
 }
 
-JuiExprStatus format_number(JuiExpr *expr, JuiNumber number, NumberStyle style, JuiBytes *text) {
+JuiExprStatus jui_expr_format(JuiExpr *expr, JuiNumber number, JuiNumberStyle style, JuiBytes *text) {
     int64_t mantissa = 0;
     if (style.decimals > jui_data_scale_cap || !rounded(number, style.decimals, &mantissa)) {
         return jui_expr_type_error;
@@ -121,16 +122,11 @@ JuiExprStatus format_number(JuiExpr *expr, JuiNumber number, NumberStyle style, 
     pad_digits(&digits, style.decimals);
     uint32_t start = expr->scratch_used;
     uint32_t fraction = kept_fraction(&digits, style.decimals, style.trim);
-    bool fine = put_whole(expr, &digits, digits.count - style.decimals, style.grouping);
+    bool fine = put_whole(expr, &digits, digits.count - style.decimals, style);
     if (!fine || !put_fraction(expr, &digits, style.decimals, fraction)) {
         return jui_expr_full;
     }
     text->bytes = expr->scratch + start;
     text->length = expr->scratch_used - start;
     return jui_expr_ok;
-}
-
-JuiExprStatus jui_expr_format(JuiExpr *expr, JuiNumber number, JuiNumberStyle style, JuiBytes *text) {
-    NumberStyle inner = {style.decimals, style.grouping, style.trim};
-    return format_number(expr, number, inner, text);
 }

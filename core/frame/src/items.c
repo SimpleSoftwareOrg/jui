@@ -35,7 +35,18 @@ JuiBytes items_path(ItemPath *path, uint32_t index) {
     return (JuiBytes){path->bytes, length};
 }
 
-bool items_text(const JuiValue *list, uint32_t index, JuiBytes *text) {
+__attribute__((minsize)) uint32_t items_count(const JuiValue *list) {
+    if (list->type == jui_type_string) {
+        return list->text.length > 0 ? 1 : 0;
+    }
+    return jui_expr_length_raw(&context_engine()->data, list);
+}
+
+__attribute__((minsize)) bool items_text(const JuiValue *list, uint32_t index, JuiBytes *text) {
+    if (list->type == jui_type_string) {
+        *text = list->text;
+        return index == 0 && list->text.length > 0;
+    }
     JuiEngine *engine = context_engine();
     JuiValue item;
     JuiExprStore store = {&engine->expr, &engine->data};
@@ -44,7 +55,7 @@ bool items_text(const JuiValue *list, uint32_t index, JuiBytes *text) {
 }
 
 uint32_t items_find(const JuiValue *list, JuiBytes wanted) {
-    uint32_t count = jui_expr_length_raw(&context_engine()->data, list);
+    uint32_t count = items_count(list);
     for (uint32_t i = 0; i < count; i++) {
         JuiBytes text = {0, 0};
         bool same = items_text(list, i, &text) && text.length == wanted.length;

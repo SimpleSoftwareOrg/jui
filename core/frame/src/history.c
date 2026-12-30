@@ -326,9 +326,6 @@ __attribute__((minsize)) void history_replay(JuiEngine *engine, const uint8_t *b
             const RecordsDataWrite *write = (const void *)header;
             (void)jui_frame_typed(engine, write, true);
             status = jui_frame_data_write(engine, write);
-            if (status != jui_apply_ok && write->flags != 0) {
-                jui_frame_history_forget(engine, engine->history.surface);
-            }
         }
         if (status != jui_apply_ok) {
             engine->frame.refused++;
@@ -358,7 +355,11 @@ __attribute__((noinline, minsize)) static bool step_history(JuiEngine *engine, u
     uint32_t index = undo ? line->done - 1 : line->done;
     line->done = undo ? index : index + 1;
     const JuiChange *change = &line->changes[index];
+    uint32_t refused = engine->frame.refused;
     replay_change(engine, undo ? change->start : change->start + change->before, undo ? change->before : change->after);
+    if (engine->frame.refused > refused && has_delete(line->bytes + change->start, change->before + change->after)) {
+        jui_frame_history_forget(engine, surface);
+    }
     return true;
 }
 

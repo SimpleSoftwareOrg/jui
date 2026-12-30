@@ -73,12 +73,13 @@ advertises the key.
 The server splits the output into lines; it holds a partial last line until its line break or the end of the run.
 
 **The record.** The protocol turns the message into one `log_append` record (kind 25, protocol to render) before its
-`commit`. Lines past one record (`records_cap_record_bytes`, 64 KiB with the record's 48 bytes) are refused with
-`VALIDATION_FAILED` "Lines exceed the log record cap" at `/lines`, so the server sends a long batch as several messages:
+`commit`. Lines past one record (`records_cap_record_bytes`, 32 KiB with the record's 48 bytes) go into further records of the same message.
+Lines past one message (`messageRecordBytes`, [limits.md](limits.md)) are refused with `VALIDATION_FAILED` "Lines exceed what one message holds"
+at `/lines`, so the server sends a longer batch as several messages:
 
 - `surface` and `component`: the slots;
 - `count`: lines in this record;
-- `flags`: `records_log_clear` when `clear` is true;
+- `flags`: `records_log_clear` when `clear` is true, in the first record only;
 - `dropped`: 0 from the protocol;
 - span `lines`: each line's UTF-8 bytes followed by one 0 byte.
 

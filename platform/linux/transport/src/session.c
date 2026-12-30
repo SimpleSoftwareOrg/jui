@@ -29,8 +29,13 @@ static bool delete_pending(const Transport *transport) {
 static void drop_json(Transport *transport) {
     uint32_t length = 0;
     const uint8_t *lines = protocol_json(&transport->protocol, &length);
+    uint32_t before = transport->status.lines_dropped;
     for (uint32_t i = 0; i < length; i++) {
         transport->status.lines_dropped += lines[i] == '\n' ? 1 : 0;
+    }
+    bool acts = transport->stream_url.scheme != transport_scheme_http || transport->action_url.scheme != transport_scheme_none;
+    if (acts && transport->status.lines_dropped > before) {
+        transport->act_lost = true;
     }
     transport->protocol.json.left_out = false;
     protocol_json_drained(&transport->protocol, length);
@@ -92,10 +97,15 @@ static void arm_delete(Transport *transport) {
 
 void session_failed(Transport *transport, uint32_t error, uint64_t now) {
     feed_release(transport, &transport->stream);
-    feed_release(transport, &transport->action);
+    bool lost_action = transport->action.phase == phase_connecting || transport->action.phase == phase_head;
+    if (lost_action) {
+        actions_failed(transport);
+    } else {
+        feed_release(transport, &transport->action);
+        link_reset(&transport->action, link_action);
+    }
     transport->status.http_status = transport->stream.status;
     link_reset(&transport->stream, link_stream);
-    link_reset(&transport->action, link_action);
     transport->status.error = error;
     transport->status.failures++;
     transport->status.state = transport_state_waiting;

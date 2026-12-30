@@ -58,7 +58,8 @@ static uint32_t operation(TableBytes word) {
     return table_filter_kinds;
 }
 
-static bool sort_clause(TableBytes text, uint32_t start, uint32_t end, TableClause *clause) {
+bool table_sort_clause(TableBytes text, uint32_t start, TableClause *clause) {
+    uint32_t end = until(text, start, text.length, ',');
     uint32_t split = until(text, start, end, ':');
     clause->start = start;
     clause->length = (split - start);
@@ -68,7 +69,8 @@ static bool sort_clause(TableBytes text, uint32_t start, uint32_t end, TableClau
     return clause->length > 0 && clause->mark != table_sort_none;
 }
 
-static bool filter_clause(TableBytes text, uint32_t start, uint32_t end, TableClause *clause) {
+bool table_filter_clause(TableBytes text, uint32_t start, TableClause *clause) {
+    uint32_t end = until(text, start, text.length, ',');
     uint32_t first = until(text, start, end, ':');
     uint32_t second = first < end ? until(text, first + 1, end, ':') : end;
     clause->start = start;
@@ -79,33 +81,16 @@ static bool filter_clause(TableBytes text, uint32_t start, uint32_t end, TableCl
     return clause->length > 0 && clause->mark != table_filter_kinds;
 }
 
-static uint32_t clauses_of(TableBytes text, TableClause *clauses, uint32_t capacity, bool filters) {
-    uint32_t count = 0;
-    uint32_t start = 0;
-    uint32_t length = table_less(text.length, table_text_cap);
-    while (start < length && count < capacity) {
-        uint32_t end = until(text, start, length, ',');
-        bool kept = filters ? filter_clause(text, start, end, &clauses[count]) : sort_clause(text, start, end, &clauses[count]);
-        count += kept ? 1 : 0;
-        start = end + 1;
-    }
-    return count;
-}
-
-uint32_t table_sort_clauses(TableBytes text, TableClause *clauses, uint32_t capacity) {
-    return clauses_of(text, clauses, capacity, false);
-}
-
-uint32_t table_filter_clauses(TableBytes text, TableClause *clauses, uint32_t capacity) {
-    return clauses_of(text, clauses, capacity, true);
+uint32_t table_clause_end(const TableClause *clause) {
+    return clause->value_start + clause->value_length;
 }
 
 uint32_t table_sort_state(TableBytes text, TableBytes field) {
-    TableClause clauses[table_clause_cap];
-    uint32_t count = table_sort_clauses(text, clauses, table_clause_cap);
-    for (uint32_t i = 0; i < count; i++) {
-        if (same(part(text, clauses[i].start, clauses[i].start + clauses[i].length), field.bytes, field.length)) {
-            return clauses[i].mark;
+    TableClause clause;
+    for (uint32_t start = 0; start < text.length; start = table_clause_end(&clause) + 1) {
+        bool kept = table_sort_clause(text, start, &clause);
+        if (kept && same(part(text, clause.start, clause.start + clause.length), field.bytes, field.length)) {
+            return clause.mark;
         }
     }
     return table_sort_none;
@@ -135,17 +120,19 @@ static bool put_edit(TableText *out, TableSortEdit edit) {
     return edit.state == table_sort_none || put_clause(out, edit.field, edit.state);
 }
 
+static bool edit_clause(TableText *out, TableSortEdit edit, TableBytes field, uint32_t mark) {
+    return same(field, edit.field.bytes, edit.field.length) ? put_edit(out, edit) : put_clause(out, field, mark);
+}
+
 bool table_sort_edit(TableBytes old, TableSortEdit edit, TableText *out) {
-    TableClause clauses[table_clause_cap];
-    uint32_t count = edit.adds ? table_sort_clauses(old, clauses, table_clause_cap) : 0;
-    bool placed = false;
+    TableClause clause;
+    bool placed = edit.adds && table_sort_state(old, edit.field) != table_sort_none;
     bool fine = true;
     out->length = 0;
-    for (uint32_t i = 0; i < count && fine; i++) {
-        TableBytes field = part(old, clauses[i].start, clauses[i].start + clauses[i].length);
-        bool mine = same(field, edit.field.bytes, edit.field.length);
-        fine = mine ? put_edit(out, edit) : put_clause(out, field, clauses[i].mark);
-        placed = placed || mine;
+    for (uint32_t start = 0; edit.adds && fine && start < old.length; start = table_clause_end(&clause) + 1) {
+        bool kept = table_sort_clause(old, start, &clause);
+        TableBytes field = part(old, clause.start, clause.start + clause.length);
+        fine = !kept || edit_clause(out, edit, field, clause.mark);
     }
     return fine && (placed || put_edit(out, edit));
 }

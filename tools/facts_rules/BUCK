@@ -1,0 +1,8 @@
+load("@gate//native:tools.bzl", "gate_programs")
+
+# The judge of check.py as a tool, like rigor-scan, which makes the facts: the two share most of their code, and so it is compiled once.
+gate_programs(
+    name = "judge",
+    programs = {"rigor": "gate//native/rigor:rigor"},
+    target_compatible_with = ["toolchains//:release"],
+)

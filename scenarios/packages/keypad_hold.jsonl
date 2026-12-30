@@ -1,0 +1,43 @@
+{"scenario": {"title": "Keypad: holding delete repeats after 500 ms every 150 ms as one undo step (#2310)", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [320, 480]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": 12345}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "@catalogId": "io.github.simplesoftwareorg.jui.pos.v1", "component": "Keypad", "label": "Amount", "value": {"@path": "/v"}, "keys": ["7", "8", "9", "4", "5", "6", "1", "2", "3", "00", "0", "Delete"], "action": {"event": {"name": "ok"}}}]}}
+{"frame": 1766000000000, "time": 0}
+{"expect": {"data": {"/v": 12345}}}
+{"pointer": ["down", 270, 320], "time": 0}
+{"expect": {"data": {"/v": 12345}}}
+{"frame": 1766000000100, "time": 100000}
+{"expect": {"data": {"/v": 12345}}}
+{"frame": 1766000000200, "time": 200000}
+{"expect": {"data": {"/v": 12345}}}
+{"frame": 1766000000300, "time": 300000}
+{"expect": {"data": {"/v": 12345}}}
+{"frame": 1766000000400, "time": 400000}
+{"expect": {"data": {"/v": 12345}}}
+{"frame": 1766000000500, "time": 500000}
+{"expect": {"data": {"/v": 1234}}}
+{"frame": 1766000000600, "time": 600000}
+{"expect": {"data": {"/v": 1234}}}
+{"frame": 1766000000700, "time": 700000}
+{"expect": {"data": {"/v": 123}}}
+{"frame": 1766000000800, "time": 800000}
+{"expect": {"data": {"/v": 123}}}
+{"frame": 1766000000900, "time": 900000}
+{"expect": {"data": {"/v": 12}}}
+{"frame": 1766000001000, "time": 1000000}
+{"expect": {"data": {"/v": 12}}}
+{"frame": 1766000001100, "time": 1100000}
+{"expect": {"data": {"/v": 1}}}
+{"frame": 1766000001200, "time": 1200000}
+{"expect": {"data": {"/v": 1}}}
+{"frame": 1766000001300, "time": 1300000}
+{"expect": {"data": {"/v": 0}}}
+{"frame": 1766000001400, "time": 1400000}
+{"expect": {"data": {"/v": 0}}}
+{"frame": 1766000001500, "time": 1500000}
+{"expect": {"data": {"/v": 0}}}
+{"pointer": ["up", 270, 320], "time": 1500000}
+{"expect": {"data": {"/v": 0}}}
+{"key": ["z", "control"]}
+{"expect": {"data": {"/v": 12345}}}

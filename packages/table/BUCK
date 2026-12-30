@@ -143,3 +143,25 @@ c_test(
         "//records:records",
     ],
 )
+
+c_test(
+    name = "clauses_test",
+    srcs = ["tests/clauses_test.c"],
+    deps = [
+        ":table",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)
+
+c_test(
+    name = "kept_test",
+    srcs = ["tests/kept_test.c"],
+    deps = [
+        ":table",
+        "//core/engine:engine",
+        "//core/host:text",
+        "//records:records",
+    ],
+)

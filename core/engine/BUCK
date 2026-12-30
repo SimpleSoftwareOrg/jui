@@ -140,6 +140,19 @@ c_test(
 )
 
 c_test(
+    name = "selection_modifier_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/selection_modifier_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "packages_test",
     srcs = [
         "tests/kit.c",
@@ -954,6 +967,19 @@ c_test(
 )
 
 c_test(
+    name = "openers_restored_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/openers_restored_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+        "//core/snapshot:snapshot",
+    ],
+)
+
+c_test(
     name = "openers_test",
     srcs = [
         "tests/kit.c",
@@ -1291,6 +1317,20 @@ c_test(
 )
 
 c_test(
+    name = "shown_part_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/shown_part_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+        "//theme:theme",
+    ],
+)
+
+c_test(
     name = "quiet_rows_test",
     srcs = [
         "tests/kit.c",
@@ -1328,5 +1368,57 @@ c_test(
         "//core/host:host",
         "//core/host:text",
         "//theme:theme",
+    ],
+)
+
+c_test(
+    name = "select_drag_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/select_drag_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:host",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "held_hover_test",
+    srcs = [
+        "tests/held_hover_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "hidden_round_test",
+    srcs = [
+        "tests/hidden_round_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
+    ],
+)
+
+c_test(
+    name = "list_word_test",
+    srcs = [
+        "tests/list_word_test.c",
+        "tests/kit.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/host:text",
     ],
 )

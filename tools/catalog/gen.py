@@ -735,8 +735,13 @@ def basic_extensions():
     return json.loads((pathlib.Path(__file__).parent / "basic_extensions.json").read_text())
 
 
+def basic_functions():
+    return json.loads((pathlib.Path(__file__).parent / "basic_functions.json").read_text())
+
+
 def extension_listing(symbol):
     names = {name: list(properties) for name, properties in basic_extensions().items()}
+    names["functions"] = list(basic_functions())
     text = json.dumps(names, separators=(",", ":"))
     pieces = [c_string(text[start:start + EXTENSION_PIECE]) for start in range(0, len(text), EXTENSION_PIECE)]
     return [f"const char {symbol}_extensions[] ="] + [f"    {piece}" for piece in pieces[:-1]] + [f"    {pieces[-1]};"]
@@ -747,6 +752,11 @@ def extend(document):
         parts = document["components"][name].get("allOf", [document["components"][name]])
         target = next(part for part in parts if "properties" in part and "component" in part["properties"])
         target["properties"].update(properties)
+    functions = basic_functions()
+    if functions.keys() & document["functions"].keys():
+        raise CatalogError("a function of basic_functions.json is one of the Basic catalog now")
+    document["functions"].update(functions)
+    document["$defs"]["anyFunction"]["oneOf"].extend({"$ref": f"#/functions/{name}"} for name in functions)
     return document
 
 

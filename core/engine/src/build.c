@@ -5,6 +5,7 @@
 
 #include "core/components/basic/basic.h"
 #include "core/frame/motion.h"
+#include "core/frame/names.h"
 #include "core/frame/panels.h"
 
 enum {
@@ -358,10 +359,20 @@ __attribute__((minsize)) static void add_face(JuiEngine *engine, uint32_t node) 
     }
 }
 
+__attribute__((minsize)) static bool left_out(JuiEngine *engine, uint32_t node) {
+    uint32_t row = engine->frame.row[node];
+    bool asked = is_kind(engine, row, jui_basic_column) && jui_component_field(&engine->tables, row, jui_basic_column_shown).length > 0;
+    if (asked && !jui_frame_passes(node, jui_basic_column_shown)) {
+        jui_frame_leave_out(&engine->frame, node);
+        return true;
+    }
+    return false;
+}
+
 __attribute__((minsize)) static void expand(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     frame->first[node] = frame->nodes;
-    if (diagnose_node(engine, node) || frame->depth[node] + 1 >= jui_frame_level_cap) {
+    if (diagnose_node(engine, node) || frame->depth[node] + 1 >= jui_frame_level_cap || left_out(engine, node)) {
         return;
     }
     JuiBytes children = jui_component_field(&engine->tables, frame->row[node], jui_field_children);
@@ -392,6 +403,8 @@ static void reset_inputs(JuiFrame *frame) {
 }
 
 static void reset_marks(JuiFrame *frame) {
+    frame->target_floor = 0;
+    frame->tooltip_seen = false;
     frame->losses = 0;
     memset(frame->hidden, 0, sizeof frame->hidden);
     memset(frame->unmounted, 0, sizeof frame->unmounted);
@@ -433,6 +446,7 @@ void build_reset(JuiFrame *frame) {
     frame->refused = 0;
     frame->crowded = false;
     frame->current = 0;
+    frame->gone_from = jui_row_none;
     reset_inputs(frame);
 }
 

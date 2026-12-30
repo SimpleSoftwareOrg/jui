@@ -368,7 +368,7 @@ static bool request_contents(ServeContext *context, AccessibleObject object, Dbu
 }
 
 static bool request(ServeContext *context, AccessibleObject object, uint32_t action, DbusOut *out) {
-    bool possible = object.kind == accessible_node && (object.node->flags & sdk_a11y_disabled) == 0;
+    bool possible = object.kind == accessible_node && ((object.node->flags & sdk_a11y_disabled) == 0 || (object.node->flags & sdk_a11y_focusable) != 0);
     if (possible && action == records_a11y_activate && context->reaches != NULL) {
         possible = context->reaches(object.node->identity);
     }

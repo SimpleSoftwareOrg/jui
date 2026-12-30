@@ -53,6 +53,7 @@ typedef struct {
 
 static Transport transport;
 static TestServer server;
+static TestServer action_server;
 static TransportConfig config;
 static DescribeLine line;
 static char stream_url[128];
@@ -1377,6 +1378,322 @@ static void quiet_stream_with_bytes_retries_at_first_delay(ctest_t *test) {
     CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
 }
 
+static uint32_t count_text(const char *needle) {
+    uint32_t count = 0;
+    size_t length = strlen(needle);
+    const char *found = strstr(text, needle);
+    while (found != NULL) {
+        count++;
+        found = strstr(found + length, needle);
+    }
+    return count;
+}
+
+static bool lost_once(void) {
+    return count_text("ACT_LOST") >= 1;
+}
+
+static bool action_failed_once(void) {
+    return status()->actions_failed >= 1;
+}
+
+static bool half_message_open(void) {
+    return !protocol_idle(&transport.protocol);
+}
+
+static bool action_server_post(void) {
+    uint32_t head = server_head_length(&action_server);
+    return action_server.accepted >= 1 && head > 0 && action_server.used >= head + strlen(action_json);
+}
+
+static bool start_dual(void) {
+    now = 1000000;
+    text_used = 0;
+    text[0] = 0;
+    record_count = 0;
+    draining = true;
+    fresh = false;
+    want_accepts = 1;
+    bool listening = server_open(&server) && server_open(&action_server);
+    snprintf(stream_url, sizeof stream_url, "http://127.0.0.1:%u/stream", server.port);
+    snprintf(action_url, sizeof action_url, "http://127.0.0.1:%u/actions", action_server.port);
+    memset(&config, 0, sizeof config);
+    config.stream_url = stream_url;
+    config.action_url = action_url;
+    config.retry_first_microseconds = retry_first;
+    config.retry_cap_microseconds = retry_cap;
+    config.open_timeout_microseconds = open_timeout;
+    bool opened_now = transport_open(&transport, &config);
+    drain();
+    return listening && opened_now && strcmp(text, "hello\n") == 0;
+}
+
+static void pump_dual_once(void) {
+    struct pollfd watched[6];
+    uint32_t count = transport_descriptors(&transport, watched, 2);
+    watched[count] = (struct pollfd){server.listener, POLLIN, 0};
+    watched[count + 1] = (struct pollfd){server.peer, server.pending_left > 0 ? POLLIN | POLLOUT : POLLIN, 0};
+    watched[count + 2] = (struct pollfd){action_server.listener, POLLIN, 0};
+    watched[count + 3] = (struct pollfd){action_server.peer, POLLIN, 0};
+    int ready = poll(watched, count + 4, fresh ? 0 : pump_poll_milliseconds);
+    PumpProgress before = pump_progress();
+    transport_step(&transport, now);
+    server_poll(&server);
+    server_poll(&action_server);
+    fresh = draining && drain();
+    if (fresh) {
+        transport_step(&transport, now);
+    }
+    PumpProgress after = pump_progress();
+    if (ready != 0 && !fresh && same_progress(&before, &after)) {
+        pump_sleep();
+    }
+}
+
+static bool pump_dual_until(bool (*done)(void)) {
+    uint64_t begun = 0;
+    if (!monotonic_milliseconds(&begun)) {
+        return done();
+    }
+    for (;;) {
+        if (done()) {
+            return true;
+        }
+        uint64_t current = 0;
+        if (!monotonic_milliseconds(&current) || current - begun >= pump_deadline_milliseconds) {
+            return done();
+        }
+        pump_dual_once();
+    }
+}
+
+static void ws_action_after_clean_end_is_told_lost(ctest_t *test) {
+    static const uint8_t close_ok[2] = {0x03, 0xe8};
+    CHECK(test, start("ws", "/stream", false));
+    CHECK(test, pump_until(got_head));
+    CHECK(test, server_handshake(&server));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_frame(&server, 1, true, create_line, (uint32_t)strlen(create_line)));
+    CHECK(test, pump_until(create_committed));
+    CHECK(test, server_frame(&server, 8, true, close_ok, sizeof close_ok));
+    CHECK(test, pump_until(ended));
+    uint32_t length = action_records();
+    CHECK_EQ_U64(test, transport_send(&transport, (const uint8_t *)inbound, length), length);
+    CHECK(test, pump_until(lost_once));
+    CHECK_EQ_U64(test, status()->lines_dropped, 1);
+    CHECK_EQ_U64(test, status()->actions_sent, 0);
+    CHECK_EQ_U64(test, count_text("ACT_LOST"), 1);
+    CHECK_EQ_U64(test, status()->state, transport_state_ended);
+    server_close(&server);
+}
+
+static void ws_waiting_line_dropped_is_told_lost(ctest_t *test) {
+    CHECK(test, start("ws", "/stream", false));
+    CHECK(test, pump_until(got_head));
+    CHECK(test, server_handshake(&server));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_frame(&server, 1, true, create_line, (uint32_t)strlen(create_line)));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    uint32_t length = action_records();
+    CHECK_EQ_U64(test, transport_send(&transport, (const uint8_t *)inbound, length), length);
+    CHECK_EQ_U64(test, status()->lines_dropped, 0);
+    CHECK_EQ_U64(test, count_text("ACT_LOST"), 0);
+    server_close(&server);
+    next_connection();
+    CHECK(test, pump_until(failed_twice));
+    CHECK(test, pump_until(lost_once));
+    CHECK_EQ_U64(test, status()->lines_dropped, 1);
+    CHECK_EQ_U64(test, status()->actions_sent, 0);
+    CHECK_EQ_U64(test, count_text("ACT_LOST"), 1);
+}
+
+static void ws_waiting_line_sent_on_reconnect_not_told_lost(ctest_t *test) {
+    CHECK(test, start("ws", "/stream", false));
+    CHECK(test, pump_until(got_head));
+    CHECK(test, server_handshake(&server));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_frame(&server, 1, true, create_line, (uint32_t)strlen(create_line)));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    uint32_t length = action_records();
+    CHECK_EQ_U64(test, transport_send(&transport, (const uint8_t *)inbound, length), length);
+    next_connection();
+    CHECK(test, pump_until(got_head));
+    CHECK(test, server_handshake(&server));
+    CHECK(test, pump_until(opened));
+    CHECK(test, pump_until(pong_seen));
+    CHECK_EQ_U64(test, status()->actions_sent, 1);
+    CHECK_EQ_U64(test, status()->lines_dropped, 0);
+    CHECK_EQ_U64(test, count_text("ACT_LOST"), 0);
+    server_close(&server);
+}
+
+static void unix_waiting_line_sent_on_reconnect_not_told_lost(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    uint32_t length = action_records();
+    CHECK_EQ_U64(test, transport_send(&transport, (const uint8_t *)inbound, length), length);
+    next_connection();
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, pump_until(unix_action_arrived));
+    CHECK_EQ_U64(test, status()->actions_sent, 1);
+    CHECK_EQ_U64(test, status()->lines_dropped, 0);
+    CHECK_EQ_U64(test, count_text("ACT_LOST"), 0);
+    transport_close(&transport);
+    server_close(&server);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void unix_waiting_line_dropped_is_told_lost(ctest_t *test) {
+    char dir[] = "/tmp/jui-u-XXXXXX";
+    char path[108];
+    CHECK(test, make_unix_dir(dir, path, sizeof path));
+    CHECK(test, start_unix(path, true, NULL));
+    CHECK(test, pump_until(server_accepted));
+    CHECK(test, pump_until(opened));
+    CHECK(test, server_say(&server, create_line));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    uint32_t length = action_records();
+    CHECK_EQ_U64(test, transport_send(&transport, (const uint8_t *)inbound, length), length);
+    server_close(&server);
+    next_connection();
+    CHECK(test, pump_until(failed_twice));
+    CHECK(test, pump_until(lost_once));
+    CHECK_EQ_U64(test, status()->lines_dropped, 1);
+    CHECK_EQ_U64(test, status()->actions_sent, 0);
+    CHECK_EQ_U64(test, count_text("ACT_LOST"), 1);
+    transport_close(&transport);
+    CHECK_EQ_U64(test, (uint64_t)(rmdir(dir) == 0 ? 1 : 0), 1);
+}
+
+static void action_failed_during_half_message_waits_for_end(ctest_t *test) {
+    static const char chunk_head[] = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
+    static const char half_a[] = "{\"version\":\"1.0\",\"updateDataModel\":{\"surfaceId\":\"main\",\"path\":\"/n\",";
+    static const char half_b[] = "\"value\":5}}\n";
+    CHECK(test, start_dual());
+    CHECK(test, pump_dual_until(got_head));
+    CHECK(test, server_say(&server, chunk_head));
+    say_chunk(create_line, (uint32_t)strlen(create_line));
+    CHECK(test, pump_dual_until(create_committed));
+    say_chunk(half_a, (uint32_t)strlen(half_a));
+    CHECK(test, pump_dual_until(half_message_open));
+    uint32_t length = action_records();
+    CHECK_EQ_U64(test, transport_send(&transport, (const uint8_t *)inbound, length), length);
+    CHECK(test, pump_dual_until(action_server_post));
+    server_hang_up(&action_server);
+    CHECK(test, pump_dual_until(action_failed_once));
+    CHECK(test, transport.act_lost);
+    CHECK_EQ_U64(test, count_text("ACT_LOST"), 0);
+    say_chunk(half_b, (uint32_t)strlen(half_b));
+    CHECK(test, pump_dual_until(lost_once));
+    const char *data = strstr(text, data_records);
+    const char *lost = strstr(text, "ACT_LOST");
+    CHECK(test, data != NULL && lost != NULL && data < lost);
+    CHECK_EQ_U64(test, count_text("ACT_LOST"), 1);
+    CHECK(test, !transport.act_lost);
+    server_close(&action_server);
+    server_close(&server);
+}
+
+static void status_500_post_is_told_lost(ctest_t *test) {
+    CHECK(test, start("http", "/till.jsonl", true));
+    CHECK(test, pump_until(got_head));
+    say_length(create_line, (uint32_t)strlen(create_line));
+    CHECK(test, pump_until(ended));
+    uint32_t length = action_records();
+    CHECK_EQ_U64(test, transport_send(&transport, (const uint8_t *)inbound, length), length);
+    want_accepts = 2;
+    CHECK(test, pump_until(post_arrived));
+    CHECK(test, server_say(&server, "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n"));
+    CHECK(test, pump_until(lost_once));
+    CHECK_EQ_U64(test, status()->actions_failed, 1);
+    CHECK_EQ_U64(test, status()->actions_sent, 0);
+    CHECK_EQ_U64(test, count_text("ACT_LOST"), 1);
+    server_close(&server);
+}
+
+static void timed_out_post_is_told_lost(ctest_t *test) {
+    CHECK(test, start("http", "/till.jsonl", true));
+    CHECK(test, pump_until(got_head));
+    say_length(create_line, (uint32_t)strlen(create_line));
+    CHECK(test, pump_until(ended));
+    uint32_t length = action_records();
+    CHECK_EQ_U64(test, transport_send(&transport, (const uint8_t *)inbound, length), length);
+    want_accepts = 2;
+    CHECK(test, pump_until(post_arrived));
+    now = transport.action.started_at + open_timeout;
+    pump_once();
+    CHECK(test, pump_until(lost_once));
+    CHECK_EQ_U64(test, status()->actions_failed, 1);
+    CHECK_EQ_U64(test, status()->actions_sent, 0);
+    CHECK_EQ_U64(test, count_text("ACT_LOST"), 1);
+    server_close(&server);
+}
+
+static void agent_gone_counts_down_and_does_not_repeat_word(ctest_t *test) {
+    static const char chunk_head[] = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
+    CHECK(test, start_dual());
+    CHECK(test, pump_dual_until(got_head));
+    CHECK(test, server_say(&server, chunk_head));
+    say_chunk(create_line, (uint32_t)strlen(create_line));
+    CHECK(test, pump_dual_until(create_committed));
+    uint32_t length = action_records();
+    CHECK_EQ_U64(test, transport_send(&transport, (const uint8_t *)inbound, length), length);
+    CHECK(test, pump_dual_until(action_server_post));
+    server_hang_up(&action_server);
+    server_hang_up(&server);
+    CHECK(test, pump_dual_until(failed_once));
+    CHECK(test, pump_dual_until(lost_once));
+    CHECK_EQ_U64(test, status()->state, transport_state_waiting);
+    CHECK_EQ_U64(test, status()->actions_failed, 1);
+    CHECK_EQ_U64(test, status()->retry_at - now, retry_first);
+    CHECK_EQ_U64(test, transport_retry_delay(&transport), retry_first);
+    CHECK_EQ_U64(test, transport_wake_at(&transport), status()->retry_at);
+    CHECK(test, !transport.act_lost);
+    next_connection();
+    CHECK(test, pump_dual_until(got_head));
+    CHECK(test, server_say(&server, chunk_head));
+    say_chunk(create_line, (uint32_t)strlen(create_line));
+    CHECK(test, pump_dual_until(commit_one_seen));
+    CHECK_EQ_U64(test, status()->sessions, 2);
+    CHECK_EQ_U64(test, status()->failures, 0);
+    CHECK_EQ_U64(test, count_text("ACT_LOST"), 1);
+    server_close(&action_server);
+    server_close(&server);
+}
+
+static void http_without_action_url_never_tells_lost_on_drop(ctest_t *test) {
+    static const char chunk_head[] = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
+    CHECK(test, start("http", "/till.jsonl", false));
+    CHECK(test, pump_until(got_head));
+    CHECK(test, server_say(&server, chunk_head));
+    say_chunk(create_line, (uint32_t)strlen(create_line));
+    CHECK(test, pump_until(create_committed));
+    server_hang_up(&server);
+    CHECK(test, pump_until(failed_once));
+    uint32_t length = action_records();
+    CHECK_EQ_U64(test, transport_send(&transport, (const uint8_t *)inbound, length), length);
+    server_close(&server);
+    next_connection();
+    CHECK(test, pump_until(failed_twice));
+    CHECK_EQ_U64(test, count_text("ACT_LOST"), 0);
+    CHECK(test, !transport.act_lost);
+}
+
 CTEST_SUITE("transport",
             {"accept_matches_the_rfc", accept_matches_the_rfc},
             {"urls_parse_or_refuse", urls_parse_or_refuse},
@@ -1414,4 +1731,14 @@ CTEST_SUITE("transport",
             {"first_bytes_reset_failures_with_reset_pending", first_bytes_reset_failures_with_reset_pending},
             {"quiet_stream_without_bytes_keeps_backoff", quiet_stream_without_bytes_keeps_backoff},
             {"quiet_stream_with_bytes_retries_at_first_delay", quiet_stream_with_bytes_retries_at_first_delay},
+            {"ws_action_after_clean_end_is_told_lost", ws_action_after_clean_end_is_told_lost},
+            {"ws_waiting_line_dropped_is_told_lost", ws_waiting_line_dropped_is_told_lost},
+            {"ws_waiting_line_sent_on_reconnect_not_told_lost", ws_waiting_line_sent_on_reconnect_not_told_lost},
+            {"unix_waiting_line_sent_on_reconnect_not_told_lost", unix_waiting_line_sent_on_reconnect_not_told_lost},
+            {"unix_waiting_line_dropped_is_told_lost", unix_waiting_line_dropped_is_told_lost},
+            {"action_failed_during_half_message_waits_for_end", action_failed_during_half_message_waits_for_end},
+            {"status_500_post_is_told_lost", status_500_post_is_told_lost},
+            {"timed_out_post_is_told_lost", timed_out_post_is_told_lost},
+            {"agent_gone_counts_down_and_does_not_repeat_word", agent_gone_counts_down_and_does_not_repeat_word},
+            {"http_without_action_url_never_tells_lost_on_drop", http_without_action_url_never_tells_lost_on_drop},
             {"unix_refused_and_backs_off", unix_refused_and_backs_off})

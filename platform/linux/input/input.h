@@ -7,7 +7,7 @@
 #include "platform/linux/wayland/wayland.h"
 #include "records/records.h"
 
-enum linux_input_limits { linux_input_bytes = 4608, linux_input_paste_bytes = 4352, linux_input_scale_unit = 120, linux_input_subpixels = 64, linux_input_left_button = 0x110 };
+enum linux_input_limits { linux_input_bytes = 4608, linux_input_paste_bytes = 4352, linux_input_scale_unit = 120, linux_input_subpixels = 64, linux_input_left_button = 0x110, linux_input_right_button = 0x111 };
 
 typedef struct {
     uint64_t time;

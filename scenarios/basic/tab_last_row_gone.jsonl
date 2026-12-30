@@ -1,0 +1,36 @@
+{"scenario": {"title": "Deleting the last row of a List by keyboard leaves Tab at what follows the List and Shift+Tab at the row before (#2420)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [360, 400]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"guests": [{"id": "g1", "name": "Ada"}, {"id": "g2", "name": "Ben"}, {"id": "g3", "name": "Cora"}, {"id": "g4", "name": "Dan"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["list", "end"]}, {"id": "list", "component": "List", "children": {"path": "/guests", "componentId": "row"}}, {"id": "row", "component": "Row", "align": "center", "children": ["name", "del"]}, {"id": "name", "component": "Text", "text": {"@path": "name"}, "weight": 1}, {"id": "del", "component": "Button", "child": "del_t", "action": {"event": {"name": "delete", "context": {"id": {"@path": "id"}}}}}, {"id": "del_t", "component": "Text", "text": "Delete"}, {"id": "end", "component": "Button", "child": "end_t", "action": {"event": {"name": "end"}}}, {"id": "end_t", "component": "Text", "text": "End"}]}}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"key": "Tab"}
+{"expect": {"focus": ["del", 3]}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "delete", "context": {"id": "g4"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/guests", "value": [{"id": "g1", "name": "Ada"}, {"id": "g2", "name": "Ben"}, {"id": "g3", "name": "Cora"}]}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "end"}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": ["del", 2]}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "delete", "context": {"id": "g3"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/guests", "value": [{"id": "g1", "name": "Ada"}, {"id": "g2", "name": "Ben"}]}}
+{"expect": {"focus": null}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": ["del", 1]}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "delete", "context": {"id": "g2"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/guests", "value": [{"id": "g1", "name": "Ada"}]}}
+{"expect": {"focus": null}}
+{"key": ["Tab", "shift"]}
+{"expect": {"focus": ["del", 0]}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "delete", "context": {"id": "g1"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/guests", "value": []}}
+{"expect": {"focus": null}}
+{"key": "Tab"}
+{"expect": {"focus": "end"}}

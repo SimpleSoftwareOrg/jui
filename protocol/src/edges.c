@@ -28,7 +28,7 @@ static void compact(Protocol *protocol) {
     edges->used = write;
 }
 
-bool edges_room(Protocol *protocol, uint32_t needed) {
+__attribute__((minsize)) bool edges_room(Protocol *protocol, uint32_t needed) {
     if (needed <= protocol_edge_cap - protocol->edges.used) {
         return true;
     }

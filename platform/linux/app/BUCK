@@ -99,6 +99,19 @@ c_test(
 )
 
 c_library(
+    name = "over",
+    srcs = ["src/over.c"],
+    headers = ["src/over.h"],
+    visibility = ["//platform/linux/..."],
+)
+
+c_test(
+    name = "over_test",
+    srcs = ["tests/over_test.c"],
+    deps = [":over"],
+)
+
+c_library(
     name = "fonts",
     srcs = ["src/fonts.c"],
     headers = ["src/app.h"],
@@ -109,6 +122,7 @@ c_library(
     exported_deps = [
         ":font_files",
         ":hold",
+        ":over",
         ":status",
         "//platform/linux/access:access",
         "//platform/linux/client:client",

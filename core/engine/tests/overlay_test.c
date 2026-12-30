@@ -54,6 +54,8 @@ static JuiEngine engine;
 static uint32_t contexts;
 static SdkPoint context_at;
 static uint32_t described;
+static uint32_t dismiss_reason;
+static bool keep_popover;
 
 static const char *const texts[] = {"/dialog", "/popover", "/toast", "/note", "/menu"};
 
@@ -91,6 +93,7 @@ static void dialog_paint(SdkNode node, SdkPoint point, SdkSize size) {
 
 static uint32_t close_on(SdkNode node, uint32_t kind, uint32_t argument, uint32_t text) {
     bool closing = kind == sdk_event_dismiss || (kind == sdk_event_key && argument == sdk_key_escape);
+    dismiss_reason = kind == sdk_event_dismiss ? argument : dismiss_reason;
     if (closing) {
         sdk_write_flag(node, sdk_model(text - text_dialog_open), 0);
     }
@@ -120,6 +123,10 @@ static void popover_paint(SdkNode node, SdkPoint point, SdkSize size) {
 }
 
 static uint32_t popover_event(SdkNode node, uint32_t kind, uint32_t argument) {
+    if (kind == sdk_event_dismiss && argument == 3 && keep_popover) {
+        dismiss_reason = argument;
+        return 0;
+    }
     return close_on(node, kind, argument, text_popover_open);
 }
 
@@ -465,7 +472,24 @@ static void a_menu_of_a_row_scrolled_in_part_stands_beside_it(ctest_t *test) {
     CHECK_EQ_U64(test, frame->draws[frame->draw_count - 1].node, menu->node);
 }
 
+static void a_scrolled_caller_sends_dismiss_three(ctest_t *test) {
+    screen();
+    kit_viewport(&engine, 400, 60);
+    dismiss_reason = 99;
+    keep_popover = true;
+    set_flag("/popover", 1);
+    jui_engine_frame(&engine);
+    CHECK(test, dismiss_reason == 3 && flag("/popover") == 1 && engine.frame.overlay_count == 1);
+    set_flag("/popover", 0);
+    set_flag("/menu", 1);
+    dismiss_reason = 99;
+    jui_engine_frame(&engine);
+    CHECK(test, dismiss_reason == 3 && flag("/menu") == 0 && engine.frame.overlay_count == 0);
+    keep_popover = false;
+}
+
 CTEST_SUITE("overlay",
+            { "a_scrolled_caller_sends_dismiss_three", a_scrolled_caller_sends_dismiss_three },
             { "a_menu_of_a_row_scrolled_in_part_stands_beside_it", a_menu_of_a_row_scrolled_in_part_stands_beside_it },
             { "a_modal_overlay_draws_last_over_a_scrim_and_blocks_the_page", a_modal_overlay_draws_last_over_a_scrim_and_blocks_the_page },
             { "a_trapping_scope_takes_the_focus_and_gives_it_back", a_trapping_scope_takes_the_focus_and_gives_it_back },

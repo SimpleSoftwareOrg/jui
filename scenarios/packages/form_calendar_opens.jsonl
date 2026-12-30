@@ -1,0 +1,42 @@
+{"scenario": {"title": "Calendar without a value opens on the nearest allowed day (#2254): min after today, max before today, range mode and week view", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [600, 700]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "io.github.simplesoftwareorg.jui.form.v1"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "", "r": "", "re": "", "w": ""}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["after"]}, {"id": "after", "component": "Calendar", "value": {"@path": "/v"}, "today": "2026-12-28", "min": "2027-02-05", "max": "2027-02-20"}]}}
+{"expect": {"a11y": {"after": {"role": "grid", "name": "Feb 2027"}}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "2027-02-05"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/v", "value": ""}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["before"]}, {"id": "before", "component": "Calendar", "value": {"@path": "/v"}, "today": "2026-12-28", "max": "2025-01-20"}]}}
+{"expect": {"a11y": {"before": {"role": "grid", "name": "Jan 2025"}}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/v": "2025-01-20"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["ranged"]}, {"id": "ranged", "component": "Calendar", "mode": "range", "value": {"@path": "/r"}, "rangeEnd": {"@path": "/re"}, "today": "2026-12-28", "min": "2027-02-05", "max": "2027-02-20"}]}}
+{"expect": {"a11y": {"ranged": {"role": "grid", "name": "Feb 2027"}}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/r": "2027-02-05"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["weekly"]}, {"id": "weekly", "component": "Calendar", "view": "week", "value": {"@path": "/w"}, "today": "2026-12-28", "min": "2027-02-05", "max": "2027-02-20"}]}}
+{"expect": {"a11y": {"weekly": {"role": "grid", "name": "Feb 2027"}}, "a11yRows": {"weekly": {"entries": [{"row": 1, "column": 1, "role": "cell", "name": "2027-02-01"}, {"row": 1, "column": 5, "role": "cell", "name": "2027-02-05", "active": true, "flags": {"disabled": false}}, {"row": 1, "column": 7, "role": "cell", "name": "2027-02-07"}]}}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/w": "2027-02-05"}}}
+{"viewport": [390, 900]}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"v": "", "r": "", "re": "", "w": "", "em": "", "ex": "", "entries_after": [{"day": "2027-05-10", "text": "First"}, {"day": "2027-05-31", "text": "Last"}], "entries_before": [{"day": "2025-01-10", "text": "Early"}, {"day": "2025-01-20", "text": "Cutoff"}]}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["entries_after", "below_after"]}, {"id": "entries_after", "component": "Calendar", "value": {"@path": "/em"}, "today": "2026-12-28", "min": "2027-05-05", "max": "2027-05-31", "firstDayOfWeek": "monday", "children": {"path": "/entries_after", "componentId": "entry_after"}}, {"id": "entry_after", "component": "CalendarEntry", "day": {"@path": "day"}, "text": {"@path": "text"}}, {"id": "below_after", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": "Below"}]}}
+{"expect": {"a11y": {"entries_after": {"role": "grid", "name": "May 2027", "box": [0, 0, 390, 500]}, "below_after": {"box": [0, 508, 390, 22]}}}}
+{"viewport": [900, 900]}
+{"expect": {"a11y": {"entries_after": {"role": "grid", "name": "May 2027", "box": [0, 0, 900, 688]}, "below_after": {"box": [0, 696, 900, 22]}}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/em": "2027-05-05"}}}
+{"viewport": [390, 900]}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "children": ["entries_before", "below_before"]}, {"id": "entries_before", "component": "Calendar", "value": {"@path": "/ex"}, "today": "2026-12-28", "max": "2025-01-20", "firstDayOfWeek": "monday", "children": {"path": "/entries_before", "componentId": "entry_before"}}, {"id": "entry_before", "component": "CalendarEntry", "day": {"@path": "day"}, "text": {"@path": "text"}}, {"id": "below_before", "component": "Text", "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json", "text": "Below"}]}}
+{"expect": {"a11y": {"entries_before": {"role": "grid", "name": "Jan 2025", "box": [0, 0, 390, 448]}, "below_before": {"box": [0, 456, 390, 22]}}}}
+{"viewport": [900, 900]}
+{"expect": {"a11y": {"entries_before": {"role": "grid", "name": "Jan 2025", "box": [0, 0, 900, 584]}, "below_before": {"box": [0, 592, 900, 22]}}}}
+{"key": "Tab"}
+{"key": "Enter"}
+{"expect": {"data": {"/ex": "2025-01-20"}}}

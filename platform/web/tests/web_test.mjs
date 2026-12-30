@@ -207,7 +207,7 @@ async function hostCallsScenario(jui, label) {
 
 function rowUpdate() {
   const [focused, active, positioned] = [384, 1 << 20, 1 << 21];
-  const nodes = [[901, 0, 27, focused, []], [902, 901, 28, positioned | active, [5, 100, 0, 3, 0]], [903, 902, 29, positioned, [5, 100, 2, 3, 0]], [904, 0, 35, positioned, [2, 9, 0, 0, 2]], [905, 0, 36, 0, []]];
+  const nodes = [[901, 0, 27, focused, []], [902, 901, 28, positioned | active, [5, 100, 0, 3, 0]], [903, 902, 29, positioned, [0, 0, 2, 3, 0]], [904, 0, 35, positioned, [2, 9, 0, 0, 2]], [905, 0, 36, 0, []]];
   const words = [nodes.length, ...nodes.flatMap(([id, parent, role, flags, position]) => [id, parent, id, role, flags, 0, 0, 10, 10, 0, 0, 0, ...position])];
   return new Uint8Array(Int32Array.from(words).buffer);
 }
@@ -225,7 +225,7 @@ async function rowsScenario(jui, label) {
     canvas.remove();
     return JSON.stringify(found);
   })`));
-  const wanted = [['grid', '100', '3', 'jui-node-902'], ['row', '5', null], ['gridcell', '5', '2'], ['treeitem', '2', '9', '2'], ['radiogroup']];
+  const wanted = [['grid', '100', '3', 'jui-node-902'], ['row', '5', null], ['gridcell', null, '2'], ['treeitem', '2', '9', '2'], ['radiogroup']];
   check(`${label}: row entries carry ARIA positions, counts on the grid, level and the active descendant; a radio group is a radiogroup`, JSON.stringify(found) === JSON.stringify(wanted), JSON.stringify(found));
 }
 

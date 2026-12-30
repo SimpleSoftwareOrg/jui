@@ -72,6 +72,7 @@ struct window_text {
     bool enabled;
     bool secret;
     bool composing;
+    bool taken_composing;
     bool preedit_changed;
 };
 

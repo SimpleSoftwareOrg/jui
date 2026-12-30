@@ -144,14 +144,9 @@ static uint32_t day_list_step(SdkNode node, const FormDayCell *cell, const FormE
     return entries == 0 ? day_empty_step(node, &next, metrics, draw) : day_rows_step(node, &next, metrics, entries);
 }
 
-static uint32_t shown_month(SdkNode node, uint32_t chosen) {
+static uint32_t shown_month(SdkNode node) {
     uint32_t moved = sdk_state(node) & form_serial_mask;
-    uint32_t month = form_serial_in(node, form_calendar_month);
-    uint32_t fallback = chosen != 0 ? chosen : form_serial_in(node, form_calendar_today);
-    if (moved != 0) {
-        return form_month_start(moved);
-    }
-    return month != 0 && (chosen == 0 || form_month_start(chosen) != month) ? month : form_month_start(fallback != 0 ? fallback : form_serial(form_today()));
+    return form_month_start(moved != 0 ? moved : form_calendar_resting(node));
 }
 
 static void prepare_metrics(SdkNode node, uint32_t width, uint32_t shown, FormEntriesMetrics *metrics) {
@@ -178,7 +173,7 @@ static uint32_t walk_day_list(SdkNode node, const FormDayCell *start, const Form
 
 SdkSize form_entries_measure(SdkNode node, SdkSize max) {
     uint32_t width = form_fill(max, sdk_pack_mask);
-    uint32_t shown = shown_month(node, form_serial_in(node, form_calendar_value));
+    uint32_t shown = shown_month(node);
     FormEntriesMetrics metrics;
     prepare_metrics(node, width, shown, &metrics);
     uint32_t grid_h = metrics.title_height + week_h(&metrics) + (uint32_t)metrics.weeks * metrics.day_height;
@@ -280,12 +275,11 @@ static uint32_t paint_cell_box(const FormDayCell *cell, const FormDayMarks *mark
 }
 
 static uint32_t draw_today_pill(const FormDayCell *cell, SdkSize digits, uint32_t text_y, const FormEntriesMetrics *metrics) {
-    bool inverse = cell->box == sdk_box_button_primary;
     uint32_t pill_h = sdk_height(digits);
     uint32_t limit = metrics->column > pill_pad ? metrics->column - pill_pad : metrics->column;
     uint32_t pill_w = form_less(form_more(sdk_width(digits) + metrics->gap, pill_h), limit);
     uint32_t pill_x = sdk_left(cell->point) + (metrics->wide != 0 ? metrics->gap / form_halves : form_centered(metrics->column, pill_w));
-    form_entry_bar(sdk_point(pill_x, text_y), pill_h, sdk_size(pill_w, pill_h), sdk_token(inverse ? sdk_token_color_mark_text : sdk_token_color_mark));
+    form_entry_bar(sdk_point(pill_x, text_y), pill_h, sdk_size(pill_w, pill_h), sdk_token(sdk_token_color_mark));
     return pill_x + form_centered(pill_w, sdk_width(digits));
 }
 
@@ -302,7 +296,7 @@ static uint32_t plain_number_style(const FormDayCell *cell, const FormEntriesMet
 
 static bool has_pill(const FormDayCell *cell, uint32_t style, const FormEntriesMetrics *metrics) {
     bool marked = metrics->boxes == 0 || style == sdk_style_chosen || style == sdk_style_chosen_caption;
-    return marked && cell->serial == metrics->today;
+    return marked && cell->serial == metrics->today && cell->box != sdk_box_button_primary;
 }
 
 static uint32_t number_top(uint32_t height, const FormEntriesMetrics *metrics) {
@@ -318,9 +312,6 @@ __attribute__((minsize)) static void paint_day_number(SdkNode node, const FormDa
     uint32_t text_y = sdk_top(cell->point) + number_top(sdk_height(digits), metrics);
     if (has_pill(cell, style, metrics)) {
         text_x = draw_today_pill(cell, digits, text_y, metrics);
-        if (cell->box == sdk_box_button_primary) {
-            style = form_entries_cramped(metrics->column) ? sdk_style_caption : sdk_style_body;
-        }
     }
     sdk_text_draw_width(node, sdk_ref_scratch, sdk_point(text_x, text_y), style | sdk_text_one_line | sdk_text_uncut);
 }

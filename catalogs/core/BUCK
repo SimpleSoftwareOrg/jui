@@ -5,6 +5,7 @@ load("//tools/packages:package.bzl", "window_module")
 # An SDK function that no package calls stands in catalogs/unexported.txt instead; the link of the first package that calls it says so.
 _exports = [
     "jui_web_accept",
+    "jui_web_answered",
     "jui_web_commands",
     "jui_web_commands_take",
     "jui_web_device_lost",

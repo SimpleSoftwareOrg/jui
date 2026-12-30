@@ -11,7 +11,7 @@ uint32_t chart_categories(SdkNode node) {
 int64_t chart_stack(SdkNode node, uint32_t index, uint32_t series) {
     int64_t total = 0;
     for (uint32_t child = 0; child < series && child < sdk_child_count(node); child++) {
-        total = chart_sum(total, sdk_list_wide(sdk_child(node, child), chart_series_values, index));
+        total = chart_sum(total, chart_known(sdk_child(node, child), chart_series_values, index));
     }
     return total;
 }
@@ -40,7 +40,7 @@ ChartScale chart_series_scale(SdkNode node, bool stacked) {
     uint32_t series = sdk_child_count(node);
     for (uint32_t index = 0; index < count; index++) {
         for (uint32_t child = 0; child < series && !stacked; child++) {
-            widen(sdk_list_wide(sdk_child(node, child), chart_series_values, index), &lowest, &highest);
+            widen(chart_known(sdk_child(node, child), chart_series_values, index), &lowest, &highest);
         }
         if (stacked) {
             widen(chart_stack(node, index, series), &lowest, &highest);
@@ -49,12 +49,24 @@ ChartScale chart_series_scale(SdkNode node, bool stacked) {
     return chart_scale_of(lowest, highest);
 }
 
+static uint32_t first_known(SdkNode node, uint32_t count) {
+    uint32_t first = 0;
+    while (first + 1 < count && chart_unknown(node, first)) {
+        first++;
+    }
+    return first;
+}
+
 ChartEnds chart_ends(SdkNode node, uint32_t slot) {
-    ChartEnds ends = {0, 0};
-    int64_t lowest = sdk_list_wide(node, slot, 0);
-    int64_t highest = lowest;
     uint32_t count = sdk_list_count(node, slot);
-    for (uint32_t index = 1; index < count; index++) {
+    uint32_t first = first_known(node, count);
+    ChartEnds ends = {first, first};
+    int64_t lowest = sdk_list_wide(node, slot, ends.low);
+    int64_t highest = lowest;
+    for (uint32_t index = ends.low + 1; index < count; index++) {
+        if (chart_unknown(node, index)) {
+            continue;
+        }
         int64_t value = sdk_list_wide(node, slot, index);
         ends.low = value < lowest ? index : ends.low;
         ends.high = value > highest ? index : ends.high;

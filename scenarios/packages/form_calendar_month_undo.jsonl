@@ -1,0 +1,54 @@
+{"scenario": {"title": "Calendar: turning the month does not add an undo step (#2260)", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [600, 700]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "v": "", "m": "2027-01"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "cal"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "cal", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/v"}, "month": {"@path": "/m"}, "action": {"event": {"name": "turn", "context": {"month": {"@path": "/m"}, "day": {"@path": "/v"}}}}}]}}
+{"tap": "note"}
+{"type": "ab"}
+{"expect": {"data": {"/t": "ab", "/m": "2027-01"}}}
+{"key": "Tab"}
+{"key": "PageDown"}
+{"expect": {"actions": [{"name": "turn", "sourceComponentId": "cal", "context": {"month": "2027-02"}}], "data": {"/t": "ab", "/m": "2027-02"}, "a11y": {"cal": {"role": "grid", "name": "Feb 2027"}}}}
+{"key": ["z", "control"]}
+{"expect": {"actions": [], "data": {"/t": "", "/m": "2027-02"}, "a11y": {"cal": {"role": "grid", "name": "Feb 2027"}}}}
+{"key": "PageDown"}
+{"expect": {"actions": [{"name": "turn", "sourceComponentId": "cal", "context": {"month": "2027-03"}}], "data": {"/t": "", "/m": "2027-03"}, "a11y": {"cal": {"role": "grid", "name": "Mar 2027"}}}}
+{"key": ["y", "control"]}
+{"expect": {"actions": [], "data": {"/t": "ab", "/m": "2027-03"}, "a11y": {"cal": {"role": "grid", "name": "Mar 2027"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "v": "", "m": "2027-01"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "cal_tap"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "cal_tap", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/v"}, "month": {"@path": "/m"}, "action": {"event": {"name": "turn", "context": {"month": {"@path": "/m"}, "day": {"@path": "/v"}}}}}]}}
+{"tap": "note"}
+{"type": "ab"}
+{"pointer": ["down", 408, 86]}
+{"pointer": ["up", 408, 86]}
+{"expect": {"actions": [{"name": "turn", "sourceComponentId": "cal_tap", "context": {"month": "2027-02"}}], "data": {"/t": "ab", "/m": "2027-02"}, "a11y": {"cal_tap": {"role": "grid", "name": "Feb 2027"}}}}
+{"key": ["z", "control"]}
+{"expect": {"actions": [], "data": {"/t": "", "/m": "2027-02"}, "a11y": {"cal_tap": {"role": "grid", "name": "Feb 2027"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "v": "2027-01-31", "m": "2027-01"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "cal_pick"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "cal_pick", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/v"}, "month": {"@path": "/m"}, "action": {"event": {"name": "turn", "context": {"month": {"@path": "/m"}, "day": {"@path": "/v"}}}}}]}}
+{"tap": "note"}
+{"key": "Tab"}
+{"key": "PageDown"}
+{"expect": {"actions": [{"name": "turn", "sourceComponentId": "cal_pick", "context": {"month": "2027-02"}}], "data": {"/v": "2027-01-31", "/m": "2027-02"}, "a11y": {"cal_pick": {"role": "grid", "name": "Feb 2027"}}}}
+{"key": "Enter"}
+{"expect": {"actions": [{"name": "turn", "sourceComponentId": "cal_pick", "context": {"day": "2027-02-28", "month": "2027-02"}}], "data": {"/v": "2027-02-28", "/m": "2027-02"}}}
+{"key": ["z", "control"]}
+{"expect": {"actions": [], "data": {"/v": "2027-01-31", "/m": "2027-02"}, "a11y": {"cal_pick": {"role": "grid", "name": "Feb 2027"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "v": "2027-01-31", "m": "2027-01"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "cal_arrow"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "cal_arrow", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/v"}, "month": {"@path": "/m"}, "action": {"event": {"name": "turn", "context": {"month": {"@path": "/m"}, "day": {"@path": "/v"}}}}}]}}
+{"tap": "note"}
+{"type": "ab"}
+{"key": "Tab"}
+{"key": "ArrowRight"}
+{"expect": {"actions": [{"name": "turn", "sourceComponentId": "cal_arrow", "context": {"month": "2027-02"}}], "data": {"/t": "ab", "/m": "2027-02"}, "a11y": {"cal_arrow": {"role": "grid", "name": "Feb 2027"}}}}
+{"key": ["z", "control"]}
+{"expect": {"actions": [], "data": {"/t": "", "/m": "2027-02"}, "a11y": {"cal_arrow": {"role": "grid", "name": "Feb 2027"}}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"t": "", "v": "2027-01-31"}}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["note", "cal_unbound"]}, {"id": "note", "component": "TextField", "label": "Note", "value": {"@path": "/t"}}, {"id": "cal_unbound", "@catalogId": "io.github.simplesoftwareorg.jui.form.v1", "component": "Calendar", "value": {"@path": "/v"}, "action": {"event": {"name": "turn", "context": {"day": {"@path": "/v"}}}}}]}}
+{"tap": "note"}
+{"type": "ab"}
+{"key": "Tab"}
+{"key": "PageDown"}
+{"expect": {"actions": [{"name": "turn", "sourceComponentId": "cal_unbound"}], "a11y": {"cal_unbound": {"role": "grid", "name": "Feb 2027"}}}}
+{"key": ["z", "control"]}
+{"expect": {"actions": [], "data": {"/t": ""}, "a11y": {"cal_unbound": {"role": "grid", "name": "Feb 2027"}}}}

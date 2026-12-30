@@ -200,6 +200,18 @@ status=0
 "$check" no-such-ref > /dev/null 2>&1 || status=$?
 if [ "$status" = 2 ]; then ok "an unknown base exits 2"; else bad "an unknown base exited $status, not 2"; fi
 
+for name in names_base names_gone names_kept; do
+  copy_tree "$name"
+  mkdir -p "$work/$name/catalogs"
+  printf 'c\tCard\tcomponent\t-\t\nc\tCard.title\tstring\t-\t\n' > "$work/$name/catalogs/names.tsv"
+  : > "$work/$name/catalogs/breaks.tsv"
+done
+printf 'c\tCard\tcomponent\t-\t\n' > "$work/names_gone/catalogs/names.tsv"
+expect_pass "the same names pass" "$check" "$work/names_base" "$work/names_kept"
+expect_fail "a name that is gone" "Card.title: gone" "$check" "$work/names_base" "$work/names_gone"
+rm "$work/names_gone/catalogs/names.tsv"
+expect_fail "a list of names that is gone" "names.tsv is missing" "$check" "$work/names_base" "$work/names_gone"
+
 git_ok="$(git -C "$root" rev-parse HEAD)"
 expect_pass "git ref vs working tree passes" "$check" "$git_ok"
 

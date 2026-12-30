@@ -2,7 +2,7 @@
 
 #include <string.h>
 
-enum { text_scale_percent = 100, continuation_mask = 0xc0, continuation_bits = 0x80, records_scale_unit = 1024, first_byte_visible = 0x20, delete_byte = 0x7f, primary_button = 1, axis_vertical = 0, command_modifiers = wayland_control | wayland_alt | wayland_super };
+enum { text_scale_percent = 100, continuation_mask = 0xc0, continuation_bits = 0x80, records_scale_unit = 1024, first_byte_visible = 0x20, delete_byte = 0x7f, primary_button = 1, secondary_button = 2, axis_vertical = 0, command_modifiers = wayland_control | wayland_alt | wayland_super };
 
 enum { micros_per_milli = 1000, stale_micros = 10000000 };
 
@@ -38,13 +38,29 @@ static uint32_t modifiers_of(uint32_t modifiers) {
     return mapped | ((modifiers & wayland_super) != 0 ? (uint32_t)records_modifier_meta : 0u);
 }
 
+static uint32_t button_bit(uint32_t button) {
+    if (button == linux_input_left_button) {
+        return primary_button;
+    }
+    return button == linux_input_right_button ? secondary_button : 0u;
+}
+
+static uint32_t button_phase(LinuxInput *input, uint32_t bit, bool pressed) {
+    uint32_t before = input->buttons;
+    input->buttons = pressed ? input->buttons | bit : input->buttons & ~bit;
+    if (before == 0 && input->buttons != 0) {
+        return records_pointer_down;
+    }
+    return before != 0 && input->buttons == 0 ? records_pointer_up : records_pointer_move;
+}
+
 static uint32_t pointer_phase(LinuxInput *input, const struct wayland_input *event) {
     switch (event->kind) {
-    case wayland_input_button:
-        input->buttons = event->pressed ? primary_button : 0u;
-        return event->pressed ? records_pointer_down : records_pointer_up;
+    case wayland_input_button: return button_phase(input, button_bit(event->button), event->pressed);
     case wayland_input_scroll: return records_pointer_scroll;
-    case wayland_input_leave: return records_pointer_cancel;
+    case wayland_input_leave:
+        input->buttons = 0;
+        return records_pointer_cancel;
     default: return records_pointer_move;
     }
 }
@@ -67,7 +83,7 @@ static uint64_t event_time(LinuxInputClock *clock, const struct wayland_input *e
 }
 
 static void pointer(LinuxInput *input, const struct wayland_input *event, const LinuxInputPlace *place) {
-    if (event->kind == wayland_input_button && event->button != linux_input_left_button) {
+    if (event->kind == wayland_input_button && button_bit(event->button) == 0) {
         return;
     }
     uint32_t phase = pointer_phase(input, event);

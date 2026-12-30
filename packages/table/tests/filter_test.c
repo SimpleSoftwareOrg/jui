@@ -466,9 +466,9 @@ static void check_rows(ctest_t *test, const uint32_t *expected, uint32_t count) 
 static void boolean_sorts_like_zero_and_one(ctest_t *test) {
     static const uint32_t children[] = {1, 2};
     static const char *const sorts[4] = {"v:asc", "v:desc", "v:asc,n:asc", "v:desc,n:asc"};
-    static const uint32_t expected[4][6] = {
-        {1, 2, 3, 5, 0, 4}, {0, 4, 1, 2, 3, 5}, {3, 5, 2, 1, 4, 0}, {4, 0, 3, 5, 2, 1},
-    };
+    static const uint32_t expected[2][4][6] = {
+        {{1, 2, 3, 5, 0, 4}, {0, 4, 1, 2, 3, 5}, {3, 5, 2, 1, 4, 0}, {4, 0, 3, 5, 2, 1}},
+        {{1, 5, 0, 4, 2, 3}, {0, 4, 1, 5, 2, 3}, {5, 1, 4, 0, 3, 2}, {4, 0, 5, 1, 3, 2}}};
     static const uint32_t kept[2] = {4, 0};
     for (uint32_t mode = 0; mode < 2; mode++) {
         scene_open();
@@ -480,7 +480,7 @@ static void boolean_sorts_like_zero_and_one(ctest_t *test) {
         for (uint32_t sort_index = 0; sort_index < 4; sort_index++) {
             scene_text(0, table_data_grid_sort, sorts[sort_index]);
             paint_after_frame(0);
-            check_rows(test, expected[sort_index], 6);
+            check_rows(test, expected[mode][sort_index], 6);
         }
         scene_text(0, table_data_grid_filter, mode == 1 ? "v:eq:1" : "v:eq:true");
         paint_after_frame(0);
