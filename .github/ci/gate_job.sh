@@ -58,6 +58,7 @@ check "Package windows and catalogs (tools/packages/tests)" 'tools/packages/test
 check "Triage and ledger of the nightly fuzz campaign (tools/fuzz/tests)" 'tools/fuzz/tests/triage_test.sh > /dev/null'
 check "Shared numbers are used once and only appended (tools/registry)" '[ -z "${BASE:-}" ] || git cat-file -e "$BASE^{commit}" 2> /dev/null || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE"; tools/registry/tests/check_test.sh > /dev/null; tools/registry/check.sh'
 check "The list of the files that judge a change has a place for every file a check calls (tools/guard)" 'python3 -I tools/guard/tests/names_every_check_test.py; python3 -I tools/guard/tests/names_every_check.py'
+check "No answer of the judge is no green (tools/facts_rules/tests; build.sh runs the check on the real facts)" 'python3 -I tools/facts_rules/tests/check_test.py'
 check "The gate's structure check, no baseline (.github/ci/gate.sh)" '.github/ci/gate.sh'
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   { echo "### Gate job"; echo; echo "| Check | Result | Time |"; echo "|---|---|---|"; printf '%s\n' "${rows[@]}"; } >> "$GITHUB_STEP_SUMMARY"

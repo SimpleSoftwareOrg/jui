@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # .github/ci/build.sh TARGET OUT: build and test JUI for TARGET on this machine (local.buckconfig: every action here, no cache):
-#   linux    every target in release, then in san (linux_release, linux_san); building a c_test's <name>_results runs the test
+#   linux    every target in release, then in san (linux_release, linux_san); building a c_test's <name>_results runs the test. Then two stages of the
+#            gate over the facts that the release build left (tools/facts_rules/check.py)
 #   wasm32   every c_wasm module, every package window module and the package release (tools/packages) for toolchains//:wasm32_release
 #   android  every target for toolchains//:android_release (c_android_so and the libraries; tests do not run there)
 # Writes OUT.<platform>.listing (Buck2's --show-full-output) and OUT.<platform>.actions (its action ends) for each build; Buck2's console goes to stderr. Then checks the test results
@@ -20,8 +21,10 @@ build() { # build PLATFORM PATTERN...
 }
 case "$target" in
   linux)
-    build linux_release //...
+    mapfile -t extra < <(python3 -I "$here/../../tools/facts_rules/check.py" --extra)
+    build linux_release //... "${extra[@]}"
     build linux_san //...
+    [ "$code" != 0 ] || python3 -I "$here/../../tools/facts_rules/check.py" "$out.linux_release.listing" "$out.facts_rules" || code=$?
     [ "$code" != 0 ] || "$here/results.sh" "$out".linux_*.listing || code=$?
     ;;
   wasm32)
