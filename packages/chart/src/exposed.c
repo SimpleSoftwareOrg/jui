@@ -274,24 +274,26 @@ static void put_share(int64_t value, int64_t total) {
     put_figure(chart_share(value, total) / decimal_base, 0, '%');
 }
 
-static void slice_share(SdkNode node, uint32_t index, int64_t total) {
-    if (chart_unknown(node, index)) {
-        put_label(node, chart_pie_chart_labels, index);
-        put_text(" ");
-        put_words(node);
-    } else {
-        put_share(sdk_list_wide(node, chart_pie_chart_values, index), total);
-    }
-}
-
 static void selected_slice(SdkNode node, uint32_t index, int64_t total) {
     int64_t value = sdk_list_wide(node, chart_pie_chart_values, index);
     put_label(node, chart_pie_chart_labels, index);
     put_text(": ");
     put_item(node, chart_pie_chart_values, index, chart_format(node, chart_pie_chart_decimals));
-    if (!chart_unknown(node, index)) {
+    if (chart_unknown_parts(node) == 0) {
         put_text(", ");
         put_figure(chart_share(value, total), 1, '%');
+    }
+}
+
+static void slice_share(SdkNode node, uint32_t index, int64_t total) {
+    if (chart_unknown(node, index)) {
+        put_label(node, chart_pie_chart_labels, index);
+        put_text(" ");
+        put_words(node);
+    } else if (chart_unknown_parts(node) > 0) {
+        selected_slice(node, index, total);
+    } else {
+        put_share(sdk_list_wide(node, chart_pie_chart_values, index), total);
     }
 }
 

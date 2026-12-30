@@ -113,7 +113,7 @@ ChartTipRow chart_pie_row(SdkNode node, uint32_t mark, uint32_t order) {
     ChartPie pie = chart_pie_shares(node);
     if (order > 0) {
         row.share = chart_share(chart_known(node, chart_pie_chart_values, mark), pie.total);
-        row.present = !chart_unknown(node, mark);
+        row.present = !pie.partly;
         return row;
     }
     ChartSlice slice = chart_slice_of(&pie, mark);

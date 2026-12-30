@@ -29,7 +29,9 @@ or nothing where it is; the number sent there is not used. The scale, a stack, t
 - `BarChart` keeps the place and its label and writes `?` at the foot, one for each series that is not known, or one for the whole place when none is.
   In a stack it stands on the part that is known. Where a bar is narrower than the sign, three short dashes above each other stand there instead.
 - `LineChart` breaks the line and its area; one value between two gaps is a dot.
-- `PieChart` draws no slice; the legend writes the words beside the name, and the hole of a donut says `77 + ?`.
+- `PieChart` is never a whole circle then: the known slices share three quarters of it among each other, and the last quarter stays open with a `?`,
+  however many parts are not known. The legend writes the words beside the name, and the hole of a donut says `77 + ?`. Nobody knows the shares of the
+  whole, so the tooltip and a screen reader say the numbers without a percentage ("Bar: 42, Kitchen: 26, Tickets not known").
 - A chart in which nothing is known shows its words in the middle, its labels, and no scale.
 
 The tooltip and a screen reader say the same words: `unknownLabel`, or `not known` without it. A screen reader hears the ends of the known values and
