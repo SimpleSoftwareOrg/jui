@@ -29,6 +29,8 @@ enum chart_layout {
     chart_mark_cap = 65535
 };
 
+static const char chart_unknown_plain[] = "not known";
+
 enum chart_place {
     chart_place_blue = 0,
     chart_place_orange = 1,
@@ -153,6 +155,18 @@ void chart_target(SdkNode node, SdkPoint point, SdkSize size);
 void chart_plot_target(const ChartFrame *frame, const ChartPlot *plot);
 uint32_t chart_moved(uint32_t chosen, uint32_t key, uint32_t count);
 uint32_t chart_shown(SdkNode node, const ChartPlot *plot);
+
+bool chart_unknown(SdkNode node, uint32_t index);
+int64_t chart_known(SdkNode node, uint32_t slot, uint32_t index);
+uint32_t chart_unknown_slot(SdkNode node);
+uint32_t chart_unknown_words(SdkNode node);
+uint32_t chart_unknown_rest(void);
+uint32_t chart_unknown_parts(SdkNode node);
+uint32_t chart_unknown_count(SdkNode node, uint32_t index);
+bool chart_nothing_known(SdkNode node);
+void chart_unknown_middle(SdkNode node, SdkPoint point, SdkSize size);
+void chart_unknown_mark(SdkNode node, uint32_t left, uint32_t right, uint32_t foot);
+void chart_axis_known(SdkNode node, const ChartPlot *plot);
 
 bool chart_has_value(SdkNode series, uint32_t index);
 bool chart_named(SdkNode node, uint32_t slot, uint32_t index);

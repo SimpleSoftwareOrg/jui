@@ -21,14 +21,29 @@ A line, bar or scatter chart takes the pointer from the top of its plot down to 
 text does not shrink the target below 48 px (#947): on a drawn category label the pointer reads and pins that category, between two
 labels the one above. The focus ring stays round the plot.
 
+## Values that are not known
+
+A number that nobody has is not 0 (#1711). `unknown` of a `Series` or a `PieChart` is a list beside `values`, 1 where the value is not known and 0
+or nothing where it is; the number sent there is not used. The scale, a stack, the total and the shares leave the place out.
+
+- `BarChart` keeps the place and its label and writes `?` at the foot, one for each series that is not known, or one for the whole place when none is.
+  In a stack it stands on the part that is known. Where a bar is narrower than the sign, three short dashes above each other stand there instead.
+- `LineChart` breaks the line and its area; one value between two gaps is a dot.
+- `PieChart` draws no slice; the legend writes the words beside the name, and the hole of a donut says `77 + ?`.
+- A chart in which nothing is known shows its words in the middle, its labels, and no scale.
+
+The tooltip and a screen reader say the same words: `unknownLabel`, or `not known` without it. A screen reader hears the ends of the known values and
+the first three places without one ("0 to 38, not known: Thu"), for a chosen place "Thu: not known", and for a donut "Total: 77 + not known".
+A real 0 in a `BarChart` is a line of 2 px at the foot, so it never looks like a place that is not known. `ScatterChart` does not take `unknown`.
+
 ## Components
 
 | Component | Properties (slot order) | Children | Draws |
 |---|---|---|---|
-| `Series` | `values`, `label`, `x`, `color` | — | nothing itself: one line, bar colour or point colour of its chart |
+| `Series` | `values`, `label`, `x`, `color`, `unknown`, `unknownLabel` | — | nothing itself: one line, bar colour or point colour of its chart |
 | `LineChart` | `labels`, `area`, `decimals`, `min`, `max`, `height` | Series | a line per series, optionally with the area under it fading toward the axis |
 | `BarChart` | `labels`, `stacked`, `decimals`, `max`, `height` | Series | grouped bars per category, or stacked |
-| `PieChart` | `values`, `labels`, `donut`, `decimals`, `height` | — | slices from 12 o'clock clockwise, a legend on the right, or under the pie where a name would be cut beside it (#1524), one entry a line; the chart is then higher than `height` by the legend, which takes no more than `height` itself. In a place too low for that (a Dock's panel) the legend stays beside the pie and its long names end in an ellipsis. When the legend has no room for every entry, its last line is a plus and the number of the entries left out, which the slices still show on hover, tap and by key. Pies side by side in a Row stay side by side, each with its own legend: what stands under what is the page's choice; a donut shows the total in the hole |
+| `PieChart` | `values`, `labels`, `donut`, `decimals`, `height`, `unknown`, `unknownLabel` | — | slices from 12 o'clock clockwise, a legend on the right, or under the pie where a name would be cut beside it (#1524), one entry a line; the chart is then higher than `height` by the legend, which takes no more than `height` itself. In a place too low for that (a Dock's panel) the legend stays beside the pie and its long names end in an ellipsis. When the legend has no room for every entry, its last line is a plus and the number of the entries left out, which the slices still show on hover, tap and by key. Pies side by side in a Row stay side by side, each with its own legend: what stands under what is the page's choice; a donut shows the total in the hole |
 | `ScatterChart` | `decimals`, `height` | Series with `x` | a dot per (`x`, value) pair on two value axes |
 | `HeatMap` | `values`, `columns`, `rowLabels`, `columnLabels`, `decimals`, `height` | — | a grid of cells, row by row, shaded from the palette's light to dark end, with a colour key under it (the ramp between the lowest and the highest value, `decimals` applied); row labels that would run into each other are left out, as on a category axis |
 | `Kpi` | `value`, `label`, `decimals`, `delta`, `trend`, `format` | — | a card: label (wrapping inside the card and pushing the rest down), the figure (in the compact format, 12.3k, when the full one is wider than the card's inner width, #794; in a card that is too narrow for a usual figure, 888.8k, or a usual change, the space at the sides is the gap instead of the card's padding, whatever the tile shows, so that tiles of one width stand in line and a new value moves nothing sideways; a short form that is still too wide loses its decimal, 12k, then it has the size of a caption, and the change loses its decimal, 12%, and at last has a sign instead of its arrow, -12%; a figure is never cut, #892), a rising or falling mark with the change (on its own line under the figure when it does not fit beside it), a sparkline of `trend`; its name for a screen reader is the label and the whole figure with its percent sign and its change, "Bar share, 42.10% -3.0%", also when the card shows a short form (#1639) |
@@ -101,7 +116,7 @@ on the CPU, and pins a frame digest and a pixel digest per chart in Ant light an
 pictures). `scale_test.c` pins the ticks, including the widest range. `wide_test.c` reads each axis as a person does and finds the end of a bar,
 the point of a line and a dot beside the label of its own size, for values from 1 to 2^53 − 1 on both sides of 0 (#1778). `slices_test.c` draws
 every pie of 3 to 9 values with every choice of zeros and holds ring, legend and tooltip to one colour a value (#1785); `legend_test.c` draws a pie at
-every width from 120 to 400 px and allows no cut name (#1524). `axis_test.c` checks that
+every width from 120 to 400 px and allows no cut name (#1524). `unknown_test.c` holds values that are not known: the mark, the gap, the scale, the words (#1711). `axis_test.c` checks that
 no axis label touches another or leaves the chart at any of some 6,000 sizes. The web window is 2 KiB (1 KiB of stack); the package is
 about 4.8 KB gzipped.
 

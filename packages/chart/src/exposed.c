@@ -7,7 +7,8 @@ enum {
     lead_mask = 192,
     lead_inner = 128,
     scratch_room = 256,
-    kpi_label_most = 200
+    kpi_label_most = 200,
+    places_told = 3
 };
 
 typedef struct {
@@ -123,7 +124,20 @@ static void put_label(SdkNode node, uint32_t slot, uint32_t index) {
     }
 }
 
+static void put_words(SdkNode node) {
+    uint32_t slot = chart_unknown_slot(node);
+    if (slot < sdk_slot_count) {
+        put_name(node, slot);
+    } else {
+        put_text(chart_unknown_plain);
+    }
+}
+
 static void put_item(SdkNode node, uint32_t slot, uint32_t index, uint32_t decimals) {
+    if (chart_unknown(node, index)) {
+        put_words(node);
+        return;
+    }
     put_name(node, sdk_figure(node, slot, index + 1, decimals));
 }
 
@@ -161,10 +175,37 @@ static void selected_values(SdkNode node, uint32_t chosen, uint32_t decimals) {
     }
 }
 
+static uint32_t next_unknown(SdkNode child, uint32_t from) {
+    uint32_t count = sdk_list_count(child, chart_series_values);
+    uint32_t index = from;
+    while (index < count && !chart_unknown(child, index)) {
+        index++;
+    }
+    return index;
+}
+
+static void put_places(SdkNode node, uint32_t series) {
+    SdkNode child = sdk_child(node, series);
+    uint32_t count = sdk_list_count(child, chart_series_values);
+    uint32_t index = next_unknown(child, 0);
+    if (index >= count || chart_unknown(child, chart_ends(child, chart_series_values).low)) {
+        return;
+    }
+    put_text(", ");
+    put_words(child);
+    for (uint32_t told = 0; told < places_told && index < count; told++) {
+        put_text(told > 0 ? ", " : ": ");
+        put_label(node, chart_frame_of(node, 0, 0).labels, index);
+        index = next_unknown(child, index + 1);
+    }
+    put_text(index < count ? ", ..." : "");
+}
+
 static void series_ranges(SdkNode node, uint32_t decimals) {
     for (uint32_t series = 0; series < sdk_child_count(node); series++) {
         put_series(node, series);
         put_range(sdk_child(node, series), chart_series_values, decimals);
+        put_places(node, series);
     }
 }
 
@@ -233,13 +274,25 @@ static void put_share(int64_t value, int64_t total) {
     put_figure(chart_share(value, total) / decimal_base, 0, '%');
 }
 
+static void slice_share(SdkNode node, uint32_t index, int64_t total) {
+    if (chart_unknown(node, index)) {
+        put_label(node, chart_pie_chart_labels, index);
+        put_text(" ");
+        put_words(node);
+    } else {
+        put_share(sdk_list_wide(node, chart_pie_chart_values, index), total);
+    }
+}
+
 static void selected_slice(SdkNode node, uint32_t index, int64_t total) {
     int64_t value = sdk_list_wide(node, chart_pie_chart_values, index);
     put_label(node, chart_pie_chart_labels, index);
     put_text(": ");
     put_item(node, chart_pie_chart_values, index, chart_format(node, chart_pie_chart_decimals));
-    put_text(", ");
-    put_figure(chart_share(value, total), 1, '%');
+    if (!chart_unknown(node, index)) {
+        put_text(", ");
+        put_figure(chart_share(value, total), 1, '%');
+    }
 }
 
 void chart_expose_pie(SdkNode node, uint32_t chosen) {
@@ -247,9 +300,9 @@ void chart_expose_pie(SdkNode node, uint32_t chosen) {
     uint32_t count = chart_less(sdk_list_count(node, chart_pie_chart_values), chart_mark_cap);
     expose(node, sdk_role_image);
     clear();
-    for (uint32_t index = 0; index < count && total > 0 && chosen == 0; index++) {
+    for (uint32_t index = 0; index < count && (total > 0 || chart_unknown(node, index)) && chosen == 0; index++) {
         put_text(index > 0 ? ", " : "");
-        put_share(sdk_list_wide(node, chart_pie_chart_values, index), total);
+        slice_share(node, index, total);
     }
     if (chosen > 0) {
         selected_slice(node, chosen - 1, total);
@@ -261,6 +314,10 @@ void chart_expose_total(SdkNode node, int64_t total) {
     clear();
     put_text("Total: ");
     put_figure(total, chart_format(node, chart_pie_chart_decimals), 0);
+    if (chart_unknown_parts(node) > 0) {
+        put_text(" + ");
+        put_words(node);
+    }
     sdk_a11y_description(node, sdk_ref_scratch);
 }
 
