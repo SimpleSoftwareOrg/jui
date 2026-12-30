@@ -34,7 +34,9 @@ or nothing where it is; the number sent there is not used. The scale, a stack, t
 
 The tooltip and a screen reader say the same words: `unknownLabel`, or `not known` without it. A screen reader hears the ends of the known values and
 the first three places without one ("0 to 38, not known: Thu"), for a chosen place "Thu: not known", and for a donut "Total: 77, and a part that is not known".
-A real 0 in a `BarChart` is a line of 2 px at the foot, so it never looks like a place that is not known. `ScatterChart` does not take `unknown`.
+A real 0 in a `BarChart` has no bar: a `0` stands at its foot, where a place that is not known has its `?`. Where a bar is narrower than the sign, a grey line half as
+wide stands there. Outside a stack any other number has a bar of at least 2 px, so it never looks like 0. A stack writes its `0` when all its parts are 0.
+`ScatterChart` does not take `unknown`.
 
 ## Components
 
