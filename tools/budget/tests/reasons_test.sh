@@ -74,6 +74,7 @@ git checkout -q HEAD^
 BASE=HEAD@{1} try "an empty file in the commit to compare with" 1 "$unread: budgets.json (before) holds no targets" .
 try "a file here that holds nothing" 1 "$unread: budgets.json (now) holds no targets" empty
 try "a file here without targets" 1 "$unread: budgets.json (now) holds no targets" "{}"
+try "a file here with an empty list of targets" 1 "$unread: budgets.json (now) holds no targets" '.targets = {}'
 git checkout -q -- .
 git rm -q budgets.json
 git commit -q -m "no file"
