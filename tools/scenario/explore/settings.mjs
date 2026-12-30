@@ -46,11 +46,11 @@ export function componentsOf(catalogs, root) {
 }
 
 // The page of a component with `x` given: a root Column with it (or its parent) and a line after it, so that weight has room to take.
-export function pageOf(all, component, given, state) {
+export function pageOf(all, component, given, state, parent) {
   const base = bases[component.name];
   const x = { ...given, id: 'x', component: component.name };
   const parts = [x, ...(base.also ?? [])];
-  const around = base.under ?? base.room;
+  const around = parent ?? base.under ?? base.room;
   const under = around && { ...around, id: 'u' };
   const list = [{ id: 'root', component: 'Column', children: [under ? 'u' : 'x', ...(base.beside ?? []), 'after'] }, ...(under ? [under] : []), ...parts, { id: 'after', component: 'Text', text: 'After' }];
   const tagged = list.map((each) => {
@@ -123,11 +123,11 @@ export async function play(context, lines, withHands) {
 
 // The pages of a setting, one list for a property and one for each entry of a list with the field: `without` the setting and `given` each value.
 export function trialsOf(all, component, { property, field }) {
-  const { x: base, data, values, judgedWith, judgedBeside } = bases[component.name];
+  const { x: base, data, values, judgedWith, judgedBeside, judgedUnder } = bases[component.name];
   const x = { ...base, ...judgedBeside?.[property.name] };
   const current = x[property.name];
   const page = (given, state) => {
-    const lines = pageOf(all, component, given, { ...judgedWith?.[property.name], ...state });
+    const lines = pageOf(all, component, given, { ...judgedWith?.[property.name], ...state }, judgedUnder?.[property.name]);
     lines.find((line) => line.updateComponents).updateComponents.components.push(spare);
     return lines;
   };

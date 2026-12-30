@@ -53,7 +53,7 @@ static uint32_t name_width(const ChartTipRow *row) {
 }
 
 uint32_t chart_row_figure(const ChartTipRow *row) {
-    return sdk_figure(row->node, row->slot, row->item, row->format);
+    return chart_unknown(row->node, row->item - 1) ? chart_unknown_words(row->node) : sdk_figure(row->node, row->slot, row->item, row->format);
 }
 
 static bool shared(const ChartTipRow *row) {

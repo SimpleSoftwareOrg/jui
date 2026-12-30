@@ -1,0 +1,233 @@
+#include <string.h>
+
+#include "core/host/host.h"
+#include "ctest/ctest.h"
+#include "kit.h"
+#include "packages/chart/src/parts.h"
+#include "screens.h"
+#include "theme/theme_axes.h"
+
+enum {
+    places = 5,
+    told_room = 512,
+    huge = 9000000
+};
+
+static JuiEngine engine;
+
+static const char *const days[places] = {"Mon", "Tue", "Wed", "Thu", "Fri"};
+static const char *const paths[] = {"/first", "/second"};
+static const char *const names[] = {"Bar", "Door"};
+static const int32_t third[places] = {0, 0, 1, 0, 0};
+static const int32_t all[places] = {1, 1, 1, 1, 1};
+
+static void start(uint32_t kind, uint32_t labels) {
+    jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
+    chart_screen(&engine, kind);
+    chart_words(&engine, "/days", days, places);
+    kit_slot_bound(&engine, slot_chart, labels, "/days");
+}
+
+static void series(uint32_t count, const int32_t *first, const int32_t *second) {
+    chart_series_of(&engine, count, paths, names);
+    chart_numbers(&engine, "/first", first, places);
+    if (count > 1) {
+        chart_numbers(&engine, "/second", second, places);
+    }
+}
+
+static void unknown(uint32_t order, const int32_t *marks) {
+    static const char *const marked[] = {"/firstMarks", "/secondMarks"};
+    chart_numbers(&engine, marked[order], marks, places);
+    kit_slot_bound(&engine, slot_first_series + order, chart_series_unknown, marked[order]);
+}
+
+static void bars_of(uint32_t count, const int32_t *first, const int32_t *second) {
+    start(chart_bar_chart, chart_bar_chart_labels);
+    series(count, first, second);
+}
+
+static uint32_t drawn(uint32_t kind) {
+    uint32_t count = 0;
+    jui_engine_frame(&engine);
+    for (uint32_t index = 0; index < engine.frame.draw_count; index++) {
+        count += engine.frame.draws[index].kind == kind ? 1 : 0;
+    }
+    return count;
+}
+
+static uint32_t written(const char *wanted) {
+    uint32_t count = 0;
+    jui_engine_frame(&engine);
+    for (uint32_t index = 0; index < engine.frame.draw_count; index++) {
+        const JuiDraw *draw = &engine.frame.draws[index];
+        if (draw->kind == jui_draw_text && kit_text_is(jui_frame_text(&engine.frame, draw->text_offset, draw->text_length), wanted)) {
+            count++;
+        }
+    }
+    return count;
+}
+
+static const char *told(void) {
+    static char text[told_room];
+    jui_engine_frame(&engine);
+    for (uint32_t index = 0; index < engine.frame.a11y_count; index++) {
+        const JuiA11y *entry = &engine.frame.a11y[index];
+        if (entry->value_length > 0 && entry->value_length < sizeof text) {
+            memcpy(text, engine.frame.text + entry->value_offset, entry->value_length);
+            text[entry->value_length] = 0;
+            return text;
+        }
+    }
+    return "";
+}
+
+static void check_told(ctest_t *test, const char *wanted) {
+    CHECK_EQ_STR(test, told(), wanted);
+}
+
+static void hover_day(uint32_t day) {
+    jui_engine_frame(&engine);
+    kit_pointer(&engine, records_pointer_move, view_width * (day * 2 + 1) / (places * 2), view_height / 2);
+}
+
+static void an_unknown_bar_keeps_its_place_with_a_mark(ctest_t *test) {
+    static const int32_t values[places] = {4, 7, 5, 6, 3};
+    bars_of(1, values, NULL);
+    CHECK_EQ_U64(test, drawn(jui_draw_fill), places);
+    CHECK_EQ_U64(test, written("?"), 0);
+    unknown(0, third);
+    CHECK_EQ_U64(test, drawn(jui_draw_fill), places - 1);
+    CHECK_EQ_U64(test, written("?"), 1);
+    CHECK_EQ_U64(test, written("Wed"), 1);
+}
+
+static void a_nought_has_a_line_and_no_mark(ctest_t *test) {
+    static const int32_t values[places] = {4, 7, 0, 6, 3};
+    bars_of(1, values, NULL);
+    CHECK_EQ_U64(test, drawn(jui_draw_fill), places);
+    CHECK_EQ_U64(test, written("?"), 0);
+}
+
+static void the_number_sent_there_is_in_no_scale(ctest_t *test) {
+    static const int32_t values[places] = {4, 7, huge, 6, 3};
+    bars_of(1, values, NULL);
+    CHECK_EQ_U64(test, written("8"), 0);
+    unknown(0, third);
+    CHECK_EQ_U64(test, written("8"), 1);
+    check_told(test, "3 to 7, not known: Wed");
+}
+
+static void the_hint_and_the_reader_use_the_same_words(ctest_t *test) {
+    static const int32_t values[places] = {4, 7, 0, 6, 3};
+    bars_of(1, values, NULL);
+    unknown(0, third);
+    hover_day(2);
+    CHECK_EQ_U64(test, written("not known"), 1);
+    CHECK_EQ_U64(test, written("0"), 1);
+    kit_slot_text(&engine, slot_first_series, chart_series_unknown_label, "no count");
+    CHECK_EQ_U64(test, written("no count"), 1);
+    CHECK_EQ_U64(test, written("not known"), 0);
+    check_told(test, "3 to 7, no count: Wed");
+    hover_day(1);
+    CHECK_EQ_U64(test, written("no count"), 0);
+}
+
+static void a_chosen_place_is_told_as_not_known(ctest_t *test) {
+    static const int32_t values[places] = {4, 7, 0, 6, 3};
+    bars_of(2, values, values);
+    unknown(1, third);
+    check_told(test, "Bar 0 to 7, Door 3 to 7, not known: Wed");
+    jui_engine_frame(&engine);
+    kit_click(&engine, view_width / 2 + 10, view_height / 2);
+    check_told(test, "Wed: Bar 0, Door not known");
+}
+
+static void a_stack_leaves_it_out_and_says_so(ctest_t *test) {
+    static const int32_t first[places] = {4, 7, 5, 6, 3};
+    static const int32_t second[places] = {1, 1, huge, 1, 1};
+    bars_of(2, first, second);
+    kit_slot_number(&engine, slot_chart, chart_bar_chart_stacked, 1);
+    unknown(1, third);
+    CHECK_EQ_U64(test, drawn(jui_draw_fill), places * 2 - 1);
+    CHECK_EQ_U64(test, written("?"), 1);
+    CHECK_EQ_U64(test, written("8"), 1);
+}
+
+static void nothing_known_is_words_and_no_scale(ctest_t *test) {
+    static const int32_t values[places] = {0, 0, 0, 0, 0};
+    static const uint32_t kinds[] = {chart_bar_chart, chart_line_chart};
+    for (uint32_t index = 0; index < sizeof kinds / sizeof kinds[0]; index++) {
+        start(kinds[index], 0);
+        series(1, values, NULL);
+        unknown(0, all);
+        CHECK_EQ_U64(test, written("not known"), 1);
+        CHECK_EQ_U64(test, written("0"), 0);
+        CHECK_EQ_U64(test, written("?"), 0);
+        CHECK_EQ_U64(test, written("Wed"), 1);
+        CHECK_EQ_U64(test, drawn(jui_draw_fill), 0);
+        check_told(test, "not known");
+    }
+}
+
+static void a_gap_is_never_bridged(ctest_t *test) {
+    static const int32_t values[places] = {4, 7, huge, 6, 3};
+    start(chart_line_chart, chart_line_chart_labels);
+    series(1, values, NULL);
+    CHECK_EQ_U64(test, drawn(jui_draw_stroke), 1);
+    unknown(0, third);
+    CHECK_EQ_U64(test, drawn(jui_draw_stroke), 2);
+    CHECK_EQ_U64(test, written("8"), 1);
+}
+
+static void a_day_between_two_gaps_is_a_dot(ctest_t *test) {
+    static const int32_t values[places] = {4, 7, 5, 6, 3};
+    static const int32_t around[places] = {0, 1, 0, 1, 0};
+    start(chart_line_chart, chart_line_chart_labels);
+    series(1, values, NULL);
+    uint32_t swatches = drawn(jui_draw_arc);
+    unknown(0, around);
+    CHECK_EQ_U64(test, drawn(jui_draw_stroke), 0);
+    CHECK_EQ_U64(test, drawn(jui_draw_arc), swatches + 3);
+}
+
+static void pie_of(const int32_t *values, const int32_t *marks) {
+    start(chart_pie_chart, chart_pie_chart_labels);
+    chart_numbers(&engine, "/shares", values, places);
+    chart_numbers(&engine, "/marks", marks, places);
+    kit_slot_bound(&engine, slot_chart, chart_pie_chart_values, "/shares");
+    kit_slot_bound(&engine, slot_chart, chart_pie_chart_unknown, "/marks");
+    kit_slot_number(&engine, slot_chart, chart_pie_chart_donut, 1);
+}
+
+static void an_unknown_part_is_no_slice_and_is_named(ctest_t *test) {
+    static const int32_t values[places] = {25, 25, huge, 25, 25};
+    pie_of(values, third);
+    CHECK_EQ_U64(test, drawn(jui_draw_arc), places * 2 - 1);
+    CHECK_EQ_U64(test, written("100"), 1);
+    CHECK_EQ_U64(test, written("+ ?"), 1);
+    CHECK_EQ_U64(test, written("not known"), 1);
+    check_told(test, "25%, 25%, Wed not known, 25%, 25%");
+}
+
+static void a_pie_of_nothing_known_shows_no_nought(ctest_t *test) {
+    static const int32_t values[places] = {0, 0, 0, 0, 0};
+    pie_of(values, all);
+    CHECK_EQ_U64(test, drawn(jui_draw_arc), places);
+    CHECK_EQ_U64(test, written("0"), 0);
+    CHECK_EQ_U64(test, written("+ ?"), 0);
+    CHECK_EQ_U64(test, written("not known"), places + 1);
+}
+
+CTEST_SUITE("chart_unknown",
+            {"an_unknown_bar_keeps_its_place_with_a_mark", an_unknown_bar_keeps_its_place_with_a_mark},
+            {"a_nought_has_a_line_and_no_mark", a_nought_has_a_line_and_no_mark},
+            {"the_number_sent_there_is_in_no_scale", the_number_sent_there_is_in_no_scale},
+            {"the_hint_and_the_reader_use_the_same_words", the_hint_and_the_reader_use_the_same_words},
+            {"a_chosen_place_is_told_as_not_known", a_chosen_place_is_told_as_not_known},
+            {"a_stack_leaves_it_out_and_says_so", a_stack_leaves_it_out_and_says_so},
+            {"nothing_known_is_words_and_no_scale", nothing_known_is_words_and_no_scale},
+            {"a_gap_is_never_bridged", a_gap_is_never_bridged},
+            {"a_day_between_two_gaps_is_a_dot", a_day_between_two_gaps_is_a_dot},
+            {"an_unknown_part_is_no_slice_and_is_named", an_unknown_part_is_no_slice_and_is_named},
+            {"a_pie_of_nothing_known_shows_no_nought", a_pie_of_nothing_known_shows_no_nought})
