@@ -1,7 +1,7 @@
 #include "parts.h"
 
 static const uint32_t bar_gap = 2;
-static const uint32_t zero_thickness = 2;
+static const uint32_t least_thickness = 2;
 
 typedef struct {
     uint32_t left;
@@ -31,21 +31,39 @@ static BarSpan bar_span(SdkNode node, uint32_t index, uint32_t series, const Cha
     return span;
 }
 
-static bool zero_shown(SdkNode node, uint32_t index, uint32_t series) {
-    SdkNode child = sdk_child(node, series);
-    if (index >= sdk_list_count(child, chart_series_values) || chart_unknown(child, index)) {
-        return false;
+static bool is_zero(SdkNode node, uint32_t index, uint32_t series) {
+    if (stacked(node)) {
+        return series == 0 && chart_unknown_count(node, index) == 0 && chart_stack(node, index, sdk_child_count(node)) == 0;
     }
-    return !stacked(node) || (series == 0 && chart_stack(node, index, sdk_child_count(node)) == 0);
+    return sdk_list_wide(sdk_child(node, series), chart_series_values, index) == 0;
+}
+
+static bool has_known(SdkNode child, uint32_t index) {
+    return index < sdk_list_count(child, chart_series_values) && !chart_unknown(child, index);
+}
+
+static uint32_t seen_end(BarSpan span, bool below) {
+    uint32_t least = least_thickness * chart_quarter;
+    if (below) {
+        return chart_more(span.end, span.start + least);
+    }
+    return chart_less(span.end, span.start - chart_less(least, span.start));
 }
 
 static void one_bar(SdkNode node, uint32_t index, uint32_t series, const ChartPlot *plot) {
     BarSpan span = bar_span(node, index, series, plot);
-    if (span.start == span.end) {
-        if (!zero_shown(node, index, series)) {
-            return;
-        }
-        span.start = span.end - chart_less(zero_thickness * chart_quarter, span.end);
+    if (!has_known(sdk_child(node, series), index)) {
+        return;
+    }
+    if (is_zero(node, index, series)) {
+        chart_zero_mark(node, span.left, span.right, span.end);
+        return;
+    }
+    if (stacked(node) && span.start == span.end) {
+        return;
+    }
+    if (!stacked(node)) {
+        span.end = seen_end(span, chart_known(sdk_child(node, series), chart_series_values, index) < 0);
     }
     SdkPoint corner = sdk_point(span.left, chart_less(span.start, span.end));
     SdkPoint far = sdk_point(span.right, chart_more(span.start, span.end));
