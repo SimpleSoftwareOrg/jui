@@ -428,15 +428,33 @@ static uint32_t sort_after_press(uint32_t modifiers) {
     return sdk_text_length(0, table_data_grid_sort);
 }
 
+static uint32_t sort_pressed(const char *clause, uint32_t count) {
+    put_clauses(clause, count);
+    data_text("/sort", filter_text);
+    return sort_after_press(sdk_modifier_shift);
+}
+
 static void a_press_with_shift_loses_no_clause_of_a_long_sort(ctest_t *test) {
     open_grid();
     scene_path(0, table_data_grid_sort, "/sort");
-    data_text("/sort", "b:asc");
-    CHECK_EQ_U64(test, sort_after_press(sdk_modifier_shift), 11);
-    put_clauses("b:asc", 60);
-    data_text("/sort", filter_text);
-    CHECK_EQ_U64(test, sort_after_press(sdk_modifier_shift), filter_length);
+    CHECK_EQ_U64(test, sort_pressed("b:asc", 1), 11);
+    CHECK_EQ_U64(test, sort_pressed("b:asc", 60), filter_length);
     CHECK_EQ_U64(test, sort_after_press(0), 5);
+    CHECK_EQ_U64(test, sort_pressed("жжжжжжжжжжжжжжжжжжжж:asc", 7), 174);
+    CHECK_EQ_U64(test, filter_length, 314);
+    CHECK_EQ_U64(test, scene_failures, 0);
+}
+
+static void a_refused_press_leaves_no_mark_behind(ctest_t *test) {
+    static const uint32_t counts[] = {60, 42};
+    open_grid();
+    scene_path(0, table_data_grid_sort, "/sort");
+    for (uint32_t i = 0; i < 2; i++) {
+        CHECK_EQ_U64(test, sort_pressed("b:asc", counts[i]), filter_length);
+        data_text("/sort", "");
+        paint_after_frame(0);
+        CHECK_EQ_U64(test, table_sort_mark(sdk_child(0, 0)), table_sort_none);
+    }
     CHECK_EQ_U64(test, scene_failures, 0);
 }
 
@@ -471,4 +489,5 @@ CTEST_SUITE("table_clauses",
             { "columns_past_the_sixty_fourth_sort_and_are_seen_to_change", columns_past_the_sixty_fourth_sort_and_are_seen_to_change },
             { "the_first_sixty_four_columns_of_a_sort_count", the_first_sixty_four_columns_of_a_sort_count },
             { "a_press_with_shift_loses_no_clause_of_a_long_sort", a_press_with_shift_loses_no_clause_of_a_long_sort },
+            { "a_refused_press_leaves_no_mark_behind", a_refused_press_leaves_no_mark_behind },
             { "a_fifth_sorted_column_keeps_its_mark_and_its_place", a_fifth_sorted_column_keeps_its_mark_and_its_place })
