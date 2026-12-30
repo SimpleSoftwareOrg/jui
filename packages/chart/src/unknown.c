@@ -131,6 +131,17 @@ void chart_unknown_mark(SdkNode node, uint32_t left, uint32_t right, uint32_t fo
     }
 }
 
+void chart_unknown_spot(SdkNode node, SdkPoint centre, uint32_t room) {
+    uint32_t sign = plain_words("?");
+    SdkSize text = sdk_text_size(node, sign, sdk_style_caption, sdk_pack_mask);
+    uint32_t across = sdk_left(centre) / chart_quarter;
+    uint32_t down = sdk_top(centre) / chart_quarter;
+    if (chart_more(sdk_width(text), sdk_height(text) / chart_halves) <= room) {
+        SdkPoint corner = sdk_point(across - chart_less(sdk_width(text) / chart_halves, across), down - chart_less(sdk_height(text) / chart_halves, down));
+        sdk_text_draw_width(node, sign, corner, sdk_style_caption | sdk_text_one_line | sdk_text_uncut);
+    }
+}
+
 void chart_zero_mark(SdkNode node, uint32_t left, uint32_t right, uint32_t foot) {
     if (!sign_fits(node, "0", sdk_point(left, right), foot)) {
         uint32_t aside = (right - left) / chart_quarter;

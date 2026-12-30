@@ -9,6 +9,7 @@ typedef struct {
     uint32_t drawn;
     uint32_t listed;
     int64_t total;
+    uint32_t turns;
     SdkPoint middle;
     uint32_t radius;
     uint32_t inner;

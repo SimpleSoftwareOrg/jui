@@ -245,6 +245,46 @@ static void pie_of(const int32_t *values, const int32_t *marks) {
     kit_slot_number(&engine, slot_chart, chart_pie_chart_donut, 1);
 }
 
+static uint32_t turned(void) {
+    uint32_t turns = 0;
+    jui_engine_frame(&engine);
+    for (uint32_t index = 0; index < engine.frame.draw_count; index++) {
+        const JuiDraw *draw = &engine.frame.draws[index];
+        uint32_t sweep = draw->kind == jui_draw_arc ? sdk_top(draw->text_offset) : 0;
+        turns += sweep < sdk_turn_whole ? sweep : 0;
+    }
+    return turns;
+}
+
+static void a_pie_with_an_unknown_part_is_never_whole(ctest_t *test) {
+    static const int32_t values[places] = {20, 30, huge, 40, 10};
+    static const int32_t none[places] = {0, 0, 0, 0, 0};
+    static const int32_t whole[places] = {20, 30, 0, 40, 10};
+    pie_of(whole, none);
+    CHECK_EQ_U64(test, turned(), sdk_turn_whole);
+    CHECK_EQ_U64(test, written("?"), 0);
+    check_told(test, "20%, 30%, 0%, 40%, 10%");
+    pie_of(values, third);
+    CHECK_EQ_U64(test, turned(), sdk_turn_whole / 4 * 3);
+    CHECK_EQ_U64(test, written("?"), 1);
+}
+
+static void the_hint_of_a_part_gives_no_share_beside_an_unknown_one(ctest_t *test) {
+    static const int32_t values[places] = {25, 25, 25, 25, 25};
+    static const int32_t none[places] = {0, 0, 0, 0, 0};
+    pie_of(values, none);
+    jui_engine_frame(&engine);
+    kit_click(&engine, view_height / 2 + 40, 30);
+    check_told(test, "Mon: 25, 20.0%");
+    CHECK_EQ_U64(test, written("20.0%"), 1);
+    pie_of(values, third);
+    jui_engine_frame(&engine);
+    kit_click(&engine, view_height / 2 + 40, 30);
+    check_told(test, "Mon: 25");
+    CHECK_EQ_U64(test, written("25.0%"), 0);
+    CHECK_EQ_U64(test, written("Mon"), 2);
+}
+
 static void an_unknown_part_is_no_slice_and_is_named(ctest_t *test) {
     static const int32_t values[places] = {25, 25, huge, 25, 25};
     pie_of(values, third);
@@ -252,7 +292,7 @@ static void an_unknown_part_is_no_slice_and_is_named(ctest_t *test) {
     CHECK_EQ_U64(test, written("100"), 1);
     CHECK_EQ_U64(test, written("+ ?"), 1);
     CHECK_EQ_U64(test, written("not known"), 1);
-    check_told(test, "25%, 25%, Wed not known, 25%, 25%");
+    check_told(test, "Mon: 25, Tue: 25, Wed not known, Thu: 25, Fri: 25");
 }
 
 static void a_pie_of_nothing_known_shows_no_nought(ctest_t *test) {
@@ -278,4 +318,6 @@ CTEST_SUITE("chart_unknown",
             {"a_gap_is_never_bridged", a_gap_is_never_bridged},
             {"a_day_between_two_gaps_is_a_dot", a_day_between_two_gaps_is_a_dot},
             {"an_unknown_part_is_no_slice_and_is_named", an_unknown_part_is_no_slice_and_is_named},
+            {"a_pie_with_an_unknown_part_is_never_whole", a_pie_with_an_unknown_part_is_never_whole},
+            {"the_hint_of_a_part_gives_no_share_beside_an_unknown_one", the_hint_of_a_part_gives_no_share_beside_an_unknown_one},
             {"a_pie_of_nothing_known_shows_no_nought", a_pie_of_nothing_known_shows_no_nought})

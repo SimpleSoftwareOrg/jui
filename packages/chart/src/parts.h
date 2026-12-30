@@ -166,6 +166,7 @@ uint32_t chart_unknown_count(SdkNode node, uint32_t index);
 bool chart_nothing_known(SdkNode node);
 void chart_unknown_middle(SdkNode node, SdkPoint point, SdkSize size);
 void chart_unknown_mark(SdkNode node, uint32_t left, uint32_t right, uint32_t foot);
+void chart_unknown_spot(SdkNode node, SdkPoint centre, uint32_t room);
 void chart_zero_mark(SdkNode node, uint32_t left, uint32_t right, uint32_t foot);
 void chart_axis_known(SdkNode node, const ChartPlot *plot);
 
