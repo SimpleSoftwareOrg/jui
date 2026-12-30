@@ -9,7 +9,7 @@ Repository-specific additions:
    of three characters or more; short functions, small interfaces ([CONTRIBUTING.md](CONTRIBUTING.md)).
 3. **Layout.** Libraries in their own directory with one public header, `src/`, `tests/` and one `BUCK`; platform glue in `platform/`;
    experiments in `spikes/<topic>/` with their notes in `docs/spikes/<topic>.md`; earlier work in `prototypes/`.
-4. **Budgets.** A size or RAM number may grow past its budget only with a change of `budgets.json` in the same pull request.
+4. **Budgets.** A size or RAM number may grow past its budget only with a change of `budgets.json` in the same pull request, with one new sentence in `buys` that says what the raise gives (`tools/budget/reasons.sh` checks it).
 5. **GPU.** Vulkan runs on lavapipe only unless the owner says otherwise (`prototypes/vksc/env.sh` pins it).
 6. **This repository is public.** No token, key, password, real address, hostname, machine path, account identifier or personal data
    in the repo, its tests, fixtures, logs or reports.
