@@ -1,7 +1,9 @@
 #include "parts.h"
 
 enum {
-    key_cap = 24
+    key_cap = 24,
+    clause_cap = 64,
+    name_length_bits = 31
 };
 
 static const uint32_t fnv_prime = 16777619u;
@@ -14,12 +16,15 @@ typedef struct {
     uint32_t total;
     uint32_t base;
     uint32_t offset;
+    uint32_t kept;
+    uint32_t named;
     TableBytes text;
     TableClause clause;
 } ClauseWalk;
 
 static int64_t keys[table_sort_cap];
 static ClauseWalk walk;
+static uint16_t named[clause_cap];
 static uint8_t clause_text[table_text_cap];
 static uint8_t cell_text[table_cell_cap];
 
@@ -42,6 +47,12 @@ TableBytes table_read_small(SdkNode node, uint32_t slot, uint8_t *out, uint32_t 
     return bytes;
 }
 
+_Static_assert(sizeof keys >= table_text_cap, "an edited sort fits in the room of the keys");
+
+uint8_t *table_edit_room(void) {
+    return (uint8_t *)keys;
+}
+
 TableBytes table_control_bytes(SdkNode grid, uint32_t slot) {
     return table_read(grid, slot, clause_text, table_text_cap);
 }
@@ -58,12 +69,28 @@ static uint32_t hash_of(TableBytes text) {
     return hash;
 }
 
+static int64_t name_key(uint32_t hash, uint32_t length) {
+    return (int64_t)hash << name_length_bits | length;
+}
+
+static int64_t field_key(SdkNode grid, uint32_t place) {
+    SdkNode column = sdk_child(grid, place);
+    return name_key(sdk_text_hash(column, table_data_column_field), sdk_text_length(column, table_data_column_field));
+}
+
+static void keep_fields(SdkNode grid) {
+    uint32_t count = table_less(sdk_child_count(grid), table_sort_cap);
+    for (uint32_t i = 0; i < count; i++) {
+        keys[i] = field_key(grid, i);
+    }
+}
+
 static SdkNode column_of(SdkNode grid, TableBytes field) {
-    uint32_t hash = hash_of(field);
-    for (uint32_t i = 0; i < sdk_child_count(grid); i++) {
-        SdkNode column = sdk_child(grid, i);
-        if (sdk_text_hash(column, table_data_column_field) == hash && sdk_text_length(column, table_data_column_field) == field.length) {
-            return column;
+    int64_t wanted = name_key(hash_of(field), field.length);
+    uint32_t count = sdk_child_count(grid);
+    for (uint32_t i = 0; i < count; i++) {
+        if ((i < table_sort_cap ? keys[i] : field_key(grid, i)) == wanted) {
+            return sdk_child(grid, i);
         }
     }
     return sdk_node_none;
@@ -160,26 +187,68 @@ static void read_window(void) {
     walk.offset = 0;
 }
 
-void table_walk_clauses(SdkNode grid, uint32_t slot) {
+static void walk_clauses(SdkNode grid, uint32_t slot) {
     walk.grid = grid;
     walk.slot = slot;
     walk.base = 0;
+    walk.kept = 0;
+    walk.named = 0;
     walk.text.bytes = clause_text;
+    read_window();
+    if (walk.total > 0) {
+        keep_fields(grid);
+    }
+}
+
+static void next_window(void) {
+    walk.base += walk.offset;
     read_window();
 }
 
+static void skip_cut(void) {
+    do {
+        walk.offset = walk.text.length;
+        next_window();
+        while (walk.offset < walk.text.length && walk.text.bytes[walk.offset] != ',') {
+            walk.offset++;
+        }
+    } while (walk.offset == walk.text.length && walk.base + walk.offset < walk.total);
+    walk.offset++;
+}
+
 static bool any_left(void) {
-    if (walk.offset >= walk.text.length && walk.base + walk.offset < walk.total) {
-        walk.base += walk.offset;
-        read_window();
+    if (walk.offset > walk.text.length && walk.base + walk.text.length < walk.total) {
+        skip_cut();
     }
-    return walk.offset < walk.text.length;
+    if (walk.offset >= walk.text.length && walk.base + walk.offset < walk.total) {
+        next_window();
+    }
+    return walk.offset < walk.text.length && walk.kept <= clause_cap;
+}
+
+static bool name_column(void) {
+    for (uint32_t i = 0; i < walk.named; i++) {
+        if (named[i] >> 1 == walk.column) {
+            return false;
+        }
+    }
+    if (walk.named < clause_cap) {
+        uint32_t entry = walk.column << 1 | (walk.clause.mark == table_sort_down ? 1u : 0);
+        named[walk.named] = entry & UINT16_MAX;
+        walk.named++;
+    }
+    return true;
 }
 
 static bool bound(bool filters) {
     TableBytes field = {walk.text.bytes + walk.clause.start, walk.clause.length};
     walk.column = column_of(walk.grid, field);
-    return walk.column != sdk_node_none && (!filters || fits(table_type(walk.column), walk.clause.mark));
+    if (walk.column == sdk_node_none || (filters && !fits(table_type(walk.column), walk.clause.mark))) {
+        return false;
+    }
+    bool counts = name_column() || filters;
+    walk.kept += counts ? 1 : 0;
+    return counts;
 }
 
 static bool step(void) {
@@ -187,28 +256,39 @@ static bool step(void) {
     bool kept = filters ? table_filter_clause(walk.text, walk.offset, &walk.clause) : table_sort_clause(walk.text, walk.offset, &walk.clause);
     uint32_t end = table_clause_end(&walk.clause);
     if (walk.offset > 0 && end == walk.text.length && walk.base + end < walk.total) {
-        walk.base += walk.offset;
-        read_window();
+        next_window();
         return false;
     }
     walk.offset = end + 1;
     return kept && bound(filters);
 }
 
-SdkNode table_next_clause(void) {
+static bool next_clause(void) {
     bool found = false;
     while (!found && any_left()) {
         found = step();
     }
-    return found ? walk.column : sdk_node_none;
+    return found;
+}
+
+uint32_t table_name_columns(SdkNode grid, uint32_t slot) {
+    walk_clauses(grid, slot);
+    while (next_clause()) {
+        continue;
+    }
+    return walk.named;
+}
+
+SdkNode table_named_column(uint32_t index) {
+    return named[index] >> 1;
 }
 
 bool table_filtered(SdkNode grid) {
     if (sdk_list_count(grid, table_data_grid_rows) > table_sort_cap || sdk_text_length(grid, table_data_grid_filter) == 0) {
         return false;
     }
-    table_walk_clauses(grid, table_data_grid_filter);
-    return table_next_clause() != sdk_node_none;
+    walk_clauses(grid, table_data_grid_filter);
+    return next_clause();
 }
 
 static void keep_passing(TableView *slot) {
@@ -223,18 +303,20 @@ static void keep_passing(TableView *slot) {
 }
 
 void table_view_filter(TableView *slot, SdkNode grid, uint32_t total) {
-    table_walk_clauses(grid, table_data_grid_filter);
-    slot->count = total;
+    (void)table_name_columns(grid, table_data_grid_filter);
+    slot->count = walk.kept <= clause_cap ? total : 0;
     for (uint32_t row = 0; row < total; row++) {
         slot->order[row] = row & UINT8_MAX;
     }
-    while (table_next_clause() != sdk_node_none) {
+    walk_clauses(grid, table_data_grid_filter);
+    while (slot->count > 0 && next_clause()) {
         keep_passing(slot);
     }
 }
 
-static void sort_by(TableView *slot) {
-    bool descending = walk.clause.mark == table_sort_down;
+static void sort_by(TableView *slot, uint32_t entry) {
+    bool descending = (entry & 1) != 0;
+    walk.column = entry >> 1;
     for (uint32_t j = 0; j < slot->count; j++) {
         keys[j] = row_key(walk.grid, slot->order[j], walk.column, descending);
     }
@@ -246,19 +328,8 @@ static void sort_by(TableView *slot) {
     }
 }
 
-static uint32_t walk_to(SdkNode grid, uint32_t wanted) {
-    uint32_t seen = 0;
-    table_walk_clauses(grid, table_data_grid_sort);
-    while (seen < wanted && table_next_clause() != sdk_node_none) {
-        seen++;
-    }
-    return seen;
-}
-
 void table_view_sort(TableView *slot, SdkNode grid) {
-    for (uint32_t i = walk_to(grid, UINT32_MAX); i > 0; i--) {
-        if (walk_to(grid, i) == i) {
-            sort_by(slot);
-        }
+    for (uint32_t i = table_name_columns(grid, table_data_grid_sort); i > 0; i--) {
+        sort_by(slot, named[i - 1]);
     }
 }

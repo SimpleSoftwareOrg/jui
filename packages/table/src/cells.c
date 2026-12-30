@@ -25,7 +25,6 @@ typedef struct {
 
 static KeptDecimals kept[decimals_kept];
 static uint8_t field_text[table_field_cap];
-static uint8_t edit_text[table_text_cap];
 
 static bool figures(uint32_t type) {
     return type == table_data_column_type_number || type == table_data_column_type_money;
@@ -281,8 +280,9 @@ void table_write_sort(SdkNode column, uint32_t state) {
     TableBytes sort = table_control_bytes(grid, table_data_grid_sort);
     TableSortEdit edit = {table_read(column, table_data_column_field, field_text, table_field_cap), state, false};
     edit.adds = table_shift_held();
-    TableText out = {edit_text, 0, table_text_cap};
-    if (grid == sdk_node_none || !table_sort_edit(sort, edit, &out)) {
+    TableText out = {table_edit_room(), 0, table_text_cap};
+    bool whole = !edit.adds || sdk_text_length(grid, table_data_grid_sort) <= table_text_cap;
+    if (grid == sdk_node_none || !whole || !table_sort_edit(sort, edit, &out)) {
         return;
     }
     for (uint32_t i = 0; !edit.adds && i < sdk_child_count(grid); i++) {

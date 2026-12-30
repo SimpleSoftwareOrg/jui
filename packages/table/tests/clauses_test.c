@@ -16,7 +16,11 @@ enum {
     text_column = 7,
     seeded_rows = 7,
     repeated_clauses = 6,
-    filter_bytes = 1024
+    filter_bytes = 8192,
+    clause_room = 64,
+    many_clauses = 1000,
+    many_columns = 70,
+    evals_most = 1500
 };
 
 static const char table_id[] = "io.github.simplesoftwareorg.jui.table.v1";
@@ -213,7 +217,7 @@ static void put_text(const char *text, uint32_t length) {
 }
 
 static void put_long_clause(uint32_t letters) {
-    static char text[filter_bytes / 2];
+    static char text[512];
     memset(text, 'x', letters);
     put_text("t:contains:", 11);
     put_text(text, letters);
@@ -261,6 +265,90 @@ static void a_clause_longer_than_the_room_shows_no_row(ctest_t *test) {
     CHECK_EQ_U64(test, scene_failures, 0);
 }
 
+static void put_field(uint32_t letters) {
+    static char text[640];
+    memset(text, 'q', letters);
+    put_text(text, letters);
+}
+
+static void scene_window(void) {
+    RecordsWriter writer;
+    RecordsViewport *viewport = scene_start(&writer, records_kind_viewport);
+    viewport->width = 400;
+    viewport->height = 300;
+    viewport->scale = jui_scale_unit;
+    scene_apply(&writer);
+}
+
+static bool words_on_screen(const char *expected) {
+    uint32_t length = (uint32_t)strlen(expected);
+    bool found = false;
+    jui_engine_frame(&engine);
+    for (uint32_t i = 0; !found && i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        JuiBytes words = jui_frame_words(&engine.frame, draw);
+        found = draw->kind == jui_draw_text && words.length == length && memcmp(words.bytes, expected, length) == 0;
+    }
+    return found;
+}
+
+static void put_clauses(const char *clause, uint32_t count) {
+    filter_length = 0;
+    for (uint32_t i = 0; i < count; i++) {
+        put_text(",", i > 0 ? 1 : 0);
+        put_text(clause, (uint32_t)strlen(clause));
+    }
+}
+
+static void sixty_four_clauses_count_and_one_more_shows_no_row(ctest_t *test) {
+    open_grid();
+    scene_window();
+    put_clauses("a:ge:0", clause_room);
+    CHECK_EQ_U64(test, rows_with(table_data_grid_filter, filter_text), seeded_rows);
+    filter_text[filter_length - 1] = '1';
+    CHECK_EQ_U64(test, rows_with(table_data_grid_filter, filter_text), seeded_rows - 1);
+    CHECK(test, !table_filter_empty(0));
+    put_clauses("a:ge:0", clause_room + 1);
+    CHECK_EQ_U64(test, rows_with(table_data_grid_filter, filter_text), 0);
+    CHECK(test, table_filter_empty(0));
+    CHECK(test, words_on_screen("No rows for this filter"));
+    put_clauses("a:contains:0,z:eq:1", many_clauses / 4);
+    CHECK_EQ_U64(test, rows_with(table_data_grid_filter, filter_text), seeded_rows);
+    CHECK_EQ_U64(test, scene_failures, 0);
+}
+
+static uint32_t evals_with(uint32_t slot, const char *text) {
+    scene_text(0, slot, text);
+    uint32_t before = engine.frame.text_evals;
+    paint_after_frame(0);
+    return engine.frame.text_evals - before;
+}
+
+static void a_thousand_clauses_cost_a_bounded_number_of_reads(ctest_t *test) {
+    open_grid();
+    put_clauses("t:asc", many_clauses);
+    CHECK(test, evals_with(table_data_grid_sort, filter_text) <= evals_most);
+    CHECK_EQ_U64(test, table_row_count(0), seeded_rows);
+    CHECK(test, evals_with(table_data_grid_sort, "") <= evals_most);
+    put_clauses("a:ge:0", many_clauses);
+    CHECK(test, evals_with(table_data_grid_filter, filter_text) <= evals_most);
+    data_number("/other", 1);
+    CHECK(test, evals_with(table_data_grid_empty_text, "none") <= evals_most);
+    CHECK_EQ_U64(test, scene_failures, 0);
+}
+
+static void the_rest_of_a_cut_clause_is_no_clause(ctest_t *test) {
+    open_grid();
+    for (uint32_t letters = 200; letters <= 600; letters++) {
+        filter_length = 0;
+        put_field(letters);
+        put_text("a:eq:0:eq:1,b:eq:1", 18);
+        CHECK_EQ_U64(test, rows_with(table_data_grid_filter, filter_text), seeded_rows - 1);
+        CHECK_EQ_U64(test, table_data_row(0, 1), 1);
+    }
+    CHECK_EQ_U64(test, scene_failures, 0);
+}
+
 static void every_clause_of_a_sort_orders_the_rows(ctest_t *test) {
     static const uint32_t expected[seeded_rows] = {0, 6, 5, 4, 3, 2, 1};
     open_grid();
@@ -268,6 +356,87 @@ static void every_clause_of_a_sort_orders_the_rows(ctest_t *test) {
     for (uint32_t row = 0; row < seeded_rows; row++) {
         CHECK_EQ_U64(test, table_data_row(0, row), expected[row]);
     }
+    CHECK_EQ_U64(test, scene_failures, 0);
+}
+
+static uint32_t many_names(char *names, uint32_t capacity, const char *order) {
+    uint32_t length = 0;
+    for (uint32_t i = 0; i < many_columns && length + 8 < capacity; i++) {
+        names[length++] = 'c';
+        names[length++] = (char)('0' + i / 10);
+        names[length++] = (char)('0' + i % 10);
+        memcpy(names + length, order, 5);
+        length += 5;
+    }
+    names[length - 1] = 0;
+    return length;
+}
+
+static void open_wide_grid(void) {
+    static uint32_t children[many_columns];
+    char name[] = "c00";
+    scene_open();
+    data_text("/rows", 0);
+    scene_grid(0, "root", "");
+    for (uint32_t i = 0; i < many_columns; i++) {
+        name[1] = (char)('0' + i / 10);
+        name[2] = (char)('0' + i % 10);
+        scene_column(i + 1, name, name, table_data_column_type_number);
+        children[i] = i + 1;
+    }
+    scene_children(0, children, many_columns);
+}
+
+static void columns_past_the_sixty_fourth_sort_and_are_seen_to_change(ctest_t *test) {
+    open_wide_grid();
+    data_number("/rows/0/c68", 1);
+    data_number("/rows/1/c68", 1);
+    data_number("/rows/0/c69", 2);
+    data_number("/rows/1/c69", 1);
+    CHECK_EQ_U64(test, rows_with(table_data_grid_sort, "c68:asc,c69:asc"), 2);
+    CHECK_EQ_U64(test, table_data_row(0, 0), 1);
+    data_number("/rows/1/c69", 3);
+    paint_after_frame(0);
+    CHECK_EQ_U64(test, table_data_row(0, 0), 0);
+    CHECK_EQ_U64(test, scene_failures, 0);
+}
+
+static void the_first_sixty_four_columns_of_a_sort_count(ctest_t *test) {
+    static char names[many_columns * 8 + 1];
+    open_wide_grid();
+    data_number("/rows/0/c63", 1);
+    data_number("/rows/1/c63", 1);
+    data_number("/rows/0/c64", 2);
+    data_number("/rows/1/c64", 1);
+    CHECK_EQ_U64(test, many_names(names, sizeof names, ":asc,"), many_columns * 8);
+    CHECK_EQ_U64(test, rows_with(table_data_grid_sort, names), 2);
+    CHECK_EQ_U64(test, table_data_row(0, 0), 0);
+    data_number("/rows/0/c63", 2);
+    paint_after_frame(0);
+    CHECK_EQ_U64(test, table_data_row(0, 0), 1);
+    CHECK_EQ_U64(test, scene_failures, 0);
+}
+
+static uint32_t sort_after_press(uint32_t modifiers) {
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    engine.input_modifiers = modifiers;
+    table_package()->components[table_data_column].event(sdk_child(0, 0), sdk_event_release, 1);
+    engine.input_modifiers = 0;
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+    return sdk_text_length(0, table_data_grid_sort);
+}
+
+static void a_press_with_shift_loses_no_clause_of_a_long_sort(ctest_t *test) {
+    open_grid();
+    scene_path(0, table_data_grid_sort, "/sort");
+    data_text("/sort", "b:asc");
+    CHECK_EQ_U64(test, sort_after_press(sdk_modifier_shift), 11);
+    put_clauses("b:asc", 60);
+    data_text("/sort", filter_text);
+    CHECK_EQ_U64(test, sort_after_press(sdk_modifier_shift), filter_length);
+    CHECK_EQ_U64(test, sort_after_press(0), 5);
     CHECK_EQ_U64(test, scene_failures, 0);
 }
 
@@ -296,4 +465,10 @@ CTEST_SUITE("table_clauses",
             { "clauses_past_the_first_256_bytes_count_wherever_one_is_cut", clauses_past_the_first_256_bytes_count_wherever_one_is_cut },
             { "a_clause_longer_than_the_room_shows_no_row", a_clause_longer_than_the_room_shows_no_row },
             { "every_clause_of_a_sort_orders_the_rows", every_clause_of_a_sort_orders_the_rows },
+            { "sixty_four_clauses_count_and_one_more_shows_no_row", sixty_four_clauses_count_and_one_more_shows_no_row },
+            { "a_thousand_clauses_cost_a_bounded_number_of_reads", a_thousand_clauses_cost_a_bounded_number_of_reads },
+            { "the_rest_of_a_cut_clause_is_no_clause", the_rest_of_a_cut_clause_is_no_clause },
+            { "columns_past_the_sixty_fourth_sort_and_are_seen_to_change", columns_past_the_sixty_fourth_sort_and_are_seen_to_change },
+            { "the_first_sixty_four_columns_of_a_sort_count", the_first_sixty_four_columns_of_a_sort_count },
+            { "a_press_with_shift_loses_no_clause_of_a_long_sort", a_press_with_shift_loses_no_clause_of_a_long_sort },
             { "a_fifth_sorted_column_keeps_its_mark_and_its_place", a_fifth_sorted_column_keeps_its_mark_and_its_place })
