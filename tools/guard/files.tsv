@@ -69,6 +69,7 @@ tools/catalog/names.py	sealed
 tools/catalog/tests	sealed
 tools/check_local.sh	sealed
 tools/ci	sealed
+tools/facts_rules	sealed
 tools/fonts/BUCK	sealed
 tools/fonts/breaks.py	sealed
 tools/fonts/cut.py	sealed
