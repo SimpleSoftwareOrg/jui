@@ -123,6 +123,18 @@ memory, counts, times and work ([`tolerance.jq`](tools/budget/tolerance.jq)). So
 not raise a size's budget by 0.5 % or less, holds a size whose budget it raises to the new one exactly, and may not take the budget away
 from a number that is still measured.
 
+**A raised limit says what it buys.** Whoever raises a number in `budgets.json` writes one sentence in the same target, beside `budgets` and under the
+same name:
+
+```json
+"buys": {"gz_bytes": "a person can move the bars between the docks with the keyboard"},
+"budgets": {"gz_bytes": 6656}
+```
+
+[`tools/budget/reasons.sh`](tools/budget/reasons.sh) compares with `main` and makes `ci green` red when the sentence is missing, has fewer than five different
+words, or stood there before: the next raise replaces it. A limit that falls, stays or is new needs none. A dearer line in `tools/budget/raises` is held to
+the same. Before the push: `tools/budget/reasons.sh origin/main`.
+
 A total or a raised size that a pull request changes and that has 16 bytes or less left is a warning in its `ci green` (#1908): compressed sizes do not
 add up, so the merge queue may find it over together with another change.
 

@@ -3,6 +3,7 @@
 # (budgets.json), and, with PREVIOUS (an earlier record), the change since it. Prints a Markdown table, one row per number of every target.
 # A number with a budget passes at or below it, a shipped size up to 0.5 % above it (tolerance.jq): the budget in BUDGETS is the fixed point, a size above
 # it is named on stderr with what is left. A budget is raised only by changing BUDGETS in the same pull request, where the diff shows it.
+# What the raise buys stands beside it, or ci green is red (reasons.sh).
 # With BASE_BUDGETS (BUDGETS as it was before the change) a raise cannot walk: a size whose budget is raised is held to the new one exactly; a raise by 0.5 % or
 # less is refused, since a size within the 0.5 % needs none; and a number that is still measured keeps its budget.
 # A target of BUDGETS with `frame` counts work (tools/work): its table also says how much of one 60 Hz frame on a slow phone each number is.
@@ -85,4 +86,4 @@ failures="$(jq -r -n -L "$here" --slurpfile record "$record" --slurpfile budgets
       | if $limit == null then select($measured[$target][$name] != null) | "\($target) \($name): has no budget any more (\($before) before), but is still measured"
         elif tolerated($name) and $limit > $before and $limit <= allowed($name; $before) then "\($target) \($name): the budget is raised by 0.5 % or less, from \($before) to \($limit); up to \(allowed($name; $before)) the size passes without a raise"
         else empty end)')"
-[ -z "$failures" ] || { printf 'budget: %s\n' "$failures" >&2; echo "budget: shrink it, or raise the budget in budgets.json in this pull request (work: a line in tools/budget/raises/<issue> that says what it buys, which the author writes for up to 5 % over main; more than 5 % needs a maintainer's agreement first; never over the ceiling)" >&2; exit 1; }
+[ -z "$failures" ] || { printf 'budget: %s\n' "$failures" >&2; echo "budget: shrink it, or raise the budget in budgets.json in this pull request, with one sentence beside it that says what that buys (tools/budget/reasons.sh; work: a line in tools/budget/raises/<issue> that says what it buys, which the author writes for up to 5 % over main; more than 5 % needs a maintainer's agreement first; never over the ceiling)" >&2; exit 1; }
