@@ -10,6 +10,7 @@ import unittest
 
 PROGRAM = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'check.py')
 PLANTS = '//tools/facts_rules/plants:'
+JUDGE = 'jui//tools/facts_rules:judge'
 STAGES = ('semantic-suppressions', 'symbols')
 MODULES = ['//core:core', '//core:core_test'] + [PLANTS + name for name in ('faults', 'kit', 'reaches', 'thread_test', 'alone_test')]
 SCRIPT = '#!/usr/bin/env python3\nimport json, os, sys\nplace = os.path.dirname(os.path.abspath(__file__))\n'
@@ -18,7 +19,7 @@ RIGOR = SCRIPT + '''
 stage, result = sys.argv[2], sys.argv[sys.argv.index("--out") + 1]
 given = json.load(open(sys.argv[sys.argv.index("--inputs") + 1]))["inputs"]
 assert "[module.\\"//core:core\\"]\\nexports = []" in open(given["policy"]).read()
-answer = json.load(open(f"{place}/{stage}"))
+answer = json.load(open(f"{place}/../{stage}"))
 if answer["text"] is not None:
     open(result, "w").write(answer["text"])
 sys.exit(answer["code"])
@@ -43,7 +44,9 @@ class Check(unittest.TestCase):
         for label in MODULES:
             self.facts(label)
         self.write('libc', 'free\n', 'toolchains//:libc_symbols')
-        self.program('rigor', RIGOR, 'root//native/rigor:rigor')
+        os.mkdir(f'{self.place}/programs')
+        self.program('programs/rigor', RIGOR)
+        self.listing[JUDGE] = f'{self.place}/programs'
         self.program('buck2', BUCK2)
         self.write('cquery', ''.join(f'jui{label}_facts (toolchains//:linux_release#1)\n' for label in MODULES))
         self.write('uquery', json.dumps({'jui//core:core_test_results': {'test': 'jui//core:core_test', 'threads': False}}))
@@ -124,11 +127,15 @@ class Check(unittest.TestCase):
                 self.ends(1, 'FAIL //core:core: ')
 
     def test_what_the_judge_needs_beside_the_facts_is_red_when_missing(self):
-        for target in ('toolchains//:libc_symbols', 'root//native/rigor:rigor'):
+        for target in ('toolchains//:libc_symbols', JUDGE):
             with self.subTest(target):
                 self.setUp()
                 del self.listing[target]
-                self.ends(1, 'FAIL ')
+                self.ends(1, f'the build left no {target}')
+
+    def test_a_folder_of_programs_without_the_judge_is_red(self):
+        os.remove(f'{self.place}/programs/rigor')
+        self.ends(1, f'the build left no {JUDGE}')
 
     def test_a_query_that_fails_is_red(self):
         self.program('buck2', '#!/bin/sh\necho broken >&2\nexit 3\n')

@@ -19,7 +19,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLANTS = '//tools/facts_rules/plants:'
-LIBC, RIGOR = 'toolchains//:libc_symbols', 'root//native/rigor:rigor'
+LIBC, JUDGE = 'toolchains//:libc_symbols', 'jui//tools/facts_rules:judge'  # the second is a folder with the program rigor
 PLATFORM = 'toolchains//:linux_release'
 MADE = {  # facts made from those of a plant, for what no BUCK file of JUI can say: a label, what it is made from, and what is other
     'fuzzer': ('reaches', {'kind': 'c_fuzz', 'deps': [PLANTS + 'faults']}),  # what makes the hook of faults.c count, without a fuzz run in CI
@@ -163,8 +163,9 @@ def run(listing, out):
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(f'{out}/facts')
     out, built, rows = os.path.abspath(out), outputs(listing), blocks()
-    for label in (LIBC, RIGOR):
-        if not os.path.isfile(built.get(label, '')):
+    libc, rigor = built.get(LIBC, ''), os.path.join(built.get(JUDGE, ''), 'rigor')
+    for label, path in ((LIBC, libc), (JUDGE, rigor)):
+        if not os.path.isfile(path):
             raise Red(f'the build left no {label}')
     facts, declared = gather(built, expected()), threads()
     for number, (label, one) in enumerate(facts.items()):
@@ -179,12 +180,12 @@ def run(listing, out):
     with open(f'{out}/threads.json', 'w') as file:
         json.dump({'declared': declared}, file)
     inputs = {'facts': f'{out}/facts', 'policy': f'{out}/policy.toml', 'third_party': os.path.abspath('gate/third_party')}
-    more = {'libc': built[LIBC], 'libc_android': None, 'ram_budget': None, 'scopes': None, 'threads': f'{out}/threads.json'}
+    more = {'libc': libc, 'libc_android': None, 'ram_budget': None, 'scopes': None, 'threads': f'{out}/threads.json'}
     products = [one for one in facts.values() if one is not LIBRARY]
     whole = len(products), sum(len(one['units']) for one in products)
     everything = []
     for stage, roles in (('semantic-suppressions', inputs), ('symbols', inputs | more)):
-        findings, seen = judge(built[RIGOR], stage, roles, out)
+        findings, seen = judge(rigor, stage, roles, out)
         red, others = verdict(stage, findings, rows)
         if seen != whole:
             red.append(f'{stage}: judged {seen[0]} targets and {seen[1]} files of {whole[0]} and {whole[1]}')
@@ -195,7 +196,7 @@ def run(listing, out):
 
 def main(words):
     if words == ['--extra']:
-        print('\n'.join((LIBC, RIGOR)))
+        print('\n'.join((LIBC, JUDGE)))
         return 0
     if len(words) != 2:
         print(__doc__, file=sys.stderr)
