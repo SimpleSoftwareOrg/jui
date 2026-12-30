@@ -7,7 +7,19 @@ enum {
 static const uint32_t fnv_prime = 16777619u;
 static const uint8_t word_true[] = {'t', 'r', 'u', 'e'};
 
+typedef struct {
+    SdkNode grid;
+    SdkNode column;
+    uint32_t slot;
+    uint32_t total;
+    uint32_t base;
+    uint32_t offset;
+    TableBytes text;
+    TableClause clause;
+} ClauseWalk;
+
 static int64_t keys[table_sort_cap];
+static ClauseWalk walk;
 static uint8_t clause_text[table_text_cap];
 static uint8_t cell_text[table_cell_cap];
 
@@ -121,17 +133,17 @@ static bool fits(uint32_t type, uint32_t operation) {
         && (table >> (type * table_filter_kinds + operation) & 1u) != 0;
 }
 
-static bool row_passes(const TableClauses *walk, uint32_t row) {
-    SdkNode grid = walk->grid;
-    uint32_t type = table_type(walk->column);
-    TableClause clause = walk->clause;
-    TableBytes value = {walk->text.bytes + clause.value_start, clause.value_length};
-    uint32_t field = table_row_ref(grid, row, walk->column);
+static bool row_passes(uint32_t row) {
+    SdkNode grid = walk.grid;
+    uint32_t type = table_type(walk.column);
+    TableClause clause = walk.clause;
+    TableBytes value = {walk.text.bytes + clause.value_start, clause.value_length};
+    uint32_t field = table_row_ref(grid, row, walk.column);
     if (valueless(grid, field, type)) {
         return type == table_data_column_type_date && clause.mark == table_filter_equal && value.length == 0;
     }
     if (numeric(type)) {
-        int64_t limit = number_bound(value, walk->column);
+        int64_t limit = number_bound(value, walk.column);
         return limit != INT64_MIN && table_number_passes(cell_number(grid, field, type), clause.mark, limit);
     }
     if (clause.mark != table_filter_contains) {
@@ -141,66 +153,68 @@ static bool row_passes(const TableClauses *walk, uint32_t row) {
     return table_text_passes(table_read_small(grid, field, cell_text, table_cell_cap), clause.mark, value);
 }
 
-static void read_window(TableClauses *walk) {
-    SdkTextSpan span = {clause_text, table_text_cap, walk->base};
-    walk->total = sdk_text_copy(walk->grid, walk->slot, &span);
-    walk->text.length = table_less(walk->total > walk->base ? walk->total - walk->base : 0, table_text_cap);
-    walk->offset = 0;
+static void read_window(void) {
+    SdkTextSpan span = {clause_text, table_text_cap, walk.base};
+    walk.total = sdk_text_copy(walk.grid, walk.slot, &span);
+    walk.text.length = table_less(walk.total > walk.base ? walk.total - walk.base : 0, table_text_cap);
+    walk.offset = 0;
 }
 
-TableClauses table_clauses(SdkNode grid, uint32_t slot) {
-    TableClauses walk = {grid, sdk_node_none, slot, 0, 0, 0, {clause_text, 0}, {0, 0, 0, 0, 0}};
-    read_window(&walk);
-    return walk;
+void table_walk_clauses(SdkNode grid, uint32_t slot) {
+    walk.grid = grid;
+    walk.slot = slot;
+    walk.base = 0;
+    walk.text.bytes = clause_text;
+    read_window();
 }
 
-static bool any_left(TableClauses *walk) {
-    if (walk->offset >= walk->text.length && walk->base + walk->offset < walk->total) {
-        walk->base += walk->offset;
-        read_window(walk);
+static bool any_left(void) {
+    if (walk.offset >= walk.text.length && walk.base + walk.offset < walk.total) {
+        walk.base += walk.offset;
+        read_window();
     }
-    return walk->offset < walk->text.length;
+    return walk.offset < walk.text.length;
 }
 
-static bool bound(TableClauses *walk, bool filters) {
-    TableBytes field = {walk->text.bytes + walk->clause.start, walk->clause.length};
-    walk->column = column_of(walk->grid, field);
-    return walk->column != sdk_node_none && (!filters || fits(table_type(walk->column), walk->clause.mark));
+static bool bound(bool filters) {
+    TableBytes field = {walk.text.bytes + walk.clause.start, walk.clause.length};
+    walk.column = column_of(walk.grid, field);
+    return walk.column != sdk_node_none && (!filters || fits(table_type(walk.column), walk.clause.mark));
 }
 
-static bool step(TableClauses *walk) {
-    bool filters = walk->slot == table_data_grid_filter;
-    bool kept = filters ? table_filter_clause(walk->text, walk->offset, &walk->clause) : table_sort_clause(walk->text, walk->offset, &walk->clause);
-    uint32_t end = table_clause_end(&walk->clause);
-    if (walk->offset > 0 && end == walk->text.length && walk->base + end < walk->total) {
-        walk->base += walk->offset;
-        read_window(walk);
+static bool step(void) {
+    bool filters = walk.slot == table_data_grid_filter;
+    bool kept = filters ? table_filter_clause(walk.text, walk.offset, &walk.clause) : table_sort_clause(walk.text, walk.offset, &walk.clause);
+    uint32_t end = table_clause_end(&walk.clause);
+    if (walk.offset > 0 && end == walk.text.length && walk.base + end < walk.total) {
+        walk.base += walk.offset;
+        read_window();
         return false;
     }
-    walk->offset = end + 1;
-    return kept && bound(walk, filters);
+    walk.offset = end + 1;
+    return kept && bound(filters);
 }
 
-bool table_clauses_next(TableClauses *walk) {
+SdkNode table_next_clause(void) {
     bool found = false;
-    while (!found && any_left(walk)) {
-        found = step(walk);
+    while (!found && any_left()) {
+        found = step();
     }
-    return found;
+    return found ? walk.column : sdk_node_none;
 }
 
 bool table_filtered(SdkNode grid) {
     if (sdk_list_count(grid, table_data_grid_rows) > table_sort_cap || sdk_text_length(grid, table_data_grid_filter) == 0) {
         return false;
     }
-    TableClauses walk = table_clauses(grid, table_data_grid_filter);
-    return table_clauses_next(&walk);
+    table_walk_clauses(grid, table_data_grid_filter);
+    return table_next_clause() != sdk_node_none;
 }
 
-static void keep_passing(TableView *slot, const TableClauses *walk) {
+static void keep_passing(TableView *slot) {
     uint32_t kept = 0;
     for (uint32_t i = 0; i < slot->count; i++) {
-        if (row_passes(walk, slot->order[i])) {
+        if (row_passes(slot->order[i])) {
             slot->order[kept] = slot->order[i];
             kept++;
         }
@@ -209,43 +223,42 @@ static void keep_passing(TableView *slot, const TableClauses *walk) {
 }
 
 void table_view_filter(TableView *slot, SdkNode grid, uint32_t total) {
-    TableClauses walk = table_clauses(grid, table_data_grid_filter);
+    table_walk_clauses(grid, table_data_grid_filter);
     slot->count = total;
     for (uint32_t row = 0; row < total; row++) {
         slot->order[row] = row & UINT8_MAX;
     }
-    while (table_clauses_next(&walk)) {
-        keep_passing(slot, &walk);
+    while (table_next_clause() != sdk_node_none) {
+        keep_passing(slot);
     }
 }
 
-static void sort_by(TableView *slot, const TableClauses *walk) {
-    bool descending = walk->clause.mark == table_sort_down;
+static void sort_by(TableView *slot) {
+    bool descending = walk.clause.mark == table_sort_down;
     for (uint32_t j = 0; j < slot->count; j++) {
-        keys[j] = row_key(walk->grid, slot->order[j], walk->column, descending);
+        keys[j] = row_key(walk.grid, slot->order[j], walk.column, descending);
     }
-    if (text_keyed(table_type(walk->column))) {
-        TableTextSort sort = {0, walk->grid, walk->column, cell_text, clause_text, table_cell_cap, descending};
+    if (text_keyed(table_type(walk.column))) {
+        TableTextSort sort = {0, walk.grid, walk.column, cell_text, clause_text, table_cell_cap, descending};
         table_sort_texts(keys, slot->order, slot->count, &sort);
     } else {
         table_sort_order(keys, slot->order, slot->count, descending);
     }
 }
 
-static uint32_t walk_to(TableClauses *walk, uint32_t wanted) {
+static uint32_t walk_to(SdkNode grid, uint32_t wanted) {
     uint32_t seen = 0;
-    while (seen < wanted && table_clauses_next(walk)) {
+    table_walk_clauses(grid, table_data_grid_sort);
+    while (seen < wanted && table_next_clause() != sdk_node_none) {
         seen++;
     }
     return seen;
 }
 
 void table_view_sort(TableView *slot, SdkNode grid) {
-    TableClauses walk = table_clauses(grid, table_data_grid_sort);
-    for (uint32_t i = walk_to(&walk, UINT32_MAX); i > 0; i--) {
-        walk = table_clauses(grid, table_data_grid_sort);
-        if (walk_to(&walk, i) == i) {
-            sort_by(slot, &walk);
+    for (uint32_t i = walk_to(grid, UINT32_MAX); i > 0; i--) {
+        if (walk_to(grid, i) == i) {
+            sort_by(slot);
         }
     }
 }

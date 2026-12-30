@@ -62,9 +62,9 @@ static uint32_t hash_column_cells(uint32_t hash, SdkNode grid, SdkNode column, u
 
 static uint32_t hash_bound(uint32_t hash, SdkNode grid, uint32_t slot) {
     uint32_t total = sdk_list_count(grid, table_data_grid_rows);
-    TableClauses walk = table_clauses(grid, slot);
-    while (table_clauses_next(&walk)) {
-        hash = hash_column_cells(hash, grid, walk.column, total);
+    table_walk_clauses(grid, slot);
+    for (SdkNode column = table_next_clause(); column != sdk_node_none; column = table_next_clause()) {
+        hash = hash_column_cells(hash, grid, column, total);
     }
     return hash;
 }
