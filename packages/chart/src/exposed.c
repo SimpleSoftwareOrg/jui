@@ -315,7 +315,7 @@ void chart_expose_total(SdkNode node, int64_t total) {
     put_text("Total: ");
     put_figure(total, chart_format(node, chart_pie_chart_decimals), 0);
     if (chart_unknown_parts(node) > 0) {
-        put_text(" + ");
+        put_text(chart_unknown_slot(node) < sdk_slot_count ? ", and a part: " : ", and a part that is ");
         put_words(node);
     }
     sdk_a11y_description(node, sdk_ref_scratch);

@@ -231,6 +231,8 @@ io.github.simplesoftwareorg.jui.chart.v1	Series.values	any	required
 io.github.simplesoftwareorg.jui.chart.v1	Series.label	dynamic_string	-	
 io.github.simplesoftwareorg.jui.chart.v1	Series.x	any	-	
 io.github.simplesoftwareorg.jui.chart.v1	Series.color	enum	-	auto,blue,cyan,gold,green,magenta,orange,purple,red
+io.github.simplesoftwareorg.jui.chart.v1	Series.unknown	any	-	
+io.github.simplesoftwareorg.jui.chart.v1	Series.unknownLabel	dynamic_string	-	
 io.github.simplesoftwareorg.jui.chart.v1	Series.weight	number	-	
 io.github.simplesoftwareorg.jui.chart.v1	LineChart	component	-	
 io.github.simplesoftwareorg.jui.chart.v1	LineChart.labels	dynamic_string_list	-	
@@ -255,6 +257,8 @@ io.github.simplesoftwareorg.jui.chart.v1	PieChart.labels	dynamic_string_list	-
 io.github.simplesoftwareorg.jui.chart.v1	PieChart.donut	dynamic_boolean	-	
 io.github.simplesoftwareorg.jui.chart.v1	PieChart.decimals	number	-	
 io.github.simplesoftwareorg.jui.chart.v1	PieChart.height	number	-	
+io.github.simplesoftwareorg.jui.chart.v1	PieChart.unknown	any	-	
+io.github.simplesoftwareorg.jui.chart.v1	PieChart.unknownLabel	dynamic_string	-	
 io.github.simplesoftwareorg.jui.chart.v1	PieChart.weight	number	-	
 io.github.simplesoftwareorg.jui.chart.v1	ScatterChart	component	-	
 io.github.simplesoftwareorg.jui.chart.v1	ScatterChart.decimals	number	-	

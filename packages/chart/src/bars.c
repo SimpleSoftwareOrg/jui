@@ -6,8 +6,8 @@ static const uint32_t zero_thickness = 2;
 typedef struct {
     uint32_t left;
     uint32_t right;
-    int64_t from;
-    int64_t upto;
+    uint32_t start;
+    uint32_t end;
 } BarSpan;
 
 static bool stacked(SdkNode node) {
@@ -22,59 +22,47 @@ static BarSpan bar_span(SdkNode node, uint32_t index, uint32_t series, const Cha
     int64_t value = chart_known(sdk_child(node, series), chart_series_values, index);
     if (stacked(node)) {
         int64_t below = chart_stack(node, index, series);
-        BarSpan span = {left, left + inner, below, chart_sum(below, value)};
+        BarSpan span = {left, left + inner, chart_value_top(plot, below), chart_value_top(plot, chart_sum(below, value))};
         return span;
     }
     uint32_t share = inner / chart_more(count, 1);
     uint32_t gap = count > 1 ? chart_less(bar_gap * chart_quarter, share / chart_halves) : 0;
-    BarSpan span = {left + share * series, left + share * (series + 1) - gap, 0, value};
+    BarSpan span = {left + share * series, left + share * (series + 1) - gap, chart_value_top(plot, 0), chart_value_top(plot, value)};
     return span;
 }
 
-static void zero_line(SdkNode node, uint32_t index, uint32_t series, const ChartPlot *plot) {
-    bool standing = series > 0 || chart_stack(node, index, sdk_child_count(node)) != 0;
-    if (index >= sdk_list_count(sdk_child(node, series), chart_series_values) || chart_unknown(sdk_child(node, series), index)) {
-        return;
+static bool zero_shown(SdkNode node, uint32_t index, uint32_t series) {
+    SdkNode child = sdk_child(node, series);
+    if (index >= sdk_list_count(child, chart_series_values) || chart_unknown(child, index)) {
+        return false;
     }
-    if (stacked(node) && standing) {
-        return;
-    }
-    BarSpan span = bar_span(node, index, series, plot);
-    uint32_t foot = chart_value_top(plot, 0);
-    SdkPoint corner = sdk_point(span.left, foot - chart_less(zero_thickness * chart_quarter, foot));
-    chart_block(corner, sdk_point(span.right, foot), chart_series_colour(sdk_child(node, series), series));
+    return !stacked(node) || (series == 0 && chart_stack(node, index, sdk_child_count(node)) == 0);
 }
 
 static void one_bar(SdkNode node, uint32_t index, uint32_t series, const ChartPlot *plot) {
     BarSpan span = bar_span(node, index, series, plot);
-    uint32_t start = chart_value_top(plot, span.from);
-    uint32_t end = chart_value_top(plot, span.upto);
-    if (start == end) {
-        zero_line(node, index, series, plot);
-        return;
+    if (span.start == span.end) {
+        if (!zero_shown(node, index, series)) {
+            return;
+        }
+        span.start = span.end - chart_less(zero_thickness * chart_quarter, span.end);
     }
-    SdkPoint corner = sdk_point(span.left, chart_less(start, end));
-    SdkPoint far = sdk_point(span.right, chart_more(start, end));
+    SdkPoint corner = sdk_point(span.left, chart_less(span.start, span.end));
+    SdkPoint far = sdk_point(span.right, chart_more(span.start, span.end));
     chart_block(corner, far, chart_series_colour(sdk_child(node, series), series));
 }
 
 static void unknown_bars(SdkNode node, uint32_t index, const ChartPlot *plot) {
     uint32_t count = sdk_child_count(node);
     uint32_t unknown = chart_unknown_count(node, index);
-    if (unknown == 0) {
-        return;
-    }
-    if (unknown == count || stacked(node)) {
-        BarSpan first = bar_span(node, index, 0, plot);
-        BarSpan last = bar_span(node, index, count - 1, plot);
-        int64_t top = stacked(node) ? chart_stack(node, index, count) : 0;
-        chart_unknown_mark(node, first.left, last.right, chart_value_top(plot, top > 0 ? top : 0));
-        return;
-    }
-    for (uint32_t series = 0; series < count; series++) {
-        if (chart_unknown(sdk_child(node, series), index)) {
-            BarSpan span = bar_span(node, index, series, plot);
-            chart_unknown_mark(node, span.left, span.right, chart_value_top(plot, 0));
+    bool whole = unknown > 0 && (stacked(node) || unknown == count);
+    int64_t top = stacked(node) ? chart_stack(node, index, count) : 0;
+    uint32_t foot = chart_value_top(plot, top > 0 ? top : 0);
+    for (uint32_t series = 0; series < (whole ? 1 : count); series++) {
+        BarSpan span = bar_span(node, index, series, plot);
+        uint32_t right = whole ? chart_band_centre(plot, index) * chart_halves - span.left : span.right;
+        if (whole || chart_unknown(sdk_child(node, series), index)) {
+            chart_unknown_mark(node, span.left, right, foot);
         }
     }
 }
