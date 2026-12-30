@@ -61,7 +61,7 @@ of 500 lines, lines of 160 characters, no recursion, no VLAs, every return value
 - **Static memory.** No `malloc` or any other allocation, ever: fixed pools sized at startup, caller storage handed in.
 
 `tools/style/check.sh` checks the text rules (comments, pragmas, macros, short names, allocation calls, a text drawn without the width it was measured with) on every C file but those of
-`gate/`, `prototypes/` and `spikes/`; `.github/ci/gate.sh` runs the gate's structure check (`gate/tools/debt.sh`) without a baseline on
+`gate/`, `prototypes/`, `spikes/` and `tools/facts_rules/plants/` (faults on purpose); `.github/ci/gate.sh` runs the gate's structure check (`gate/tools/debt.sh`) without a baseline on
 every graded directory (`.github/ci/graded.sh`), so any finding fails. `.github/ci/gate_job.sh` runs every check of CI's gate job
 (style, the tools' tests, generated files current, the WebGL2 budget numbers, then `gate.sh`) in the same order; CI's gate job runs that
 script, so run it before pushing: when it passes locally, the gate job passes in CI.
@@ -73,7 +73,7 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build ca
 
 | Job | What |
 |---|---|
-| `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); budget numbers of x86_64 |
+| `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); two stages of the gate over the facts that the release build left (`tools/facts_rules/check.py`): the rules of `blocks.tsv` fail, the others are counted; budget numbers of x86_64 |
 | `scenarios relations`, `scenarios changed` | the relations of `tools/scenario` on every scenario (`variants.sh`); every relation on the scenarios a change adds or edits (`changed_variants.sh`); each builds the runner alone |
 | `scenarios sweeps`, `scenarios gestures`, `scenarios presses` | every scenario natively, the sweeps of `tools/scenario/explore` (swipes and settings in the second, presses, limits and both-at-once in the third) and the self test; each builds the runner alone |
 | `build wasm32` | every `c_wasm` module; budget numbers of wasm32 |
