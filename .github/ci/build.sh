@@ -24,8 +24,10 @@ case "$target" in
     mapfile -t extra < <(python3 -I "$here/../../tools/facts_rules/check.py" --extra)
     build linux_release //... "${extra[@]}"
     build linux_san //...
-    [ "$code" != 0 ] || python3 -I "$here/../../tools/facts_rules/check.py" "$out.linux_release.listing" "$out.facts_rules" || code=$?
-    [ "$code" != 0 ] || "$here/results.sh" "$out".linux_*.listing || code=$?
+    if [ "$code" = 0 ]; then # both, so that a finding does not hide a failed test
+      python3 -I "$here/../../tools/facts_rules/check.py" "$out.linux_release.listing" "$out.facts_rules" || code=$?
+      "$here/results.sh" "$out".linux_*.listing || { status=$?; [ "$code" != 0 ] || code=$status; }
+    fi
     ;;
   wasm32)
     mapfile -t modules < <("$buck2" uquery --config-file .github/ci/local.buckconfig 'kind("^(wasm_module|window_module|package_release)$", //...)' 2> /dev/null)
