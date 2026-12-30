@@ -89,10 +89,11 @@ typedef struct {
     bool stuck;
     bool set;
     uint16_t hidden;
-    uint8_t order[table_sort_cap];
+    uint16_t node;
+    uint16_t first;
 } TableView;
 
-_Static_assert(table_sort_cap <= UINT8_MAX + 1, "TableView.order is uint8_t");
+_Static_assert(table_sort_cap <= UINT8_MAX + 1, "a kept order is uint8_t");
 
 uint32_t table_name_columns(SdkNode grid, uint32_t slot);
 SdkNode table_named_column(uint32_t index);
@@ -126,6 +127,8 @@ uint32_t table_content_width(SdkNode column);
 uint32_t table_cell_width(SdkNode grid, SdkNode column, TableRows rows);
 uint32_t table_view_key(SdkNode grid);
 void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key);
+uint8_t *table_order(const TableView *slot);
+uint32_t table_ordered_row(const TableView *slot, uint32_t index);
 void table_view_filter(TableView *slot, SdkNode grid, uint32_t total);
 void table_view_sort(TableView *slot, SdkNode grid);
 bool table_filtered(SdkNode grid);

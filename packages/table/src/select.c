@@ -102,7 +102,7 @@ void table_select_range(SdkNode grid, uint32_t anchor, uint32_t cursor) {
 static uint32_t selected_shown(const TableView *slot, SdkNode grid, uint32_t shown) {
     uint32_t visible = 0;
     for (uint32_t index = 0; index < shown; index++) {
-        uint32_t row = slot->ordered ? slot->order[index] : index;
+        uint32_t row = table_ordered_row(slot, index);
         visible += table_selected(grid, row) ? 1 : 0;
     }
     return visible;

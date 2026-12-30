@@ -89,6 +89,10 @@ A column without `type` counts as `text`. A filter clause whose operator does no
 - `selection`: the `rowKey` values of the selected rows.
 - Client or server: without `action` the grid sorts and filters the rows it holds (up to 256 rows, a stable sort of a row index); with
   `action` it only writes the state and sends the action, and the agent answers with new rows.
+- **Several grids on a page:** what the filter and the sort of a grid give is kept, so a frame in which nothing changed does not filter and
+  sort again. There is room for five grids, and for 512 rows in another order than the given one, for all of them together; a grid whose
+  rows stand as given, and one with more than 256 rows, needs no such room. A page with more is right as well, but the grids that do not
+  fit are filtered and sorted again in every frame, the others not.
 
 ### Keyboard and accessibility
 
