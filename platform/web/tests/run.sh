@@ -19,6 +19,7 @@
 # fling_test.mjs flings a long list of Button rows as an iPhone with the render worker started a second late and no runner clock: the glide
 # starts at the release (frame times on the document's time base), and no frame has the picture of the frame before (#1090).
 # first_picture_test.mjs holds a package back: the first picture waits for it, 200 ms at most, and for one that is not there not at all (#1664).
+# felt_test.mjs: with the option `felt` each answered press tells its times, in a worker and on the page; without it nothing is loaded (#1692).
 # keyboard_test.mjs stops glides over text fields with a finger: no keyboard; a tap at rest or on a field that streaming pushes opens it (#1098).
 # tile_test.mjs turns the wheel and swipes over a canvas inside a longer page: JUI takes what it can still move, the page has the rest (#1738).
 # inside_test.mjs uses four pages (a List, a form, a page that fits, an open dialog) inside a longer page: what JUI has no use for is the page's (#265).
@@ -205,6 +206,8 @@ JUI_WEBGL=1 node --experimental-websocket "$here/busy_test.mjs" "$root" "$stage"
 node --experimental-websocket "$here/busy_page_test.mjs" "$root" "$stage" "$cache/chrome-profile-busy-page" "$icd"
 node --experimental-websocket "$here/full_channel_test.mjs" "$stage" "$cache/chrome-profile-full-channel" "$icd"
 node --experimental-websocket "$here/idle_action_test.mjs" "$stage" "$cache/chrome-profile-idle" "$icd"
+node --experimental-websocket "$here/felt_test.mjs" "$stage" "$cache/chrome-profile-felt" "$icd"
+JUI_WEBGL=1 node --experimental-websocket "$here/felt_test.mjs" "$stage" "$cache/chrome-profile-felt-gl" "$icd"
 node --experimental-websocket "$here/mirror_keys_test.mjs" "$stage" "$cache/chrome-profile-mirror-keys" "$icd"
 node --experimental-websocket "$here/room_test.mjs" "$stage" "$cache/chrome-profile-room" "$icd"
 node --experimental-websocket "$here/replay_url_test.mjs" "$stage" "$cache/chrome-profile-replay-url" "$icd"

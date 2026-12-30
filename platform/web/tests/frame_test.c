@@ -180,9 +180,32 @@ static void a_record_while_glyphs_are_made_starts_the_frame_anew(ctest_t *test) 
     CHECK_EQ_U64(test, draws, 1);
 }
 
+static uint32_t answer_to(uint32_t input) {
+    records_writer_open(&writer, jui_core_inbox(), jui_web_inbox_capacity(), 1);
+    RecordsAnswered *answered = start(records_kind_answered);
+    answered->input = input;
+    end();
+    return jui_web_accept(used);
+}
+
+static void an_answer_that_changes_nothing_has_its_number_and_its_frame(ctest_t *test) {
+    open_with_font(test);
+    CHECK(test, run_until_idle() < call_limit);
+    CHECK_EQ_U64(test, jui_web_answered(), 0);
+    CHECK_EQ_U64(test, answer_to(UINT32_MAX), 1);
+    CHECK_EQ_U64(test, jui_web_answered(), UINT32_MAX);
+    CHECK_EQ_U64(test, jui_web_frame(), jui_core_frame_drawn);
+    take_commands();
+    CHECK_EQ_U64(test, answer_to(3), 1);
+    CHECK_EQ_U64(test, jui_web_answered(), 3);
+    jui_web_start();
+    CHECK_EQ_U64(test, jui_web_answered(), 0);
+}
+
 CTEST_SUITE("web_frame",
             { "draws_text_only_once_its_glyphs_are_in_the_atlas", draws_text_only_once_its_glyphs_are_in_the_atlas },
             { "new_letters_arrive_before_the_frame_that_shows_them", new_letters_arrive_before_the_frame_that_shows_them },
             { "a_lost_device_gets_every_letter_and_the_frame_again", a_lost_device_gets_every_letter_and_the_frame_again },
             { "a_record_between_two_parts_starts_the_frame_anew", a_record_between_two_parts_starts_the_frame_anew },
+            { "an_answer_that_changes_nothing_has_its_number_and_its_frame", an_answer_that_changes_nothing_has_its_number_and_its_frame },
             { "a_record_while_glyphs_are_made_starts_the_frame_anew", a_record_while_glyphs_are_made_starts_the_frame_anew })
