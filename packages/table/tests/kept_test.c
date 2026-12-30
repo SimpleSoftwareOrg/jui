@@ -13,7 +13,21 @@ enum {
     basic_catalog_slot = 0,
     scene_catalog_slot = 1,
     tables_most = 8,
-    first_column = 10
+    first_column = 10,
+    extra_column = 30,
+    press_across = 100,
+    press_down = 242,
+    press_scale = 64,
+    view_width = 900,
+    view_height = 2400,
+    view_scale = 1024,
+    tab_shift = 8,
+    tab_settle = 12,
+    touch_rounds = 60,
+    row_full = 256,
+    row_small = 60,
+    row_five = 5,
+    mode_multiple = 3
 };
 
 static const char table_id[] = "io.github.simplesoftwareorg.jui.table.v1";
@@ -256,8 +270,176 @@ static void tables_that_left_make_room(ctest_t *test) {
     CHECK_EQ_U64(test, scene_failures, 0);
 }
 
+static void scene_viewport(void) {
+    RecordsWriter writer;
+    RecordsViewport *record = scene_start(&writer, records_kind_viewport);
+    record->width = view_width;
+    record->height = view_height;
+    record->scale = view_scale;
+    scene_apply(&writer);
+}
+
+static void scene_typed(uint32_t slot, const char *name, const char *type_name) {
+    RecordsWriter writer;
+    RecordsComponent *record = scene_start(&writer, records_kind_component);
+    record->surface = 0;
+    record->component = slot;
+    record->catalog = basic_catalog_slot;
+    record->type = RECORDS_NONE;
+    record->component_id = records_writer_tail(&writer, name, (uint32_t)strlen(name));
+    record->type_name = records_writer_tail(&writer, type_name, (uint32_t)strlen(type_name));
+    scene_apply(&writer);
+}
+
+static void scene_pointer(uint32_t phase, uint32_t buttons) {
+    RecordsWriter writer;
+    RecordsPointer *record = scene_start(&writer, records_kind_pointer);
+    record->phase = phase;
+    record->pos_x = press_across * press_scale;
+    record->pos_y = press_down * press_scale;
+    record->buttons = buttons;
+    record->time = scene_sequence;
+    scene_apply(&writer);
+}
+
+static void scene_frame(void) {
+    jui_engine_frame(&engine);
+    jui_frame_enter(&engine);
+}
+
+static void data_field(uint32_t row, char field, uint32_t number) {
+    char path[16] = "/rows/0/n";
+    RecordsWriter writer;
+    path[6] = (char)('0' + row % 10);
+    path[8] = field;
+    RecordsDataWrite *record = scene_start(&writer, records_kind_data_write);
+    record->surface = 0;
+    record->value = records_value_number;
+    record->number = number;
+    record->path = records_writer_tail(&writer, path, 9);
+    scene_apply(&writer);
+}
+
+static void open_filter_rows(void) {
+    RecordsWriter writer;
+    RecordsDataWrite *record = scene_start(&writer, records_kind_data_write);
+    record->surface = 0;
+    record->value = records_value_array;
+    record->path = records_writer_tail(&writer, "/rows", 5);
+    scene_apply(&writer);
+    for (uint32_t i = 0; i < row_five; i++) {
+        data_field(i, 'n', i);
+        data_field(i, 'm', i % 2);
+    }
+}
+
+static void add_second_column(void) {
+    uint32_t columns[2] = {first_column + 1, extra_column};
+    scene_component(extra_column, scene_catalog_slot, table_data_column, "m");
+    scene_text(extra_column, table_data_column_field, "m");
+    scene_number(extra_column, table_data_column_type, table_data_column_type_number);
+    scene_children(2, columns, 2);
+    scene_text(2, table_data_grid_filter, "m:eq:1");
+}
+
+static void press_before_frame_keeps_new_filter(ctest_t *test) {
+    uint32_t tables[2] = {1, 2};
+    scene_open();
+    scene_viewport();
+    open_filter_rows();
+    scene_component(0, basic_catalog_slot, RECORDS_NONE, "root");
+    for (uint32_t i = 0; i < 2; i++) {
+        open_table(i);
+        scene_number(i + 1, table_data_grid_selection_mode, mode_multiple);
+    }
+    scene_children(0, tables, 2);
+    for (uint32_t i = 0; i < 3; i++) {
+        scene_frame();
+    }
+    add_second_column();
+    scene_pointer(records_pointer_down, 1);
+    scene_frame();
+    scene_pointer(records_pointer_up, 0);
+    for (uint32_t i = 0; i < 10; i++) {
+        scene_frame();
+    }
+    CHECK_EQ_U64(test, table_row_count(sdk_child(0, 1)), 2);
+    CHECK_EQ_U64(test, table_data_row(sdk_child(0, 1), 0), 1);
+    CHECK_EQ_U64(test, table_data_row(sdk_child(0, 1), 1), 3);
+    CHECK_EQ_U64(test, scene_failures, 0);
+}
+
+static void open_tab_pair(uint32_t first_slot, uint32_t tab_slot, const char *name) {
+    uint32_t pair[2] = {first_slot + 1, first_slot + 2};
+    scene_typed(tab_slot, name, "Column");
+    for (uint32_t i = 0; i < 2; i++) {
+        open_table(first_slot + i);
+        scene_text(first_slot + i + 1, table_data_grid_sort, "n:desc");
+    }
+    scene_children(tab_slot, pair, 2);
+}
+
+static void open_tabbed_tables(void) {
+    uint32_t tabs[2] = {extra_column, extra_column + 1};
+    scene_open();
+    scene_viewport();
+    open_rows(row_full);
+    scene_typed(0, "root", "Tabs");
+    open_tab_pair(0, extra_column, "tab1");
+    open_tab_pair(2, extra_column + 1, "tab2");
+    scene_children(0, tabs, 2);
+}
+
+static void show_tab(uint32_t tab_slot) {
+    scene_frame();
+    sdk_set_state(0, (tab_slot + 1) << tab_shift);
+}
+
+static void hidden_tab_tables_make_room(ctest_t *test) {
+    uint32_t before = 0;
+    open_tabbed_tables();
+    show_tab(extra_column);
+    for (uint32_t i = 0; i < 3; i++) {
+        scene_frame();
+    }
+    show_tab(extra_column + 1);
+    for (uint32_t i = 0; i < tab_settle; i++) {
+        scene_frame();
+    }
+    before = table_view_builds();
+    for (uint32_t i = 0; i < 3; i++) {
+        scene_frame();
+    }
+    CHECK_EQ_U64(test, table_view_builds() - before, 0);
+    CHECK_EQ_U64(test, scene_failures, 0);
+}
+
+static void touch_others(uint32_t count) {
+    static const uint32_t others[] = {1, 2, 3, 5};
+    for (uint32_t i = 0; i < count; i++) {
+        (void)table_row_count(sdk_child(0, others[i % 4]));
+    }
+}
+
+static void shown_table_survives_many_touches(ctest_t *test) {
+    uint32_t before = 0;
+    open_tables(6, row_small, "n:desc");
+    scene_viewport();
+    scene_frame();
+    (void)table_row_count(sdk_child(0, 0));
+    touch_others(touch_rounds * 2);
+    before = table_view_builds();
+    (void)table_row_count(sdk_child(0, 4));
+    (void)table_row_count(sdk_child(0, 0));
+    CHECK_EQ_U64(test, table_view_builds() - before, 1);
+    CHECK_EQ_U64(test, scene_failures, 0);
+}
+
 CTEST_SUITE("table_kept",
             { "five_tables_are_built_once", five_tables_are_built_once },
             { "a_table_too_many_leaves_the_others_kept", a_table_too_many_leaves_the_others_kept },
             { "kept_orders_move_together", kept_orders_move_together },
-            { "tables_that_left_make_room", tables_that_left_make_room })
+            { "tables_that_left_make_room", tables_that_left_make_room },
+            { "press_before_frame_keeps_new_filter", press_before_frame_keeps_new_filter },
+            { "hidden_tab_tables_make_room", hidden_tab_tables_make_room },
+            { "shown_table_survives_many_touches", shown_table_survives_many_touches })
