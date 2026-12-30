@@ -370,6 +370,7 @@ static uint32_t layout_grid(SdkNode node, SdkSize size) {
 
 void table_grid_paint(SdkNode node, SdkPoint point, SdkSize size) {
     uint32_t width = layout_grid(node, size);
+    table_note_paint(node);
     table_end_expanded(node);
     SdkSize inner = sdk_size(width, table_rows_height(node, size));
     table_export_resume(node);

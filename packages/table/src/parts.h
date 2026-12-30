@@ -77,7 +77,7 @@ typedef struct {
     uint64_t identity;
     uint32_t key;
     uint32_t count;
-    uint32_t recent;
+    uint32_t seen;
     uint32_t found;
     uint32_t revision;
     uint32_t texts;
@@ -91,6 +91,7 @@ typedef struct {
     uint16_t hidden;
     uint16_t node;
     uint16_t first;
+    uint8_t recent;
 } TableView;
 
 _Static_assert(table_sort_cap <= UINT8_MAX + 1, "a kept order is uint8_t");
@@ -118,6 +119,7 @@ void table_set_figure_shape(SdkNode column, uint32_t shape);
 uint32_t table_aligned(uint32_t align, uint32_t width, uint32_t inner);
 uint32_t table_row_ref(SdkNode grid, uint32_t row, SdkNode column);
 void table_build_view(SdkNode grid);
+void table_note_paint(SdkNode grid);
 bool table_stuck(SdkNode grid);
 bool table_noted(SdkNode grid);
 uint32_t table_rows_height(SdkNode grid, SdkSize size);

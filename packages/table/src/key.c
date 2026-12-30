@@ -4,6 +4,7 @@ enum {
     view_cache_cap = 5,
     orders_cap = 2 * table_sort_cap,
     given_order = UINT16_MAX,
+    frames_away = 8,
     columns_judged = 31,
     hash_word_bits = 32,
     hash_byte_bits = 8,
@@ -85,12 +86,44 @@ uint32_t table_view_key(SdkNode grid) {
 
 static TableView views[view_cache_cap];
 static uint8_t orders[orders_cap];
-static uint32_t view_clock;
-static uint32_t view_active;
+static uint32_t paint_frame;
 static uint32_t view_builds;
+static uint16_t paint_last;
+static uint8_t view_active;
 
 static bool on_page(const TableView *slot) {
-    return slot->recent != 0 && sdk_identity(slot->node) == slot->identity;
+    return slot->recent != 0 && paint_frame - slot->seen < frames_away && sdk_identity(slot->node) == slot->identity;
+}
+
+static void advance_frame(void) {
+    if (paint_frame == UINT32_MAX) {
+        for (uint32_t i = 0; i < view_cache_cap; i++) {
+            uint32_t age = paint_frame - views[i].seen;
+            views[i].seen = age < frames_away ? frames_away - age : 0;
+        }
+        paint_frame = frames_away;
+    }
+    paint_frame++;
+}
+
+static void promote(TableView *slot) {
+    uint32_t was = slot->recent;
+    for (uint32_t i = 0; was < view_cache_cap && i < view_cache_cap; i++) {
+        if (views[i].recent > was) {
+            views[i].recent--;
+        }
+    }
+    slot->recent = view_cache_cap;
+}
+
+static void view_drop(TableView *slot) {
+    uint32_t was = slot->recent;
+    slot->recent = 0;
+    for (uint32_t i = 0; was != 0 && i < view_cache_cap; i++) {
+        if (views[i].recent != 0 && views[i].recent < was) {
+            views[i].recent++;
+        }
+    }
 }
 
 static uint32_t held(const TableView *slot) {
@@ -149,7 +182,7 @@ static void take_order(TableView *slot, uint32_t total) {
     while (orders_used() + total > orders_cap) {
         TableView *other = &views[victim(true)];
         release_order(other);
-        other->recent = 0;
+        view_drop(other);
     }
     slot->first = orders_used() & UINT16_MAX;
 }
@@ -190,10 +223,23 @@ void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key) {
 
 static void view_touch(TableView *slot, SdkNode grid, uint32_t revision) {
     slot->node = grid & UINT16_MAX;
-    view_clock++;
-    slot->recent = view_clock;
+    promote(slot);
     slot->sized = slot->sized && slot->revision == revision;
     slot->revision = revision;
+}
+
+void table_note_paint(SdkNode grid) {
+    if (grid <= paint_last) {
+        advance_frame();
+    }
+    paint_last = grid & UINT16_MAX;
+    uint64_t identity = sdk_identity(grid);
+    for (uint32_t i = 0; i < view_cache_cap; i++) {
+        if (views[i].recent != 0 && views[i].identity == identity) {
+            views[i].seen = paint_frame;
+            return;
+        }
+    }
 }
 
 static void note_stuck(TableView *slot, SdkNode grid) {
@@ -260,7 +306,7 @@ void table_build_view(SdkNode grid) {
     uint64_t identity = sdk_identity(grid);
     uint32_t index = view_index(identity);
     TableView *slot = &views[index];
-    view_active = index;
+    view_active = index & UINT8_MAX;
     uint32_t revision = sdk_content_revision();
     bool same = slot->recent != 0 && slot->identity == identity;
     if (same && slot->revision == revision) {
@@ -269,6 +315,9 @@ void table_build_view(SdkNode grid) {
     }
     uint32_t key = table_view_key(grid);
     view_touch(slot, grid, revision);
+    if (!same) {
+        slot->seen = paint_frame;
+    }
     slot->followed = false;
     if (!same || slot->key != key) {
         table_rebuild_view(slot, grid, key);
