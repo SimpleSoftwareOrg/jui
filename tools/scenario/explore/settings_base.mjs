@@ -1,12 +1,14 @@
 // One page per component for settings.mjs: a use of it in which its settings have something to act on. `x` is the component judged, `also`
 // its children and neighbours, `data` the data model; `under` names a parent the component needs (with x as its child or one of its children).
 // `values` are the values tried for a setting instead of those of its kind (settings_values.mjs), `judgedWith` the data and `judgedBeside` the
-// other settings that let one setting act, `clock` the wall clock of its frames, `room` a place
+// other settings that let one setting act, `judgedUnder` the parent in which it acts when that is another one, `clock` the wall clock of its frames, `room` a place
 // it does not need (as `under` it does) that leaves room around it.
 const text = (id, value) => ({ id, component: 'Text', text: value });
 const words = [text('c', 'Alpha'), text('d', 'Beta')];
 const act = { event: { name: 'go' } };
 const series = { id: 's', component: 'Series', values: [1, 5, 3], label: 'Sold', x: [1, 2, 3] };
+// The place of a value that is not known is kept beside values without `x`, not among scattered points.
+const week = { component: 'BarChart', children: ['x'], labels: ['a', 'b', 'c'] };
 const options = [{ label: 'One', value: 'one' }, { label: 'Two', value: 'two' }, { label: 'Three', value: 'three' }];
 const panels = [{ value: 'one', title: 'One' }, { value: 'two', title: 'Two' }];
 const bound = (path) => ({ '@path': path });
@@ -39,10 +41,10 @@ export const bases = {
   ChoicePicker: { x: { label: 'Pick', options, value: bound('/picked') }, data: { picked: ['one'] } },
   Slider: { x: { label: 'Level', max: 100, value: bound('/number') }, data: { number: 40 } },
   DateTimeInput: { x: { label: 'When', enableDate: true, value: bound('/date') }, data: { date: '2026-12-15' }, values: { min: ['2027-06-01', '2026-01-05', 2, 1], max: ['2026-01-05', '2027-06-01', 2, 1] } },
-  Series: { x: series, also: [series], under: { component: 'ScatterChart', children: ['s', 'x'] } },
+  Series: { x: series, also: [series], under: { component: 'ScatterChart', children: ['s', 'x'] }, judgedBeside: { unknown: { x: [] }, unknownLabel: { x: [], unknown: [0, 1, 0] } }, judgedUnder: { unknown: week, unknownLabel: week } },
   LineChart: { x: { children: ['s'], labels: ['a', 'b', 'c'] }, also: [series] },
   BarChart: { x: { children: ['s', 't'], labels: ['a', 'b', 'c'] }, also: [series, { ...series, id: 't', label: 'Left' }] },
-  PieChart: { x: { values: [1, 5, 3], labels: ['a', 'b', 'c'] } },
+  PieChart: { x: { values: [1, 5, 3], labels: ['a', 'b', 'c'] }, judgedBeside: { unknownLabel: { unknown: [0, 1, 0] } } },
   ScatterChart: { x: { children: ['s'] }, also: [series] },
   HeatMap: { x: { values: [1, 5, 3, 2, 8, 4], columns: 3, rowLabels: ['r', 's'], columnLabels: ['a', 'b', 'c'] } },
   Kpi: { x: { value: 1234.5, label: 'Sales', delta: 4.2, trend: [1, 3, 2, 5] } },
