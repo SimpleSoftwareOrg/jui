@@ -275,14 +275,17 @@ static void drop_own_sort(SdkNode grid, SdkNode column) {
     }
 }
 
+static bool edit_sort(SdkNode grid, TableSortEdit edit, TableText *out) {
+    bool whole = !edit.adds || sdk_text_length(grid, table_data_grid_sort) <= table_text_cap;
+    return whole && table_sort_edit(table_control_bytes(grid, table_data_grid_sort), edit, out);
+}
+
 void table_write_sort(SdkNode column, uint32_t state) {
     SdkNode grid = sdk_parent(column);
-    TableBytes sort = table_control_bytes(grid, table_data_grid_sort);
     TableSortEdit edit = {table_read(column, table_data_column_field, field_text, table_field_cap), state, false};
     edit.adds = table_shift_held();
     TableText out = {table_edit_room(), 0, table_text_cap};
-    bool whole = !edit.adds || sdk_text_length(grid, table_data_grid_sort) <= table_text_cap;
-    if (grid == sdk_node_none || !whole || !table_sort_edit(sort, edit, &out)) {
+    if (grid == sdk_node_none || !edit_sort(grid, edit, &out)) {
         return;
     }
     for (uint32_t i = 0; !edit.adds && i < sdk_child_count(grid); i++) {
