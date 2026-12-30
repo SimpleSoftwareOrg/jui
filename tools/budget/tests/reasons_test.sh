@@ -28,7 +28,7 @@ try() {
   git checkout -q -- . && git clean -qfd
   jq --arg old "$old" --arg new "$new" "$4" budgets.json > "$work/changed" && cp "$work/changed" budgets.json
   [ -z "${5:-}" ] || echo "$6" > "tools/budget/raises/$5"
-  tools/budget/reasons.sh "${BASE-HEAD}" > "$work/said" 2>&1 || got=$?
+  tools/budget/reasons.sh "${against-HEAD}" > "$work/said" 2>&1 || got=$?
   if [ "$got" = "$2" ] && grep -qF -- "$3" "$work/said"; then echo "ok   $1"
   else echo "FAIL $1: exit $got, wanted $2 and \"$3\""; sed 's/^/     /' "$work/said"; failed=1; fi
 }
@@ -65,13 +65,13 @@ try "a number that had no line" 1 "work_type: a line in tools/budget/raises lets
 try "less work, old why" 0 "$fine" . 1 "work_move 7 each value of a form is read once a frame"
 
 unread="budget: the reasons of raised limits cannot be checked"
-BASE="" try "no commit to compare with" 1 "$unread" .
-BASE=0000000000000000000000000000000000000001 try "a commit that is not here" 1 "$unread" .
+against="" try "no commit to compare with" 1 "$unread" .
+against=0000000000000000000000000000000000000001 try "a commit that is not here" 1 "$unread" .
 git checkout -q -- .
 : > budgets.json
 git commit -q -am "an empty file"
 git checkout -q HEAD^
-BASE=HEAD@{1} try "an empty file in the commit to compare with" 1 "$unread: budgets.json (before) holds no targets" .
+against=HEAD@{1} try "an empty file in the commit to compare with" 1 "$unread: budgets.json (before) holds no targets" .
 try "a file here that holds nothing" 1 "$unread: budgets.json (now) holds no targets" empty
 try "a file here without targets" 1 "$unread: budgets.json (now) holds no targets" "{}"
 try "a file here with an empty list of targets" 1 "$unread: budgets.json (now) holds no targets" '.targets = {}'
@@ -79,5 +79,5 @@ git checkout -q -- .
 git rm -q budgets.json
 git commit -q -m "no file"
 git checkout -q HEAD^
-BASE=HEAD@{1} try "a commit without the file" 1 "$unread: commit" .
+against=HEAD@{1} try "a commit without the file" 1 "$unread: commit" .
 exit "$failed"
