@@ -134,6 +134,46 @@ void shown_gone(JuiEngine *engine) {
     }
 }
 
+static uint32_t row_after(const JuiTables *tables, uint32_t row, uint32_t surface) {
+    if (row >= jui_row_cap || jui_component_event(tables, row) == 0) {
+        return jui_row_none;
+    }
+    uint32_t next = jui_component_named(tables, surface, tables->id_hash[row]);
+    bool same = next != jui_row_none && jui_component_kind(tables, next) == jui_component_kind(tables, row) &&
+        jui_component_catalog(tables, next) == jui_component_catalog(tables, row);
+    return same ? next : jui_row_none;
+}
+
+static bool of_surface(const JuiTables *tables, uint32_t row, uint32_t surface) {
+    return row < jui_row_cap && jui_component_surface(tables, row) == surface;
+}
+
+__attribute__((noinline, minsize)) static void press_follows(JuiEngine *engine, uint32_t gone) {
+    JuiPlace *places[] = {&engine->press.place, &engine->acted.place, &engine->meant.place, &engine->meant.told, &engine->effect.place};
+    for (uint32_t i = 0; i < sizeof places / sizeof places[0]; i++) {
+        if (of_surface(&engine->tables, places[i]->row, gone)) {
+            places[i]->row = row_after(&engine->tables, places[i]->row, engine->surface);
+            engine->press.armed = engine->press.armed && (i != 0 || places[i]->row != jui_row_none);
+        }
+    }
+}
+
+void shown_replaced(JuiEngine *engine, uint32_t gone) {
+    if (engine->surface == gone) {
+        return;
+    }
+    press_follows(engine, gone);
+    JuiShown *shown = &engine->shown;
+    for (uint32_t i = 0; i < shown->used; i++) {
+        JuiShownTarget *target = &shown->targets[i];
+        if (of_surface(&engine->tables, target->row, gone)) {
+            uint32_t next = row_after(&engine->tables, target->row, engine->surface);
+            target->item = next != jui_row_none ? target->item : shown_deleted;
+            target->row = next & jui_shown_ground;
+        }
+    }
+}
+
 void shown_handed(JuiEngine *engine) {
     JuiShown *shown = &engine->shown;
     if (shown->acted) {

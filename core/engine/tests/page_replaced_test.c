@@ -1,0 +1,229 @@
+#include <string.h>
+
+#include "ctest/ctest.h"
+#include "kit.h"
+#include "protocol/protocol.h"
+
+enum {
+    input_bytes = 8192,
+    width = 390,
+    height = 600,
+    across = 195,
+    halves = 2,
+    frame_us = 16000,
+    tap_us = 60000,
+    settled_us = 1000000
+};
+
+typedef struct {
+    const char *surface;
+    const char *kind;
+    const char *name;
+    const char *sends;
+    bool pushed;
+} Page;
+
+static JuiEngine engine;
+static Protocol protocol;
+static char input[input_bytes];
+static uint32_t used;
+static uint64_t now;
+
+static const Page first = {"one", "Button", "shifts", "go_shifts", false};
+
+static void put(const char *text) {
+    uint32_t length = (uint32_t)strlen(text);
+    if (used + length < sizeof input) {
+        memcpy(input + used, text, length);
+        used += length;
+    }
+}
+
+static void hand_over(void) {
+    uint32_t length = 0;
+    const uint8_t *records = protocol_records(&protocol, &length);
+    for (uint32_t offset = 0; offset < length;) {
+        JuiBytes record = {records + offset, records_check(records + offset, length - offset)};
+        (void)jui_engine_apply(&engine, record);
+        offset += record.length;
+    }
+    protocol_records_drained(&protocol, length);
+    protocol_json(&protocol, &length);
+    protocol_json_drained(&protocol, length);
+}
+
+static void arrives(void) {
+    uint32_t done = 0;
+    while (done < used) {
+        done += protocol_feed(&protocol, (const uint8_t *)input + done, used - done);
+        hand_over();
+    }
+    used = 0;
+}
+
+static void put_page(const Page *page) {
+    ProtocolConfig config = protocol_config_default();
+    put("{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"");
+    put(page->surface);
+    put("\",\"catalogId\":\"");
+    put(config.catalogs[0]->catalog_id);
+    put("\",\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[");
+    put(page->pushed ? "\"above\"," : "");
+    put("\"button\"]},{\"id\":\"above\",\"component\":\"Text\",\"text\":\"Above\"},{\"id\":\"label\",\"component\":\"Text\",\"text\":\"Go\"},");
+    put("{\"id\":\"button\",\"component\":\"Column\",\"children\":[\"");
+    put(page->name);
+    put("\"]},{\"id\":\"");
+    put(page->name);
+    put("\",\"component\":\"");
+    put(page->kind);
+    put(strcmp(page->kind, "Button") == 0 ? "\",\"child\":\"label\",\"action\":{\"event\":{\"name\":\"" : "\",\"label\":\"Go\",\"value\":false,\"unused\":{\"event\":{\"name\":\"");
+    put(page->sends);
+    put("\"}}}]}}\n");
+}
+
+static void put_gone(const char *surface) {
+    put("{\"version\":\"1.0\",\"deleteSurface\":{\"surfaceId\":\"");
+    put(surface);
+    put("\"}}\n");
+}
+
+static void step(uint64_t span) {
+    now += span;
+    kit_tick(&engine, now);
+    jui_engine_frame(&engine);
+}
+
+static void start(void) {
+    ProtocolConfig config = protocol_config_default();
+    used = 0;
+    now = 0;
+    jui_engine_init(&engine);
+    kit_viewport(&engine, width, height);
+    protocol_open(&protocol, &config);
+    put_page(&first);
+    arrives();
+    step(settled_us);
+    step(settled_us);
+    jui_engine_outbox_clear(&engine);
+}
+
+static void replaced_by(const Page *page) {
+    put_page(page);
+    put_gone(first.surface);
+    arrives();
+    step(frame_us);
+}
+
+static uint32_t sent(const char *name) {
+    JuiBytes out = jui_engine_outbox(&engine);
+    uint32_t length = (uint32_t)strlen(name);
+    uint32_t count = 0;
+    for (uint32_t i = 0; i + length <= out.length; i++) {
+        count += memcmp(out.bytes + i, name, length) == 0 ? 1 : 0;
+    }
+    return count;
+}
+
+static uint32_t button_top(void) {
+    JuiRect rect = engine.frame.targets[0].rect;
+    return sdk_top(rect.point) + sdk_height(rect.size) / halves;
+}
+
+static void tap(uint32_t top, uint64_t after) {
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){across, top, now + after});
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){across, top, now + after + tap_us});
+    step(after + tap_us);
+}
+
+static void quiet(ctest_t *test) {
+    CHECK_EQ_U64(test, engine.notices[engine.surface].said, jui_said_nothing);
+    CHECK_EQ_U64(test, engine.notice_height, 0);
+}
+
+static void the_same_button_of_the_next_page_takes_the_tap(ctest_t *test) {
+    static const Page next[] = {{"two", "Button", "shifts", "go_shifts", false}, {"two", "Button", "shifts", "go_shifts", true}};
+    for (uint32_t i = 0; i < sizeof next / sizeof next[0]; i++) {
+        start();
+        uint32_t top = button_top();
+        replaced_by(&next[i]);
+        tap(top, frame_us);
+        CHECK_EQ_U64(test, sent("go_shifts"), 1);
+        quiet(test);
+    }
+}
+
+static void a_finger_that_rests_while_the_page_is_replaced_still_counts(ctest_t *test) {
+    static const Page next = {"two", "Button", "shifts", "go_shifts", true};
+    start();
+    uint32_t top = button_top();
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){across, top, now + frame_us});
+    step(frame_us);
+    replaced_by(&next);
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){across, top, now + tap_us});
+    step(tap_us);
+    CHECK_EQ_U64(test, sent("go_shifts"), 1);
+    quiet(test);
+}
+
+static void a_mouse_press_is_carried_too(ctest_t *test) {
+    static const Page next = {"two", "Button", "shifts", "go_shifts", false};
+    start();
+    uint32_t top = button_top();
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){across, top, now + frame_us});
+    step(frame_us);
+    replaced_by(&next);
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){across, top, now + tap_us});
+    step(tap_us);
+    CHECK_EQ_U64(test, sent("go_shifts"), 1);
+    quiet(test);
+}
+
+static void two_quick_taps_on_one_button_count_twice(ctest_t *test) {
+    static const Page next = {"two", "Button", "shifts", "go_shifts", false};
+    start();
+    uint32_t top = button_top();
+    tap(top, frame_us);
+    CHECK_EQ_U64(test, sent("go_shifts"), 1);
+    replaced_by(&next);
+    tap(top, frame_us);
+    CHECK_EQ_U64(test, sent("go_shifts"), 2);
+    quiet(test);
+}
+
+static void another_button_never_takes_the_tap(ctest_t *test) {
+    static const Page next[] = {{"two", "Button", "pay", "go_pay", false}, {"two", "Button", "shifts", "go_pay", false}, {"two", "CheckBox", "shifts", "none", false}};
+    for (uint32_t i = 0; i < sizeof next / sizeof next[0]; i++) {
+        start();
+        uint32_t top = button_top();
+        replaced_by(&next[i]);
+        tap(top, frame_us);
+        CHECK_EQ_U64(test, sent("go_"), 0);
+        start();
+        kit_touch_at(&engine, records_pointer_down, (KitPlace){across, top, now + frame_us});
+        step(frame_us);
+        replaced_by(&next[i]);
+        kit_touch_at(&engine, records_pointer_up, (KitPlace){across, top, now + tap_us});
+        step(tap_us);
+        CHECK_EQ_U64(test, sent("go_"), 0);
+    }
+}
+
+static void a_button_that_went_with_its_page_says_nothing(ctest_t *test) {
+    static const Page next = {"two", "Button", "pay", "go_pay", false};
+    start();
+    uint32_t top = button_top();
+    replaced_by(&next);
+    tap(top, frame_us);
+    quiet(test);
+    tap(top, settled_us);
+    CHECK_EQ_U64(test, sent("go_pay"), 1);
+    quiet(test);
+}
+
+CTEST_SUITE("page_replaced",
+            {"the_same_button_of_the_next_page_takes_the_tap", the_same_button_of_the_next_page_takes_the_tap},
+            {"a_finger_that_rests_while_the_page_is_replaced_still_counts", a_finger_that_rests_while_the_page_is_replaced_still_counts},
+            {"a_mouse_press_is_carried_too", a_mouse_press_is_carried_too},
+            {"two_quick_taps_on_one_button_count_twice", two_quick_taps_on_one_button_count_twice},
+            {"another_button_never_takes_the_tap", another_button_never_takes_the_tap},
+            {"a_button_that_went_with_its_page_says_nothing", a_button_that_went_with_its_page_says_nothing})

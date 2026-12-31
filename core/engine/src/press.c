@@ -211,8 +211,9 @@ void press_begin(JuiEngine *engine, const PointerInput *pointer) {
     bool other = strikes_another(engine, target, pointer);
     shown_find(engine, pointer->point, pointer->time, &seen);
     engine->press = press_of(pointer);
-    engine->press.armed = !engine->drag.thumb && (!other || target != 0);
-    engine->meant.unseen = other || (seen.row == jui_shown_ground && (target != 0 || seen.item == shown_deleted));
+    bool replaced = seen.row == jui_shown_ground && seen.item == shown_deleted;
+    engine->press.armed = !engine->drag.thumb && !replaced && (!other || target != 0);
+    engine->meant.unseen = other || (seen.row == jui_shown_ground && (target != 0 || replaced));
     if (engine->press.finger) {
         press_finger(engine, &seen, pointer);
     } else if (engine->press.armed) {

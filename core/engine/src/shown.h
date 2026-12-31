@@ -8,6 +8,7 @@ enum {
 };
 
 void shown_gone(JuiEngine *engine);
+void shown_replaced(JuiEngine *engine, uint32_t gone);
 void shown_record(JuiEngine *engine, const RecordsHeader *header);
 void shown_applied(JuiEngine *engine, const RecordsHeader *header);
 void shown_handed(JuiEngine *engine);
