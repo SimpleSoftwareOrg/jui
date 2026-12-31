@@ -189,9 +189,7 @@ for signal in TERM INT HUP KILL; do
   for name in one two three; do echo 'trap "" TERM HUP; timeout 300 sleep 300 & echo "$$ $!" | tr " " "\n" >> "$SAID/pids"; wait' > "$SAID/$name"; done
   # who starts this test may have told it to ignore a signal (a shell does so with INT for what it starts beside itself, nohup with HUP), and a
   # shell cannot catch what it was told to ignore
-  python3 -c 'import os, signal, sys
-for each in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP): signal.signal(each, signal.SIG_DFL)
-os.execv(sys.argv[1], sys.argv[1:])' "$script" > "$work/told" 2>&1 &
+  env --default-signal=INT,TERM,HUP "$script" > "$work/told" 2>&1 &
   run=$!
   for try in {1..600}; do [ "$(cat "$SAID/pids" 2> /dev/null | wc -l)" != 6 ] || break; sleep 0.1; done
   [ "$(wc -l < "$SAID/pids")" = 6 ] || fail "the steps do not start"
@@ -224,7 +222,7 @@ cat > "$work/pid_unit.c" <<S
 #define main keep_orig_main
 #include "$(dirname "$script")/keep.c"
 #undef main
-static int sent_count;
+static volatile int sent_count; // the compiler may think that kill() calls nothing of this file
 int __wrap_kill(pid_t pid, int sig) { (void)pid; (void)sig; sent_count++; return 0; }
 int main(void) {
   pid_t bad[] = {0, 1, -1, -300, INT_MIN};
