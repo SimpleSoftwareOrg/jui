@@ -39,6 +39,16 @@ const page = (session) => evaluate(session, `(() => {
   return { tops: boxes.map(({ top }) => top), offset: -boxes[0].top, end: boxes.at(-1).bottom, checked: document.querySelectorAll('[role=checkbox][aria-checked=true]').length };
 })()`);
 
+// The boxes for screen readers follow the picture by some frames, by more on a busy machine: what the page shows once it is there, or after 3 s.
+async function settled(session, there) {
+  let seen = await page(session);
+  for (const from = Date.now(); !there(seen) && Date.now() - from < 3000;) {
+    await sleep(25);
+    seen = await page(session);
+  }
+  return seen;
+}
+
 async function shot(session, name) {
   const { data } = (await session.send('Page.captureScreenshot', { format: 'png' })).result;
   if (pictures && name) writeFileSync(join(pictures, `${name}.png`), Buffer.from(data, 'base64'));
@@ -78,24 +88,25 @@ async function start(session, address, agent) {
 }
 
 async function pull(session, phone, distance) {
-  await scrollABit(session, 60);
-  const before = await page(session);
   const name = phone === 'android' && distance === 25;
-  const thin = await drawn(session, await shot(session, name && 'before-the-press'));
+  let before, thin;
+  for (let time = 0; time < 3 && !thin; time++) { // a picture that took longer than the bar stays is taken again after another scroll
+    await scrollABit(session, 60);
+    before = await page(session);
+    thin = await drawn(session, await shot(session, name && 'before-the-press'));
+  }
   if (!thin) return check(`${phone}, ${distance} px: the bar shows after a scroll`, false, JSON.stringify(before));
   const [x, y] = [width - distance, Math.round((thin.top + thin.bottom) / 2)];
   await touch(session, 'touchStart', x, y);
   await touch(session, 'touchMove', x, y + 20);
   await touch(session, 'touchMove', x, height / 2);
   await sleep(250);
-  const half = await page(session);
+  const half = await settled(session, ({ offset }) => offset > before.offset + 200);
   const thick = await drawn(session, await shot(session, name && 'held-half-way'));
   await touch(session, 'touchMove', x, height - 1);
-  await sleep(100);
-  const end = await page(session);
+  const end = await settled(session, (seen) => seen.end <= height + 1);
   await touch(session, 'touchMove', x, 1);
-  await sleep(100);
-  const top = await page(session);
+  const top = await settled(session, ({ offset }) => offset <= 1);
   await touch(session, 'touchEnd');
   await sleep(200);
   const last = await page(session);
@@ -115,7 +126,7 @@ async function tap(session, phone, held) {
   await sleep(held);
   await touch(session, 'touchEnd');
   await sleep(300);
-  const after = await page(session);
+  const after = await settled(session, ({ checked }) => checked === before.checked + 1);
   check(`${phone}: a tap of ${held} ms on the bar presses the line below`, after.checked === before.checked + 1 && Math.abs(after.offset - before.offset) < 1, JSON.stringify({ thin, row, before: before.offset, after: after.offset, checked: after.checked }));
 }
 
@@ -127,8 +138,7 @@ async function flicks(session, phone) {
     await touch(session, 'touchEnd');
     await sleep(60);
   }
-  await sleep(100);
-  const to = (await page(session)).offset;
+  const to = (await settled(session, ({ offset }) => offset > from + 500)).offset;
   check(`${phone}: flicks one after the other beside the bar scroll the page`, to > from + 500, `from ${from} to ${to}`);
 }
 
