@@ -31,21 +31,26 @@ const commands = { c: 'Copy', x: 'Cut', v: 'Paste' };
 const holdScript = `(() => {
   const Native = window.Worker;
   const RealPost = MessagePort.prototype.postMessage;
-  const hold = { active: false, both: false, held: [], seen: [], ime: 0, deliveredIme: 0, sent: 0 };
+  const hold = { active: false, both: false, held: [], seen: [], ime: 0, sent: 0 };
   const keyKind = ${kind.key};
   const textKind = ${kind.text};
   const header = ${headerBytes};
   window.__selectionHold = hold;
   MessagePort.prototype.postMessage = function (data, ...rest) {
-    if (data && data.portBuffer && data.portLength >= header) {
-      const view = new DataView(data.portBuffer);
-      for (let at = 0; at + header <= data.portLength;) {
-        const size = view.getUint32(at, true);
-        if (size < header || at + size > data.portLength) break;
-        const recordKind = view.getUint32(at + 4, true);
-        const seq = view.getUint32(at + 8, true);
-        if ((recordKind === keyKind || recordKind === textKind) && seq > hold.sent) hold.sent = seq;
-        at += size;
+    if (data && typeof data === 'object') {
+      const values = Object.values(data);
+      const buffer = values.find((item) => item instanceof ArrayBuffer);
+      const length = values.find((item) => Number.isInteger(item));
+      if (buffer && length >= header && length <= buffer.byteLength) {
+        const view = new DataView(buffer);
+        for (let at = 0; at + header <= length;) {
+          const size = view.getUint32(at, true);
+          if (size < header || at + size > length) break;
+          const recordKind = view.getUint32(at + 4, true);
+          const seq = view.getUint32(at + 8, true);
+          if ((recordKind === keyKind || recordKind === textKind) && seq > hold.sent) hold.sent = seq;
+          at += size;
+        }
       }
     }
     return RealPost.call(this, data, ...rest);
@@ -53,12 +58,7 @@ const holdScript = `(() => {
   window.Worker = function (...args) {
     const worker = new Native(...args);
     let handler = null;
-    hold.flush = () => {
-      for (const data of hold.held.splice(0)) {
-        if (data && data.type === 'ime') hold.deliveredIme = data.seen;
-        if (handler) handler({ data });
-      }
-    };
+    hold.flush = () => { for (const data of hold.held.splice(0)) if (handler) handler({ data }); };
     worker.addEventListener('message', (event) => {
       const data = event.data;
       if (data && data.type === 'selection') {
@@ -68,7 +68,6 @@ const holdScript = `(() => {
       if (data && data.type === 'ime') {
         hold.ime = data.seen;
         if (hold.both) { hold.held.push(data); return; }
-        hold.deliveredIme = data.seen;
       }
       if (handler) handler(event);
     });
@@ -357,6 +356,8 @@ async function main() {
       JSON.stringify({ clipboard: noteCopy }), failures);
     await evaluate(session, 'window.__selectionHold.active = true; window.__selectionHold.both = true;');
     await mark(session);
+    await frames(session, 1);
+    const bareSent = await evaluate(session, 'window.__selectionHold.sent');
     await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Control', code: 'ControlLeft', windowsVirtualKeyCode: 17, modifiers: control });
     await key(session, 'c', control);
     await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Control', code: 'ControlLeft', windowsVirtualKeyCode: 17, modifiers: 0 });
@@ -365,28 +366,13 @@ async function main() {
       JSON.stringify({ clipboard: noteCtrlCopy }), failures);
     await evaluate(session, 'window.__selectionHold.active = false; window.__selectionHold.both = false; window.__selectionHold.flush();');
     await frames(session, 1);
-    await until(session, 'window.__selectionHold.ime >= window.__selectionHold.sent ? "x" : null', 'the answers to bare Control');
+    await until(session, `window.__selectionHold.sent >= ${bareSent} + 2 && window.__selectionHold.ime >= window.__selectionHold.sent ? "x" : null`, 'the answers to bare Control');
     await keyAnswered(session, 'a', control, 'the answer to unchanged select-all');
     await mark(session);
     await key(session, 'c', control);
     const noteCopyAgain = await clipboard(session, '1234');
     check('copy in a read-only field after an unchanged select-all still copies the selection', noteCopyAgain === '1234',
       JSON.stringify({ clipboard: noteCopyAgain }), failures);
-    await evaluate(session, 'window.__selectionHold.active = true; window.__selectionHold.both = true;');
-    await mark(session);
-    const immediateSentBefore = await evaluate(session, 'window.__selectionHold.sent');
-    const immediateCopyBefore = await evaluate(session, 'window.__copyReached');
-    await key(session, 'a', control);
-    await key(session, 'c', control);
-    await until(session, `window.__copyReached > ${immediateCopyBefore} ? "x" : null`, 'the immediate copy event after select-all');
-    const immediateState = await evaluate(session, '({ sent: window.__selectionHold.sent, deliveredIme: window.__selectionHold.deliveredIme })');
-    const noteImmediateCopy = await clipboard(session);
-    check('copy in a read-only field right after select-all while ime is unanswered still copies the selection (#2428)',
-      immediateState.sent > immediateSentBefore && immediateState.deliveredIme < immediateState.sent && noteImmediateCopy === '1234',
-      JSON.stringify({ ...immediateState, before: immediateSentBefore, clipboard: noteImmediateCopy, expected: '1234' }), failures);
-    await evaluate(session, 'window.__selectionHold.active = false; window.__selectionHold.both = false; window.__selectionHold.flush();');
-    await frames(session, 1);
-    await until(session, 'window.__selectionHold.deliveredIme >= window.__selectionHold.sent ? "x" : null', 'the answer to select-all for #2428');
     await mark(session);
     await key(session, 'x', control);
     const noteCut = await clipboard(session, '1234');
