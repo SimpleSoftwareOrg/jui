@@ -129,14 +129,17 @@ static int64_t spline_at(int64_t index) {
     return index < spline_samples ? bezier(middle, (int64_t)start_tension * one / per_mille, one) : one;
 }
 
-__attribute__((minsize)) uint64_t jui_fling_travel(JuiFling fling, uint64_t elapsed) {
+__attribute__((minsize)) uint64_t jui_fling_travel_milli(JuiFling fling, uint64_t elapsed) {
     if (fling.duration == 0 || elapsed >= fling.duration) {
-        return (fling.distance + half_milli) / milli_per_unit;
+        return fling.distance;
     }
     int64_t share = (int64_t)(elapsed * spline_samples * (uint64_t)one / fling.duration);
     int64_t index = share / one;
     int64_t low = spline_at(index);
     int64_t position = low + product(spline_at(index + 1) - low, share - index * one);
-    uint64_t reached = fling.distance * (uint64_t)position >> fraction_bits;
-    return (reached + half_milli) / milli_per_unit;
+    return fling.distance * (uint64_t)position >> fraction_bits;
+}
+
+uint64_t jui_fling_travel(JuiFling fling, uint64_t elapsed) {
+    return (jui_fling_travel_milli(fling, elapsed) + half_milli) / milli_per_unit;
 }
