@@ -6,9 +6,16 @@ export function ownTimers() {
   const { setTimeout: nodeSet, clearTimeout: nodeClear, performance: nodeClock } = globalThis;
   const clock = { timeOrigin: time.origin, now: () => time.now };
   const after = (delay, call) => { waiting.push({ number: ++numbers, due: time.now + delay, call }); return numbers; };
+  const drop = (cleared) => { waiting = waiting.filter(({ number }) => number !== cleared); };
+  // A timer that lets the program end (`unref`) is one of node's fetch, for its connections: that one stays node's.
+  const timer = (delay, call) => {
+    const its = { number: after(delay, call), refresh: () => its.nodes?.refresh() };
+    its.unref = () => { drop(its.number); its.nodes ??= nodeSet(call, delay).unref(); };
+    return its;
+  };
   const install = () => {
-    globalThis.setTimeout = (call, delay = 0, ...given) => after(delay, () => call(...given));
-    globalThis.clearTimeout = (cleared) => { waiting = waiting.filter(({ number }) => number !== cleared); };
+    globalThis.setTimeout = (call, delay = 0, ...given) => timer(delay, () => call(...given));
+    globalThis.clearTimeout = (cleared) => { drop(cleared?.number); nodeClear(cleared?.nodes); };
     globalThis.performance = clock;
   };
   const restore = () => { Object.assign(globalThis, { setTimeout: nodeSet, clearTimeout: nodeClear, performance: nodeClock }); };
