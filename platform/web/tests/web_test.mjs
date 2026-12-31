@@ -1,12 +1,14 @@
-import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
+// The pages of the driver with a stub of the core (stub.wasm), on every path. The clock, the timers and the frames are the test's (stepped.mjs).
+import { consoleLines, evaluate, installClock, launch, serve, until } from './browser.mjs';
 import { readFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { RecordBatch, textPhase } from '../js/main.js';
+import { arrives, during, framesUntil, has as told, pass } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const stat = { records: 0, hello: 1, pointer: 2, key: 3, text: 4, viewport: 5, frame: 6, lastKey: 7, committed: 8, preedit: 9, actions: 13, dark: 14, drawn: 15, dropped: 16, contrast: 17, motion: 18, scale: 19, routes: 20, routeTail: 21 };
+const answerFrames = 60;
 const results = [];
 let failures = 0;
 
@@ -18,29 +20,33 @@ function check(name, ok, detail = '') {
 const near = (pixel, expected, tolerance = 2) => pixel.every((channel, index) => Math.abs(channel - expected[index]) <= tolerance);
 const hex = (text) => [1, 3, 5].map((at) => parseInt(text.slice(at, at + 2), 16)).concat(255);
 
-const page = (jui, expression) => evaluate(jui.session, expression);
+const page = (jui, expression) => during(jui.clock, evaluate(jui.session, expression));
 const stats = async (jui) => (await page(jui, 'jui.debug({command:"stats",count:22}).then(r=>JSON.stringify(r.stats))').then(JSON.parse));
 const pixels = async (jui, points) => JSON.parse(await page(jui, `jui.debug({command:"pixels",points:${JSON.stringify(points)}}).then(r=>JSON.stringify(r.pixels))`));
 
 async function waitStat(jui, index, predicate, what) {
-  const deadline = Date.now() + 15000;
   let current = [];
-  while (Date.now() < deadline) {
+  for (let frames = 0; frames <= answerFrames; frames++) {
     current = await stats(jui);
     if (predicate(current[index], current)) return current;
-    await sleep(40);
+    await jui.clock.frame();
   }
-  throw new Error(`timeout: ${what} ${JSON.stringify(current)}`);
+  throw new Error(`no ${what} in ${answerFrames} frames: ${JSON.stringify(current)}`);
 }
 
-// The worker draws a state some time after its records have arrived, so the pixels are read until they are the wanted ones, for up to 20 s,
-// and judged then. `wanted` holds a predicate for each point.
+// What `expression` gives, as soon as it gives something.
+async function comes(jui, expression, what) {
+  if (await framesUntil(jui.session, jui.clock, `Boolean(${expression})`, answerFrames) === null) throw new Error(`no ${what} in ${answerFrames} frames`);
+  return evaluate(jui.session, expression);
+}
+
+// The worker draws a state some time after its records have arrived, so the pixels are read in each frame until they are the wanted
+// ones, and judged then. `wanted` holds a predicate for each point.
 async function shown(jui, points, wanted) {
-  const deadline = Date.now() + 20000;
-  for (;;) {
+  for (let frames = 0; ; frames++) {
     const got = await pixels(jui, points);
-    if (got.every((pixel, index) => wanted[index](pixel)) || Date.now() > deadline) return got;
-    await sleep(50);
+    if (got.every((pixel, index) => wanted[index](pixel)) || frames === answerFrames) return got;
+    await jui.clock.frame();
   }
 }
 
@@ -48,13 +54,14 @@ const is = (colour) => (pixel) => near(pixel, hex(colour));
 
 async function mouse(jui, type, x, y, buttons = 0) {
   await jui.session.send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons, clickCount: 1 });
+  await jui.clock.idle();
 }
 
 async function open(jui, url, label) {
   await jui.session.send('Page.navigate', { url });
-  await until(jui.session, 'window.juiReady ? "x" : null', 20000, 'page');
-  await until(jui.session, 'window.juiReady.then(() => true)', 30000, 'jui');
-  await until(jui.session, 'window.juiMessages.some(m => m.type === "ready" && m.source === "render")', 60000, 'render ready');
+  await until(jui.session, 'window.juiReady ? "x" : null', 'page');
+  await page(jui, 'window.juiReady.then(() => true)');
+  await arrives(jui.session, jui.clock, 'window.juiMessages.some(m => m.type === "ready" && m.source === "render")');
   await waitStat(jui, stat.drawn, (value) => value >= 1, 'first frame');
   const messages = JSON.parse(await page(jui, 'JSON.stringify(window.juiMessages.filter(m => m.type === "error" || m.type === "rejected"))'));
   check(`${label}: no error or rejected record`, messages.length === 0, JSON.stringify(messages));
@@ -76,7 +83,7 @@ async function pointerScenario(jui, label) {
   const pressed = await waitStat(jui, stat.actions, (value) => value >= 1, 'action');
   check(`${label}: pressed colour from the theme`, near((await shown(jui, [[104, 40]], [is('#0958d9')]))[0], hex('#0958d9')));
   check(`${label}: pointer down became a record and an action`, pressed[stat.pointer] >= 2 && pressed[stat.actions] === 1);
-  const action = await until(jui.session, 'window.juiMessages.find(m => m.source === "protocol" && m.type === "action") ? "yes" : null', 10000, 'action at protocol');
+  const action = await comes(jui, 'window.juiMessages.find(m => m.source === "protocol" && m.type === "action") ? "yes" : null', 'action at protocol');
   check(`${label}: the action reaches the protocol worker`, action === 'yes');
   await mouse(jui, 'mouseReleased', 104, 40, 0);
 }
@@ -86,7 +93,7 @@ async function textScenario(jui, label) {
   await mouse(jui, 'mousePressed', 320, 88, 1);
   await mouse(jui, 'mouseReleased', 320, 88, 0);
   await page(jui, 'document.activeElement && document.activeElement.tagName');
-  await until(jui.session, 'document.activeElement.matches(".jui-input") ? "x" : null', 5000, 'textarea focus');
+  await comes(jui, 'document.activeElement.matches(".jui-input") ? "x" : null', 'textarea focus');
   await jui.session.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA', text: 'a' });
   await jui.session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA' });
   const typed = await waitStat(jui, stat.key, (value) => value >= 2, 'key records');
@@ -102,7 +109,7 @@ async function textScenario(jui, label) {
   await page(jui, `(() => { const data = new DataTransfer(); data.setData('text/plain', 'xyz'); document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, cancelable: true })); })()`);
   const pasted = await waitStat(jui, stat.committed, (value) => value >= 6, 'paste');
   check(`${label}: paste arrives as a text commit`, pasted[stat.committed] === 6, JSON.stringify(pasted));
-  const copied = await until(jui.session, `(() => { const data = new DataTransfer(); document.activeElement.dispatchEvent(new ClipboardEvent('copy', { clipboardData: data, cancelable: true })); return data.getData('text/plain') || null; })()`, 5000, 'copy');
+  const copied = await comes(jui, `(() => { const data = new DataTransfer(); document.activeElement.dispatchEvent(new ClipboardEvent('copy', { clipboardData: data, cancelable: true })); return data.getData('text/plain') || null; })()`, 'copy');
   check(`${label}: copy gives the selection the core published`, copied === 'aabxyz', copied);
   check(`${label}: typed text bar is drawn`, (await shown(jui, [[40, 89]], [(pixel) => pixel[0] < 90]))[0][0] < 90);
 }
@@ -166,7 +173,7 @@ async function axNodes(jui) {
 const has = (nodes, role, name) => nodes.some((node) => node.role === role && node.name === name);
 
 async function a11yScenario(jui, label) {
-  const first = await until(jui.session, 'document.querySelectorAll("[data-jui-a11y] [data-id]").length === 4 || null', 5000, 'a11y nodes');
+  const first = await comes(jui, 'document.querySelectorAll("[data-jui-a11y] [data-id]").length === 4', 'a11y nodes');
   check(`${label}: the parallel DOM holds one element per semantic node`, first === true, String(first));
   const before = await axNodes(jui);
   check(`${label}: the accessibility tree has the button, the textbox and the group by name`,
@@ -176,7 +183,7 @@ async function a11yScenario(jui, label) {
   check(`${label}: the status node is a polite live region that says how many actions were sent`, before.some((node) => node.name === `Sent ${sent}`)
     && (await page(jui, 'document.getElementById("jui-node-4").getAttribute("aria-live")')) === 'polite', JSON.stringify(before));
   await page(jui, 'document.getElementById("jui-node-2").click()');
-  await until(jui.session, `document.getElementById("jui-node-4").textContent === "Sent ${sent + 1}" || null`, 5000, 'live region update');
+  await comes(jui, `document.getElementById("jui-node-4").textContent === "Sent ${sent + 1}"`, 'live region update');
   const after = await axNodes(jui);
   check(`${label}: an assistive-technology click reaches the core and the live region announces the result`, after.some((node) => node.name === `Sent ${sent + 1}`), JSON.stringify(after));
 }
@@ -186,21 +193,21 @@ const functionKey = (jui, key, code) => ['rawKeyDown', 'keyUp'].reduce((done, ty
 async function hostCallsScenario(jui, label) {
   await page(jui, `(() => { window.saved = []; HTMLAnchorElement.prototype.click = function () { fetch(this.href).then((reply) => reply.text()).then((text) => window.saved.push([this.download, text])); }; return 1; })()`);
   await functionKey(jui, 'F2', 113);
-  const saved = await until(jui.session, 'window.saved.length ? JSON.stringify(window.saved) : null', 5000, 'download');
+  const saved = await comes(jui, 'window.saved.length ? JSON.stringify(window.saved) : null', 'download');
   check(`${label}: a save downloads its chunks as one file under its name`, saved === JSON.stringify([['stub.csv', 'a,b\n1,2\n']]), saved);
   await functionKey(jui, 'F3', 114);
-  await until(jui.session, 'location.hash === "#page-1" ? "x" : null', 5000, 'first route');
+  await comes(jui, 'location.hash === "#page-1" ? "x" : null', 'first route');
   await functionKey(jui, 'F3', 114);
-  const pushed = await until(jui.session, 'location.hash === "#page-2" ? String(history.length) : null', 5000, 'second route').catch(() => null);
+  const pushed = await comes(jui, 'location.hash === "#page-2" ? String(history.length) : null', 'second route').catch(() => null);
   check(`${label}: a route change pushes a history entry`, pushed !== null, await page(jui, 'location.hash'));
   await page(jui, 'history.back()');
   const back = await waitStat(jui, stat.routes, (value) => value >= 1, 'route record');
   check(`${label}: going back sends the earlier route as a route record`, back[stat.routeTail] === '1'.charCodeAt(0), JSON.stringify(back));
   await functionKey(jui, 'F3', 114);
-  await until(jui.session, 'location.hash === "#page-3" ? "x" : null', 5000, 'third route');
+  await comes(jui, 'location.hash === "#page-3" ? "x" : null', 'third route');
   await functionKey(jui, 'F4', 115);
-  const popped = await until(jui.session, 'location.hash === "#page-1" ? "x" : null', 5000, 'route back').catch(() => null);
-  await new Promise((resolve) => setTimeout(resolve, 300));
+  const popped = await comes(jui, 'location.hash === "#page-1" ? "x" : null', 'route back').catch(() => null);
+  await pass(jui.clock, 300);
   const after = await stats(jui);
   check(`${label}: a route back pops the history entry and sends no route record`, popped !== null && after[stat.routes] === back[stat.routes], `${await page(jui, 'location.hash')} ${after[stat.routes]}`);
 }
@@ -569,13 +576,10 @@ async function streamScenario(jui, base, server) {
 
 async function advertisedExtensions(jui, base, server) {
   await writeFile(join(stage, 'agent.jsonl'), '{"version":"1.0","createSurface":{"surfaceId":"s","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}\n');
+  const asked = new Promise((resolve) => { server.before = (url) => { if (url === '/coi/agent.jsonl') resolve(server.requests.find((each) => each.startsWith(`${url}?`))); }; });
   await open(jui, `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm&protocol=protocol.wasm&stream=agent.jsonl`, 'protocol stream');
   const manifest = JSON.parse(await readFile(join(stage, 'catalogs', 'manifest.json'), 'utf8'));
-  let request = null;
-  for (let tries = 0; !request && tries < 100; tries++) {
-    request = server.requests.find((url) => url.startsWith('/coi/agent.jsonl?'));
-    if (!request) await new Promise((done) => setTimeout(done, 100));
-  }
+  const request = await asked;
   const advertised = request && JSON.parse(new URL(request, base).searchParams.get('a2uiRendererCapabilities'));
   check('protocol stream: the request advertises the protocol wasm\'s capabilities (proto_capabilities) with the release\'s catalogs',
     advertised && JSON.stringify(advertised['1.0'].supportedCatalogIds) === JSON.stringify(manifest.supportedCatalogIds)
@@ -585,9 +589,9 @@ async function advertisedExtensions(jui, base, server) {
 
 async function demoPage(jui, base) {
   await jui.session.send('Page.navigate', { url: `${base}/index.html?debug&adapter=swiftshader` });
-  await until(jui.session, 'window.juiReady ? "x" : null', 20000, 'page');
-  await until(jui.session, 'window.juiReady.then(() => true)', 30000, 'jui');
-  await until(jui.session, 'window.juiMessages.some(m => m.type === "fonts" || m.type === "error") || null', 60000, 'fonts');
+  await until(jui.session, 'window.juiReady ? "x" : null', 'page');
+  await page(jui, 'window.juiReady.then(() => true)');
+  await arrives(jui.session, jui.clock, `${told('fonts')} || ${told('error')}`);
   const errors = JSON.parse(await page(jui, 'JSON.stringify(window.juiMessages.filter(m => m.type === "error" || m.type === "rejected"))'));
   check('demo page: no error or rejected record', errors.length === 0, JSON.stringify(errors));
   const fonts = JSON.parse(await page(jui, 'JSON.stringify(window.juiMessages.find(m => m.type === "fonts").results)'));
@@ -616,7 +620,11 @@ function namesOfTheBrowser() {
   return [...seen];
 }
 
-async function ownNamesScenario(jui) {
+// It comes before the test's clock, whose names are none of the browser's.
+async function ownNamesScenario(session, base) {
+  await session.send('Page.navigate', { url: `${base}/index.html?debug&adapter=swiftshader&core=stub.wasm` });
+  await until(session, 'window.juiReady ? "x" : null', 'page');
+  await until(session, 'window.juiReady.then(() => true)', 'jui');
   const names = readFileSync(new URL('../js/own_names.txt', import.meta.url), 'utf8').split('\n').filter(Boolean).map((line) => line.split(' ')[0]);
   const inWorker = JSON.stringify(`postMessage((${namesOfTheBrowser})())`);
   const places = {
@@ -628,7 +636,7 @@ async function ownNamesScenario(jui) {
     })`,
   };
   for (const [place, expression] of Object.entries(places)) {
-    const seen = new Set(JSON.parse(await page(jui, expression)));
+    const seen = new Set(JSON.parse(await evaluate(session, expression)));
     const missed = ['requestAdapter', 'mapAsync', 'onSubmittedWorkDone', 'postMessage'].filter((name) => !seen.has(name));
     check(`the names of the browser in ${place} are all seen`, missed.length === 0, missed.join(', '));
     const clashes = names.filter((name) => seen.has(name));
@@ -639,12 +647,12 @@ async function ownNamesScenario(jui) {
 async function main() {
   const server = await serve(stage);
   const { chrome, session, version } = await launch(profile, icd);
-  const jui = { session };
   try {
     await session.send('Emulation.setDeviceMetricsOverride', { width: 640, height: 400, deviceScaleFactor: 1, mobile: false });
     const origin = `http://127.0.0.1:${server.address().port}`;
+    await ownNamesScenario(session, `${origin}/plain`);
+    const jui = { session, clock: await installClock(session, { ownFrames: true }) };
     await run(jui, `${origin}/plain`, '', 'transfer channel', true);
-    await ownNamesScenario(jui);
     await fixedSchemeScenario(jui, `${origin}/plain`, 'transfer channel');
     await run(jui, `${origin}/coi`, '', 'ring channel', false);
     await streamScenario(jui, `${origin}/coi`, server);

@@ -130,6 +130,18 @@ export async function open(session, clock, url, { what = 'the page', streamed = 
   await clock.idle();
 }
 
+// The same for a page of scenario.html that a plan drives, with the messages of its first group. `shows` holds when the accessibility mirror,
+// whose file comes over the network, has what the test begins with.
+export async function openPlan(session, clock, url, shows) {
+  await session.send('Page.navigate', { url });
+  await until(session, 'window.runner ? "x" : null', 'the scenario page');
+  const refused = await during(clock, evaluate(session, 'window.runner.then((runner) => runner.error || "")'));
+  if (refused) throw new Error(refused);
+  await during(clock, evaluate(session, 'window.runner.then((runner) => runner.messages("group-0.jsonl")).then(() => true)'));
+  await arrives(session, clock, shows);
+  await settle(clock);
+}
+
 const heard = { touchStart: ['pointerdown', 'touchstart'], touchMove: ['pointermove', 'touchmove'], touchEnd: ['pointerup', 'touchend'], click: ['pointerup', 'touchend', 'click'] };
 
 // One event of a finger; it is over when the page has heard it. `click` is the end of a tap: the click that follows is waited for too.

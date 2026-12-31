@@ -1,14 +1,16 @@
 // Tab into an obscured field and the letters at once, before the core has said which field is next (#1916). Its answers come 250 ms late here,
 // as on a busy page, so nothing depends on luck. While a letter of a password is typed, the element that a keyboard and an extension read as
 // text never holds it; no letter is lost, doubled or put into another field, by Tab and by Shift and Tab, in both directions.
+// The clock, the timers and the frames are the test's (stepped.mjs): 250 ms are 15 frames.
 // Usage: node tab_password_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
+import { consoleLines, evaluate, installClock, launch, serve, webgl } from './browser.mjs';
+import { openPlan, pass } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
-const wait = 10000;
+const answerFrames = 90;
+const folder = webgl ? 'tab-password-gl' : 'tab-password';
 const late = 250;
 const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const four = ['first', 'before', 'secret', 'after'];
@@ -22,8 +24,11 @@ const messagesOf = (names) => [
 
 // Every answer of the core reaches the page late, in its order; and what the textarea held after each input is written down.
 const slow = `(() => {
-  const { set } = Object.getOwnPropertyDescriptor(Worker.prototype, 'onmessage');
-  Object.defineProperty(Worker.prototype, 'onmessage', { set(handler) { set.call(this, (event) => setTimeout(() => handler(event), window.late ?? 0)); } });
+  const timers = self;
+  let native = Worker.prototype;
+  while (!Object.hasOwn(native, 'onmessage')) native = Object.getPrototypeOf(native);
+  const { set } = Object.getOwnPropertyDescriptor(native, 'onmessage');
+  Object.defineProperty(Worker.prototype, 'onmessage', { set(handler) { set.call(this, (event) => (window.late ? timers.setTimeout(() => handler(event), window.late) : handler(event))); } });
   window.held = [];
   window.masked = [];
   document.addEventListener('input', ({ target }) => (target.type === 'password' ? masked : held).push(target.value), true);
@@ -59,8 +64,8 @@ const plays = [
 ];
 
 class Page {
-  constructor(session, server) {
-    Object.assign(this, { session, url: `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=live/tab-password/plan` });
+  constructor(session, clock, server) {
+    Object.assign(this, { session, clock, url: `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=live/${folder}/plan` });
   }
 
   // names: the fields in their order. out: Tab does not go round, as on a page of the web.
@@ -68,17 +73,14 @@ class Page {
     Object.assign(this, { names });
     writeFileSync(join(base, 'group-0.jsonl'), `${messagesOf(names).map((message) => JSON.stringify(message)).join('\n')}\n`);
     await this.session.send('Page.navigate', { url: 'about:blank' });
-    await this.session.send('Page.navigate', { url: `${this.url}${out ? '-out' : ''}.json` });
-    await until(this.session, 'window.runner ? "x" : null', 20000, 'scenario page');
-    const opened = await evaluate(this.session, 'window.runner.then((runner) => runner.error || "")');
-    if (opened) throw new Error(opened);
-    await evaluate(this.session, 'window.runner.then((runner) => runner.messages("group-0.jsonl"))');
-    this.fields = JSON.parse(await until(this.session, boxesOf(names), wait, 'the fields'));
+    await openPlan(this.session, this.clock, `${this.url}${out ? '-out' : ''}.json`, `Boolean(${boxesOf(names)})`);
+    this.fields = JSON.parse(await evaluate(this.session, boxesOf(names)));
   }
 
   async tap([x, y]) {
     await this.session.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
     await this.session.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    await this.clock.idle();
   }
 
   press(key, code, windowsVirtualKeyCode, more = {}) {
@@ -88,8 +90,8 @@ class Page {
   // All at once: nothing here waits for an answer.
   async type(before, keys, letters, gaps) {
     for (const [index, gap] of (gaps ?? []).entries()) {
-      await sleep(gap);
-      this.press('Tab', 'Tab', 9, { modifiers: keys[index] });
+      await pass(this.clock, gap);
+      await Promise.all(this.press('Tab', 'Tab', 9, { modifiers: keys[index] }));
     }
     if (gaps) keys = [];
     const put = (text) => [...text].map((letter) => this.press(letter, '', letter.toUpperCase().charCodeAt(0), { text: letter }));
@@ -99,14 +101,13 @@ class Page {
   async state() { return JSON.parse(await evaluate(this.session, stateOf(this.names))); }
 
   async becomes(wanted) {
-    const deadline = Date.now() + wait;
     const holds = (now) => Object.entries(wanted).every(([key, value]) => now[key] === value);
     let now = await this.state();
-    while (!holds(now) && Date.now() < deadline) {
-      await sleep(25);
+    for (let frames = 0; !holds(now) && frames < answerFrames; frames++) {
+      await this.clock.frame();
       now = await this.state();
     }
-    await sleep(2 * late);
+    await pass(this.clock, 2 * late);
     now = await this.state();
     return [holds(now), now];
   }
@@ -124,7 +125,7 @@ async function play(page, check, { what, names = four, out, from, press, first =
     if (!ready) return check(`${what}: begins`, false, begun);
     if (beside) {
       await page.tap(await evaluate(page.session, '[innerWidth - 5, innerHeight - 5]'));
-      await sleep(500);
+      await pass(page.clock, 500);
     }
     if (unsure) await evaluate(page.session, `document.querySelector('[aria-roledescription]').removeAttribute('aria-roledescription')`);
     await evaluate(page.session, `window.late = ${late}`);
@@ -144,7 +145,7 @@ async function play(page, check, { what, names = four, out, from, press, first =
   check(`${what}: back in a plain field, the browser's own undo brings no letter`, back && !/[3xy]/.test(plain.textarea + after.textarea + after.held), { plain, after });
 }
 
-const base = join(stage, 'live', 'tab-password');
+const base = join(stage, 'live', folder);
 
 async function main() {
   mkdirSync(base, { recursive: true });
@@ -159,9 +160,10 @@ async function main() {
     console.log(`${ok ? 'ok  ' : 'FAIL'} Tab to a password: ${what}${ok ? '' : `: ${JSON.stringify(now)}`}`);
   };
   try {
+    const clock = await installClock(session, { ownFrames: true });
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: slow });
     await session.send('Emulation.setFocusEmulationEnabled', { enabled: true });
-    const page = new Page(session, server);
+    const page = new Page(session, clock, server);
     for (const each of plays) await play(page, check, each);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     check('nothing on the console', !lines.length, lines);
