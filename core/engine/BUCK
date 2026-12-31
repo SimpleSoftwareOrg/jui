@@ -933,6 +933,26 @@ c_test(
     ],
 )
 
+c_library(
+    name = "keep_rows",
+    headers = ["tests/keep_rows.h"],
+    exported_deps = [":engine"],
+)
+
+c_test(
+    name = "keep_place_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/keep_rows.c",
+        "tests/keep_place_test.c",
+    ],
+    deps = [
+        ":engine",
+        ":keep_rows",
+        "//core/host:text",
+    ],
+)
+
 c_test(
     name = "anchor_test",
     srcs = [

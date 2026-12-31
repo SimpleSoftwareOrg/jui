@@ -64,6 +64,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | The press (one pointer), what it meant, and the last one that acted (#1440, #1557) | `JuiPress` (two), `JuiMeant` | 1 | 128 | |
 | Drag, inertia, overscroll and spring state (one pointer) and the frame clock | `JuiDrag` | 1 | 200 | 1 |
 | Kept state of nodes: the state word, anchor and flags of an item of a List, the offset of every scrolled List, Row, Column, Card or DataGrid (#1021), and the anchor of a scrolled List (#1160) | `core/frame/states.h` `jui_item_state_cap` | 256 | 7,176 | |
+| Parts held in place while the data changes ([scenarios.md](scenarios.md#the-agent-writes-while-a-person-acts)): what a finger is on, what has the focus and the parts in the window of what is scrolled | `core/frame/states.h` `jui_hold_cap` | 16 parts, from the top | 520 | |
 | Words a component keeps for itself (`sdk_set_word`, [sdk.md](sdk.md)): 18 of 32 bits, such as the tabs a person opened in a Dock | `core/tables/tables.h` `jui_kept_cap`, `jui_kept_words` | 4 components, each item of a List counts | 320 | |
 | Length of an array with a declared length | `core/data/data.h` `jui_data_length_cap` | 16,777,216 items | | 100,000 |
 | Logs (#605, [log-view.md](log-view.md)): per log a text ring and a line ring | `core/log/log.h` `jui_log_cap`, `jui_log_text_bytes`, `jui_log_line_cap`, `jui_log_line_bytes` | 1 log, 8 KiB, 256 lines, 256 B a line (`desktop` profile `JUI_PROFILE=desktop`: 4 logs, 256 KiB, 8,192 lines, 1,024 B a line) | 10,272 (desktop: 1,310,848) | 50 lines (`packages/log`) |
@@ -87,7 +88,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 The atlas texels live in the GPU texture on Vulkan and WebGPU (512 × 512 `rgba8unorm`), not in owned RAM.
 
 Measured totals (`tools/budget/measure.sh`, 2026-12-19, catalog cap 16): x86_64 831,969 and wasm32 849,498 bytes of owned RAM against 1,048,576. The wasm module
-fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 971,776 bytes (its window, `catalogs/windows.tsv`, less its stack): 928 bytes are left for the recording build on 2026-12-31, and 8,192 in the free pool, so a new pool of more than that takes its bytes from another (or from a package window).
+fits 16 pages of linear memory (1 MiB) with a 32 KiB stack. Once the core links into its window (docs/packages.md), its data must stay below 971,776 bytes (its window, `catalogs/windows.tsv`, less its stack): 400 bytes are left for the recording build on 2026-12-31, and 8,192 in the free pool, so a new pool of more than that takes its bytes from another (or from a package window).
 
 ### What is lost is said
 

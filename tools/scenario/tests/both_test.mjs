@@ -196,15 +196,14 @@ const groups = {
     strictEqual(further, 'sides: read: a finger is on "side1" of a page scrolled by the wheel, rows: it is gone; read: a finger tapped "side1" of a page scrolled by the wheel, rows: it is gone');
   },
   async top_of_the_page() {
-    // At the top of the page too: the first place says nothing about what the finger is on. Without a finger, and after a tap, the List keeps its first
-    // item, which is known (#1927).
+    // At the top of the page too: the first place says nothing about what the finger is on, or tapped.
     const rows = Array.from({ length: 12 }, (each, index) => `row${index}`);
     const pads = page('pads', list('grid', ...rows), [
       { id: 'grid', component: 'DataGrid', '@catalogId': tableId, rows: { '@path': '/rows' }, children: ['name'] },
       { id: 'name', component: 'DataColumn', '@catalogId': tableId, field: 'name', title: 'Drink' }, ...rows.flatMap(button),
     ], { rows: ['Beer', 'Gin'].map((each, index) => ({ id: index, name: each })) });
     deepStrictEqual((await judged(Both, pads)).findings, []);
-    const row = ['read: a finger is on "row6" of a page scrolled by the wheel, rows: it moves by 48 px', 'held: a finger is down at the top of the page, rows: "row1" moves by 48 px'];
+    const row = [...['is on', 'tapped'].map((how) => `read: a finger ${how} "row6" of a page scrolled by the wheel, rows: it moves by 48 px`), 'held: a finger is down at the top of the page, rows: "row1" moves by 48 px'];
     deepStrictEqual((await judged(LeavesTheTop, pads)).findings, [`root: ${row.join('; ')}`]);
   },
 };

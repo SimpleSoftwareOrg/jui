@@ -11,7 +11,7 @@
 #include "core/frame/window.h"
 
 static const uint32_t tab_rounds = 4;
-static const uint32_t layout_rounds = 3;
+static const uint32_t layout_rounds = 4;
 static const uint32_t reveal_rounds = 2;
 
 static bool key_release(const void *view, uint32_t kind) {
@@ -287,9 +287,6 @@ static void reset_unsettled(JuiEngine *engine) {
     bool changed = engine->data_unsettled || engine->tree_unsettled;
     if (engine->tree_unsettled) {
         jui_frame_content_changed(engine);
-    }
-    if (changed) {
-        turn_keep(engine, true);
     }
     hold_keep(engine, changed);
     engine->input_unsettled = false;

@@ -95,9 +95,6 @@ const watched = [
   'packages/table_header', 'packages/table_pick_window', 'packages/table_pressed_moves_touch',
 ].map((name) => `scenarios/${name}.jsonl`);
 const known = [
-  // A List keeps the item its upper edge cuts: not what is below the new row of a grid there, nor what was tapped, which may be the item that went.
-  { issue: 1927, covers: ({ id }, finding) => id === 'root' && (finding === 'read: a page scrolled by the wheel, rows: what is below the new entry moves by 48 px'
-    || finding.startsWith('read: a finger tapped "row6" of a page scrolled by the wheel, rows: ')) },
   // The core does not know which row of a grid a finger is on: one above the new row goes up on a scrolled page.
   { issue: 1927, covers: ({ type }, finding) => type === 'DataGrid' && finding === 'read: a finger is on "Ale" of a page scrolled by the wheel, rows: it moves by -48 px' },
   // One digit more in a number column: the row stays, the column gets the few pixels it needs, so the number stands elsewhere across.
@@ -562,7 +559,10 @@ export class Both extends Press {
     const [{ id, component: type }] = scrolls;
     const how = 'read: a page scrolled by the wheel, rows:';
     const lower = belowNew(before, after, isNew);
-    if (paged && lower === null && step) this.note({ id, type }, `what stands there moves by ${-step} px`, how);
+    const stood = standing(before);
+    // A grid that gets a row above the window begins higher up, and no text went: the first place alone does not tell.
+    const still = stood.length > 0 && stood.every((text) => moved(text, before, after) === 0);
+    if (paged && lower === null && step && !still) this.note({ id, type }, `what stands there moves by ${-step} px`, how);
     if (paged && lower) this.note({ id, type }, `what is below the new entry moves by ${lower} px`, how);
     const [was, now] = [before, after].map((result) => this.firstRow(result));
     if (turned && was !== now) this.note({ id, type }, `${now} is the first row instead of ${was}`, how);
