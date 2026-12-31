@@ -65,11 +65,13 @@ BEGIN {
 }
 NR > 1 {
   sub(/\r$/, "")
+  if (NF != 4 || $4 == "" || hex_val($4) < 0) { print "icons: row " NR " of icons.tsv has not four columns with a codepoint in hex"; broken = 1; exit 1 }
   names[rows] = $2
   codes[rows] = hex_val($4)
   rows++
 }
 END {
+  if (broken) exit 1
   if (rows == 0 || count != rows || first != codes[0] || fallback < 0 || fallback >= rows || names[fallback] != "help") {
     print "icons: icons/icons.h does not match tools/fonts/chunks/icons.tsv (count, first codepoint or the help fallback)"
     exit 1

@@ -19,13 +19,18 @@ trap 'rm -rf "$work"' EXIT
 
 printf '{"target":"fonts"}\n' > "$work/numbers.json"
 
-awk -F '\t' 'NR > 1 { sub(/\r$/, ""); if ($4 == "latin" || $4 == "cyrillic") printf "%s\t%s\t%s\n", $1, $2, $3 }' "$faces" \
-  | while IFS="$(printf '\t')" read -r chunk family weight; do
-      key="$(printf '%s_%s_latin_cyrillic_br_bytes' "$family" "$weight" | tr '-' '_')"
-      size="$(brotli -q 11 --lgwin=22 -c "$chunks/$chunk" | wc -c | tr -d ' ')"
-      jq --arg key "$key" --argjson size "$size" '.[$key] = ((.[$key] // 0) + $size)' "$work/numbers.json" > "$work/next.json"
-      mv "$work/next.json" "$work/numbers.json"
-    done
+packed() { # packed FILE: its size after brotli, in $size; a failed brotli ends the script, no number is written
+  brotli -q 11 --lgwin=22 -c "$1" > "$work/packed.br" || { echo "measure: brotli failed on $1" >&2; exit 1; }
+  size="$(($(wc -c < "$work/packed.br")))"
+}
+
+awk -F '\t' 'NR > 1 { sub(/\r$/, ""); if ($4 == "latin" || $4 == "cyrillic") printf "%s\t%s\t%s\n", $1, $2, $3 }' "$faces" > "$work/rows.tsv"
+while IFS="$(printf '\t')" read -r chunk family weight; do
+  key="$(printf '%s' "$family" | tr '-' '_')_${weight}_latin_cyrillic_br_bytes"
+  packed "$chunks/$chunk"
+  jq --arg key "$key" --argjson size "$size" '.[$key] = ((.[$key] // 0) + $size)' "$work/numbers.json" > "$work/next.json"
+  mv "$work/next.json" "$work/numbers.json"
+done < "$work/rows.tsv"
 
 icon_count=0
 icon_file=""
@@ -39,6 +44,7 @@ if [ "$icon_count" -ne 1 ]; then
   exit 1
 fi
 
-icon_size="$(brotli -q 11 --lgwin=22 -c "$icon_file" | wc -c | tr -d ' ')"
-jq -S --argjson size "$icon_size" '.icons_br_bytes = $size' "$work/numbers.json" > "$output"
+packed "$icon_file"
+jq -S --argjson size "$size" '.icons_br_bytes = $size' "$work/numbers.json" > "$work/final.json"
+cat "$work/final.json" > "$output"
 jq -rS 'to_entries | map("\(.key | tojson): \(.value | tojson)") | "{" + join(", ") + "}"' "$output"
