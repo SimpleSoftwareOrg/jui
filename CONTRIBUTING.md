@@ -73,7 +73,7 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build ca
 
 | Job | What |
 |---|---|
-| `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); two stages of the gate over the facts that the release build left (`tools/facts_rules/check.py`): the rules of `blocks.tsv` fail, the others are counted; budget numbers of x86_64 |
+| `build linux` | `//...` in release, then in san; every test result must pass (`.github/ci/build.sh`, `results.sh`); two stages of the gate over the facts that the release build left (`tools/facts_rules/check.sh`): the rules of `blocks.tsv` fail, the others are counted; budget numbers of x86_64 |
 | `scenarios relations`, `scenarios changed` | the relations of `tools/scenario` on every scenario (`variants.sh`); every relation on the scenarios a change adds or edits (`changed_variants.sh`); each builds the runner alone |
 | `scenarios sweeps`, `scenarios gestures`, `scenarios presses` | every scenario natively, the sweeps of `tools/scenario/explore` (swipes and settings in the second, presses, limits and both-at-once in the third) and the self test; each builds the runner alone |
 | `build wasm32` | every `c_wasm` module; budget numbers of wasm32 |

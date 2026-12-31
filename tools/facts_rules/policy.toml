@@ -1,5 +1,5 @@
-# The gate's policy for tools/facts_rules/check.py: what the facts of JUI are held to. One line of reason for each entry. No entry excuses a
-# target from a rule of blocks.tsv: JUI needs no permission for any of them today. check.py adds each target without an entry, with nothing permitted.
+# The gate's policy for tools/facts_rules/check.sh: what the facts of JUI are held to. One line of reason for each entry. No entry excuses a
+# target from a rule of blocks.tsv: JUI needs no permission for any of them today. check.sh adds each target without an entry, with nothing permitted.
 [global]
 deny = [
     "malloc", "calloc", "realloc", "free", "aligned_alloc", "posix_memalign", "strdup", "strndup",  # memory comes from arenas
