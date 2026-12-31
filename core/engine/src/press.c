@@ -201,6 +201,16 @@ static void press_finger(JuiEngine *engine, const JuiShownTarget *seen, const Po
     effect_finger(engine);
 }
 
+static void press_judged(JuiEngine *engine, const JuiShownTarget *seen, const PointerInput *pointer) {
+    if (engine->press.finger) {
+        press_finger(engine, seen, pointer);
+    } else if (engine->press.armed) {
+        press_mouse(engine, seen, pointer);
+    } else {
+        shown_expect(engine, engine->press.place.row, engine->press.place.item, pointer->time);
+    }
+}
+
 void press_begin(JuiEngine *engine, const PointerInput *pointer) {
     if (engine->frame.nodes == 0) {
         return;
@@ -215,13 +225,7 @@ void press_begin(JuiEngine *engine, const PointerInput *pointer) {
     bool replaced = seen.row == jui_shown_ground && seen.item == shown_deleted;
     engine->press.armed = !engine->drag.thumb && !replaced && (!other || target != 0);
     engine->meant.unseen = other || (seen.row == jui_shown_ground && (target != 0 || replaced));
-    if (engine->press.finger) {
-        press_finger(engine, &seen, pointer);
-    } else if (engine->press.armed) {
-        press_mouse(engine, &seen, pointer);
-    } else {
-        shown_expect(engine, engine->press.place.row, engine->press.place.item, pointer->time);
-    }
+    press_judged(engine, &seen, pointer);
 }
 
 static void act_held(JuiEngine *engine, const JuiTarget *target, uint32_t panel, const PointerInput *pointer) {

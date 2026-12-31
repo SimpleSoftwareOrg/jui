@@ -229,15 +229,15 @@ static uint32_t told_input(uint32_t place) {
     const uint8_t *bytes = harness_records(&capture);
     uint32_t left = place;
     uint32_t size = records_check(bytes, capture.records_used);
-    for (uint32_t at = 0; size > 0; size = records_check(bytes + at, capture.records_used - at)) {
+    for (uint32_t offset = 0; size > 0; size = records_check(bytes + offset, capture.records_used - offset)) {
         RecordsError error = {.code = 0};
-        memcpy(&error, bytes + at, size < sizeof error ? size : sizeof error);
+        memcpy(&error, bytes + offset, size < sizeof error ? size : sizeof error);
         bool lost = error.header.kind == records_kind_error && error.code == records_code_act_lost;
         if (lost && left == 0) {
             return error.header.cause;
         }
         left -= lost ? 1 : 0;
-        at += size;
+        offset += size;
     }
     return UINT32_MAX;
 }

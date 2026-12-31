@@ -30,6 +30,9 @@ static uint32_t used;
 static uint64_t now;
 
 static const Page first = {"one", "Button", "shifts", "go_shifts", false};
+static const Page others[] = {{"two", "Button", "pay", "go_pay", false},
+                              {"two", "Button", "shifts", "go_pay", false},
+                              {"two", "CheckBox", "shifts", "none", false}};
 
 static void put(const char *text) {
     uint32_t length = (uint32_t)strlen(text);
@@ -76,7 +79,9 @@ static void put_page(const Page *page) {
     put(page->name);
     put("\",\"component\":\"");
     put(page->kind);
-    put(strcmp(page->kind, "Button") == 0 ? "\",\"child\":\"label\",\"action\":{\"event\":{\"name\":\"" : "\",\"label\":\"Go\",\"value\":false,\"unused\":{\"event\":{\"name\":\"");
+    bool button = strcmp(page->kind, "Button") == 0;
+    put(button ? "\",\"child\":\"label\",\"action\"" : "\",\"label\":\"Go\",\"value\":false,\"unused\"");
+    put(":{\"event\":{\"name\":\"");
     put(page->sends);
     put("\"}}}]}}\n");
 }
@@ -242,17 +247,16 @@ static void two_quick_taps_on_one_button_count_twice(ctest_t *test) {
 }
 
 static void another_button_never_takes_the_tap(ctest_t *test) {
-    static const Page next[] = {{"two", "Button", "pay", "go_pay", false}, {"two", "Button", "shifts", "go_pay", false}, {"two", "CheckBox", "shifts", "none", false}};
-    for (uint32_t i = 0; i < sizeof next / sizeof next[0]; i++) {
+    for (uint32_t i = 0; i < sizeof others / sizeof others[0]; i++) {
         start();
         uint32_t top = button_top();
-        replaced_by(&next[i]);
+        replaced_by(&others[i]);
         tap(top, frame_us);
         CHECK_EQ_U64(test, sent("go_"), 0);
         start();
         kit_touch_at(&engine, records_pointer_down, (KitPlace){across, top, now + frame_us});
         step(frame_us);
-        replaced_by(&next[i]);
+        replaced_by(&others[i]);
         kit_touch_at(&engine, records_pointer_up, (KitPlace){across, top, now + tap_us});
         step(tap_us);
         CHECK_EQ_U64(test, sent("go_"), 0);
@@ -325,9 +329,8 @@ static void a_tap_that_crosses_the_new_page_on_its_way_is_sent_from_there(ctest_
 }
 
 static void a_tap_that_crosses_another_page_is_not_sent(ctest_t *test) {
-    static const Page next[] = {{"two", "Button", "pay", "go_pay", false}, {"two", "Button", "shifts", "go_pay", false}, {"two", "CheckBox", "shifts", "none", false}};
-    for (uint32_t i = 0; i < sizeof next / sizeof next[0]; i++) {
-        taps_cross(&next[i], 1);
+    for (uint32_t i = 0; i < sizeof others / sizeof others[0]; i++) {
+        taps_cross(&others[i], 1);
         CHECK_EQ_U64(test, agent_gets("go_shifts"), 0);
         hand_over();
         step(frame_us);
