@@ -79,6 +79,8 @@ screen reader activates still counts: its nodes are there and say what they are.
   a lost frame during a drag or glide never waits for two timeouts. Subsequent frames while the worker's own stay away go through the page's frame
   loop until the worker's own come again; before, such a page stood still for good (#1700). `packages_asked_test.mjs` loses the first and the second
   frame on purpose; `frame_lost_test.mjs` loses both the worker's and the page's frames.
+  A browser also holds its frames back because the graphics chip is behind. So a frame taken without the worker's own waits until the chip has done
+  those before it, for 500 ms at most: at 40 ms a frame a slow chip got more than it could draw, and the page went on for seconds after the last input.
   The page's own frames (all of them on the main thread, and a worker's after a loss or after the first missed frame) are taken without the browser
   after 40 ms too; out of sight no timer waits, the wait starts again when the page is shown, and a frame that comes late does nothing (#1980,
   `device_lost_test.mjs`).
