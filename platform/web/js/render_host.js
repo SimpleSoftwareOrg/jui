@@ -783,31 +783,23 @@ let canvas;
 const asked = {};
 
 // What only the page can give: another canvas, and then the animation frames too, since the worker's own may stay away after the loss.
-const fromPage = (type) => {
-  postMessage({ type });
+const fromPage = (type, now) => {
+  postMessage({ type, now });
   return new Promise((resolve) => { asked[type] = resolve; });
 };
 
 // The browser can fail to give a worker the frame it asked for, and as `wake` asks for one at a time the page would stand still for good (#1700).
-// So the page gives a frame that is `frameOwed` ms late, and those after it at once, until the worker's own come again. Out of sight neither comes.
-const frameOwed = 500;
+// So the page answers at once once `frameOwed` ms have passed (seen on phones), and then on its own frames until the worker's come again. Out of sight neither comes.
+const frameOwed = 40;
 let owed = false;
 
 function nextFrame(call) {
-  const give = () => {
-    clearTimeout(late);
-    const once = call;
-    call = null;
-    once?.();
-  };
-  const late = setTimeout(() => {
+  const give = () => call?.(clearTimeout(late), call = null);
+  const late = owed ? (fromPage('raf').then(give), 0) : setTimeout(() => {
     owed = true;
-    fromPage('raf').then(give);
-  }, owed ? 0 : frameOwed);
-  requestAnimationFrame(() => {
-    owed = false;
-    give();
-  });
+    fromPage('raf', 1).then(give);
+  }, frameOwed);
+  requestAnimationFrame(() => give(owed = false));
 }
 
 async function probe() {
