@@ -113,11 +113,12 @@
     "jui_linux": {
       "measured_by": "platform/linux/budget.sh in the vulkan job, on jui-linux from platform/linux/build.sh: the render side",
       "buys": {
-        "owned_ram_bytes": "the Linux render side holds 98304 bytes of component properties, 640 components and 1536 binding index entries for one long page"
+        "owned_ram_bytes": "the Linux render side holds 81920 bytes of component properties for one long page",
+        "cpu_fallback_owned_ram_bytes": "the Linux render side with its CPU atlas holds 81920 bytes of component properties for one long page"
       },
       "budgets": {
-        "owned_ram_bytes": 1105920,
-        "cpu_fallback_owned_ram_bytes": 2105344
+        "owned_ram_bytes": 1077248,
+        "cpu_fallback_owned_ram_bytes": 2125824
       }
     },
     "jui_linux_protocol": {
