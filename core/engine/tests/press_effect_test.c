@@ -399,7 +399,7 @@ static uint32_t pay_fill_pixel(uint32_t node) {
     uint32_t column = sdk_left(engine.frame.point[node]) + 6;
     uint32_t row = sdk_top(engine.frame.point[node]) + 6;
     render_list_reset(&list, painted, 64, &surface);
-    struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, paint_scale_unit, {NULL, 0}, 0, 0, 0};
+    struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, paint_scale_unit, {NULL, 0}, 0, 0, 0, false};
     (void)paint_frame(&target, &engine.frame);
     struct raster_rows band = {pixels, 320, row, 1};
     raster_rows(&list, NULL, &band);

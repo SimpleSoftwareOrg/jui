@@ -105,6 +105,7 @@ static void start_thumb(JuiEngine *engine, const JuiScroll *scroll) {
     drag->gliding = false;
     drag->springing = false;
     drag->over = 0;
+    engine->scroll_dev = 0;
     drag->place = jui_frame_place(&engine->frame, scroll->node);
     drag->bar = drag->place;
     drag->axis = scroll->axis;

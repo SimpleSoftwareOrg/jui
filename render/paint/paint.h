@@ -35,6 +35,7 @@ struct paint_target {
     uint32_t fine_node;
     int32_t fine_across;
     int32_t fine_down;
+    bool fine_whole;
 };
 
 enum { paint_bar_alpha = 0x66, paint_bar_wide_shift = 16 };
@@ -47,6 +48,7 @@ struct paint_scroll {
     uint32_t variants;
     uint32_t shown;
     JuiShift shift;
+    int32_t fine_sub;
 };
 
 struct paint_words {

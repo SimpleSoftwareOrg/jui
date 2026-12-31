@@ -187,13 +187,16 @@ static uint32_t paint_kind(struct paint_target *target, const JuiFrame *frame, c
     return 0;
 }
 
-static bool under_fine(const JuiFrame *frame, uint32_t node, uint32_t fine_node) {
+static bool under_fine(const struct paint_target *target, const JuiFrame *frame, uint32_t node) {
+    if (node == target->fine_node) {
+        return target->fine_whole;
+    }
     for (uint32_t depth = 0; node < frame->nodes && depth < jui_frame_level_cap; depth++) {
         if (jui_frame_overlay_of(frame, node) < jui_overlay_cap) {
             return false;
         }
         node = frame->parent[node];
-        if (node == fine_node) {
+        if (node == target->fine_node) {
             return true;
         }
     }
@@ -204,7 +207,7 @@ static uint32_t paint_draw(struct paint_target *target, const JuiFrame *frame, u
     const JuiDraw *draw = &frame->draws[index];
     clip_to(target, frame, draw);
     struct render_area origin = shifted(frame, draw, (struct render_area){0, 0, 0, 0}, target->scale);
-    if ((target->fine_across | target->fine_down) != 0 && under_fine(frame, draw->node, target->fine_node)) {
+    if ((target->fine_across | target->fine_down) != 0 && under_fine(target, frame, draw->node)) {
         origin.left -= target->fine_across;
         origin.top -= target->fine_down;
     }

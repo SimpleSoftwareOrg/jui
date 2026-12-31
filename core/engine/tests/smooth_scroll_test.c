@@ -42,8 +42,9 @@ typedef struct {
     double last_actual;
     uint32_t frames;
     uint32_t still;
-    uint32_t backwards;
+    uint32_t back_steps;
     uint32_t bar_back;
+    int32_t max_fine;
     double rest_frac;
     double card_top;
     double bar_top;
@@ -89,17 +90,22 @@ static void set_viewport(uint32_t scale) {
     active_scale = scale;
 }
 
-static void send_touch_dev(uint32_t phase, int32_t pos_y_units, uint64_t time) {
+static void send_pointer_raw(const RecordsPointer *src) {
     static _Alignas(8) uint8_t buffer[128];
     RecordsWriter writer;
     records_writer_open(&writer, buffer, sizeof buffer, pointer_seq++);
     RecordsPointer *record = records_writer_start(&writer, records_kind_pointer, 0);
-    record->phase = phase;
-    record->pos_x = (int32_t)(view_css_width * active_scale / 2) * jui_pointer_unit;
-    record->pos_y = pos_y_units;
-    record->time = time;
-    record->buttons = (uint32_t)records_button_touch | (phase == records_pointer_up ? 0u : 1u);
+    RecordsHeader header = record->header;
+    *record = *src;
+    record->header = header;
     (void)kit_raw(&engine, buffer, records_writer_finish(&writer));
+}
+
+static void send_touch_dev(uint32_t phase, int32_t pos_y_units, uint64_t time) {
+    uint32_t buttons = (uint32_t)records_button_touch | (phase == records_pointer_up ? 0u : 1u);
+    RecordsPointer src = {.phase = phase, .pos_x = (int32_t)(view_css_width * active_scale / 2) * jui_pointer_unit,
+                          .pos_y = pos_y_units, .buttons = buttons, .time = time};
+    send_pointer_raw(&src);
 }
 
 static void build_card(void) {
@@ -220,8 +226,10 @@ static void record_step(Metrics *metrics, double actual_dev, double ideal_dev, d
     if (metrics->frames > 0) {
         double step = actual_dev - metrics->last_actual;
         metrics->still += step == 0.0 && ideal_step >= 1.0 ? 1u : 0u;
-        metrics->backwards += step < 0.0 && ideal_step > 0.0 ? 1u : 0u;
+        metrics->back_steps += step < 0.0 && ideal_step > 0.0 ? 1u : 0u;
     }
+    int32_t abs_fine = engine.scroll_dev < 0 ? -engine.scroll_dev : engine.scroll_dev;
+    metrics->max_fine = abs_fine > metrics->max_fine ? abs_fine : metrics->max_fine;
     double err = abs_val(actual_dev - ideal_dev);
     metrics->max_err = err > metrics->max_err ? err : metrics->max_err;
     metrics->sum_err += err;
@@ -257,13 +265,17 @@ static double frac_of(double value) {
     return rem > 0.5 ? 1.0 - rem : rem;
 }
 
+static bool metrics_smooth(const Metrics *metrics) {
+    bool bounded = metrics->max_fine < (int32_t)active_scale || active_scale <= 1;
+    bool clean = metrics->still == 0 && metrics->back_steps == 0 && metrics->bar_back == 0;
+    return metrics->frames > 10 && metrics->max_err <= 0.5 && clean && metrics->rest_frac == 0.0 && bounded && engine.scroll_dev == 0;
+}
+
 static void check_metrics(ctest_t *test, const Metrics *metrics) {
     double mean = metrics->frames > 0 ? metrics->sum_err / (double)metrics->frames : 0.0;
-    bool smooth = metrics->frames > 10 && metrics->max_err <= 0.5 && metrics->still == 0 &&
-                  metrics->backwards == 0 && metrics->bar_back == 0 && metrics->rest_frac == 0.0;
-    (void)snprintf(report_buf, sizeof report_buf, "n=%u m=%.2f a=%.2f s=%u b=%u bb=%u r=%.2f",
-                   metrics->frames, metrics->max_err, mean, metrics->still, metrics->backwards, metrics->bar_back, metrics->rest_frac);
-    CHECK_EQ_STR(test, smooth ? "ok" : report_buf, "ok");
+    (void)snprintf(report_buf, sizeof report_buf, "n=%u m=%.2f a=%.2f s=%u b=%u bb=%u f=%d r=%.2f",
+                   metrics->frames, metrics->max_err, mean, metrics->still, metrics->back_steps, metrics->bar_back, metrics->max_fine, metrics->rest_frac);
+    CHECK_EQ_STR(test, metrics_smooth(metrics) ? "ok" : report_buf, "ok");
 }
 
 static uint64_t begin_drag(uint64_t origin, int32_t start_dev, int32_t lead_dev) {
@@ -359,19 +371,19 @@ static void sample_flick(uint32_t scale, bool uneven, Metrics *whole, Metrics *t
         kit_tick(&engine, next);
         (void)draw_and_measure(whole, &actual, false);
         if (!jui_engine_gliding(&engine)) {
-            whole->backwards += actual < before_actual ? 1u : 0u;
+            whole->back_steps += actual < before_actual ? 1u : 0u;
             break;
         }
         record_step(whole, actual, ideal, ideal - prev_ideal);
         actual_hist[count] = actual;
         ideal_hist[count] = ideal;
-        step_hist[count] = ideal - prev_ideal;
+        step_hist[count++] = ideal - prev_ideal;
         prev_ideal = ideal;
-        count++;
         now = next;
     }
     whole->rest_frac = frac_of(whole->card_top);
     fill_tail(count, whole, tail);
+    tail->max_fine = whole->max_fine;
 }
 
 static void slow_drag_30_scale_3(ctest_t *test) {
@@ -379,12 +391,10 @@ static void slow_drag_30_scale_3(ctest_t *test) {
     CHECK_EQ_U64(test, engine.frame.refused, 0);
     check_metrics(test, &metrics);
 }
-
 static void slow_drag_60_scale_3(ctest_t *test) { Metrics metrics = run_slow_drag(60, scale_three, 1, false); check_metrics(test, &metrics); }
 static void slow_drag_120_scale_3(ctest_t *test) { Metrics metrics = run_slow_drag(120, scale_three, 2, false); check_metrics(test, &metrics); }
 static void slow_drag_60_jitter_scale_3(ctest_t *test) { Metrics metrics = run_slow_drag(60, scale_three, 1, true); check_metrics(test, &metrics); }
 static void slow_drag_120_jitter_scale_3(ctest_t *test) { Metrics metrics = run_slow_drag(120, scale_three, 2, true); check_metrics(test, &metrics); }
-
 static void check_flick(ctest_t *test, uint32_t scale, bool uneven, bool end_only) {
     Metrics whole = {.card_top = -1.0, .bar_top = -1.0};
     Metrics tail = {.card_top = -1.0, .bar_top = -1.0};
@@ -401,16 +411,9 @@ static void flick_end_scale_2(ctest_t *test) { check_flick(test, 2, false, true)
 static void flick_uneven_scale_2(ctest_t *test) { check_flick(test, 2, true, false); }
 
 static void send_wheel(uint64_t time) {
-    static _Alignas(8) uint8_t buffer[128];
-    RecordsWriter writer;
-    records_writer_open(&writer, buffer, sizeof buffer, pointer_seq++);
-    RecordsPointer *record = records_writer_start(&writer, records_kind_pointer, 0);
-    record->phase = records_pointer_scroll;
-    record->pos_x = 195 * 3 * jui_pointer_unit;
-    record->pos_y = 400 * 3 * jui_pointer_unit;
-    record->delta_y = 60 * 3 * jui_pointer_unit;
-    record->time = time;
-    (void)kit_raw(&engine, buffer, records_writer_finish(&writer));
+    RecordsPointer src = {.phase = records_pointer_scroll, .pos_x = 195 * 3 * jui_pointer_unit,
+                          .pos_y = 400 * 3 * jui_pointer_unit, .delta_y = 60 * 3 * jui_pointer_unit, .time = time};
+    send_pointer_raw(&src);
 }
 
 static void flick_scale_1_unchanged(ctest_t *test) {
@@ -424,22 +427,57 @@ static void flick_scale_1_unchanged(ctest_t *test) {
     }
 }
 
-static void fine_cleared_on_wheel_and_scale(ctest_t *test) {
+static void send_thumb_down(ctest_t *test, uint64_t time) {
+    double bar_top = 0.0;
+    double bar_height = 0.0;
+    CHECK(test, find_bar(&bar_top, &bar_height));
+    RecordsPointer src = {.phase = records_pointer_down, .pos_x = (int32_t)(view_css_width * active_scale - 10) * jui_pointer_unit,
+                          .pos_y = (int32_t)(bar_top + bar_height / 2.0) * jui_pointer_unit,
+                          .buttons = (uint32_t)records_button_touch | 1u, .time = time};
+    send_pointer_raw(&src);
+}
+
+static uint64_t seek_fine(ctest_t *test, uint32_t profile) {
     build_page(scale_three);
+    kit_preferences(&engine, records_motion_full, profile);
     uint64_t release = perform_flick(start_time, scale_three);
     uint64_t now = release;
     for (uint32_t i = 1; i < 40 && engine.scroll_dev == 0; i++) {
-        now = frame_time(release, i);
+        now = release + (uint64_t)i * 15900u;
         kit_tick(&engine, now);
         jui_engine_frame(&engine);
+        CHECK(test, engine.scroll_dev > -3 && engine.scroll_dev < 3);
     }
+    return now;
+}
+
+static void fine_cleared_on_wheel_and_scale(ctest_t *test) {
+    uint64_t now = seek_fine(test, records_scroll_ios);
     CHECK(test, engine.scroll_dev != 0);
+    (void)jui_draw_frame(&drawing, &engine, storage, instance_cap);
+    double shifted = card_top_in_view(0.0, false);
+    int32_t dev = engine.scroll_dev;
     set_viewport(1);
+    CHECK_EQ_I64(test, engine.scroll_dev, 0);
+    set_viewport(scale_three);
+    CHECK_EQ_I64(test, engine.scroll_dev, 0);
     jui_engine_frame(&engine);
     (void)jui_draw_frame(&drawing, &engine, storage, instance_cap);
-    CHECK(test, frac_of(card_top_in_view(0.0, false)) == 0.0);
-    set_viewport(scale_three);
+    CHECK(test, abs_val((card_top_in_view(0.0, false) - shifted) - (double)dev) <= 0.01);
+    now = seek_fine(test, records_scroll_ios);
+    (void)jui_draw_frame(&drawing, &engine, storage, instance_cap);
+    send_thumb_down(test, now + 16000);
+    kit_tick(&engine, now + 16000 + jui_scroll_bar_hold_us);
+    jui_engine_frame(&engine);
+    CHECK(test, engine.drag.thumb && engine.scroll_dev == 0);
+    now = seek_fine(test, records_scroll_ios);
     send_wheel(now + 16000);
+    CHECK_EQ_I64(test, engine.scroll_dev, 0);
+    now = seek_fine(test, records_scroll_android);
+    CHECK(test, engine.scroll_dev != 0);
+    for (uint32_t i = 1; i < glide_cap && jui_engine_gliding(&engine); i++) {
+        kit_tick(&engine, frame_time(now, i));
+    }
     CHECK_EQ_I64(test, engine.scroll_dev, 0);
 }
 

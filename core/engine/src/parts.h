@@ -125,6 +125,8 @@ typedef struct {
     uint64_t time;
     uint32_t buttons;
     uint32_t modifiers;
+    int32_t raw_x;
+    int32_t raw_y;
 } PointerInput;
 
 void input_pointer(JuiEngine *engine, const PointerInput *pointer);
@@ -196,10 +198,34 @@ bool bar_hover(JuiEngine *engine, SdkPoint point);
 void bar_leave(JuiEngine *engine);
 void bar_tick(JuiEngine *engine);
 uint32_t scroll_shifted(JuiDrag *drag, uint32_t offset);
-void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time, bool finger);
-bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time);
+void scroll_press(JuiEngine *engine, const PointerInput *pointer, bool finger);
+bool scroll_move(JuiEngine *engine, const PointerInput *pointer);
 bool scroll_release(JuiEngine *engine, uint64_t time);
 void scroll_tick(JuiEngine *engine, uint64_t time);
+void scroll_bounce(JuiEngine *engine, const JuiScroll *scroll);
+void scroll_pull_past(JuiEngine *engine, const JuiScroll *scroll, int64_t pull);
+static inline void scroll_fine_clear(JuiEngine *engine) {
+    engine->drag.travel = 0;
+    engine->scroll_dev = 0;
+}
+
+static inline bool scroll_fine_active(const JuiEngine *engine) {
+    return (engine->scale > 0 ? engine->scale : jui_scale_unit) > jui_scale_unit;
+}
+
+static inline uint32_t scroll_fine_unit(const JuiEngine *engine) {
+    return scroll_fine_active(engine) ? jui_velocity_sub : 1;
+}
+
+uint32_t scroll_fine_sample(const JuiEngine *engine, uint32_t position, int32_t raw);
+int32_t scroll_fine_sub_of(const JuiEngine *engine, const JuiScroll *scroll);
+bool scroll_fine_show(JuiEngine *engine, const JuiScroll *scroll, uint32_t mag, bool forward);
+void scroll_fine_settle(JuiEngine *engine, const JuiScroll *scroll, bool forward);
+bool scroll_fine_spline(JuiEngine *engine, const JuiScroll *scroll, uint64_t time);
+bool scroll_fine_ios_step(JuiEngine *engine, const JuiScroll *scroll);
+void scroll_fine_rest(JuiEngine *engine, const JuiScroll *scroll, uint64_t time);
+void scroll_fine_start(JuiEngine *engine, uint32_t position);
+void scroll_fine_follow(JuiEngine *engine, const JuiScroll *scroll, uint32_t position, int32_t raw_pos);
 void scroll_key(JuiEngine *engine, uint32_t key);
 bool rows_key(JuiEngine *engine, uint32_t key, uint32_t from);
 void scroll_reveal(JuiEngine *engine, uint32_t index);

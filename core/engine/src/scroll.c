@@ -1,31 +1,44 @@
-#include <string.h>
 #include "core/frame/motion.h"
 #include "parts.h"
 
 enum {
-    longest_step_us = 100000, first_step_us = 33000, android_min_speed = 50, android_max_speed = 8000,
-    glide_max_speed = 20000, per_mille = 1000, per_million = 1000000, ios_keep = 998,
-    ios_min_speed = 50, ios_stop_speed = 20, ios_max_speed = 8000, carried_max_speed = 24000,
-    bounce_min_speed = 60, rubber_percent = 55, hundred = 100, over_percent = 30,
-    spring_rate = 12, settle_place = 500000, settle_age = 50, critical_factor = 2,
-    any_way = 0, upright = 1
+    longest_step_us = 100000,
+    first_step_us = 33000,
+    android_min_speed = 50,
+    android_max_speed = 8000,
+    glide_max_speed = 20000,
+    per_mille = 1000,
+    per_million = 1000000,
+    ios_keep = 998,
+    ios_min_speed = 50,
+    ios_max_speed = 8000,
+    carried_max_speed = 24000,
+    bounce_min_speed = 60,
+    rubber_percent = 55,
+    hundred = 100,
+    over_percent = 30,
+    spring_rate = 12,
+    settle_place = 500000,
+    settle_age = 50,
+    critical_factor = 2,
+    any_way = 0,
+    upright = 1
 };
 
-static bool ios_profile(const JuiEngine *engine) { return engine->preferences_record.scroll == records_scroll_ios; }
-static bool desktop_profile(const JuiEngine *engine) { return engine->preferences_record.scroll == records_scroll_desktop; }
-static bool reduced(const JuiEngine *engine) { return engine->preferences_record.motion == records_motion_reduced; }
-static bool bouncy(const JuiEngine *engine) { return ios_profile(engine) && !reduced(engine); }
-static int32_t as_signed(uint32_t value) { int32_t out = 0; memcpy(&out, &value, sizeof out); return out; }
-static void fine_clear(JuiEngine *engine) { engine->drag.travel = 0; engine->scroll_dev = 0; }
-static void fine_show(JuiEngine *engine, const JuiScroll *scroll, uint32_t mag) {
-    uint32_t scrolled = jui_frame_scrolled(engine, scroll->node);
-    engine->scroll_fine_offset = scrolled;
-    if (engine->scale <= jui_scale_unit || scroll->row != 0) { engine->scroll_dev = 0; return; }
-    uint32_t limit = jui_scroll_limit(scroll);
-    uint32_t room = engine->drag.forward ? (limit > scrolled ? limit - scrolled : 0) : scrolled;
-    mag = room < 32 && mag > room * per_million ? room * per_million : mag;
-    int32_t dev = as_signed(((mag >> 6) * engine->scale + 8000000u) / 16000000u);
-    engine->scroll_dev = engine->drag.forward ? dev : -dev;
+static bool ios_profile(const JuiEngine *engine) {
+    return engine->preferences_record.scroll == records_scroll_ios;
+}
+
+static bool desktop_profile(const JuiEngine *engine) {
+    return engine->preferences_record.scroll == records_scroll_desktop;
+}
+
+static bool reduced(const JuiEngine *engine) {
+    return engine->preferences_record.motion == records_motion_reduced;
+}
+
+static bool bouncy(const JuiEngine *engine) {
+    return ios_profile(engine) && !reduced(engine);
 }
 
 __attribute__((noinline)) static int64_t magnitude(int64_t value) {
@@ -78,7 +91,7 @@ uint32_t scroll_step(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta,
 
 uint32_t scroll_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back) {
     engine->drag.gliding = false;
-    engine->scroll_dev = 0;
+    scroll_fine_clear(engine);
     return scroll_step(engine, scroll, delta, back ? scroll_step_back : 0);
 }
 
@@ -121,7 +134,7 @@ __attribute__((minsize)) bool scroll_wheel(JuiEngine *engine, SdkPoint point, ui
     uint32_t index = innermost(frame, point, frame->scroll_count, amount);
     bool handled = index != jui_row_none;
     if (handled) {
-        engine->scroll_dev = 0;
+        scroll_fine_clear(engine);
         scroll_mark(engine, frame->scrolls[index].node);
     }
     while (index != jui_row_none && delta > 0) {
@@ -150,9 +163,15 @@ uint32_t scroll_shifted(JuiDrag *drag, uint32_t offset) {
     uint32_t place = jui_unsigned_part(seen);
     drag->over = drag->over < 0 ? jui_signed_part(seen - place) : drag->over;
     drag->start = drag->last;
+    drag->start_raw = drag->last_raw;
+    drag->start_sub = drag->last_sub;
     drag->start_offset = place;
     drag->start_pull = unrubber(drag->over, drag->extent);
     return place;
+}
+
+static int32_t raw_along(int32_t raw_x, int32_t raw_y, uint32_t axis) {
+    return axis == sdk_axis_horizontal ? raw_x : raw_y;
 }
 
 static void grab(JuiEngine *engine, const JuiScroll *scroll) {
@@ -160,7 +179,9 @@ static void grab(JuiEngine *engine, const JuiScroll *scroll) {
     bool same = jui_frame_stands(&engine->frame, scroll->node, drag->place);
     drag->over = same ? drag->over : 0;
     drag->start_pull = drag->over != 0 ? drag->start_pull : 0;
-    engine->scroll_dev = same && scroll->row == 0 && scroll->offset == engine->scroll_fine_offset ? engine->scroll_dev : 0;
+    if (!same || scroll->row != 0 || scroll->offset != engine->scroll_fine_offset) {
+        engine->scroll_dev = 0;
+    }
     engine->scroll_fine_offset = scroll->offset;
     drag->place = jui_frame_place(&engine->frame, scroll->node);
     drag->axis = scroll->axis;
@@ -171,11 +192,15 @@ static void hold_at(JuiEngine *engine, const JuiScroll *scroll, SdkPoint point, 
     JuiDrag *drag = &engine->drag;
     grab(engine, scroll);
     drag->start = scroll_along(point, scroll->axis);
+    drag->start_raw = raw_along(drag->pan_raw_x, drag->pan_raw_y, scroll->axis);
     drag->start_offset = scroll->offset;
+    drag->start_sub = scroll_fine_sub_of(engine, scroll);
+    drag->last_sub = drag->start_sub;
     drag->rest = 0;
     drag->last = drag->start;
+    drag->last_raw = drag->start_raw;
     jui_velocity_clear(&engine->drag_samples);
-    jui_velocity_add(&engine->drag_samples, time, drag->start);
+    jui_velocity_add(&engine->drag_samples, time, scroll_fine_sample(engine, drag->start, drag->start_raw));
     drag->velocity = 0;
     drag->forward = false;
 }
@@ -196,20 +221,22 @@ static const JuiScroll *pressed_on(const JuiEngine *engine, SdkPoint point, bool
     return finger ? rows_under(frame, point, scroll) : scroll;
 }
 
-void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time, bool finger) {
+void scroll_press(JuiEngine *engine, const PointerInput *pointer, bool finger) {
     JuiDrag *drag = &engine->drag;
-    const JuiScroll *scroll = pressed_on(engine, point, finger);
+    drag->pan_raw_x = pointer->raw_x;
+    drag->pan_raw_y = pointer->raw_y;
+    const JuiScroll *scroll = pressed_on(engine, pointer->point, finger);
     drag->dragging = false;
     drag->pressed = scroll != 0;
     drag->undecided = finger;
-    drag->motion_clock = time;
+    drag->motion_clock = pointer->time;
     anchor_hold(engine);
     if (scroll == 0) {
         drag->gliding = false;
         return;
     }
     catch_motion(engine);
-    hold_at(engine, scroll, point, time);
+    hold_at(engine, scroll, pointer->point, pointer->time);
 }
 
 static bool past_slop(const JuiDrag *drag, SdkPoint point) {
@@ -263,34 +290,22 @@ static void decide(JuiEngine *engine, SdkPoint point) {
     }
 }
 
-static void pull_past(JuiEngine *engine, const JuiScroll *scroll, int64_t pull) {
+void scroll_pull_past(JuiEngine *engine, const JuiScroll *scroll, int64_t pull) {
     JuiDrag *drag = &engine->drag;
     drag->over = bouncy(engine) ? rubber(pull, drag->extent) : 0;
     scroll_mark(engine, scroll->node);
 }
 
-static void follow(JuiEngine *engine, const JuiScroll *scroll, uint32_t position) {
+static void follow(JuiEngine *engine, const JuiScroll *scroll, uint32_t position, int32_t raw_pos) {
     JuiDrag *drag = &engine->drag;
     int64_t way = (int64_t)drag->last - position;
     drag->last = position;
     if (scroll->row > 0) {
         rows_follow(engine, scroll, way);
         scroll_mark(engine, scroll->node);
-        return;
+    } else {
+        scroll_fine_follow(engine, scroll, position, raw_pos);
     }
-    int64_t wanted = (int64_t)drag->start_offset + drag->start_pull + (int64_t)drag->start - position;
-    int64_t limit = jui_scroll_limit(scroll);
-    int64_t offset = wanted < 0 ? 0 : (wanted > limit ? limit : wanted);
-    anchor_slide(engine, scroll->node, jui_unsigned_part(offset));
-    pull_past(engine, scroll, wanted - offset);
-}
-
-static void start_drag(JuiDrag *drag, uint32_t position) {
-    if (drag->bar_hold) {
-        drag->start = position > drag->start ? drag->start + jui_scroll_slop : drag->start - jui_scroll_slop;
-        drag->last = drag->start;
-    }
-    drag->dragging = true;
 }
 
 static bool moved_past_slop(const JuiDrag *drag, uint32_t position) {
@@ -298,23 +313,21 @@ static bool moved_past_slop(const JuiDrag *drag, uint32_t position) {
     return distance > jui_scroll_slop;
 }
 
-__attribute__((minsize)) bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
+__attribute__((minsize)) bool scroll_move(JuiEngine *engine, const PointerInput *pointer) {
     JuiDrag *drag = &engine->drag;
-    decide(engine, point);
+    decide(engine, pointer->point);
     const JuiScroll *scroll = drag->pressed ? scroll_of_place(&engine->frame, drag->place) : 0;
-    uint32_t position = scroll_along(point, drag->axis);
+    uint32_t position = scroll_along(pointer->point, drag->axis);
+    int32_t raw_pos = raw_along(pointer->raw_x, pointer->raw_y, drag->axis);
     if (scroll != 0) {
-        jui_velocity_add(&engine->drag_samples, time, position);
+        jui_velocity_add(&engine->drag_samples, pointer->time, scroll_fine_sample(engine, position, raw_pos));
     }
     if (scroll == 0 || drag->undecided || (!drag->dragging && !moved_past_slop(drag, position))) {
         return false;
     }
-    if (engine->press.active) {
-        parts_cancel_press(engine);
-    }
-    jui_effect_end(engine, false);
-    start_drag(drag, position);
-    follow(engine, scroll, position);
+    parts_cancel_press(engine);
+    scroll_fine_start(engine, position);
+    follow(engine, scroll, position, raw_pos);
     drag->bar_hold = false;
     return true;
 }
@@ -331,13 +344,16 @@ static void fling_ios(JuiEngine *engine, bool dragged) {
     JuiDrag *drag = &engine->drag;
     int64_t outward = drag->forward ? (int64_t)drag->velocity * per_million : -(int64_t)drag->velocity * per_million;
     if (drag->over != 0) {
+        scroll_fine_clear(engine);
         spring_from(drag, (int64_t)drag->over * per_million, dragged ? outward : 0);
         return;
     }
     bool same = drag->carried > 0 && drag->carried_forward == drag->forward;
     uint32_t fling = parts_min(drag->velocity, ios_max_speed) * per_mille;
     drag->speed = parts_min(fling + (same ? drag->carried : 0), carried_max_speed * per_mille);
-    drag->travel = 0;
+    const JuiScroll *scroll = scroll_of_place(&engine->frame, drag->place);
+    int32_t sub = scroll != 0 ? scroll_fine_sub_of(engine, scroll) : 0;
+    drag->travel = drag->forward ? sub : -sub;
     drag->gliding = dragged && !reduced(engine) && drag->velocity >= ios_min_speed;
 }
 
@@ -357,10 +373,24 @@ static void glide_to_clock(JuiEngine *engine, uint64_t time) {
     }
 }
 
+static void finish_release(JuiEngine *engine, uint64_t time, bool prev_forward) {
+    JuiDrag *drag = &engine->drag;
+    drag->over = drag->springing ? drag->over : 0;
+    drag->carried = 0;
+    drag->start_pull = 0;
+    drag->dragging = false;
+    drag->pressed = false;
+    if (!drag->gliding) {
+        scroll_fine_settle(engine, drag->springing ? 0 : scroll_of_place(&engine->frame, drag->place), prev_forward);
+    }
+    glide_to_clock(engine, time);
+}
+
 bool scroll_release(JuiEngine *engine, uint64_t time) {
     JuiDrag *drag = &engine->drag;
     bool dragged = drag->dragging;
-    int64_t estimate = dragged ? jui_velocity_estimate(&engine->drag_samples, time) : 0;
+    bool prev_forward = drag->forward;
+    int64_t estimate = dragged ? jui_velocity_estimate_scaled(&engine->drag_samples, time, scroll_fine_unit(engine)) : 0;
     drag->velocity = parts_min(jui_unsigned_part(magnitude(estimate)), glide_max_speed);
     drag->forward = estimate < 0;
     drag->motion_clock = time;
@@ -369,47 +399,16 @@ bool scroll_release(JuiEngine *engine, uint64_t time) {
     } else {
         fling_spline(engine, dragged);
     }
-    drag->over = drag->springing ? drag->over : 0;
-    drag->carried = 0;
-    drag->start_pull = 0;
-    drag->dragging = false;
-    drag->pressed = false;
-    glide_to_clock(engine, time);
+    finish_release(engine, time, prev_forward);
     return dragged;
 }
 
-static bool spline_glide(JuiEngine *engine, const JuiScroll *scroll, uint64_t time) {
-    JuiDrag *drag = &engine->drag;
-    uint64_t elapsed = time > drag->motion_clock ? time - drag->motion_clock : 0;
-    JuiFling fling = {drag->fling_duration, drag->fling_distance};
-    uint32_t travel = jui_unsigned_of(jui_fling_travel(fling, elapsed));
-    uint32_t step = travel > drag->travelled ? travel - drag->travelled : 0;
-    drag->travelled = travel;
-    bool blocked = step > 0 && scroll_step(engine, scroll, step, drag->forward ? 0 : scroll_step_back) > 0;
-    return !blocked && elapsed < drag->fling_duration;
-}
-
-static void bounce_at_edge(JuiEngine *engine, const JuiScroll *scroll) {
+void scroll_bounce(JuiEngine *engine, const JuiScroll *scroll) {
     JuiDrag *drag = &engine->drag;
     int64_t speed = (int64_t)drag->speed * per_mille;
     if (scroll->row == 0 && bouncy(engine) && drag->speed >= bounce_min_speed * per_mille) {
         spring_from(drag, 0, drag->forward ? speed : -speed);
     }
-}
-
-static bool ios_glide_step(JuiEngine *engine, const JuiScroll *scroll) {
-    JuiDrag *drag = &engine->drag;
-    drag->travel += drag->speed;
-    uint32_t step = jui_unsigned_of(drag->travel / per_million);
-    drag->travel %= per_million;
-    bool blocked = step > 0 && scroll_step(engine, scroll, step, drag->forward ? 0 : scroll_step_back) > 0;
-    if (blocked) {
-        fine_clear(engine);
-        bounce_at_edge(engine, scroll);
-        return false;
-    }
-    drag->speed = jui_unsigned_of((uint64_t)drag->speed * ios_keep / per_mille);
-    return drag->speed >= ios_stop_speed * per_mille;
 }
 
 static int64_t bounded(int64_t place, uint32_t extent) {
@@ -429,7 +428,7 @@ static void spring_step(JuiDrag *drag) {
 
 static void glide_one(JuiEngine *engine, const JuiScroll *scroll) {
     if (engine->drag.gliding && ios_profile(engine)) {
-        engine->drag.gliding = ios_glide_step(engine, scroll);
+        engine->drag.gliding = scroll_fine_ios_step(engine, scroll);
     }
     if (engine->drag.springing) {
         spring_step(&engine->drag);
@@ -460,26 +459,32 @@ static void forget_stall(JuiEngine *engine, uint64_t time) {
     }
 }
 
+static void run_glide(JuiEngine *engine, const JuiScroll *scroll, uint64_t time) {
+    JuiDrag *drag = &engine->drag;
+    if (drag->gliding && !ios_profile(engine)) {
+        drag->gliding = scroll_fine_spline(engine, scroll, time);
+    }
+    uint32_t steps = ios_profile(engine) ? due_steps(drag, time) : 0;
+    for (uint32_t i = 0; i < steps && jui_engine_gliding(engine); i++) {
+        glide_one(engine, scroll);
+    }
+    if (ios_profile(engine)) {
+        scroll_fine_rest(engine, scroll, time);
+    }
+    scroll_mark(engine, scroll->node);
+    input_scrolled(engine, scroll->node);
+}
+
 __attribute__((minsize)) void scroll_tick(JuiEngine *engine, uint64_t time) {
     forget_stall(engine, time);
     engine->clock = time;
     JuiDrag *drag = &engine->drag;
     const JuiScroll *scroll = jui_engine_gliding(engine) ? scroll_of_place(&engine->frame, drag->place) : 0;
     keep_with(drag, scroll != 0);
-    if (drag->gliding && !ios_profile(engine)) {
-        drag->gliding = spline_glide(engine, scroll, time);
-    }
-    uint32_t steps = ios_profile(engine) ? due_steps(drag, time) : 0;
-    for (uint32_t i = 0; i < steps && jui_engine_gliding(engine); i++) {
-        glide_one(engine, scroll);
-    }
-    if (ios_profile(engine) && scroll != 0 && scroll->row == 0) {
-        uint32_t rem_us = drag->gliding && time > drag->motion_clock ? jui_unsigned_of(time - drag->motion_clock) : 0;
-        fine_show(engine, scroll, jui_unsigned_of(drag->travel) + (drag->speed >> 3) * rem_us / 125);
-    }
     if (scroll != 0) {
-        scroll_mark(engine, scroll->node);
-        input_scrolled(engine, scroll->node);
+        run_glide(engine, scroll, time);
+    } else if (!drag->dragging) {
+        scroll_fine_clear(engine);
     }
 }
 

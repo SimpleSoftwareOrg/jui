@@ -38,6 +38,7 @@ c_library(
         "src/rows.c",
         "src/scopes.c",
         "src/scroll.c",
+        "src/scroll_fine.c",
         "src/scroll_keys.c",
         "src/scroll_reveal.c",
         "src/settle.c",

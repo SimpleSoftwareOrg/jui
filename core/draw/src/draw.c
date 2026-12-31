@@ -3,9 +3,15 @@
 #include "core/frame/refuse.h"
 
 #include <stddef.h>
-#include <string.h>
 
 #include "core/host/host.h"
+
+typedef struct {
+    uint32_t node;
+    uint32_t axis;
+    int32_t sub;
+    bool whole;
+} Fine;
 
 typedef struct {
     uint32_t viewport;
@@ -75,17 +81,33 @@ static uint32_t painted_level(uint32_t shown) {
     return (alpha * jui_scroll_bar_opaque + paint_bar_alpha - 1) / paint_bar_alpha;
 }
 
-static struct paint_scroll bar_of(const JuiEngine *engine, const JuiScroll *scroll) {
+__attribute__((noinline, minsize)) static Fine fine_of(const JuiEngine *engine) {
+    Fine fine = {0, 0, 0, false};
+    if (scale_of(engine) <= jui_scale_unit || engine->scroll_dev == 0) {
+        return fine;
+    }
+    for (uint32_t i = 0; i < engine->frame.scroll_count; i++) {
+        const JuiScroll *scroll = &engine->frame.scrolls[i];
+        if (scroll->row == 0 && scroll->offset == engine->scroll_fine_offset && jui_frame_stands(&engine->frame, scroll->node, engine->drag.place)) {
+            fine = (Fine){scroll->node, scroll->axis, engine->scroll_dev * render_subpixels, scroll->whole != 0};
+            return fine;
+        }
+    }
+    return fine;
+}
+
+static struct paint_scroll bar_of(const JuiEngine *engine, const JuiScroll *scroll, const Fine *fine) {
     uint32_t shown = under_modal(&engine->frame, scroll->node) ? 0 : jui_scroll_bar_shown(engine, scroll, engine->clock);
+    int32_t own = fine->sub != 0 && scroll->node == fine->node && scroll->axis == fine->axis ? fine->sub : 0;
     struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll),
-                               painted_level(shown), jui_frame_outer_shift(&engine->frame, scroll->node)};
+                               painted_level(shown), jui_frame_outer_shift(&engine->frame, scroll->node), own};
     return bar;
 }
 
-static void scrollbars(struct paint_target *target, const JuiEngine *engine) {
+static void scrollbars(struct paint_target *target, const JuiEngine *engine, const Fine *fine) {
     for (uint32_t i = 0; i < jui_frame_bars(&engine->frame); i++) {
         const JuiScroll *scroll = jui_frame_bar(&engine->frame, i);
-        struct paint_scroll bar = bar_of(engine, scroll);
+        struct paint_scroll bar = bar_of(engine, scroll, fine);
         paint_clip_around(target, &engine->frame, scroll->node);
         bool drawn = paint_scrollbar(target, &bar);
         (void)drawn;
@@ -93,32 +115,17 @@ static void scrollbars(struct paint_target *target, const JuiEngine *engine) {
     render_list_clip(target->canvas.list, NULL);
 }
 
-__attribute__((noinline, minsize)) static int32_t fine_shift(const JuiEngine *engine, uint32_t *node_out, uint32_t *axis_out) {
-    if (scale_of(engine) <= jui_scale_unit || engine->scroll_dev == 0) {
-        return 0;
-    }
-    for (uint32_t i = 0; i < engine->frame.scroll_count; i++) {
-        const JuiScroll *scroll = &engine->frame.scrolls[i];
-        if (scroll->row == 0 && scroll->offset == engine->scroll_fine_offset && jui_frame_stands(&engine->frame, scroll->node, engine->drag.place)) {
-            *node_out = scroll->node;
-            *axis_out = scroll->axis;
-            return engine->scroll_dev * render_subpixels;
-        }
-    }
-    return 0;
-}
-
 static void read_look(Look *look, const JuiEngine *engine) {
-    uint32_t fine_axis = 0;
+    Fine fine = fine_of(engine);
     look->viewport = jui_frame_window(engine);
     look->scale = scale_of(engine);
-    look->fine_node = 0;
-    look->fine_sub = fine_shift(engine, &look->fine_node, &fine_axis);
+    look->fine_node = fine.node;
+    look->fine_sub = fine.sub;
     for (uint32_t token = 0; token < sdk_token_count; token++) {
         look->tokens[token] = jui_host_token(token);
     }
     for (uint32_t i = 0; i < jui_frame_bars(&engine->frame); i++) {
-        look->bars[i] = bar_of(engine, jui_frame_bar(&engine->frame, i));
+        look->bars[i] = bar_of(engine, jui_frame_bar(&engine->frame, i), &fine);
     }
 }
 
@@ -142,6 +149,13 @@ static bool whole(const struct render_list *list) {
     return list->refused == render_list_after(list);
 }
 
+static struct paint_target target_of(JuiDrawing *drawing, int32_t scale, const Fine *fine) {
+    struct paint_images pictures = {drawing->pictures, drawing->picture_count};
+    struct paint_target target = {{&drawing->list, drawing->atlas, &drawing->unknown, 0}, jui_fonts_current(), scale, pictures,
+                                  fine->node, fine->axis == sdk_axis_horizontal ? fine->sub : 0, fine->axis == sdk_axis_vertical ? fine->sub : 0, fine->whole};
+    return target;
+}
+
 static uint32_t paint_window(JuiDrawing *drawing, const JuiEngine *engine, uint32_t first) {
     struct render_surface surface = jui_draw_surface(engine, drawing->atlas != NULL ? drawing->atlas->side : 1);
     surface.atlas_height = drawing->atlas != NULL ? (uint32_t)text_atlas_height(drawing->atlas) : surface.atlas_height;
@@ -152,15 +166,11 @@ static uint32_t paint_window(JuiDrawing *drawing, const JuiEngine *engine, uint3
     drawing->list.total = from.before;
     int32_t scale = paint_scale(engine);
     drawing->list.clear = paint_box_style(sdk_box_surface, scale).fill;
-    struct paint_images pictures = {drawing->pictures, drawing->picture_count};
-    uint32_t fine_node = 0;
-    uint32_t fine_axis = 0;
-    int32_t fine_sub = fine_shift(engine, &fine_node, &fine_axis);
-    struct paint_target target = {{&drawing->list, drawing->atlas, &drawing->unknown, 0}, jui_fonts_current(), scale, pictures,
-                                  fine_node, fine_axis == sdk_axis_horizontal ? fine_sub : 0, fine_axis == sdk_axis_vertical ? fine_sub : 0};
+    Fine fine = fine_of(engine);
+    struct paint_target target = target_of(drawing, scale, &fine);
     uint32_t missing = paint_frame(&target, &engine->frame);
     if (!render_list_filled(&drawing->list)) {
-        scrollbars(&target, engine);
+        scrollbars(&target, engine, &fine);
     }
     return missing;
 }
