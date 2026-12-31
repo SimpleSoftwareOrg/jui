@@ -21,6 +21,7 @@ typedef struct {
     const char *name;
     const char *sends;
     bool pushed;
+    bool held;
 } Page;
 
 static JuiEngine engine;
@@ -29,10 +30,10 @@ static char input[input_bytes];
 static uint32_t used;
 static uint64_t now;
 
-static const Page first = {"one", "Button", "shifts", "go_shifts", false};
-static const Page others[] = {{"two", "Button", "pay", "go_pay", false},
-                              {"two", "Button", "shifts", "go_pay", false},
-                              {"two", "CheckBox", "shifts", "none", false}};
+static const Page first = {"one", "Button", "shifts", "go_shifts", false, false};
+static const Page others[] = {{"two", "Button", "pay", "go_pay", false, false},
+                              {"two", "Button", "shifts", "go_pay", false, false},
+                              {"two", "CheckBox", "shifts", "none", false, false}};
 
 static void put(const char *text) {
     uint32_t length = (uint32_t)strlen(text);
@@ -80,6 +81,7 @@ static void put_page(const Page *page) {
     put("\",\"component\":\"");
     put(page->kind);
     bool button = strcmp(page->kind, "Button") == 0;
+    put(page->held ? "\",\"checks\":[{\"condition\":{\"path\":\"/filled\"},\"message\":\"Fill it\"}],\"weight\":1,\"tone\":\"" : "");
     put(button ? "\",\"child\":\"label\",\"action\"" : "\",\"label\":\"Go\",\"value\":false,\"unused\"");
     put(":{\"event\":{\"name\":\"");
     put(page->sends);
@@ -146,7 +148,7 @@ static void quiet(ctest_t *test) {
 }
 
 static void the_same_button_of_the_next_page_takes_the_tap(ctest_t *test) {
-    static const Page next[] = {{"two", "Button", "shifts", "go_shifts", false}, {"two", "Button", "shifts", "go_shifts", true}};
+    static const Page next[] = {{"two", "Button", "shifts", "go_shifts", false, false}, {"two", "Button", "shifts", "go_shifts", true, false}};
     for (uint32_t i = 0; i < sizeof next / sizeof next[0]; i++) {
         start();
         uint32_t top = button_top();
@@ -158,7 +160,7 @@ static void the_same_button_of_the_next_page_takes_the_tap(ctest_t *test) {
 }
 
 static void a_finger_that_rests_while_the_page_is_replaced_still_counts(ctest_t *test) {
-    static const Page next = {"two", "Button", "shifts", "go_shifts", true};
+    static const Page next = {"two", "Button", "shifts", "go_shifts", true, false};
     start();
     uint32_t top = button_top();
     kit_touch_at(&engine, records_pointer_down, (KitPlace){across, top, now + frame_us});
@@ -171,7 +173,7 @@ static void a_finger_that_rests_while_the_page_is_replaced_still_counts(ctest_t 
 }
 
 static void a_lift_between_the_new_page_and_the_end_of_the_old_one_counts(ctest_t *test) {
-    static const Page next = {"two", "Button", "shifts", "go_shifts", true};
+    static const Page next = {"two", "Button", "shifts", "go_shifts", true, false};
     for (uint32_t drawn = 0; drawn < halves; drawn++) {
         start();
         uint32_t top = button_top();
@@ -193,7 +195,7 @@ static void a_lift_between_the_new_page_and_the_end_of_the_old_one_counts(ctest_
 }
 
 static void a_lift_before_the_new_page_is_drawn_counts(ctest_t *test) {
-    static const Page next = {"two", "Button", "shifts", "go_shifts", true};
+    static const Page next = {"two", "Button", "shifts", "go_shifts", true, false};
     start();
     uint32_t top = button_top();
     kit_touch_at(&engine, records_pointer_down, (KitPlace){across, top, now + frame_us});
@@ -208,7 +210,7 @@ static void a_lift_before_the_new_page_is_drawn_counts(ctest_t *test) {
 }
 
 static void a_tap_that_begins_between_the_two_pages_counts(ctest_t *test) {
-    static const Page next = {"two", "Button", "shifts", "go_shifts", true};
+    static const Page next = {"two", "Button", "shifts", "go_shifts", true, false};
     start();
     uint32_t top = button_top();
     put_page(&next);
@@ -223,7 +225,7 @@ static void a_tap_that_begins_between_the_two_pages_counts(ctest_t *test) {
 }
 
 static void a_mouse_press_is_carried_too(ctest_t *test) {
-    static const Page next = {"two", "Button", "shifts", "go_shifts", false};
+    static const Page next = {"two", "Button", "shifts", "go_shifts", false, false};
     start();
     uint32_t top = button_top();
     replaced_by(&next);
@@ -234,17 +236,30 @@ static void a_mouse_press_is_carried_too(ctest_t *test) {
     quiet(test);
 }
 
-static void two_quick_taps_on_one_button_count_twice(ctest_t *test) {
-    static const Page next = {"two", "Button", "shifts", "go_shifts", false};
-    start();
-    uint32_t top = button_top();
-    tap(top, frame_us);
-    CHECK_EQ_U64(test, sent("go_shifts"), 1);
-    replaced_by(&next);
-    tap(top, frame_us);
-    CHECK_EQ_U64(test, sent("go_shifts"), 2);
-    quiet(test);
+static void a_double_tap_is_not_carried_to_the_next_page(ctest_t *test) {
+    static const Page next = {"two", "Button", "shifts", "go_shifts", false, false};
+    for (uint32_t rests = 0; rests < halves; rests++) {
+        start();
+        uint32_t top = button_top();
+        tap(top, frame_us);
+        CHECK_EQ_U64(test, sent("go_shifts"), 1);
+        if (rests != 0) {
+            kit_touch_at(&engine, records_pointer_down, (KitPlace){across, top, now + frame_us});
+            step(frame_us);
+            replaced_by(&next);
+            kit_touch_at(&engine, records_pointer_up, (KitPlace){across, top, now + tap_us});
+            step(tap_us);
+        } else {
+            replaced_by(&next);
+            tap(top, frame_us);
+        }
+        CHECK_EQ_U64(test, sent("go_shifts"), 1);
+        quiet(test);
+        tap(top, settled_us);
+        CHECK_EQ_U64(test, sent("go_shifts"), 2);
+    }
 }
+
 
 static void another_button_never_takes_the_tap(ctest_t *test) {
     for (uint32_t i = 0; i < sizeof others / sizeof others[0]; i++) {
@@ -264,7 +279,7 @@ static void another_button_never_takes_the_tap(ctest_t *test) {
 }
 
 static void a_button_that_went_with_its_page_says_nothing(ctest_t *test) {
-    static const Page next = {"two", "Button", "pay", "go_pay", false};
+    static const Page next = {"two", "Button", "pay", "go_pay", false, false};
     start();
     uint32_t top = button_top();
     replaced_by(&next);
@@ -314,17 +329,79 @@ static void taps_cross(const Page *next, uint32_t taps) {
 }
 
 static void a_tap_that_crosses_the_new_page_on_its_way_is_sent_from_there(ctest_t *test) {
-    static const Page next = {"two", "Button", "shifts", "go_shifts", true};
+    static const Page next = {"two", "Button", "shifts", "go_shifts", true, false};
     for (uint32_t taps = 1; taps <= halves; taps++) {
         taps_cross(&next, taps);
         CHECK_EQ_U64(test, agent_gets("go_shifts"), 0);
         hand_over();
-        CHECK_EQ_U64(test, sent("go_shifts"), taps);
-        CHECK_EQ_U64(test, agent_gets("\"surfaceId\":\"two\""), taps);
+        CHECK_EQ_U64(test, sent("go_shifts"), 1);
+        CHECK_EQ_U64(test, agent_gets("\"surfaceId\":\"two\""), 1);
         hand_over();
         step(frame_us);
         CHECK_EQ_U64(test, sent("go_shifts"), 0);
         quiet(test);
+    }
+}
+
+static void told_lost(uint32_t action) {
+    _Alignas(records_align) uint8_t bytes[records_align * records_align];
+    RecordsWriter writer;
+    records_writer_open(&writer, bytes, sizeof bytes, 1);
+    RecordsError *record = records_writer_start(&writer, records_kind_error, action);
+    record->code = records_code_act_lost;
+    record->surface = RECORDS_NONE;
+    record->component = RECORDS_NONE;
+    (void)records_writer_finish(&writer);
+    (void)jui_engine_apply(&engine, (JuiBytes){bytes, writer.used});
+}
+
+static void a_loss_that_is_told_twice_sends_once(ctest_t *test) {
+    static const Page next = {"two", "Button", "shifts", "go_shifts", false, false};
+    start();
+    tap(button_top(), frame_us);
+    uint32_t action = engine.writer.sequence - 1;
+    replaced_by(&next);
+    jui_engine_outbox_clear(&engine);
+    told_lost(action);
+    told_lost(action);
+    CHECK_EQ_U64(test, sent("go_shifts"), 1);
+}
+
+static void a_lost_tap_is_not_sent_after_a_newer_one(ctest_t *test) {
+    static const Page next = {"two", "Button", "shifts", "go_shifts", false, false};
+    start();
+    tap(button_top(), frame_us);
+    uint32_t action = engine.writer.sequence - 1;
+    replaced_by(&next);
+    tap(button_top(), settled_us);
+    CHECK_EQ_U64(test, sent("go_shifts"), 2);
+    told_lost(action);
+    CHECK_EQ_U64(test, sent("go_shifts"), 2);
+}
+
+static void a_button_that_may_not_act_does_not_send_a_lost_tap(ctest_t *test) {
+    static const Page next = {"two", "Button", "shifts", "go_shifts", false, true};
+    taps_cross(&next, 1);
+    CHECK_EQ_U64(test, agent_gets("go_shifts"), 0);
+    hand_over();
+    step(frame_us);
+    CHECK_EQ_U64(test, sent("go_shifts"), 0);
+}
+
+static void a_page_deleted_before_the_next_one_comes(ctest_t *test) {
+    static const Page other = {"one", "Button", "erase", "go_shifts", false, false};
+    static const Page same = {"one", "Button", "shifts", "go_shifts", false, false};
+    const Page *pages[] = {&other, &same};
+    for (uint32_t i = 0; i < halves; i++) {
+        start();
+        tap(button_top(), frame_us);
+        put_gone(first.surface);
+        put_page(pages[i]);
+        feed_only();
+        CHECK_EQ_U64(test, agent_gets("go_shifts"), 0);
+        hand_over();
+        step(frame_us);
+        CHECK_EQ_U64(test, sent("go_shifts"), i);
     }
 }
 
@@ -341,6 +418,10 @@ static void a_tap_that_crosses_another_page_is_not_sent(ctest_t *test) {
 
 CTEST_SUITE("page_replaced",
             {"a_tap_that_crosses_the_new_page_on_its_way_is_sent_from_there", a_tap_that_crosses_the_new_page_on_its_way_is_sent_from_there},
+            {"a_loss_that_is_told_twice_sends_once", a_loss_that_is_told_twice_sends_once},
+            {"a_lost_tap_is_not_sent_after_a_newer_one", a_lost_tap_is_not_sent_after_a_newer_one},
+            {"a_button_that_may_not_act_does_not_send_a_lost_tap", a_button_that_may_not_act_does_not_send_a_lost_tap},
+            {"a_page_deleted_before_the_next_one_comes", a_page_deleted_before_the_next_one_comes},
             {"a_tap_that_crosses_another_page_is_not_sent", a_tap_that_crosses_another_page_is_not_sent},
             {"the_same_button_of_the_next_page_takes_the_tap", the_same_button_of_the_next_page_takes_the_tap},
             {"a_finger_that_rests_while_the_page_is_replaced_still_counts", a_finger_that_rests_while_the_page_is_replaced_still_counts},
@@ -348,6 +429,6 @@ CTEST_SUITE("page_replaced",
             {"a_lift_before_the_new_page_is_drawn_counts", a_lift_before_the_new_page_is_drawn_counts},
             {"a_tap_that_begins_between_the_two_pages_counts", a_tap_that_begins_between_the_two_pages_counts},
             {"a_mouse_press_is_carried_too", a_mouse_press_is_carried_too},
-            {"two_quick_taps_on_one_button_count_twice", two_quick_taps_on_one_button_count_twice},
+            {"a_double_tap_is_not_carried_to_the_next_page", a_double_tap_is_not_carried_to_the_next_page},
             {"another_button_never_takes_the_tap", another_button_never_takes_the_tap},
             {"a_button_that_went_with_its_page_says_nothing", a_button_that_went_with_its_page_says_nothing})

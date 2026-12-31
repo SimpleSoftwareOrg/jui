@@ -20,11 +20,11 @@ bool page_gone(const Protocol *protocol, uint32_t surface, uint32_t seen) {
     return surface < records_cap_surface && now - seen > now - protocol->surfaces.emptied_at[surface];
 }
 
-static void keep_unsent(ProtocolPress *press, uint32_t input) {
-    bool named = input != 0 && press->unsent_count < protocol_unsent_cap;
+static void keep_unsent(ProtocolPress *press, uint32_t sequence) {
+    bool named = sequence != 0 && press->unsent_count < protocol_unsent_cap;
     press->lost = press->lost || !named;
     if (named) {
-        press->unsent[press->unsent_count] = input;
+        press->unsent[press->unsent_count] = sequence;
         press->unsent_count++;
     }
 }
@@ -35,7 +35,7 @@ static bool action_lost(Protocol *protocol, const uint8_t *record) {
     if (!page_gone(protocol, action.surface, action.seen)) {
         return false;
     }
-    keep_unsent(&protocol->press, action.input);
+    keep_unsent(&protocol->press, action.header.sequence);
     protocol->action_metadata.held = false;
     return true;
 }
@@ -65,7 +65,8 @@ void press_tell(Protocol *protocol) {
 }
 
 void press_sent(Protocol *protocol, uint32_t input) {
-    protocol->press.newest = input;
+    bool newer = !protocol->press.sent || input - protocol->press.newest <= INT32_MAX;
+    protocol->press.newest = newer ? input : protocol->press.newest;
     protocol->press.sent = protocol->press.numbered;
 }
 

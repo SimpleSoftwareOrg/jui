@@ -423,7 +423,7 @@ void press_sent(Protocol *protocol, uint32_t input);
 uint32_t press_answered(Protocol *protocol, const JsonEvent *event);
 uint32_t press_commit(Protocol *protocol);
 void press_tell(Protocol *protocol);
-bool press_unsent(Protocol *protocol, uint32_t input);
+bool press_unsent(Protocol *protocol, uint32_t action);
 bool action_json(Protocol *protocol, const uint8_t *record, bool *valid);
 bool error_json(Protocol *protocol, const uint8_t *record, bool *valid);
 ProtocolWriter json_writer(Protocol *protocol);

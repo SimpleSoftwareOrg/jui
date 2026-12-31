@@ -40,10 +40,16 @@ typedef struct {
 enum { jui_sent_cap = 8 };
 
 typedef struct {
-    JuiPlace place;
-    uint32_t slot;
+    uint64_t time;
+    uint32_t sequence;
     uint32_t input;
+    uint32_t name;
+    uint32_t item;
+    uint32_t slot;
     uint32_t payload;
+    uint16_t kind;
+    uint16_t catalog;
+    bool lost;
 } JuiSent;
 
 #endif
