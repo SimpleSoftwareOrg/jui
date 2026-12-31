@@ -8,6 +8,34 @@ import { glNotices, withoutWorkerPreloads } from './browser.mjs';
 import { fontGapFailures } from './font_gap.mjs';
 import { coreFault, coreOf } from './live/core_file.mjs';
 
+// The clock and the timers of the test, in the place of the page's own while `owned` runs: the time goes on by `run` alone, to each timer that is due.
+const time = { origin: 1766000000000, now: 1000 };
+function ownTimers() {
+  let [waiting, numbers] = [[], 0];
+  const { setTimeout: nodeSet, clearTimeout: nodeClear, performance: nodeClock } = globalThis;
+  const clock = { timeOrigin: time.origin, now: () => time.now };
+  const after = (delay, call) => { waiting.push({ number: ++numbers, due: time.now + delay, call }); return numbers; };
+  const install = () => {
+    globalThis.setTimeout = (call, delay = 0, ...given) => after(delay, () => call(...given));
+    globalThis.clearTimeout = (cleared) => { waiting = waiting.filter(({ number }) => number !== cleared); };
+    globalThis.performance = clock;
+  };
+  const restore = () => { Object.assign(globalThis, { setTimeout: nodeSet, clearTimeout: nodeClear, performance: nodeClock }); };
+  // The first timer due until `end`: whether there was one.
+  const next = (end = Infinity) => {
+    const [first] = waiting.filter(({ due }) => due <= end).sort((one, other) => one.due - other.due || one.number - other.number);
+    if (!first) return false;
+    waiting = waiting.filter((each) => each !== first);
+    time.now = Math.max(time.now, first.due);
+    first.call();
+    return true;
+  };
+  const run = (milliseconds) => { const end = time.now + milliseconds; while (next(end)); time.now = end; };
+  return { install, restore, after, next, run };
+}
+// Whatever a promise has set going is done.
+const turn = () => new Promise((done) => { setImmediate(done); });
+
 const batch = new RecordBatch(1024);
 batch.pointer(5, 1, 2, -3, 4, 0, 0, 1, 8);
 batch.key(6, 1, 97, 2, 0);
@@ -158,9 +186,19 @@ console.log('ok   only the named font gap is excused, and a stale one fails');
 
 // A file of the start: tried again after a pause, not while the page is hidden or offline, and not when the error ends it.
 {
-  const { setTimeout: real } = globalThis;
-  globalThis.setTimeout = (call, delay, ...given) => real(call, delay / 100, ...given);
-  const outcome = (name, attempt) => again(name, attempt).catch((error) => error.message);
+  const timers = ownTimers();
+  timers.install();
+  const begin = (name, attempt) => {
+    const it = {};
+    again(name, attempt).then((got) => { it.end = got; }, (error) => { it.end = error.message; });
+    return it;
+  };
+  // Goes from timer to timer until the end is there, or no timer is left.
+  const through = async (it) => {
+    for (await turn(); it.end === undefined && timers.next();) await turn();
+    return it.end;
+  };
+  const outcome = (name, attempt) => through(begin(name, attempt));
   let asked = 0;
   assert.equal(await outcome('one', async () => { if (++asked < 3) throw Error('no'); return 'come'; }), 'come');
   assert.equal(asked, 3);
@@ -169,14 +207,14 @@ console.log('ok   only the named font gap is excused, and a stale one fails');
   assert.equal(await outcome('three', async () => { asked += 1; throw Error(503); }), 'three: 503');
   assert.equal(asked, 9);
   assert.equal(await outcome('four', () => new Promise(() => {})), 'four: no answer');
-  assert.equal(await outcome('late', (tried) => (tried ? new Promise(() => {}) : new Promise((done) => setTimeout(done, 15000, 'late')))), 'late');
+  assert.equal(await outcome('late', (tried) => (tried ? new Promise(() => {}) : new Promise((done) => { timers.after(15000, () => done('late')); }))), 'late');
   setAway(true);
-  const waiting = outcome('five', async () => { if (++asked === 10) throw Error('no'); return 'come'; });
-  await new Promise((done) => real(done, 100));
+  const five = begin('five', async () => { if (++asked === 10) throw Error('no'); return 'come'; });
+  assert.equal(await through(five), undefined);
   assert.equal(asked, 10);
   setAway(false);
-  assert.equal(await waiting, 'come');
-  globalThis.setTimeout = real;
+  assert.equal(await through(five), 'come');
+  timers.restore();
   console.log('ok   a file of the start is tried again, and rests while the page is hidden or offline');
 }
 
@@ -214,21 +252,20 @@ const walls = [];
 const stampPage = {
   memory,
   scheduled: false, clockShift: 500, framesRun: 0, framedAt: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), recordSources: silent(),
-  frameBatch: { frame: (time, wall) => { stamped.push((time - 500) / 1000); walls.push(wall - performance.timeOrigin); }, take: () => new Uint8Array(0) },
+  frameBatch: { frame: (at, wall) => { stamped.push((at - 500) / 1000); walls.push(wall - time.origin); }, take: () => new Uint8Array(0) },
   exports: { jui_web_inbox: () => 128, jui_web_frame: () => 0, jui_web_commands_take: () => 0, jui_web_outbox_take: () => 0 },
   recordsReader: { arm: nothing },
   inputReader: { arm: nothing },
 };
 const none = Infinity; // a frame taken without the browser's
-const { now: clockNow } = performance;
-let moment = clockNow.call(performance);
-performance.now = () => moment;
+const stampTimers = ownTimers();
+stampTimers.install();
 for (const off of [-5, none, -4, 4000, -300, -2]) {
-  moment += off === -300 ? 400 : 4; // a time that is old, yet after the last frame
-  stampPage.raf = (callback) => { clocked.push(performance.now()); callback(off === none ? 0 : clocked.at(-1) + off); };
+  time.now += off === -300 ? 400 : 4; // a time that is old, yet after the last frame
+  stampPage.raf = (callback) => { clocked.push(time.now); callback(off === none ? 0 : clocked.at(-1) + off); };
   wake(stampPage);
 }
-performance.now = clockNow;
+stampTimers.restore();
 const byClock = (at) => Math.abs(stamped[at] - clocked[at]) < 0.01;
 assert.ok(Math.abs(stamped[0] - clocked[0] + 5) < 0.01, 'a frame goes by the time the browser gives it');
 assert.ok(byClock(1), 'a frame without a time goes by the clock');
@@ -330,7 +367,7 @@ console.log('ok   a live pass with the other core fails, and a page that records
 // The order in which the records of a frame reach the core. A reader gives at most 4096 bytes at once, like a small shared ring.
 const inboxBytes = 1024;
 function stageHost() {
-  const clock = { now: performance.now(), timers: [] };
+  const timers = ownTimers();
   const ring = (waiting = new Uint8Array(0)) => ({
     arm: nothing,
     push: (bytes) => { waiting = Uint8Array.from([...waiting, ...bytes]); },
@@ -353,22 +390,15 @@ function stageHost() {
         return handed.length - before;
       } } };
   stage.recordSources = sourcesOf(stage);
-  const inTime = (turn) => {
-    const [realNow, realTimeout] = [performance.now, globalThis.setTimeout];
-    performance.now = () => clock.now;
-    globalThis.setTimeout = (callback, wait) => clock.timers.push({ callback, at: clock.now + wait });
-    try { turn(); } finally { performance.now = realNow; globalThis.setTimeout = realTimeout; }
+  const inTime = (act) => {
+    timers.install();
+    try { act(); } finally { timers.restore(); }
     const taken = handed;
     handed = [];
     return taken;
   };
   const frame = () => inTime(() => wake(stage));
-  const later = (wait) => inTime(() => {
-    clock.now += wait;
-    const due = clock.timers.filter(({ at }) => at <= clock.now);
-    clock.timers = clock.timers.filter(({ at }) => at > clock.now);
-    due.forEach(({ callback }) => callback());
-  });
+  const later = (wait) => inTime(() => timers.run(wait));
   return { frame, later, agent: (bytes) => records.push(bytes), person: (bytes) => input.push(bytes) };
 }
 
@@ -513,6 +543,7 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
 // at most 32 KiB, and one that the full channel refuses is offered again. An action goes to the page as its record.
 {
   const { openTransport } = await import('../js/record_stream.js');
+  const streamTurns = 22; // 20 for the smallest pieces
   const source = new RecordBatch(131072);
   for (let index = 0; index < 900; index++) source.text(index, textPhase.commit, 1, 1, 'q'.repeat(index % 70));
   const all = source.take().slice();
@@ -524,8 +555,11 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
       out.close();
     } }));
     const send = (bytes) => { if (refused++ % 50 === 0) return false; pieces.push(bytes); return true; };
+    const timers = ownTimers();
+    timers.install();
     const transport = openTransport({ stream: 'records', send, onStatus: (status) => told.push(status) });
-    for (let tries = 0; Buffer.concat(pieces).length < all.length && tries < 3000; tries++) await new Promise((done) => setTimeout(done, 1));
+    for (let tries = 0; Buffer.concat(pieces).length < all.length && tries < streamTurns; tries++, timers.run(1)) await turn();
+    timers.restore();
     assert.equal(Buffer.compare(Buffer.concat(pieces), Buffer.from(all)), 0, `cut at ${cut}`);
     for (const piece of pieces) {
       let end = 0;
@@ -541,16 +575,17 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
 // One waiting line has one timer (#1449): while the channel is full it is asked once a turn, however many pushes wait.
 {
   const { inLine } = await import('../js/main.js');
-  const [real, timers, sent] = [globalThis.setTimeout, [], []];
+  const { setTimeout: real } = globalThis;
+  const [timers, sent] = [[], []];
   let [open, asked] = [false, 0];
   globalThis.setTimeout = (callback) => timers.push(callback);
   try {
     const push = inLine({ send: (bytes) => { asked++; if (open) sent.push(bytes); return open; } });
     for (let index = 0; index < 10; index++) push(index);
-    const turn = () => { asked = 0; timers.splice(0).forEach((callback) => callback()); return asked; };
-    assert.deepEqual([asked, turn(), turn()], [1, 1, 1]);
+    const again = () => { asked = 0; timers.splice(0).forEach((callback) => callback()); return asked; };
+    assert.deepEqual([asked, again(), again()], [1, 1, 1]);
     open = true;
-    turn();
+    again();
     push(10);
     assert.deepEqual([sent, timers.length], [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0]);
   } finally { globalThis.setTimeout = real; }
@@ -568,7 +603,7 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
     return records.take().slice();
   });
   const wanted = Buffer.concat(pieces);
-  const [realTimeout, realFetch] = [globalThis.setTimeout, globalThis.fetch];
+  const { setTimeout: realTimeout, fetch: realFetch } = globalThis;
   const drainAll = (reader, timers, name) => {
     const chunks = [];
     const scratch = new Uint8Array(64);
@@ -599,7 +634,7 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
           out.close();
         } }));
         openTransport({ stream: 'records', send: (bytes) => writer.send(bytes), onStatus: ({ state }) => { if (state === 'ended') ended = true; } });
-        for (let waits = 0; !ended && waits < 100; waits++) await new Promise((resolve) => setImmediate(resolve));
+        for (let waits = 0; !ended && waits < 100; waits++) await turn();
         assert.equal(ended, true, `${name}: stream ended`);
       }
       assert.equal(timers.length, 1, `${name}: one timer after filling ring`);
@@ -629,6 +664,8 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
       see(view.getUint32(start + 4, true), view.getUint32(start + 8, true), end);
     }
   };
+  const timers = ownTimers();
+  timers.install();
   const page = () => {
     const told = [];
     let answered = 0;
@@ -652,7 +689,7 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
     const answer = (input) => { answered = input; felt.drawn(); };
     return { told, felt, person, acts, answer };
   };
-  const near = (value, wanted) => Math.abs(value - performance.timeOrigin - wanted) < 0.01;
+  const near = (value, wanted) => Math.abs(value - time.origin - wanted) < 0.01;
   const tap = (first, down, up) => [first, ['pointer', down * 1000, 1, 0, 0, 0], ['pointer', up * 1000, 2, 0, 0, 0]];
 
   const past = page();
@@ -735,6 +772,7 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
     assert.ok(state.felt && !lines.length, 'a record that is a header alone, and one without a length, are passed over');
   } finally {
     console.warn = warn;
+    timers.restore();
   }
   console.log('ok   felt.js: numbers past the largest, eight presses at a time, keys, long presses and screen readers');
 }
