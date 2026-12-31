@@ -43,6 +43,7 @@ platform/linux/skeleton.sh	sealed
 platform/linux/smoke.sh	sealed
 platform/linux/vulkan/build.sh	sealed
 platform/linux/vulkan/tests	sealed
+platform/linux/wayland/tools	sealed
 platform/linux/xvfb.sh	sealed
 platform/web/gl/budget.sh	sealed
 platform/web/gl/build.sh	sealed
