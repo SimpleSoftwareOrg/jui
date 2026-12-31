@@ -15,7 +15,6 @@ calls	tools/catalog/tests/names_test.sh	1
 calls	tools/fonts/cut.sh	1
 calls	tools/frame_cost/measure.sh	3
 calls	tools/registry/check.sh	1
-lines	.github/ci/gate-record	725
 lines	conformance/tools/gen_cases.py	2079
 lines	platform/linux/atspi/tests/live.py	65
 lines	platform/linux/atspi/tests/live_covered.py	100
