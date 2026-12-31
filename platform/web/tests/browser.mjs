@@ -210,10 +210,13 @@ async function answered(session, expression, deadline, what, asHung = false) {
 }
 
 async function waitFrame(session, deadline, what) {
-  const waited = await answered(session, `typeof requestAnimationFrame === 'function' && !document.hidden ? new Promise((resolve) => {
-    function juiStepFrame() { resolve(true); }
-    requestAnimationFrame(juiStepFrame);
-  }) : false`, deadline, what, true);
+  const waited = await answered(session, `(() => {
+    const raf = self.__juiClock?.realRaf ?? (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : null);
+    return raf && !document.hidden ? new Promise((resolve) => {
+      function juiStepFrame() { resolve(true); }
+      raf(juiStepFrame);
+    }) : false;
+  })()`, deadline, what, true);
   if (!waited) await sleep(25);
 }
 
@@ -253,35 +256,127 @@ export async function until(session, expression, third, fourth, fifth = outerWai
     : `timeout waiting for ${what} after ${Date.now() - started} ms: ${state}, last console error: ${error}`);
 }
 
-function clockSource(channelName, origin, initialNow, assignedId) {
-  function bootClock(name, baseOrigin, startNow, fixedId) {
+function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11yStep = 0) {
+  function bootClock(name, baseOrigin, startNow, fixedId, stepFrames, a11yNowStep = 0) {
     let now = startNow;
+    let frameBase = startNow;
+    let frameIndex = 0;
     let nextId = 1;
+    let nextRafId = 1;
     let nextWorker = 1;
     let seq = 0;
+    let pendingAsync = 0;
+    let inRaf = 0;
+    let timerFires = 0;
+    let a11yCalls = 0;
+    let sentToPage = 0;
+    let handledFromPage = 0;
+    let portSent = 0;
+    let portHandled = 0;
+    let changeSeq = 0;
     const timers = new Map();
+    const rafCallbacks = new Map();
+    const ringWaits = new Set();
+    const dirtyGlContexts = new Set();
+    const isPage = Boolean(self.document);
+    const channel = new BroadcastChannel(name);
+    const workerId = isPage ? 0 : fixedId;
+    const live = new Set();
+    const pendingWorkers = new Set();
+    const deadIds = new Set();
+    const sentToWorker = new Map();
+    const handledFromWorker = new Map();
+    const pendingAcks = new Map();
+    const pendingProbes = new Map();
+    const changeWaiters = [];
+    const seenPorts = new WeakSet();
+    const closedPorts = new WeakSet();
+    const realPortPost = typeof self.MessagePort === 'function' ? self.MessagePort.prototype.postMessage : null;
+    const realPortOnMessage = typeof self.MessagePort === 'function' ? Object.getOwnPropertyDescriptor(self.MessagePort.prototype, 'onmessage') : null;
+    const realAddListener = typeof self.EventTarget === 'function' ? self.EventTarget.prototype.addEventListener : null;
+    const realRaf = typeof self.requestAnimationFrame === 'function' ? self.requestAnimationFrame.bind(self) : null;
+    const realGlFinish = stepFrames && typeof self.WebGL2RenderingContext === 'function' ? self.WebGL2RenderingContext.prototype.finish : null;
+    const realAtomicsLoad = stepFrames && typeof self.Atomics === 'object' && typeof self.Atomics.load === 'function' ? self.Atomics.load.bind(self.Atomics) : null;
+    const realAtomicsWaitAsync = stepFrames && typeof self.Atomics === 'object' && typeof self.Atomics.waitAsync === 'function' ? self.Atomics.waitAsync.bind(self.Atomics) : null;
+    const hasPendingRing = () => {
+      for (const entry of ringWaits) {
+        if (realAtomicsLoad(entry.control, entry.index) !== entry.expected) return true;
+      }
+      return false;
+    };
+    const flushGl = () => {
+      if (!realGlFinish || !dirtyGlContexts.size) return;
+      const pending = [...dirtyGlContexts];
+      dirtyGlContexts.clear();
+      for (const gl of pending) {
+        if (!gl.isContextLost?.()) realGlFinish.call(gl);
+      }
+    };
+    const setRawOnMessage = (port, handler) => {
+      if (realPortOnMessage?.set) realPortOnMessage.set.call(port, handler);
+      else port.onmessage = handler;
+    };
+    const postRaw = (port, value) => {
+      if (realPortPost) realPortPost.call(port, value);
+      else port.postMessage(value);
+    };
+    const notifyState = () => {
+      if (isPage) {
+        changeSeq += 1;
+        while (changeWaiters.length) changeWaiters.shift()();
+      } else if (stepFrames && pendingAsync === 0 && inRaf === 0) {
+        channel.postMessage({ type: 'change', from: workerId });
+      }
+    };
+    const waitChange = (seen) => (changeSeq !== seen ? Promise.resolve() : new Promise((resolve) => { changeWaiters.push(resolve); }));
+    const flushChannel = stepFrames ? new MessageChannel() : null;
+    const flushQueue = [];
+    if (flushChannel) {
+      setRawOnMessage(flushChannel.port1, function juiClockOnFlush() {
+        const callback = flushQueue.shift();
+        callback?.();
+      });
+    }
+    const afterMicrotasks = (callback) => {
+      flushQueue.push(callback);
+      postRaw(flushChannel.port2, 0);
+    };
+    const waitMicrotasks = () => new Promise((resolve) => afterMicrotasks(resolve));
     const immediate = new MessageChannel();
     const queued = [];
-    immediate.port1.onmessage = () => {
+    setRawOnMessage(immediate.port1, function juiClockOnImmediate() {
       const id = queued.shift();
       const entry = timers.get(id);
-      if (!entry) return;
-      timers.delete(id);
-      entry.fn(...entry.args);
-    };
+      try {
+        if (entry) {
+          timers.delete(id);
+          timerFires += 1;
+          entry.fn(...entry.args);
+        }
+      } finally {
+        if (stepFrames) {
+          afterMicrotasks(function juiClockOnImmediateDone() {
+            pendingAsync -= 1;
+            notifyState();
+          });
+        }
+      }
+    });
     const schedule = (fn, delay, args, every) => {
       const wait = Math.max(0, Number(delay) || 0);
       const id = nextId++;
-      const entry = { due: now + wait, fn: typeof fn === 'function' ? fn : () => {}, args, every };
+      const entry = { due: now + wait, delay: wait, fn: typeof fn === 'function' ? fn : () => {}, args, every };
       timers.set(id, entry);
       if (every === null && wait === 0) {
+        if (stepFrames) pendingAsync += 1;
         queued.push(id);
-        immediate.port2.postMessage(0);
+        postRaw(immediate.port2, 0);
       }
       return id;
     };
     const advanceTo = (target) => {
       const stop = Math.max(now, target);
+      if (a11yNowStep > 0) a11yCalls = 0;
       for (;;) {
         let next = null;
         let nextKey = null;
@@ -295,16 +390,35 @@ function clockSource(channelName, origin, initialNow, assignedId) {
         now = next.due;
         if (next.every !== null) next.due = now + Math.max(1, next.every);
         else timers.delete(nextKey);
+        timerFires += 1;
         next.fn(...next.args);
       }
       now = stop;
     };
-    const isPage = Boolean(self.document);
-    const channel = new BroadcastChannel(name);
-    const workerId = isPage ? 0 : fixedId;
-    const live = new Set();
-    const deadIds = new Set();
-    const pendingAcks = new Map();
+    const runRaf = (stamp) => {
+      const batch = [...rafCallbacks.values()];
+      rafCallbacks.clear();
+      for (const entry of batch) {
+        if (entry.active) entry.fn(stamp);
+      }
+    };
+    const listTimers = () => [...timers.values()].map((entry) => ({ from: workerId, due: entry.due, delay: entry.delay, repeat: entry.every !== null }));
+    const localState = () => {
+      const ringPending = hasPendingRing();
+      if (pendingAsync === 0 && inRaf === 0 && !ringPending) flushGl();
+      return {
+        from: workerId,
+        sentToPage,
+        handledFromPage,
+        portSent,
+        portHandled,
+        pendingAsync,
+        inRaf,
+        ringPending,
+        pendingRaf: rafCallbacks.size,
+        timers: listTimers(),
+      };
+    };
     const settleAck = (id, from) => {
       const waiting = pendingAcks.get(id);
       if (!waiting) return;
@@ -314,10 +428,25 @@ function clockSource(channelName, origin, initialNow, assignedId) {
         waiting.resolve();
       }
     };
+    const settleProbe = (id, from, state) => {
+      const waiting = pendingProbes.get(id);
+      if (!waiting) return;
+      if (state) waiting.states.set(from, state);
+      waiting.left.delete(from);
+      if (!waiting.left.size) {
+        pendingProbes.delete(id);
+        waiting.resolve(waiting.states);
+      }
+    };
     const dropWorker = (id) => {
       deadIds.add(id);
       live.delete(id);
+      pendingWorkers.delete(id);
+      sentToWorker.delete(id);
+      handledFromWorker.delete(id);
       for (const ackId of [...pendingAcks.keys()]) settleAck(ackId, id);
+      for (const probeId of [...pendingProbes.keys()]) settleProbe(probeId, id, null);
+      notifyState();
     };
     const sendToWorkers = (message) => {
       if (!live.size) return Promise.resolve();
@@ -327,27 +456,194 @@ function clockSource(channelName, origin, initialNow, assignedId) {
         channel.postMessage({ ...message, seq: id });
       });
     };
-    channel.onmessage = ({ data }) => {
+    const probeWorkers = () => {
+      if (!live.size) return Promise.resolve(new Map());
+      const id = ++seq;
+      return new Promise((resolve) => {
+        pendingProbes.set(id, { left: new Set(live), states: new Map(), resolve });
+        channel.postMessage({ type: 'probe', seq: id });
+      });
+    };
+    const takeSnapshot = async () => {
+      await waitMicrotasks();
+      const workerStates = await probeWorkers();
+      const ringPending = hasPendingRing();
+      if (pendingAsync === 0 && inRaf === 0 && !ringPending) flushGl();
+      const pageState = {
+        liveIds: [...live].sort((first, second) => first - second),
+        pendingWorkerCount: pendingWorkers.size,
+        pendingAsync,
+        inRaf,
+        ringPending,
+        timerFires,
+        portSent,
+        portHandled,
+        sentToWorker: new Map(sentToWorker),
+        handledFromWorker: new Map(handledFromWorker),
+        pendingRaf: rafCallbacks.size,
+        timers: listTimers(),
+      };
+      return { pageState, workerStates };
+    };
+    const isIdle = ({ pageState, workerStates }) => {
+      if (pageState.pendingWorkerCount || pageState.pendingAsync || pageState.inRaf || pageState.ringPending) return false;
+      if (workerStates.size !== pageState.liveIds.length) return false;
+      let totalPortSent = pageState.portSent;
+      let totalPortHandled = pageState.portHandled;
+      for (const id of pageState.liveIds) {
+        const state = workerStates.get(id);
+        if (!state || state.pendingAsync || state.inRaf || state.ringPending) return false;
+        if ((pageState.sentToWorker.get(id) ?? 0) !== state.handledFromPage) return false;
+        if (state.sentToPage !== (pageState.handledFromWorker.get(id) ?? 0)) return false;
+        totalPortSent += state.portSent;
+        totalPortHandled += state.portHandled;
+      }
+      return totalPortSent === totalPortHandled;
+    };
+    const sameSnapshot = (first, second) => {
+      if (!first || !second) return false;
+      const pageA = first.pageState;
+      const pageB = second.pageState;
+      if (pageA.portSent !== pageB.portSent || pageA.portHandled !== pageB.portHandled || pageA.timerFires !== pageB.timerFires) return false;
+      if (pageA.liveIds.length !== pageB.liveIds.length) return false;
+      for (let index = 0; index < pageA.liveIds.length; index++) {
+        const id = pageA.liveIds[index];
+        if (id !== pageB.liveIds[index]) return false;
+        if ((pageA.sentToWorker.get(id) ?? 0) !== (pageB.sentToWorker.get(id) ?? 0)) return false;
+        if ((pageA.handledFromWorker.get(id) ?? 0) !== (pageB.handledFromWorker.get(id) ?? 0)) return false;
+        const workerA = first.workerStates.get(id);
+        const workerB = second.workerStates.get(id);
+        if (!workerA || !workerB) return false;
+        if (workerA.sentToPage !== workerB.sentToPage || workerA.handledFromPage !== workerB.handledFromPage) return false;
+        if (workerA.portSent !== workerB.portSent || workerA.portHandled !== workerB.portHandled) return false;
+      }
+      return true;
+    };
+    const summaryOf = ({ pageState, workerStates }) => {
+      let pendingRaf = pageState.pendingRaf;
+      const allTimers = [...pageState.timers];
+      for (const id of pageState.liveIds) {
+        const state = workerStates.get(id);
+        pendingRaf += state.pendingRaf;
+        allTimers.push(...state.timers);
+      }
+      return { now, pendingRaf, timers: allTimers, timerFires: pageState.timerFires };
+    };
+    const waitIdle = async () => {
+      let prev = null;
+      for (;;) {
+        const seen = changeSeq;
+        const snap = await takeSnapshot();
+        if (!isIdle(snap)) {
+          prev = null;
+          await waitChange(seen);
+          continue;
+        }
+        if (sameSnapshot(prev, snap)) return summaryOf(snap);
+        prev = snap;
+      }
+    };
+    channel.onmessage = function juiClockOnChannel({ data }) {
       if (isPage) {
         if (data.type === 'hello') {
           if (!deadIds.has(data.from)) {
+            pendingWorkers.delete(data.from);
             live.add(data.from);
             channel.postMessage({ type: 'set', seq: 0, to: now });
+            notifyState();
           }
         } else if (data.type === 'ack') {
           settleAck(data.seq, data.from);
+        } else if (data.type === 'state') {
+          settleProbe(data.seq, data.from, data);
+        } else if (data.type === 'change') {
+          if (!deadIds.has(data.from)) notifyState();
         }
         return;
       }
-      if (data.type === 'set') advanceTo(data.to);
-      else if (data.type === 'advance') {
+      if (data.type === 'set') {
         advanceTo(data.to);
+        frameBase = now;
+        frameIndex = 0;
+      } else if (data.type === 'advance') {
+        advanceTo(data.to);
+        frameBase = now;
+        frameIndex = 0;
         channel.postMessage({ type: 'ack', seq: data.seq, from: workerId });
+      } else if (data.type === 'frame') {
+        inRaf += 1;
+        try {
+          advanceTo(data.to);
+          runRaf(data.to);
+        } finally {
+          afterMicrotasks(function juiClockOnFrameDone() {
+            inRaf -= 1;
+            notifyState();
+            channel.postMessage({ type: 'ack', seq: data.seq, from: workerId });
+          });
+        }
+      } else if (data.type === 'probe') {
+        channel.postMessage({ type: 'state', seq: data.seq, ...localState() });
       }
     };
     Object.defineProperty(self.performance, 'timeOrigin', { configurable: true, get: () => baseOrigin });
-    Object.defineProperty(self.performance, 'now', { configurable: true, writable: true, value: () => now });
+    Object.defineProperty(self.performance, 'now', {
+      configurable: true,
+      writable: true,
+      value: () => {
+        if (a11yNowStep > 0) {
+          const caller = (new Error().stack || '').split('\n')[2] || '';
+          if (/\/a11y\.js(?:\?|:|$)/.test(caller)) {
+            const stamp = now + a11yCalls * a11yNowStep;
+            a11yCalls += 1;
+            return stamp;
+          }
+        }
+        return now;
+      },
+    });
     if (typeof Event === 'function') Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => now });
+    const stampEvents = (items, stamp) => Array.from(items || [], (item) => {
+      if (item && typeof item === 'object') {
+        Object.defineProperty(item, 'timeStamp', { configurable: true, get: () => stamp });
+      }
+      return item;
+    });
+    if (typeof self.PointerEvent === 'function') {
+      for (const method of ['getCoalescedEvents', 'getPredictedEvents']) {
+        const realMethod = self.PointerEvent.prototype[method];
+        if (typeof realMethod === 'function') {
+          self.PointerEvent.prototype[method] = function () {
+            return stampEvents(realMethod.call(this), now);
+          };
+        }
+      }
+    }
+    const eventCounts = Object.create(null);
+    const eventWaiters = [];
+    const checkEventWaiters = () => {
+      for (let index = eventWaiters.length - 1; index >= 0; index--) {
+        const waiter = eventWaiters[index];
+        if (waiter.rejectIf && (eventCounts[waiter.rejectIf.type] ?? 0) > waiter.rejectIf.above) {
+          eventWaiters.splice(index, 1);
+          waiter.reject(new Error(`saw ${waiter.rejectIf.type} while waiting for ${waiter.targets.map(([type, target]) => `${type}>=${target}`).join(', ')} (counts: ${JSON.stringify(eventCounts)})`));
+          continue;
+        }
+        if (waiter.targets.every(([type, target]) => (eventCounts[type] ?? 0) >= target)) {
+          eventWaiters.splice(index, 1);
+          waiter.resolve({ ...eventCounts });
+        }
+      }
+    };
+    const onWatchedEvent = function juiClockOnEvent(event) {
+      eventCounts[event.type] = (eventCounts[event.type] ?? 0) + 1;
+      checkEventWaiters();
+    };
+    if (stepFrames && isPage && realAddListener) {
+      for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerleave', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'click', 'contextmenu']) {
+        realAddListener.call(self, type, onWatchedEvent, { capture: true, passive: true });
+      }
+    }
     self.setTimeout = (fn, delay = 0, ...args) => schedule(fn, delay, args, null);
     self.setInterval = (fn, delay = 0, ...args) => schedule(fn, delay, args, Math.max(0, Number(delay) || 0));
     self.clearTimeout = (id) => { timers.delete(id); };
@@ -359,13 +655,186 @@ function clockSource(channelName, origin, initialNow, assignedId) {
         return controller.signal;
       };
     }
+    if (stepFrames) {
+      self.requestAnimationFrame = (fn) => {
+        const id = nextRafId++;
+        rafCallbacks.set(id, { fn: typeof fn === 'function' ? fn : () => {}, active: true });
+        return id;
+      };
+      self.cancelAnimationFrame = (id) => {
+        const entry = rafCallbacks.get(id);
+        if (entry) entry.active = false;
+        rafCallbacks.delete(id);
+      };
+      if (realPortPost && realPortOnMessage && realAddListener) {
+        const onPortMessage = function juiClockOnPortMessage() {
+          afterMicrotasks(function juiClockOnPortMessageDone() {
+            portHandled += 1;
+            notifyState();
+          });
+        };
+        const watchPort = (port) => {
+          if (seenPorts.has(port)) return;
+          seenPorts.add(port);
+          realAddListener.call(port, 'message', onPortMessage);
+        };
+        const realPortClose = self.MessagePort.prototype.close;
+        const realPortStart = self.MessagePort.prototype.start;
+        self.MessagePort.prototype.close = function () {
+          closedPorts.add(this);
+          return realPortClose.call(this);
+        };
+        self.MessagePort.prototype.postMessage = function (...args) {
+          const counted = !closedPorts.has(this);
+          if (counted) portSent += 1;
+          try {
+            return realPortPost.apply(this, args);
+          } catch (error) {
+            if (counted) portSent -= 1;
+            throw error;
+          }
+        };
+        Object.defineProperty(self.MessagePort.prototype, 'onmessage', {
+          configurable: true,
+          enumerable: true,
+          get() { return realPortOnMessage.get.call(this); },
+          set(handler) {
+            if (handler !== null && handler !== undefined) watchPort(this);
+            return realPortOnMessage.set.call(this, handler);
+          },
+        });
+        self.MessagePort.prototype.start = function () {
+          watchPort(this);
+          return realPortStart.call(this);
+        };
+        self.MessagePort.prototype.addEventListener = function (type, ...rest) {
+          if (type === 'message') watchPort(this);
+          return realAddListener.call(this, type, ...rest);
+        };
+      }
+      if (typeof self.GPUQueue === 'function' && self.GPUQueue.prototype.onSubmittedWorkDone) {
+        const realDone = self.GPUQueue.prototype.onSubmittedWorkDone;
+        self.GPUQueue.prototype.onSubmittedWorkDone = function () {
+          pendingAsync += 1;
+          const promise = realDone.call(this);
+          const done = () => afterMicrotasks(function juiClockOnGpuDone() {
+            pendingAsync -= 1;
+            notifyState();
+          });
+          promise.then(done, done);
+          return promise;
+        };
+      }
+      if (realGlFinish) {
+        for (const method of ['clear', 'drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+          const realMethod = self.WebGL2RenderingContext.prototype[method];
+          if (typeof realMethod === 'function') {
+            self.WebGL2RenderingContext.prototype[method] = function (...args) {
+              dirtyGlContexts.add(this);
+              return realMethod.apply(this, args);
+            };
+          }
+        }
+        self.WebGL2RenderingContext.prototype.finish = function () {
+          dirtyGlContexts.delete(this);
+          return realGlFinish.call(this);
+        };
+      }
+      if (realAtomicsWaitAsync && realAtomicsLoad) {
+        const settleRing = () => {
+          pendingAsync += 1;
+          afterMicrotasks(function juiClockOnRingDone() {
+            pendingAsync -= 1;
+            notifyState();
+          });
+        };
+        self.Atomics.waitAsync = function (typedArray, index, value, ...rest) {
+          const wait = realAtomicsWaitAsync(typedArray, index, value, ...rest);
+          const shared = typeof self.SharedArrayBuffer === 'function' && typedArray?.buffer instanceof self.SharedArrayBuffer;
+          if (shared) {
+            if (wait.async) {
+              const expected = typeof self.BigInt64Array === 'function' && typedArray instanceof self.BigInt64Array
+                ? BigInt.asIntN(64, BigInt(value))
+                : value | 0;
+              const entry = { control: typedArray, index, expected };
+              ringWaits.add(entry);
+              const onWake = () => {
+                if (ringWaits.delete(entry)) settleRing();
+              };
+              wait.value.then(onWake, onWake);
+            } else {
+              settleRing();
+            }
+          }
+          return wait;
+        };
+      }
+      if (!isPage) {
+        if (realAddListener) {
+          realAddListener.call(self, 'message', function juiClockOnPageMessage() {
+            afterMicrotasks(function juiClockOnPageMessageDone() {
+              handledFromPage += 1;
+              notifyState();
+            });
+          });
+        }
+        const realSelfPost = self.postMessage.bind(self);
+        self.postMessage = function (...args) {
+          sentToPage += 1;
+          try {
+            return realSelfPost(...args);
+          } catch (error) {
+            sentToPage -= 1;
+            throw error;
+          }
+        };
+      }
+    }
     const clockApi = {
       now: () => now,
+      ...(stepFrames ? {
+        realRaf,
+        idle: () => waitIdle(),
+        events: () => ({ ...eventCounts }),
+        waitEvents(targets, rejectIf = null) {
+          const entries = Object.entries(targets || {});
+          if (rejectIf && (eventCounts[rejectIf.type] ?? 0) > rejectIf.above) {
+            return Promise.reject(new Error(`saw ${rejectIf.type} while waiting for ${entries.map(([type, target]) => `${type}>=${target}`).join(', ')} (counts: ${JSON.stringify(eventCounts)})`));
+          }
+          if (entries.every(([type, target]) => (eventCounts[type] ?? 0) >= target)) {
+            return Promise.resolve({ ...eventCounts });
+          }
+          return new Promise((resolve, reject) => {
+            eventWaiters.push({ targets: entries, rejectIf, resolve, reject });
+          });
+        },
+        async frame() {
+          await waitIdle();
+          frameIndex += 1;
+          const dest = frameBase + (frameIndex * 1000) / 60;
+          const workersPromise = sendToWorkers({ type: 'frame', to: dest });
+          inRaf += 1;
+          try {
+            advanceTo(dest);
+            runRaf(dest);
+          } finally {
+            await waitMicrotasks();
+            inRaf -= 1;
+            notifyState();
+          }
+          await workersPromise;
+          return waitIdle();
+        },
+      } : {}),
       async advanceTo(target) {
         const dest = Math.max(now, target);
+        if (stepFrames) await waitIdle();
+        frameBase = dest;
+        frameIndex = 0;
         advanceTo(dest);
         await sendToWorkers({ type: 'advance', to: dest });
         advanceTo(dest);
+        if (stepFrames) await waitIdle();
         return now;
       },
       async advance(ms) {
@@ -375,17 +844,45 @@ function clockSource(channelName, origin, initialNow, assignedId) {
     self.__juiClock = clockApi;
     if (isPage) {
       const RealWorker = self.Worker;
+      if (stepFrames) {
+        const realWorkerPost = RealWorker.prototype.postMessage;
+        RealWorker.prototype.postMessage = function (...args) {
+          const id = this.__clockWorkerId;
+          const counted = id !== undefined && !deadIds.has(id);
+          if (counted) sentToWorker.set(id, (sentToWorker.get(id) ?? 0) + 1);
+          try {
+            return realWorkerPost.apply(this, args);
+          } catch (error) {
+            if (counted) sentToWorker.set(id, (sentToWorker.get(id) ?? 1) - 1);
+            throw error;
+          }
+        };
+      }
       self.Worker = class extends RealWorker {
         constructor(url, options) {
           const id = nextWorker++;
-          const boot = `(${bootClock.toString()})(${JSON.stringify(name)}, ${JSON.stringify(baseOrigin)}, ${now}, ${id});`;
+          const boot = `(${bootClock.toString()})(${JSON.stringify(name)}, ${JSON.stringify(baseOrigin)}, ${now}, ${id}, ${stepFrames}, 0);`;
           const bootUrl = URL.createObjectURL(new Blob([boot], { type: 'text/javascript' }));
           const entry = `import ${JSON.stringify(bootUrl)};\nimport ${JSON.stringify(String(url))};\n`;
           const entryUrl = URL.createObjectURL(new Blob([entry], { type: 'text/javascript' }));
           super(entryUrl, options);
           this.__clockWorkerId = id;
           this.__clockUrls = [bootUrl, entryUrl];
-          this.addEventListener('error', () => dropWorker(id), { once: true });
+          if (stepFrames) {
+            pendingWorkers.add(id);
+            if (realAddListener) {
+              realAddListener.call(this, 'message', function juiClockOnWorkerMessage() {
+                afterMicrotasks(function juiClockOnWorkerMessageDone() {
+                  if (deadIds.has(id)) return;
+                  handledFromWorker.set(id, (handledFromWorker.get(id) ?? 0) + 1);
+                  notifyState();
+                });
+              });
+              realAddListener.call(this, 'error', () => dropWorker(id), { once: true });
+            }
+          } else {
+            this.addEventListener('error', () => dropWorker(id), { once: true });
+          }
         }
         terminate() {
           dropWorker(this.__clockWorkerId);
@@ -397,16 +894,23 @@ function clockSource(channelName, origin, initialNow, assignedId) {
       channel.postMessage({ type: 'hello', from: workerId });
     }
   }
-  return `(${bootClock.toString()})(${JSON.stringify(channelName)}, ${JSON.stringify(origin)}, ${Number(initialNow)}, ${Number(assignedId)});`;
+  return `(${bootClock.toString()})(${JSON.stringify(channelName)}, ${JSON.stringify(origin)}, ${Number(initialNow)}, ${Number(assignedId)}, ${Boolean(ownFrames)}, ${Number(a11yStep)});\n//# sourceURL=jui-test-clock`;
 }
 
-export async function installClock(session, { origin = 1766000000000, channel = 'jui-test-clock' } = {}) {
-  const source = clockSource(channel, origin, 0, 0);
+export async function installClock(session, { origin = 1766000000000, channel = 'jui-test-clock', ownFrames = false, a11yStep = ownFrames ? 0.25 : 0 } = {}) {
+  const source = clockSource(channel, origin, 0, 0, ownFrames, a11yStep);
   await session.send('Page.addScriptToEvaluateOnNewDocument', { source });
+  const tag = ownFrames ? '\n//# sourceURL=jui-test-clock' : '';
   return {
-    now: () => evaluate(session, 'self.__juiClock.now()'),
-    advance: (ms) => evaluate(session, `self.__juiClock.advance(${Number(ms)})`),
-    advanceTo: (target) => evaluate(session, `self.__juiClock.advanceTo(${Number(target)})`),
+    now: () => evaluate(session, `self.__juiClock.now()${tag}`),
+    advance: (ms) => evaluate(session, `self.__juiClock.advance(${Number(ms)})${tag}`),
+    advanceTo: (target) => evaluate(session, `self.__juiClock.advanceTo(${Number(target)})${tag}`),
+    ...(ownFrames ? {
+      frame: () => evaluate(session, `self.__juiClock.frame()${tag}`),
+      idle: () => evaluate(session, `self.__juiClock.idle()${tag}`),
+      events: () => evaluate(session, `self.__juiClock.events()${tag}`),
+      waitEvents: (targets, rejectIf = null) => evaluate(session, `self.__juiClock.waitEvents(${JSON.stringify(targets)}, ${JSON.stringify(rejectIf)})${tag}`),
+    } : {}),
   };
 }
 
