@@ -117,8 +117,7 @@ SdkPoint form_field_draw(SdkNode node, uint32_t label, SdkPoint point, SdkSize s
 }
 
 SdkPoint form_field_marked(SdkNode node, uint32_t label, FormBox box, uint32_t extra) {
-    FormBox control = {box.point, sdk_size(sdk_width(box.size), sdk_token(sdk_token_control_height))};
-    return framed(node, label, control, extra);
+    return framed(node, label, box, extra);
 }
 
 SdkPoint form_field_box(SdkNode node, uint32_t label, SdkPoint point, SdkSize size) {
@@ -128,8 +127,9 @@ SdkPoint form_field_box(SdkNode node, uint32_t label, SdkPoint point, SdkSize si
 SdkPoint form_field_box_marked(SdkNode node, uint32_t label, FormBox box, uint32_t extra) {
     SdkPoint point = box.point;
     uint32_t top = sdk_top(point) + form_field_line(node, label);
-    sdk_focus(node, sdk_point(sdk_left(point), top), sdk_size(sdk_width(box.size), sdk_token(sdk_token_control_height)));
-    return form_field_marked(node, label, box, extra);
+    SdkSize control = sdk_size(sdk_width(box.size), sdk_token(sdk_token_control_height));
+    sdk_focus(node, sdk_point(sdk_left(point), top), control);
+    return form_field_marked(node, label, (FormBox){point, control}, extra);
 }
 
 uint32_t form_states(SdkNode node) {

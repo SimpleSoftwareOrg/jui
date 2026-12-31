@@ -318,6 +318,8 @@ typedef struct {
 } WhenView;
 
 bool form_when_with_time(SdkNode node);
+bool form_when_two_lines(SdkNode node, uint32_t width);
+uint32_t form_when_field_height(SdkNode node, uint32_t width);
 bool form_when_disabled(SdkNode node);
 bool form_when_open(SdkNode node);
 uint32_t form_when_pack(uint32_t serial, uint32_t minutes, bool has_time);
