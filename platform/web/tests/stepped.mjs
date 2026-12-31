@@ -26,6 +26,15 @@ export async function during(clock, asked) {
 // that gives none for 40 ms is one that lost it, and JUI goes on without (render_host.js).
 export const pass = (clock, milliseconds) => step(clock, Math.ceil(milliseconds / frameMs));
 
+// That time too, with a frame only where one is asked for: from timer to timer. What would happen in it happens as well, for fewer steps.
+export async function goOn(clock, milliseconds) {
+  const end = await clock.now() + milliseconds;
+  for (let state = await clock.idle(); state.now < end; state = await clock.idle()) {
+    if (state.pendingRaf) await clock.frame();
+    else await clock.advanceTo(Math.min(end, ...state.timers.map(({ due }) => due)));
+  }
+}
+
 // Until no animation frame is asked for and no timer is due within `quiet` ms. The time jumps to the next timer, frames are given one by one.
 export async function settle(clock, { quiet = quietMs } = {}) {
   for (let steps = 0; steps < settleSteps; steps++) {
@@ -52,6 +61,54 @@ export async function arrives(session, clock, expression) {
   while (!await evaluate(session, expression)) await clock.frame();
 }
 
+// What a server in front of a page has to say about its answers, when it is late by the page's time: an answer lies between `begins` and `ends`,
+// `later` holds one back, and `quiet` comes when none is being given.
+export function answers() {
+  let [now, running, waits, calm] = [0, 0, [], []];
+  const all = { moves: 0 };
+  all.begins = () => { running++; all.moves++; };
+  all.ends = () => { all.moves++; if (!--running) calm.splice(0).forEach((tell) => tell()); };
+  all.until = (promise) => { all.ends(); return promise.then(all.begins); };
+  all.later = (milliseconds) => { const due = now + milliseconds; return all.until(new Promise((go) => { waits.push({ due, go }); })); };
+  all.quiet = () => (running ? new Promise((resolve) => { calm.push(resolve); }) : null);
+  all.tick = (time) => {
+    now = time;
+    const due = waits.filter((each) => each.due <= now);
+    waits = waits.filter((each) => each.due > now);
+    due.forEach(({ go }) => go());
+  };
+  return all;
+}
+
+// The time of a page behind such a server (installClock with `lateFiles`). A step is a frame while something is on its way or is to be drawn, or
+// a jump over the pauses in which nothing happens.
+const calmSteps = 10;
+const jumpMs = 250;
+export function behind(clock, server) {
+  let [now, moves, calm] = [0, 0, 0];
+  const go = async () => {
+    await server.quiet();
+    const { pendingRaf } = await clock.idle();
+    calm = server.moves === moves ? calm + 1 : 0;
+    moves = server.moves;
+    if (pendingRaf || calm < calmSteps) await clock.frame();
+    else await clock.advance(jumpMs);
+    now = await clock.now();
+    server.tick(now);
+  };
+  return {
+    pass: async (milliseconds) => { for (const end = now + milliseconds; now < end;) await go(); },
+    // `every`: a question that takes the browser long is asked once in so many steps. `wait` is of the page's time: a red run ends there.
+    becomes: async (holds, every = 1, wait = 300000) => {
+      for (const end = now + wait; now < end;) {
+        if (await holds()) return true;
+        for (let steps = 0; steps < every; steps++) await go();
+      }
+      return holds();
+    },
+  };
+}
+
 // Does `change` to the page and waits until its observers were told of it (ResizeObserver): the browser tells them in frames of its own.
 export async function observed(session, change) {
   await evaluate(session, `${change}; new Promise((resolve) => { const { realRaf } = self.__juiClock; realRaf(() => realRaf(() => resolve(true))); })`);
@@ -71,6 +128,18 @@ export async function open(session, clock, url, { what = 'the page', streamed = 
   await until(session, `window.juiMessages.some((message) => message.type === 'a11y' && message.nodes?.length === 0) || null`, `${what}: the mirror`);
   if (typing) await evaluate(session, `import(new URL('js/text_input.js', location.href).href).then(() => true)`);
   await clock.idle();
+}
+
+// The same for a page of scenario.html that a plan drives, with the messages of its first group. `shows` holds when the accessibility mirror,
+// whose file comes over the network, has what the test begins with.
+export async function openPlan(session, clock, url, shows) {
+  await session.send('Page.navigate', { url });
+  await until(session, 'window.runner ? "x" : null', 'the scenario page');
+  const refused = await during(clock, evaluate(session, 'window.runner.then((runner) => runner.error || "")'));
+  if (refused) throw new Error(refused);
+  await during(clock, evaluate(session, 'window.runner.then((runner) => runner.messages("group-0.jsonl")).then(() => true)'));
+  await arrives(session, clock, shows);
+  await settle(clock);
 }
 
 const heard = { touchStart: ['pointerdown', 'touchstart'], touchMove: ['pointermove', 'touchmove'], touchEnd: ['pointerup', 'touchend'], click: ['pointerup', 'touchend', 'click'] };

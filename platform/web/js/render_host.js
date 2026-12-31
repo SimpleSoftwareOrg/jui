@@ -682,11 +682,10 @@ const deviceTries = 5;
 const lasting = 60000;
 
 async function followDevice(state, message) {
-  for (let tried = 0, since = 0;; tried++) {
+  for (let tried = 0;; tried++) {
     await state.gpu.deviceLost;
     // What is pressed from here on, on a page that shows nothing, counts for nothing (#1414).
     state.exports.jui_web_device_lost(performance.now() + state.clockShift / 1000);
-    if (now() - since > lasting) tried = 0;
     if (tried === deviceTries) state.post({ type: 'error', error: 'graphics: lost', lost: true });
     await new Promise((done) => {
       whenBack(() => { tried = 0; done(); });
@@ -695,11 +694,14 @@ async function followDevice(state, message) {
     });
     try {
       await reopenDevice(state, message);
-      since = now();
+      const since = now();
       state.exports.jui_web_device_returned();
       // A frame that was asked for on the old canvas may never come.
       state.scheduled = false;
       wake(state);
+      // The tries begin anew once, after a device that lasted, not in each round of a loss.
+      await state.gpu.deviceLost;
+      if (now() - since > lasting) tried = -1;
     } catch {}
   }
 }

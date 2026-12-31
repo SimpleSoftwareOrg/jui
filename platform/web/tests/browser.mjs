@@ -32,19 +32,14 @@ function bundledSwiftshader() {
   return icd;
 }
 
-// `delay` holds every answer back that many milliseconds, as a slow line does, for the workers too (Chrome's own network emulation is the
-// page's only). `cacheable` answers as a static host does (GitHub Pages: ten minutes), where the default makes every load fetch anew.
-// `tls` ({ key, cert }) serves HTTPS with HTTP/2, as a static host does: HTTP/1.1 holds a browser to six requests at once. server.log has
-// each request with the times it came and was answered. A test may set server.absent (what answers 404) and server.before (awaited before a file is answered).
-export function serve(root, { delay = 0, cacheable = false, tls = null } = {}) {
+// `cacheable` answers as a static host does (GitHub Pages: ten minutes), where the default makes every load fetch anew.
+// `tls` ({ key, cert }) serves HTTPS with HTTP/2, as a static host does: HTTP/1.1 holds a browser to six requests at once. A test may set
+// server.absent (what answers 404) and server.before (awaited before a file is answered: a promise holds it back).
+export function serve(root, { cacheable = false, tls = null } = {}) {
   const requests = [];
-  const log = [];
   const posts = new Map();
   const answer = async (request, response) => {
     requests.push(request.url);
-    const entry = { url: request.url, from: performance.now() };
-    log.push(entry);
-    response.on('finish', () => { entry.to = performance.now(); });
     const url = new URL(request.url, 'http://x').pathname;
     if (request.method === 'POST') {
       const parts = [];
@@ -61,7 +56,6 @@ export function serve(root, { delay = 0, cacheable = false, tls = null } = {}) {
     try {
       await server.before?.(url);
       const body = await readFile(path);
-      if (delay) await sleep(delay);
       response.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'cache-control': /\.[0-9a-f]{12}\.wasm$/.test(path) ? 'public, max-age=31536000, immutable' : cacheable ? 'max-age=600' : 'no-store',
         ...(isolated ? isolation : {}) });
       response.end(body);
@@ -75,7 +69,6 @@ export function serve(root, { delay = 0, cacheable = false, tls = null } = {}) {
   };
   const server = tls ? createSecureServer(tls, answer) : createServer(answer);
   server.requests = requests;
-  server.log = log;
   server.posts = posts;
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
@@ -256,8 +249,8 @@ export async function until(session, expression, third, fourth, fifth = outerWai
     : `timeout waiting for ${what} after ${Date.now() - started} ms: ${state}, last console error: ${error}`);
 }
 
-function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11yStep = 0, workerOrigins = false) {
-  function bootClock(name, baseOrigin, startNow, fixedId, stepFrames, a11yNowStep = 0, ownOrigins = false) {
+function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11yStep = 0, workerOrigins = false, lateFiles = false) {
+  function bootClock(name, baseOrigin, startNow, fixedId, stepFrames, a11yNowStep = 0, ownOrigins = false, filesWait = false) {
     // A worker counts from its own start when `ownOrigins` says so: `born` is that moment on the page's clock, which `now` is everywhere.
     const born = ownOrigins && !self.document ? startNow : 0;
     let now = startNow;
@@ -292,6 +285,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
     const pendingProbes = new Map();
     const changeWaiters = [];
     const seenPorts = new WeakSet();
+    const deafPorts = new Set();
     const closedPorts = new WeakSet();
     const realPortPost = typeof self.MessagePort === 'function' ? self.MessagePort.prototype.postMessage : null;
     const realPortOnMessage = typeof self.MessagePort === 'function' ? Object.getOwnPropertyDescriptor(self.MessagePort.prototype, 'onmessage') : null;
@@ -414,6 +408,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         handledFromPage,
         portSent,
         portHandled,
+        deaf: deafPorts.size,
         pendingAsync,
         inRaf,
         ringPending,
@@ -480,6 +475,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         timerFires,
         portSent,
         portHandled,
+        deaf: deafPorts.size,
         sentToWorker: new Map(sentToWorker),
         handledFromWorker: new Map(handledFromWorker),
         pendingRaf: rafCallbacks.size,
@@ -488,7 +484,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       return { pageState, workerStates };
     };
     const isIdle = ({ pageState, workerStates }) => {
-      if (pageState.pendingWorkerCount || pageState.pendingAsync || pageState.inRaf || pageState.ringPending) return false;
+      if ((pageState.pendingWorkerCount && !filesWait) || pageState.pendingAsync || pageState.inRaf || pageState.ringPending) return false;
       if (workerStates.size !== pageState.liveIds.length) return false;
       let totalPortSent = pageState.portSent;
       let totalPortHandled = pageState.portHandled;
@@ -500,7 +496,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         totalPortSent += state.portSent;
         totalPortHandled += state.portHandled;
       }
-      return totalPortSent === totalPortHandled;
+      return totalPortSent === totalPortHandled || (totalPortSent > totalPortHandled && [pageState, ...workerStates.values()].some(({ deaf }) => deaf));
     };
     const sameSnapshot = (first, second) => {
       if (!first || !second) return false;
@@ -678,6 +674,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         const watchPort = (port) => {
           if (seenPorts.has(port)) return;
           seenPorts.add(port);
+          deafPorts.delete(port);
           realAddListener.call(port, 'message', onPortMessage);
         };
         const realPortClose = self.MessagePort.prototype.close;
@@ -773,7 +770,8 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       }
       if (!isPage) {
         if (realAddListener) {
-          realAddListener.call(self, 'message', function juiClockOnPageMessage() {
+          realAddListener.call(self, 'message', function juiClockOnPageMessage({ ports }) {
+            if (filesWait) for (const port of ports) if (!seenPorts.has(port)) deafPorts.add(port);
             afterMicrotasks(function juiClockOnPageMessageDone() {
               handledFromPage += 1;
               notifyState();
@@ -861,7 +859,17 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       const RealWorker = self.Worker;
       if (stepFrames) {
         const realWorkerPost = RealWorker.prototype.postMessage;
+        if (filesWait) {
+          const RealChannel = self.MessageChannel;
+          self.MessageChannel = class extends RealChannel {
+            constructor() {
+              super();
+              deafPorts.add(this.port1).add(this.port2);
+            }
+          };
+        }
         RealWorker.prototype.postMessage = function (...args) {
+          if (filesWait) for (const given of args[1]?.transfer ?? args[1] ?? []) deafPorts.delete(given);
           const id = this.__clockWorkerId;
           const counted = id !== undefined && !deadIds.has(id);
           if (counted) sentToWorker.set(id, (sentToWorker.get(id) ?? 0) + 1);
@@ -876,7 +884,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       self.Worker = class extends RealWorker {
         constructor(url, options) {
           const id = nextWorker++;
-          const boot = `(${bootClock.toString()})(${JSON.stringify(name)}, ${JSON.stringify(baseOrigin)}, ${now}, ${id}, ${stepFrames}, 0, ${ownOrigins});`;
+          const boot = `(${bootClock.toString()})(${JSON.stringify(name)}, ${JSON.stringify(baseOrigin)}, ${now}, ${id}, ${stepFrames}, 0, ${ownOrigins}, ${filesWait});`;
           const bootUrl = URL.createObjectURL(new Blob([boot], { type: 'text/javascript' }));
           const entry = `import ${JSON.stringify(bootUrl)};\nimport ${JSON.stringify(String(url))};\n`;
           const entryUrl = URL.createObjectURL(new Blob([entry], { type: 'text/javascript' }));
@@ -909,13 +917,15 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       channel.postMessage({ type: 'hello', from: workerId });
     }
   }
-  return `(${bootClock.toString()})(${JSON.stringify(channelName)}, ${JSON.stringify(origin)}, ${Number(initialNow)}, ${Number(assignedId)}, ${Boolean(ownFrames)}, ${Number(a11yStep)}, ${Boolean(workerOrigins)});\n//# sourceURL=jui-test-clock`;
+  return `(${bootClock.toString()})(${JSON.stringify(channelName)}, ${JSON.stringify(origin)}, ${Number(initialNow)}, ${Number(assignedId)}, ${Boolean(ownFrames)}, ${Number(a11yStep)}, ${Boolean(workerOrigins)}, ${Boolean(lateFiles)});\n//# sourceURL=jui-test-clock`;
 }
 
 // `startedAt`: the page's scripts run that many ms after its document began, as on a slow line. `workerOrigins`: a worker's times count from its
 // own start, as a browser has it; without it they are the page's.
-export async function installClock(session, { origin = 1766000000000, channel = 'jui-test-clock', ownFrames = false, a11yStep = ownFrames ? 0.25 : 0, startedAt = 0, workerOrigins = false } = {}) {
-  const source = clockSource(channel, origin, startedAt, 0, ownFrames, a11yStep, workerOrigins);
+// `lateFiles`: a server refuses or holds back files, for as long as the time says. A worker that waits for one is not there yet, or it or the page does
+// not listen to a port: neither is then something the page still does, or the time could never go on.
+export async function installClock(session, { origin = 1766000000000, channel = 'jui-test-clock', ownFrames = false, a11yStep = ownFrames ? 0.25 : 0, startedAt = 0, workerOrigins = false, lateFiles = false } = {}) {
+  const source = clockSource(channel, origin, startedAt, 0, ownFrames, a11yStep, workerOrigins, lateFiles);
   const added = await session.send('Page.addScriptToEvaluateOnNewDocument', { source });
   const tag = ownFrames ? '\n//# sourceURL=jui-test-clock' : '';
   return {
