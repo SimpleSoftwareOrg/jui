@@ -499,11 +499,11 @@ function sendActions(state) {
   urls.forEach((url) => state.post({ type: 'open_url', url }));
 }
 
-function frame(state) {
+function frame(state, stamp) {
   state.scheduled = false;
   if (state.holdsFrame) return;
   const tick = now();
-  state.frameBatch.frame(Math.round(performance.now() * 1000) + state.clockShift, Math.round(tick), ++state.framesRun);
+  state.frameBatch.frame(Math.round((stamp > 0 ? stamp : performance.now()) * 1000) + state.clockShift, Math.round(tick), ++state.framesRun);
   put(state, state.frameBatch.take());
   collect(state);
   deliver(state);
@@ -548,7 +548,7 @@ export function wake(state) {
   clearTimeout(state.wakeTimer);
   if (state.scheduled) return;
   state.scheduled = true;
-  state.raf(() => frame(state));
+  state.raf((stamp) => frame(state, stamp));
 }
 
 // Theme (docs/web-driver.md): config.theme (ant, material, work) and config.density (touch, comfortable, compact), before the first record.
@@ -794,12 +794,12 @@ const frameOwed = 40;
 let owed = false;
 
 function nextFrame(call) {
-  const give = () => call?.(clearTimeout(late), call = null);
+  const give = (stamp) => call?.(stamp, clearTimeout(late), call = null);
   const late = owed ? (fromPage('raf').then(give), 0) : setTimeout(() => {
     owed = true;
     fromPage('raf', 1).then(give);
   }, frameOwed);
-  requestAnimationFrame(() => give(owed = false));
+  requestAnimationFrame((stamp) => give(stamp, owed = false));
 }
 
 async function probe() {

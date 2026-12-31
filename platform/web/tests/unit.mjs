@@ -207,6 +207,18 @@ wake({
 });
 assert.deepEqual(sent, [[7, 9]]);
 
+const stamped = [];
+wake({
+  memory,
+  scheduled: false, clockShift: 500, framesRun: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), recordSources: silent(),
+  frameBatch: { frame: (time) => stamped.push(time), take: () => new Uint8Array(0) },
+  exports: { jui_web_inbox: () => 128, jui_web_frame: () => 0, jui_web_commands_take: () => 0, jui_web_outbox_take: () => 0 },
+  raf: (callback) => callback(12.5),
+  recordsReader: { arm: nothing },
+  inputReader: { arm: nothing },
+});
+assert.deepEqual(stamped, [13000]);
+
 // The agent's text and a key that reach one frame: the agent's is read first, and the answer to the page says that the key was read.
 const readerOf = (bytes) => ({ arm: nothing, drain: (into) => { const length = bytes.length; into.set(bytes); bytes = new Uint8Array(0); return length; } });
 const [agent, person] = [new RecordBatch(4096), new RecordBatch(4096)];
