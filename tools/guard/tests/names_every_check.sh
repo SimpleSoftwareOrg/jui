@@ -59,7 +59,8 @@ done < "$work/all.txt"
 
 : > "$work/pack.txt"
 if [ -s "$work/need.txt" ]; then
-  (cd "$root" && xargs -r -d '\n' tail -v -n +1 -- < "$work/need.txt") 2> "$work/read.err" \
+  # each file as its name behind "./" and its lines behind a blank, so that no line of a file can look like a name
+  (cd "$root" && sed 's|^|./|' "$work/need.txt" | xargs -r -d '\n' sed -s -n -e 1F -e 's/^/ /p' --) 2> "$work/read.err" \
     | tr '\0' '\001' > "$work/pack.txt" \
     || die "cannot read files: $(tr '\n' ' ' < "$work/read.err")"
 fi

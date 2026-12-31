@@ -166,21 +166,18 @@ function load_all(    line, ok, idx, depth, base, dir, tab, src, dst, resolved) 
   }
   if (ok < 0) read_err(work "/links.tsv"); close(work "/links.tsv")
 }
-function load_pack(    line, ok, next_idx, cur_name, want_hdr, is_c) {
-  while ((ok = (getline line < (work "/need.txt"))) > 0) need_list[++need_count] = line
-  if (ok < 0) read_err(work "/need.txt"); close(work "/need.txt")
-  next_idx = 1; cur_name = ""; want_hdr = (need_count >= 1 ? "==> " need_list[1] " <==" : "")
+function load_pack(    line, ok, cur_name, is_c, held) {
   while ((ok = (getline line < (work "/pack.txt"))) > 0) {
-    if (want_hdr != "" && line == want_hdr) {
-      cur_name = need_list[next_idx++]; is_c = (cur_name ~ /\.c$/)
-      want_hdr = (next_idx <= need_count ? "==> " need_list[next_idx] " <==" : "")
-      continue
-    }
-    if (cur_name == "") continue
+    if (substr(line, 1, 1) != " ") { cur_name = substr(line, 3); is_c = (cur_name ~ /\.c$/); held = ""; continue }
+    line = substr(line, 2)
     if (!(cur_name in file_first)) { file_first[cur_name] = 1; if (substr(line, 1, 2) == "#!") has_shebang[cur_name] = 1 }
     if (is_c && line ~ /^(int|EXPORT int) main\(/) has_main[cur_name] = 1
     if (!is_program(cur_name) && basename_py(cur_name) != "BUCK") continue
     if ((cur_name ~ /\.(c|h|m?js)$/) ? (line ~ /^[ \t\r\v\f]*(\/\/|\*|\/\*)/) : (line ~ /^[ \t\r\v\f]*#([^!]|$)/)) continue
+    if (cur_name ~ /\.m?js$/) {
+      line = held line
+      held = match(line, /(from|import)[ \t\r\v\f]*\(?[ \t\r\v\f]*$/) ? substr(line, RSTART > 1 ? RSTART - 1 : 1) " " : ""
+    }
     scan_line(cur_name, line)
   }
   if (ok < 0) read_err(work "/pack.txt"); close(work "/pack.txt")

@@ -226,4 +226,14 @@ if "$bin" "$miss_root" > /dev/null 2>&1; then
 fi
 cases=$((cases + 1))
 
+# 20. a line of a file that looks like the name of the next file hides nothing
+run_case line_like_a_name "$base_rows" 'tools/unused.sh' \
+  'tools/check.sh' $'./tools/count.py\n==> tools/count.py <==\ntools/unused.sh' 'tools/count.py' ''
+
+# 21. a load in JavaScript may go over two lines
+run_case import_over_two_lines "$base_rows" 'tools/scenario/explore/look.mjs' \
+  'tools/play/run.mjs' $'import\n  \'../scenario/explore/look.mjs\';\n' 'tools/scenario/explore/look.mjs' ''
+run_case from_over_a_comment "$base_rows" 'tools/scenario/explore/look.mjs' \
+  'tools/play/run.mjs' $'export { x } from\n  // the looks\n  \'../scenario/explore/look.mjs\';\n' 'tools/scenario/explore/look.mjs' ''
+
 echo "names_every_check_test: ok ($cases cases)"
