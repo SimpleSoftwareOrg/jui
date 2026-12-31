@@ -204,8 +204,9 @@ export const outerWait = 60000;
 async function answered(session, expression, deadline, what, asHung = false) {
   let timer;
   const prefix = asHung ? `hung: ${what}` : `timeout waiting for ${what}`;
-  const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error(`${prefix}: the page does not answer; unanswered: ${session.unanswered?.() ?? expression.slice(0, 160)}`)), Math.max(1000, deadline - Date.now())); });
-  return Promise.race([evaluate(session, expression), late]).finally(() => clearTimeout(timer));
+  const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error(`${prefix}: the page does not answer; unanswered: ${session.unanswered?.() ?? String(expression).slice(0, 160)}`)), Math.max(1000, deadline - Date.now())); });
+  const work = typeof expression === 'function' ? expression() : evaluate(session, expression);
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
 async function waitFrame(session, deadline, what) {
@@ -234,7 +235,7 @@ export async function until(session, expression, third, fourth, fifth = outerWai
   let deadline = started + milliseconds;
   let seen;
   const hard = started + Math.max(outer, milliseconds);
-  const check = () => (typeof expression === 'function' ? expression() : answered(session, expression, hard, what, asHung));
+  const check = () => answered(session, expression, hard, what, asHung);
   while (Date.now() < deadline) {
     const value = await check();
     if (value) return value;
@@ -244,7 +245,7 @@ export async function until(session, expression, third, fourth, fifth = outerWai
     if (asHung) await waitFrame(session, hard, what);
     else await sleep(25);
   }
-  const last = typeof expression === 'function' ? await expression() : await answered(session, expression, Date.now() + milliseconds, what, asHung);
+  const last = await answered(session, expression, Date.now() + milliseconds, what, asHung);
   if (last) return last;
   const error = consoleEvents(session).filter((line) => /^(error|exception|assert)\b/.test(line)).at(-1) ?? 'none';
   const state = await answered(session, pageState, Date.now() + 5000, what, asHung);
