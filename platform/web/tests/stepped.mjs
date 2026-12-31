@@ -7,6 +7,10 @@ export const frameMs = 1000 / 60;
 const quietMs = 1000;
 const settleSteps = 3000;
 const firstFrames = 60;
+const readsMost = 40;
+const backFrames = 600; // the pause before a try for new graphics grows with each loss
+const realEvery = 20; // so many frames of the test have one of the browser's own beside them: new graphics take it time
+const barMs = 3000; // the scroll bar goes some time after the last turn of the wheel
 
 export async function step(clock, count = 1) {
   let state;
@@ -110,8 +114,46 @@ export function behind(clock, server) {
 }
 
 // Does `change` to the page and waits until its observers were told of it (ResizeObserver): the browser tells them in frames of its own.
-export async function observed(session, change) {
-  await evaluate(session, `${change}; new Promise((resolve) => { const { realRaf } = self.__juiClock; realRaf(() => realRaf(() => resolve(true))); })`);
+export const observed = (session, change) => evaluate(session, `${change}; new Promise((resolve) => { const { realRaf } = self.__juiClock; realRaf(() => realRaf(() => resolve(true))); })`);
+export const realFrame = (session) => observed(session, '');
+
+// The browser puts a frame of the worker on the screen in a frame of its own.
+export async function picture(session) {
+  await realFrame(session);
+  return (await session.send('Page.captureScreenshot', { format: 'png' })).result.data;
+}
+
+// The picture of a page at rest: two that follow each other are the same.
+export async function steady(session, clock) {
+  await settle(clock, { quiet: barMs });
+  let last = null;
+  for (let reads = 0; reads < readsMost; reads++) {
+    const next = await picture(session);
+    if (next === last) return next;
+    last = next;
+  }
+  throw new Error(`no two equal pictures in ${readsMost} of a page at rest`);
+}
+
+// The browser may go on showing the last picture of a device that is gone: only a frame drawn after `seen` says that the page is back.
+export const drawn = (session) => evaluate(session, 'window.juiMessages.filter((message) => message.type === "frame").length');
+
+export async function soon(session, clock, happened) {
+  for (let frames = 0; frames < backFrames; frames++) {
+    if (await happened()) return true;
+    if (frames % realEvery === realEvery - 1) await realFrame(session);
+    await clock.frame();
+  }
+  return happened();
+}
+
+export async function comesTo(session, clock, wanted, seen) {
+  if (!await soon(session, clock, async () => await drawn(session) > seen)) return false;
+  for (let reads = 0; reads < readsMost; reads++) {
+    if (await steady(session, clock) === wanted) return true;
+    await clock.frame();
+  }
+  return false;
 }
 
 export const has = (type) => `window.juiMessages.some((message) => message.type === ${JSON.stringify(type)})`;
