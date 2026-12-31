@@ -3,14 +3,14 @@
 # (`-gpu swiftshader_indirect`, never the host GPU), 2 GiB of guest memory and 4 cores (the emulator process stays under 4 GiB of the
 # 8 GiB a command may use). The emulator, platform-tools and the Google APIs system image come from dl.google.com at pinned versions,
 # each checked against its SHA-1 before it is unpacked into JUI_ANDROID_CACHE (about 5 GB unpacked); the AVD is written by hand (no
-# avdmanager). Needs KVM (/dev/kvm readable and writable), unzip or python3, curl. `start` returns when the system has booted and prints
-# the boot time; `stop` ends the emulator and the adb server. ANDROID_ADB_SERVER_PORT (default 5037) is honoured.
+# avdmanager). Needs KVM (/dev/kvm readable and writable), unzip or python3, curl. `start` returns when the system has booted;
+# `stop` ends the emulator and the adb server. ANDROID_ADB_SERVER_PORT (default 5037) is honoured.
 set -euo pipefail
 cache="${JUI_ANDROID_CACHE:?set JUI_ANDROID_CACHE to a cache directory}"
 sdk="$cache/emulator-sdk"
 avd_home="$cache/emulator-avd"
 log="$cache/emulator.log"
-boot_limit=600
+boot_hang_limit=600
 export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk" ANDROID_AVD_HOME="$avd_home" ANDROID_EMULATOR_HOME="$cache/emulator-home"
 export ANDROID_USER_HOME="$cache/emulator-home"
 export PATH="$sdk/platform-tools:$sdk/emulator:$PATH"
@@ -82,16 +82,16 @@ start() {
   [ -r /dev/kvm ] && [ -w /dev/kvm ] || { echo "emulator: /dev/kvm is not usable" >&2; exit 1; }
   fetch
   write_avd
-  local began=$SECONDS
   adb start-server > /dev/null 2>&1
   nohup setsid emulator -avd jui -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 -memory 2048 \
     -no-metrics > "$log" 2>&1 &
-  adb wait-for-device
-  until [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ]; do
-    [ $((SECONDS - began)) -lt "$boot_limit" ] || { tail -n 40 "$log" >&2; echo "emulator: no boot in ${boot_limit}s" >&2; exit 1; }
-    sleep 2
-  done
-  echo "emulator: booted in $((SECONDS - began))s"
+  timeout "$boot_hang_limit" bash -c '
+    adb wait-for-device
+    until [ "$(adb shell getprop sys.boot_completed 2> /dev/null | tr -d "\r")" = 1 ]; do
+      sleep 2
+    done
+  ' || { tail -n 40 "$log" >&2; echo "emulator: hung: no boot in ${boot_hang_limit}s" >&2; exit 1; }
+  echo "emulator: booted"
 }
 
 stop() {

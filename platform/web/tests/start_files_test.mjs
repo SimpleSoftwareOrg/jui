@@ -17,20 +17,20 @@
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { crc32, deflateSync } from 'node:zlib';
-import { evaluate, launch, serve, until } from './browser.mjs';
+import { evaluate, frames, installClock, launch, serve, until } from './browser.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 process.setMaxListeners(0);
-const faster = 10;
-const lateMs = 5000 / faster;
+const lateMs = 5000;
 const drops = 6;
-const dropMs = 3000 / faster;
+const dropMs = 3000;
+const quietMs = 10000;
+const firstPauseMs = 500;
 const tries = 5;
 const beside = 4;
-const wait = 60000; // only how long a red run takes: the picture has come after 6 s, and after 26 s on a machine with far too much to do
-const headerFonts = 152; // where JuiReplayHeader.fonts (core/replay/replay.h) begins
+const rest = 60000;
+const headerFonts = 152;
 const chart = 'io.github.simplesoftwareorg.jui.chart.v1';
 const messages = [
   { version: '1.0', createSurface: { surfaceId: 'main', catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json' } },
@@ -75,18 +75,6 @@ const back = [
   { file: 'a11y.js', told: named('a11y.js'), holds: (session) => evaluate(session, `performance.getEntriesByType('resource').some((entry) => entry.name.includes('/a11y.js') && entry.responseStatus === 200)`) },
 ];
 
-// The timers of the page and of its workers, `faster` times as fast. The module worker of the driver is started through this one.
-const quick = `const [real, stop] = [self.setTimeout.bind(self), AbortSignal.timeout.bind(AbortSignal)];
-self.setTimeout = (call, delay = 0, ...given) => real(call, delay / ${faster}, ...given);
-AbortSignal.timeout = (delay) => stop(delay / ${faster});
-if (self.document) {
-  const Real = self.Worker;
-  self.Worker = class extends Real {
-    constructor(url, options) { super(URL.createObjectURL(new Blob([[import.meta.url, String(url)].map((each) => 'import ' + JSON.stringify(each) + ';').join('')], { type: 'text/javascript' })), options); }
-  };
-}`;
-
-// A picture of 40 by 40 in one colour.
 function photo() {
   const chunk = (name, data) => {
     const body = Buffer.concat([Buffer.from(name), data]);
@@ -106,43 +94,73 @@ function writePage() {
   writeFileSync(join(base, 'page.jsonl'), messages.map((message) => `${JSON.stringify(message)}\n`).join(''));
   writeFileSync(join(base, 'party.jsonl'), party.map((message) => `${JSON.stringify(message)}\n`).join(''));
   writeFileSync(join(base, 'photo.png'), photo());
-  writeFileSync(join(stage, 'quick.js'), quick);
   const page = readFileSync(join(stage, 'index.html'), 'utf8');
   const tag = /<script type="module" src="([^"]+)"><\/script>/;
   if (!tag.test(page)) throw new Error('index.html has no module script');
-  writeFileSync(join(stage, 'quick_index.html'), page.replace(tag, (whole, source) => `<script type="module">import './quick.js'; await import('./${source}'); window.juiReady.catch((error) => { window.refusedToStart = String(error); });</script>`));
+  writeFileSync(join(stage, 'quick_index.html'), page.replace(tag, (whole, source) => `<script type="module">await import('./${source}'); window.juiReady.catch((error) => { window.refusedToStart = String(error); });</script>`));
   writeFileSync(join(stage, 'quick_tile.html'), readFileSync(join(stage, 'quick_index.html'), 'utf8').replace('</style>', 'body{height:3000px}canvas{width:300px;height:300px}</style>'));
 }
 
-// The server in front of the stage. `spoil(name, times)` says what becomes of the request: nothing, 'refuse', 'absent', 'late', 'drops', 'never' or
-// 'held': a byte at a time until the test lets go.
 async function spoiler(inner, spoil) {
-  const state = { spoil, asked: new Map(), held: true };
+  let releaseHeld;
+  const heldPromise = new Promise((resolve) => { releaseHeld = resolve; });
+  const askWaiters = [];
+  const state = {
+    spoil,
+    asked: new Map(),
+    held: true,
+    inFlight: 0,
+    lateQueue: [],
+    releaseHeld: () => { state.held = false; releaseHeld(); },
+    flushLate: () => { for (const resume of state.lateQueue.splice(0)) resume(); },
+    park: () => new Promise((resolve) => state.lateQueue.push(resolve)),
+    waitAsked: (name, count) => ((state.asked.get(name) ?? 0) >= count ? Promise.resolve()
+      : new Promise((resolve) => askWaiters.push({ name, count, resolve }))),
+  };
+  const notifyAsked = (name, times) => {
+    for (let index = askWaiters.length - 1; index >= 0; index--) {
+      const waiter = askWaiters[index];
+      if (waiter.name === name && times >= waiter.count) {
+        askWaiters.splice(index, 1);
+        waiter.resolve();
+      }
+    }
+  };
   const outer = createServer(async (request, response) => {
     const name = basename(request.url.split('?')[0]);
-    const byPage = request.headers['sec-fetch-dest'] === 'script' && !request.headers.referer?.includes('blob:') && /quick_(index|tile)/.test(request.headers.referer);
-    const times = (state.asked.get(name) ?? 0) + (byPage ? 0 : 1); // a preload line of the page is not one of the driver's tries
+    const byPage = request.headers['sec-fetch-dest'] === 'script' && !request.headers.referer?.includes('blob:') && /(quick_)?(index|tile)\.html/.test(request.headers.referer ?? '');
+    const times = (state.asked.get(name) ?? 0) + (byPage ? 0 : 1);
     state.asked.set(name, times);
+    notifyAsked(name, times);
     const fate = byPage ? '' : state.spoil(name, times);
     if (fate === 'never') return;
-    if (fate === 'late') await sleep(lateMs);
+    if (fate === 'late') await state.park();
     if (fate === 'refuse') { response.writeHead(503); response.end(); return; }
     if (fate === 'absent') { response.writeHead(404); response.end(); return; }
-    // A kept connection that the inner server closes in the same moment fails the fetch: the second one opens its own.
-    const get = () => fetch(`http://127.0.0.1:${inner.address().port}${request.url}`);
-    const reply = await get().catch(get);
-    response.writeHead(reply.status, Object.fromEntries([...reply.headers].filter(([key]) => ['content-type', 'cache-control'].includes(key))));
-    let bytes = Buffer.from(await reply.arrayBuffer());
-    if (name === 'page.jsonl') bytes = Buffer.from(String(bytes).replace('ORIGIN', `http://${request.headers.host}`));
-    for (; fate === 'held' && state.held && bytes.length > 1; bytes = bytes.subarray(1)) {
-      response.write(bytes.subarray(0, 1));
-      await sleep(dropMs);
+    state.inFlight++;
+    try {
+      const get = () => fetch(`http://127.0.0.1:${inner.address().port}${request.url}`);
+      const reply = await get().catch(get);
+      response.writeHead(reply.status, Object.fromEntries([...reply.headers].filter(([key]) => ['content-type', 'cache-control'].includes(key))));
+      let bytes = Buffer.from(await reply.arrayBuffer());
+      if (name === 'page.jsonl') bytes = Buffer.from(String(bytes).replace('ORIGIN', `http://${request.headers.host}`));
+      if (fate === 'held' && state.held && bytes.length > 1) {
+        response.write(bytes.subarray(0, 1));
+        bytes = bytes.subarray(1);
+        state.inFlight--;
+        await heldPromise;
+        state.inFlight++;
+      }
+      for (let drop = 0; fate === 'drops' && drop < drops; drop++) {
+        response.write(bytes.subarray(Math.floor(bytes.length * drop / drops), Math.floor(bytes.length * (drop + 1) / drops)));
+        state.inFlight--;
+        await state.park();
+        state.inFlight++;
+      }
+      response.end(fate === 'drops' ? '' : bytes);
+    } finally {
+      state.inFlight--;
     }
-    for (let drop = 0; fate === 'drops' && drop < drops; drop++) {
-      response.write(bytes.subarray(Math.floor(bytes.length * drop / drops), Math.floor(bytes.length * (drop + 1) / drops)));
-      await sleep(dropMs);
-    }
-    response.end(fate === 'drops' ? '' : bytes);
   });
   await new Promise((resolve) => outer.listen(0, '127.0.0.1', resolve));
   return { state, outer, port: outer.address().port };
@@ -162,9 +180,10 @@ const records = '&replay=none'; // the page loads the core with the ring, and se
 async function open(inner, spoil, page = 'quick_index.html', more = '', stream = 'page') {
   const { state, outer, port } = await spoiler(inner, spoil);
   const { chrome, session } = await launch(`${profile}-${opened++}`, icd);
+  const clock = await installClock(session);
   await session.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 420, deviceScaleFactor: 1, mobile: false });
   await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/${page}?debug&protocol=protocol.wasm&stream=start/${stream}.jsonl&render=worker&adapter=swiftshader&line=off${more}` });
-  return { session, asked: state.asked, release: () => { state.held = false; }, close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
+  return { session, clock, state, asked: state.asked, release: state.releaseHeld, close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
 }
 
 // The photo's red anywhere on the page: a picture that is still to come would make a wrong page the good one.
@@ -173,15 +192,15 @@ const photoShown = `jui.debug({ command: "pixels", points: ${JSON.stringify(poin
 
 async function good(inner) {
   const { session, close } = await open(inner, () => '', undefined, records);
-  await until(session, 'window.juiMessages?.some(({ type, loaded }) => type === "package" && loaded) && window.juiMessages.some(({ type }) => type === "fonts") || null', wait, 'the good page');
-  await until(session, photoShown, wait, 'the photo');
+  await until(session, 'window.juiMessages?.some(({ type, loaded }) => type === "package" && loaded) && window.juiMessages.some(({ type }) => type === "fonts") || null', 'the good page');
+  await until(session, photoShown, 'the photo');
   let [last, same] = ['', 0];
-  while (same < 5) {
+  await until(session, async () => {
     const now = await picture(session);
     same = now === last ? same + 1 : 0;
     last = now;
-    await sleep(100);
-  }
+    return same >= 5;
+  }, 'a steady good picture');
   const all = await told(session);
   const ring = await fontsInRing(session);
   close();
@@ -189,13 +208,32 @@ async function good(inner) {
   return { picture: last, fonts: ring };
 }
 
-async function becomes(session, holds) {
-  const deadline = Date.now() + wait;
-  while (Date.now() < deadline) {
+async function becomes(session, holds, what = 'condition') {
+  return until(session, holds, what).then(() => true, () => false);
+}
+
+async function pumpUntil(session, clock, state, holds, what, stepMs = null) {
+  return until(session, async () => {
     if (await holds()) return true;
-    await sleep(100);
-  }
-  return holds();
+    if (state.lateQueue.length > 0 && state.inFlight === 0) {
+      let seen = state.lateQueue.length;
+      for (;;) {
+        await frames(session, 2);
+        if (state.lateQueue.length === seen) break;
+        seen = state.lateQueue.length;
+      }
+      if (state.inFlight === 0) {
+        if (stepMs !== null) await clock.advance(stepMs);
+        state.flushLate();
+      }
+    } else if (state.inFlight === 0) {
+      await frames(session, 2);
+      if (state.inFlight === 0 && state.lateQueue.length === 0) {
+        await clock.advanceNext();
+      }
+    }
+    return holds();
+  }, what).then(() => true, () => false);
 }
 
 let failures = 0;
@@ -207,7 +245,7 @@ function check(what, ok, detail) {
 // A file that is not there. Without the core nothing is drawn, so this page is also what an empty one looks like.
 async function absent(inner) {
   const { session, asked, close } = await open(inner, (name) => (name === 'jui.wasm' ? 'absent' : ''), 'index.html');
-  const heard = await becomes(session, async () => named('jui.wasm')(await told(session)));
+  const heard = await becomes(session, async () => named('jui.wasm')(await told(session)), 'jui.wasm absent');
   check('a file that is not there: the host is told', heard, JSON.stringify(await told(session)));
   check('a file that is not there: asked for once', asked.get('jui.wasm') === 1, `asked ${asked.get('jui.wasm')} times`);
   check('a page that records nothing does not ask for the recording core', !asked.has('jui.recording.wasm'), `${asked.get('jui.recording.wasm')} times`);
@@ -219,7 +257,7 @@ async function absent(inner) {
 // A host that asks for a recording and does not ship its core: the page says which file is missing, and does not go on without a ring.
 async function noRecording(inner, empty) {
   const { session, asked, close } = await open(inner, (name) => (name === 'jui.recording.wasm' ? 'absent' : ''), 'index.html', records);
-  const heard = await becomes(session, async () => named('jui.recording.wasm')(await told(session)));
+  const heard = await becomes(session, async () => named('jui.recording.wasm')(await told(session)), 'jui.recording.wasm absent');
   check('the recording core is not there: the host is told its name', heard, JSON.stringify(await told(session)));
   check('the recording core is not there: the page does not start on the plain one', !asked.has('jui.wasm') && await picture(session) === empty, JSON.stringify([...asked]));
   close();
@@ -227,22 +265,23 @@ async function noRecording(inner, empty) {
 
 const spoiled = (name) => files.some(({ file }) => file === name);
 
-async function heals(inner, wanted, what, spoil) {
-  const began = Date.now();
-  const { session, asked, close } = await open(inner, (name, times) => (spoiled(name) ? spoil(times) : ''));
-  const same = await becomes(session, async () => await picture(session) === wanted);
-  check(`${what}: the good picture in the end, after ${Math.round((Date.now() - began) / 1000)} s`, same, `asked ${JSON.stringify([...asked].filter(([name]) => spoiled(name)))}, told ${JSON.stringify(await told(session)).slice(0, 400)}`);
+async function heals(inner, wanted, what, spoil, stepMs = null) {
+  const { session, clock, state, asked, close } = await open(inner, (name, times) => (spoiled(name) ? spoil(times) : ''));
+  const same = await pumpUntil(session, clock, state, async () => await picture(session) === wanted, what, stepMs);
+  check(`${what}: the good picture in the end`, same, `asked ${JSON.stringify([...asked].filter(([name]) => spoiled(name)))}, told ${JSON.stringify(await told(session)).slice(0, 400)}`);
   close();
 }
 
 async function never(inner, empty, { file, told: hears, drawn, askers = 1 }) {
-  const { session, asked, close } = await open(inner, (name) => (name === file ? 'never' : ''));
+  const { session, clock, state, asked, close } = await open(inner, (name) => (name === file ? 'never' : ''));
   if (hears) {
-    const heard = await becomes(session, async () => hears(await told(session), await evaluate(session, 'window.refusedToStart ?? ""')));
+    const heard = await pumpUntil(session, clock, state, async () => hears(await told(session), await evaluate(session, 'window.refusedToStart ?? ""')), `${file} told`);
     check(`${file} never answered: the host is told`, heard, JSON.stringify(await told(session)).slice(0, 300));
   }
-  if (drawn) check(`${file} never answered: the rest of the page is drawn`, await becomes(session, async () => ![empty, ''].includes(await picture(session))), 'the page stays empty');
-  const enough = await becomes(session, async () => asked.get(file) >= tries);
+  if (drawn) check(`${file} never answered: the rest of the page is drawn`, await pumpUntil(session, clock, state, async () => ![empty, ''].includes(await picture(session)), `${file} drawn`), 'the page stays empty');
+  const enough = await pumpUntil(session, clock, state, async () => (asked.get(file) ?? 0) >= tries, `${file} tries`);
+  await clock.advance(rest);
+  await frames(session, 5);
   check(`${file} never answered: asked for ${tries} times`, enough && asked.get(file) <= tries * askers, `${asked.get(file)} times`);
   close();
 }
@@ -250,49 +289,54 @@ async function never(inner, empty, { file, told: hears, drawn, askers = 1 }) {
 // A picture that is not there is asked for once. One refused as often as it is asked for stays grey, and comes when the person comes back.
 async function photoLater(inner, wanted) {
   const gone = await open(inner, (name) => (name === 'photo.png' ? 'absent' : ''), 'index.html');
-  await becomes(gone.session, async () => gone.asked.get('photo.png') > 0);
-  await sleep(2000);
+  await becomes(gone.session, async () => gone.asked.get('photo.png') > 0, 'absent photo asked');
+  await gone.clock.advance(rest);
+  await frames(gone.session, 5);
   check('a picture that is not there: asked for once', gone.asked.get('photo.png') === 1, `${gone.asked.get('photo.png')} times`);
   gone.close();
-  const { session, asked, close } = await open(inner, (name, times) => (name === 'photo.png' && times <= tries ? 'refuse' : ''), 'index.html');
-  await becomes(session, async () => asked.get('photo.png') === tries);
-  await sleep(2000);
+  const { session, clock, state, asked, close } = await open(inner, (name, times) => (name === 'photo.png' && times <= tries ? 'refuse' : ''), 'index.html');
+  await pumpUntil(session, clock, state, async () => (asked.get('photo.png') ?? 0) >= tries, 'photo refused five times');
+  await clock.advance(rest);
+  await frames(session, 5);
   check('a picture refused five times: grey, and not asked for again', asked.get('photo.png') === tries && await picture(session) !== wanted, `${asked.get('photo.png')} times`);
   await evaluate(session, 'dispatchEvent(new Event("visibilitychange"))');
-  check('a picture refused five times: it comes when the person comes back', await becomes(session, async () => await picture(session) === wanted), `${asked.get('photo.png')} times`);
+  check('a picture refused five times: it comes when the person comes back', await becomes(session, async () => await picture(session) === wanted, 'photo back'), `${asked.get('photo.png')} times`);
   close();
 }
 
 // What was refused five times is left alone, also while the page is hidden, and asked for again when the person comes back (#1253).
 const turn = (session, hidden) => evaluate(session, `Object.defineProperty(document, 'hidden', { configurable: true, value: ${hidden} }); dispatchEvent(new Event('visibilitychange'))`);
-const rest = 3000; // longer than all the pauses between the tries, `faster` times as fast
 
 async function comesBack(inner, wanted, { file, page, stream, told: hears, holds = async (session) => await picture(session) === wanted }) {
-  const { session, asked, close } = await open(inner, (name, times) => (name === file && times <= tries ? 'refuse' : ''), page, '', stream);
+  const { session, clock, state, asked, close } = await open(inner, (name, times) => (name === file && times <= tries ? 'refuse' : ''), page, '', stream);
   if (page) await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 100, y: 100 });
-  await becomes(session, async () => asked.get(file) >= tries);
-  if (hears) check(`${file} refused five times: the host is told`, await becomes(session, async () => hears(await told(session))), JSON.stringify(await told(session)).slice(0, 300));
-  await sleep(rest);
+  await pumpUntil(session, clock, state, async () => (asked.get(file) ?? 0) >= tries, `${file} refused five times`);
+  if (hears) check(`${file} refused five times: the host is told`, await pumpUntil(session, clock, state, async () => hears(await told(session)), `${file} told`), JSON.stringify(await told(session)).slice(0, 300));
+  await clock.advance(rest);
+  await frames(session, 5);
   const before = await picture(session);
   await turn(session, true);
-  await sleep(rest);
+  await clock.advance(rest);
+  await frames(session, 5);
   check(`${file} refused five times: left alone, and while the page is hidden`, asked.get(file) === tries && !await holds(session, before), `asked ${asked.get(file)} times`);
   await turn(session, false);
   if (page) await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 100, y: 900 }).then(() => session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 110, y: 110 }));
-  check(`${file} refused five times: it comes when the person comes back`, await becomes(session, () => holds(session, before)) && asked.get(file) === tries + 1, `asked ${asked.get(file)} times, told ${JSON.stringify(await told(session)).slice(0, 400)}`);
+  check(`${file} refused five times: it comes when the person comes back`, await becomes(session, () => holds(session, before), `${file} back`) && asked.get(file) === tries + 1, `asked ${asked.get(file)} times, told ${JSON.stringify(await told(session)).slice(0, 400)}`);
   close();
 }
 
 // One that is gone is asked for once, however often the person comes back; one that goes on being refused five times for each return.
 async function staysAway(inner, { file, told: hears }) {
   for (const [fate, first, second] of [['absent', 1, 1], ['refuse', tries, 2 * tries]]) {
-    const { session, asked, close } = await open(inner, (name) => (name === file ? fate : ''));
-    await becomes(session, async () => asked.get(file) >= first && hears(await told(session)));
-    await sleep(rest);
+    const { session, clock, state, asked, close } = await open(inner, (name) => (name === file ? fate : ''));
+    await pumpUntil(session, clock, state, async () => (asked.get(file) ?? 0) >= first && hears(await told(session)), `${file} ${fate} first`);
+    await clock.advance(rest);
+    await frames(session, 5);
     const before = asked.get(file);
     await turn(session, false);
-    await becomes(session, async () => asked.get(file) >= second);
-    await sleep(rest);
+    await pumpUntil(session, clock, state, async () => (asked.get(file) ?? 0) >= second, `${file} ${fate} second`);
+    await clock.advance(rest);
+    await frames(session, 5);
     check(`${file} ${fate === 'absent' ? 'is not there' : 'is refused for ever'}: asked for ${first} and, after a return, ${second} times in all`, before === first && asked.get(file) === second, `${before}, then ${asked.get(file)}`);
     close();
   }
@@ -300,10 +344,17 @@ async function staysAway(inner, { file, told: hears }) {
 
 async function thirdTry(inner, wanted, empty) {
   const [text] = fontFiles;
-  const { session, release, close } = await open(inner, (name, times) => (name !== text ? '' : times < 3 ? 'never' : 'held'), undefined, records);
-  check('a font at the third try: the page is drawn before', await becomes(session, async () => ![empty, wanted, ''].includes(await picture(session))), 'empty');
+  const { session, clock, state, asked, release, close } = await open(inner, (name, times) => (name !== text ? '' : times < 3 ? 'never' : 'held'), undefined, records);
+  await until(session, async () => (asked.get(text) ?? 0) >= 1, 'font try 1');
+  await clock.advance(quietMs);
+  await clock.advance(firstPauseMs);
+  await until(session, async () => (asked.get(text) ?? 0) >= 2, 'font try 2');
+  await clock.advance(quietMs);
+  await clock.advance(firstPauseMs * 2);
+  await until(session, async () => (asked.get(text) ?? 0) >= 3, 'font try 3');
+  check('a font at the third try: the page is drawn before', await becomes(session, async () => ![empty, wanted, ''].includes(await picture(session)), 'page drawn before font'), 'empty');
   release();
-  check('a font at the third try: the good picture in the end', await becomes(session, async () => await picture(session) === wanted), JSON.stringify(await told(session)));
+  check('a font at the third try: the good picture in the end', await becomes(session, async () => await picture(session) === wanted, 'good picture after font'), JSON.stringify(await told(session)));
   const kept = await fontsInRing(session);
   check('a font at the third try: the ring tells it', kept === 6, `${kept} of 7`);
   close();
@@ -317,8 +368,8 @@ async function main() {
   const empty = await absent(inner);
   const pages = [
     () => heals(inner, wanted, 'every file refused the first time', (times) => (times === 1 ? 'refuse' : '')),
-    () => heals(inner, wanted, 'every file late', () => 'late'),
-    () => heals(inner, wanted, 'every file in drops', () => 'drops'),
+    () => heals(inner, wanted, 'every file late', () => 'late', lateMs),
+    () => heals(inner, wanted, 'every file in drops', () => 'drops', dropMs),
     () => thirdTry(inner, wanted, empty),
     () => photoLater(inner, wanted),
     () => noRecording(inner, empty),

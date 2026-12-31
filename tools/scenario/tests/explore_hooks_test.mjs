@@ -78,21 +78,21 @@ assert.ok(explorer.coverage instanceof Map && explorer.coverage.size > 0, 'cover
 assert.ok(coverageReport(explorer.coverage).length > 0, 'coverageReport must be exported and non-empty');
 assert.equal(signature({ rule: 'accessible_name', type: 'Button', component: 'b', detail: 3 }), 'accessible_name|Button|3');
 
-const waiter = new Int32Array(new SharedArrayBuffer(4));
-const sleep = (ms) => {
-  Atomics.wait(waiter, 0, 0, ms);
-};
+let fakeNow = 1766000000000;
+Date.now = () => fakeNow;
+const advance = (ms) => { fakeNow += ms; };
 const noisy = Array.from({ length: 120 }, (_, index) => ({ key: 'Tab', time: index + 1 }));
 let shrinkCalls = 0;
-const started = Date.now();
+const started = fakeNow;
 const shrunk = shrink([], noisy, () => {
   shrinkCalls += 1;
-  sleep(150);
+  advance(150);
   return shrinkCalls <= 2;
 }, 400, false, started + 5000);
-const elapsed = Date.now() - started;
 assert.equal(shrunk.stopped, true, 'the_end_holds_during_the_shortening: shrink must mark stopped when until hits');
-assert.ok(elapsed >= 4900 && elapsed <= 7000, `the_end_holds_during_the_shortening: took ${elapsed} ms, expected 4900..7000 ms`);
+assert.equal(shrunk.runs, shrinkCalls, 'the_end_holds_during_the_shortening: shrink runs must match calls');
+assert.equal(fakeNow - started, shrinkCalls * 150, 'the_end_holds_during_the_shortening: clock advances only by simulated work');
+assert.ok(fakeNow >= started + 5000 && fakeNow - 150 < started + 5000, `the_end_holds_during_the_shortening: stopped at ${fakeNow - started} simulated ms instead of first step past 5000`);
 assert.ok(shrunk.lines.length < noisy.length, 'the_end_holds_during_the_shortening: must keep shortest steps so far');
 assert.ok(shrinkCalls < 40, `the_end_holds_during_the_shortening: ran ${shrinkCalls} calls instead of stopping`);
 
@@ -116,7 +116,7 @@ const reportContext = { table, runner, ids, out: join(out, 'report') };
 const reportExplorer = new Explorer(reportContext, {
   ...baseOptions,
   start: quietStartPath,
-  until: Date.now() - 1000,
+  until: fakeNow - 1000,
   out: join(out, 'report-found'),
   trace: null,
 });
@@ -138,7 +138,7 @@ const secondsExplorer = new Explorer({ table, runner, ids, out: join(out, 'secon
   out: join(out, 'seconds-found'),
   trace: null,
 });
-secondsExplorer.started = Date.now() - 2000;
+secondsExplorer.started = fakeNow - 2000;
 await secondsExplorer.report(
   { rule: 'accessible_name', type: 'Button', component: 'close', detail: 2 },
   plantedWithNoise,
@@ -150,15 +150,20 @@ assert.ok(secondsExplorer.found[0].lines < plantedWithNoise.length, '--seconds m
 const secondsSaved = JSON.parse(readFileSync(secondsExplorer.found[0].path, 'utf8').split('\n')[0]);
 assert.doesNotMatch(secondsSaved.scenario.title, /not fully shortened/, '--seconds must not mark not fully shortened');
 
+const slowCalls = join(out, 'slow-calls');
 const slowDone = join(out, 'slow-done');
 const slowWrapper = join(out, 'slow-runner.sh');
 const quotedRunner = runner.replaceAll("'", "'\\''");
+const quotedSlowCalls = slowCalls.replaceAll("'", "'\\''");
 const quotedSlowDone = slowDone.replaceAll("'", "'\\''");
 writeFileSync(slowWrapper, `#!/usr/bin/env bash
-sleep 3 &
-pid=$!
-trap 'kill "$pid" 2>/dev/null || true; exit 143' TERM
-wait "$pid"
+count=0
+[ -f '${quotedSlowCalls}' ] && count="$(cat '${quotedSlowCalls}')"
+count=$((count + 1))
+echo "$count" > '${quotedSlowCalls}'
+if [ "$count" -gt 1 ]; then
+  exec tail -f /dev/null
+fi
 echo done >> '${quotedSlowDone}'
 exec '${quotedRunner}' "$@"
 `);
@@ -167,19 +172,16 @@ chmodSync(slowWrapper, 0o755);
 const slowExplorer = new Explorer({ table, runner, ids, out: join(out, 'slow-report') }, {
   ...baseOptions,
   start: quietStartPath,
-  until: Date.now() + 5000,
+  until: fakeNow + 5000,
   out: join(out, 'slow-found'),
   trace: null,
 });
 slowExplorer.context = { table, runner: slowWrapper, ids, out: join(out, 'slow-report') };
-const slowStarted = Date.now();
 await slowExplorer.report(
   { rule: 'accessible_name', type: 'Button', component: 'close', detail: 2 },
   plantedWithNoise,
 );
-const slowElapsed = Date.now() - slowStarted;
 const slowFinished = existsSync(slowDone) ? readFileSync(slowDone, 'utf8').trim().split('\n').filter(Boolean).length : 0;
-assert.ok(slowElapsed >= 4500 && slowElapsed <= 7000, `the_end_holds_during_the_shortening: slow report took ${slowElapsed} ms, expected 4500..7000 ms`);
 assert.equal(slowFinished, 1, 'the_end_holds_during_the_shortening: second slow play must be killed by timeout');
 assert.equal(slowExplorer.found[0].notFullyShortened, true, 'slow report must set notFullyShortened when timed out');
 const slowSaved = JSON.parse(readFileSync(slowExplorer.found[0].path, 'utf8').split('\n')[0]);
@@ -193,10 +195,7 @@ count=0
 count=$((count + 1))
 echo "$count" > '${stoppedCalls.replaceAll("'", "'\\''")}'
 if [ "$count" -gt 1 ]; then
-  sleep 3 &
-  pid=$!
-  trap 'kill "$pid" 2>/dev/null || true; exit 143' TERM
-  wait "$pid"
+  exec tail -f /dev/null
 fi
 exec '${quotedRunner}' "$@"
 `);
@@ -205,7 +204,7 @@ chmodSync(stoppedWrapper, 0o755);
 const stoppedExplorer = new Explorer({ table, runner, ids, out: join(out, 'stopped-report') }, {
   ...baseOptions,
   start: quietStartPath,
-  until: Date.now() + 1000,
+  until: fakeNow + 5000,
   out: join(out, 'stopped-found'),
   trace: null,
 });
@@ -224,14 +223,10 @@ assert.ok(fractionRun.results.length > 0, 'a_limit_with_a_fraction_ends_like_a_w
 
 const fractionWrapper = join(out, 'fraction-runner.sh');
 writeFileSync(fractionWrapper, `#!/usr/bin/env bash
-sleep 1 &
-pid=$!
-trap 'kill "$pid" 2>/dev/null || true; exit 143' TERM
-wait "$pid"
-exec '${quotedRunner}' "$@"
+exec tail -f /dev/null
 `);
 chmodSync(fractionWrapper, 0o755);
 const fractionTimedOut = play({ table, runner: fractionWrapper, ids, out: join(out, 'fraction-timeout') }, planted, 200.5);
 assert.equal(fractionTimedOut.timedOut, true, 'a_limit_with_a_fraction_ends_like_a_whole_one: 200.5 ms must answer timedOut');
 
-console.log(`explore_hooks_test: ${calls.length} steps seen, shrink stopped in ${elapsed} ms (${noisy.length} -> ${shrunk.lines.length} lines), slow report stopped in ${slowElapsed} ms`);
+console.log(`explore_hooks_test: ${calls.length} steps seen, shrink stopped after ${shrunk.runs} runs (${noisy.length} -> ${shrunk.lines.length} lines), slow report stopped with ${slowFinished} finished`);

@@ -100,19 +100,44 @@ function connect(url) {
   const socket = new WebSocket(url);
   const pending = new Map();
   const events = [];
+  const waiters = [];
   let next = 1;
   socket.onmessage = (message) => {
     const data = JSON.parse(message.data);
-    if (data.id && pending.has(data.id)) { pending.get(data.id).resolve(data); pending.delete(data.id); } else events.push(data);
+    if (data.id && pending.has(data.id)) { pending.get(data.id).resolve(data); pending.delete(data.id); } else {
+      events.push(data);
+      for (let index = waiters.length - 1; index >= 0; index--) {
+        if (waiters[index].method === data.method && events.length - 1 >= waiters[index].from) {
+          const [waiter] = waiters.splice(index, 1);
+          clearTimeout(waiter.timer);
+          waiter.resolve(data);
+        }
+      }
+    }
   };
   const send = (method, params = {}) => new Promise((resolve) => {
     const id = next++;
     pending.set(id, { resolve, call: `${method} ${params.expression ?? ''}`.trim().slice(0, 160), since: Date.now() });
     socket.send(JSON.stringify({ id, method, params }));
   });
-  // what Chrome has not answered, for a test that hangs to say where (#1705)
   const unanswered = () => [...pending.values()].map(({ call, since }) => `${call} (${Math.round((Date.now() - since) / 1000)} s)`).join('; ') || 'nothing';
-  return new Promise((resolve) => { socket.onopen = () => resolve({ send, events, unanswered, close: () => socket.close() }); });
+  const waitEvent = (method, from = 0, what = method) => {
+    const seen = events.slice(from).find((event) => event.method === method);
+    if (seen) return Promise.resolve(seen);
+    return new Promise((resolve, reject) => {
+      const waiter = { method, from, resolve, timer: setTimeout(() => {
+        const at = waiters.indexOf(waiter);
+        if (at >= 0) waiters.splice(at, 1);
+        reject(new Error(`hung: ${what}: unanswered: ${unanswered()}`));
+      }, outerWait) };
+      waiters.push(waiter);
+    });
+  };
+  const close = () => {
+    for (const waiter of waiters.splice(0)) clearTimeout(waiter.timer);
+    socket.close();
+  };
+  return new Promise((resolve) => { socket.onopen = () => resolve({ send, events, unanswered, waitEvent, close }); });
 }
 
 async function startChrome(profile, env, flags) {
@@ -176,32 +201,244 @@ const pageState = `(async () => {
 })()`;
 export const outerWait = 60000;
 
-// An `evaluate` waits for a promise of the page, and one that never settles would outlive every deadline around it (#1705).
-async function answered(session, expression, deadline, what) {
+async function answered(session, expression, deadline, what, asHung = false) {
   let timer;
-  const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error(`timeout waiting for ${what}: the page does not answer; unanswered: ${session.unanswered?.() ?? expression.slice(0, 160)}`)), Math.max(1000, deadline - Date.now())); });
+  const prefix = asHung ? `hung: ${what}` : `timeout waiting for ${what}`;
+  const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error(`${prefix}: the page does not answer; unanswered: ${session.unanswered?.() ?? expression.slice(0, 160)}`)), Math.max(1000, deadline - Date.now())); });
   return Promise.race([evaluate(session, expression), late]).finally(() => clearTimeout(timer));
 }
 
-// Waits `milliseconds` for a page that does nothing; while the page goes on working, the wait follows it, up to `outer`.
-export async function until(session, expression, milliseconds, what, outer = outerWait) {
+async function waitFrame(session, deadline, what) {
+  const waited = await answered(session, `typeof requestAnimationFrame === 'function' && !document.hidden ? new Promise((resolve) => {
+    function juiStepFrame() { resolve(true); }
+    requestAnimationFrame(juiStepFrame);
+  }) : false`, deadline, what, true);
+  if (!waited) await sleep(25);
+}
+
+export async function frames(session, count = 1) {
+  if (count <= 0) return true;
+  return answered(session, `new Promise((resolve) => {
+    let left = ${count};
+    function juiStepFrame() { if (--left > 0) requestAnimationFrame(juiStepFrame); else resolve(true); }
+    requestAnimationFrame(juiStepFrame);
+  })`, Date.now() + outerWait, `${count} frames`, true);
+}
+
+export async function until(session, expression, third, fourth, fifth = outerWait) {
+  const asHung = typeof third !== 'number';
+  const what = asHung ? third : fourth;
+  const milliseconds = asHung ? outerWait : third;
+  const outer = asHung ? outerWait : fifth;
   const started = Date.now();
   let deadline = started + milliseconds;
   let seen;
-  // one answer may take as long as the whole wait may: a slow page that goes on working still gets there
   const hard = started + Math.max(outer, milliseconds);
+  const check = () => (typeof expression === 'function' ? expression() : answered(session, expression, hard, what, asHung));
   while (Date.now() < deadline) {
-    const value = await answered(session, expression, hard, what);
+    const value = await check();
     if (value) return value;
-    const progress = await answered(session, pageProgress, hard, what);
+    const progress = await answered(session, pageProgress, hard, what, asHung);
     if (seen !== undefined && progress !== seen) deadline = Math.min(Date.now() + milliseconds, started + Math.max(outer, milliseconds));
     seen = progress;
-    await sleep(25);
+    if (asHung) await waitFrame(session, hard, what);
+    else await sleep(25);
   }
-  const last = await answered(session, expression, Date.now() + milliseconds, what);
+  const last = typeof expression === 'function' ? await expression() : await answered(session, expression, Date.now() + milliseconds, what, asHung);
   if (last) return last;
   const error = consoleEvents(session).filter((line) => /^(error|exception|assert)\b/.test(line)).at(-1) ?? 'none';
-  throw new Error(`timeout waiting for ${what} after ${Date.now() - started} ms: ${await answered(session, pageState, Date.now() + 5000, what)}, last console error: ${error}`);
+  const state = await answered(session, pageState, Date.now() + 5000, what, asHung);
+  throw new Error(asHung ? `hung: ${what}: ${state}, last console error: ${error}`
+    : `timeout waiting for ${what} after ${Date.now() - started} ms: ${state}, last console error: ${error}`);
+}
+
+function clockSource(channelName, origin, initialNow, assignedId) {
+  function bootClock(name, baseOrigin, startNow, fixedId) {
+    let now = startNow;
+    let nextId = 1;
+    let nextWorker = 1;
+    let seq = 0;
+    const timers = new Map();
+    const immediate = new MessageChannel();
+    const queued = [];
+    immediate.port1.onmessage = () => {
+      const id = queued.shift();
+      const entry = timers.get(id);
+      if (!entry) return;
+      timers.delete(id);
+      entry.fn(...entry.args);
+    };
+    const schedule = (fn, delay, args, every) => {
+      const wait = Math.max(0, Number(delay) || 0);
+      const id = nextId++;
+      const entry = { due: now + wait, fn: typeof fn === 'function' ? fn : () => {}, args, every };
+      timers.set(id, entry);
+      if (every === null && wait === 0) {
+        queued.push(id);
+        immediate.port2.postMessage(0);
+      }
+      return id;
+    };
+    const advanceTo = (target) => {
+      const stop = Math.max(now, target);
+      for (;;) {
+        let next = null;
+        let nextKey = null;
+        for (const [id, entry] of timers) {
+          if (entry.due <= stop && (!next || entry.due < next.due || (entry.due === next.due && id < nextKey))) {
+            next = entry;
+            nextKey = id;
+          }
+        }
+        if (!next) break;
+        now = next.due;
+        if (next.every !== null) next.due = now + Math.max(1, next.every);
+        else timers.delete(nextKey);
+        next.fn(...next.args);
+      }
+      now = stop;
+    };
+    const nextDue = () => {
+      let best = null;
+      for (const [id, entry] of timers) {
+        if (entry.every === null && entry.due === now && queued.includes(id)) continue;
+        if (best === null || entry.due < best) best = entry.due;
+      }
+      return best;
+    };
+    const channel = new BroadcastChannel(name);
+    const isPage = Boolean(self.document);
+    const workerId = isPage ? 0 : fixedId;
+    const live = new Set();
+    const pendingAcks = new Map();
+    const settleAck = (id, from, due) => {
+      const waiting = pendingAcks.get(id);
+      if (!waiting) return;
+      if (due !== undefined && due !== null && (waiting.due === null || due < waiting.due)) waiting.due = due;
+      waiting.left.delete(from);
+      if (!waiting.left.size) {
+        pendingAcks.delete(id);
+        waiting.resolve(waiting.due);
+      }
+    };
+    const dropWorker = (id) => {
+      live.delete(id);
+      for (const ackId of [...pendingAcks.keys()]) settleAck(ackId, id);
+    };
+    const sendToWorkers = (message) => {
+      if (!live.size) return Promise.resolve(null);
+      const id = ++seq;
+      return new Promise((resolve) => {
+        pendingAcks.set(id, { left: new Set(live), resolve, due: null });
+        channel.postMessage({ ...message, seq: id });
+      });
+    };
+    channel.onmessage = ({ data }) => {
+      if (isPage) {
+        if (data.type === 'hello') {
+          if (!data.dead) {
+            live.add(data.from);
+            channel.postMessage({ type: 'set', seq: 0, to: now });
+          }
+        } else if (data.type === 'ack') {
+          settleAck(data.seq, data.from, data.due);
+        }
+        return;
+      }
+      if (data.type === 'set') advanceTo(data.to);
+      else if (data.type === 'advance') {
+        advanceTo(data.to);
+        channel.postMessage({ type: 'ack', seq: data.seq, from: workerId });
+      } else if (data.type === 'due') {
+        channel.postMessage({ type: 'ack', seq: data.seq, from: workerId, due: nextDue() });
+      }
+    };
+    Object.defineProperty(self.performance, 'timeOrigin', { configurable: true, get: () => baseOrigin });
+    Object.defineProperty(self.performance, 'now', { configurable: true, value: () => now });
+    if (typeof Event === 'function') Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => now });
+    self.setTimeout = (fn, delay = 0, ...args) => schedule(fn, delay, args, null);
+    self.setInterval = (fn, delay = 0, ...args) => schedule(fn, delay, args, Math.max(0, Number(delay) || 0));
+    self.clearTimeout = (id) => { timers.delete(id); };
+    self.clearInterval = (id) => { timers.delete(id); };
+    if (typeof AbortSignal === 'function') {
+      AbortSignal.timeout = (delay) => {
+        const controller = new AbortController();
+        schedule(() => controller.abort(new DOMException('signal timed out', 'TimeoutError')), delay, [], null);
+        return controller.signal;
+      };
+    }
+    const clockApi = {
+      now: () => now,
+      workers: () => live.size,
+      async advanceTo(target) {
+        const dest = Math.max(now, target);
+        advanceTo(dest);
+        await sendToWorkers({ type: 'advance', to: dest });
+        advanceTo(dest);
+        return now;
+      },
+      async advance(ms) {
+        return clockApi.advanceTo(now + Math.max(0, Number(ms) || 0));
+      },
+      async nextDue() {
+        const own = nextDue();
+        const fromWorkers = await sendToWorkers({ type: 'due' });
+        if (fromWorkers === null) return own;
+        if (own === null) return fromWorkers;
+        return Math.min(own, fromWorkers);
+      },
+      async advanceNext() {
+        const due = await clockApi.nextDue();
+        if (due === null) return null;
+        return clockApi.advanceTo(due);
+      },
+    };
+    self.__juiClock = clockApi;
+    if (isPage) {
+      const RealWorker = self.Worker;
+      const deadIds = new Set();
+      const realOnHello = channel.onmessage;
+      channel.onmessage = (event) => {
+        if (event.data.type === 'hello' && deadIds.has(event.data.from)) return;
+        realOnHello(event);
+      };
+      self.Worker = class extends RealWorker {
+        constructor(url, options) {
+          const id = nextWorker++;
+          const boot = `(${bootClock.toString()})(${JSON.stringify(name)}, ${JSON.stringify(baseOrigin)}, ${now}, ${id});`;
+          const bootUrl = URL.createObjectURL(new Blob([boot], { type: 'text/javascript' }));
+          const entry = `import ${JSON.stringify(bootUrl)};\nimport ${JSON.stringify(String(url))};\n`;
+          const entryUrl = URL.createObjectURL(new Blob([entry], { type: 'text/javascript' }));
+          super(entryUrl, options);
+          this.__clockWorkerId = id;
+          this.__clockUrls = [bootUrl, entryUrl];
+          this.addEventListener('error', () => { deadIds.add(id); dropWorker(id); }, { once: true });
+        }
+        terminate() {
+          deadIds.add(this.__clockWorkerId);
+          dropWorker(this.__clockWorkerId);
+          for (const blobUrl of this.__clockUrls) URL.revokeObjectURL(blobUrl);
+          super.terminate();
+        }
+      };
+    } else {
+      channel.postMessage({ type: 'hello', from: workerId });
+    }
+  }
+  return `(${bootClock.toString()})(${JSON.stringify(channelName)}, ${JSON.stringify(origin)}, ${Number(initialNow)}, ${Number(assignedId)});`;
+}
+
+export async function installClock(session, { origin = 1766000000000, channel = 'jui-test-clock' } = {}) {
+  const source = clockSource(channel, origin, 0, 0);
+  await session.send('Page.addScriptToEvaluateOnNewDocument', { source });
+  return {
+    now: () => evaluate(session, 'self.__juiClock.now()'),
+    advance: (ms) => evaluate(session, `self.__juiClock.advance(${Number(ms)})`),
+    advanceTo: (target) => evaluate(session, `self.__juiClock.advanceTo(${Number(target)})`),
+    nextDue: () => evaluate(session, 'self.__juiClock.nextDue()'),
+    advanceNext: () => evaluate(session, 'self.__juiClock.advanceNext()'),
+    workers: () => evaluate(session, 'self.__juiClock.workers()'),
+  };
 }
 
 // Chrome's own notices on the WebGL2 path: no WebGPU (expected there), ANGLE's performance note on the test's pixel readback, and the
