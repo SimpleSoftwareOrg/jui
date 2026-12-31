@@ -401,6 +401,7 @@ typedef struct {
     uint32_t action_count;
     uint32_t lost_acts;
     JuiSent sent;
+    JuiSentNow sent_now;
     uint32_t say_next;
     uint32_t protocol_sequence;
     uint32_t answered;

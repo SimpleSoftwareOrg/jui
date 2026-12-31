@@ -296,9 +296,12 @@ its place, and the page shows no line for it.
   that has an action, and a press that is held, go over to the control of the new page with the same id, catalog and type. The press counts
   there only if its action is the same, as below. A press that was already on its way when the page was deleted comes back as `ACT_LOST`
   with the number of its `action` record; the core presses the same control of the new page again, as Enter does, if its action has the same
-  bytes. A control whose checks fail, that is busy or that lies under a dialog sends nothing, and a lost press is never sent after a newer
-  one, so only the newest action can be sent again. The second of two presses on one control within 500 ms is not carried: the first may have brought the page, and nobody has seen
-  the new one yet. So a person who taps through the menu quickly loses no tap, and a tap never does what they did not see.
+  bytes. That holds for a press that sent one action, from the control's own action, on a control without parts (a Button, not a DataGrid). A
+  control whose checks fail, that is busy or that lies under a dialog sends nothing. A lost press is not sent again after a newer action,
+  after a key or typing, or after 2 s. The second of two presses on one control within 500 ms is not carried: the first may have brought the
+  page, and nobody has seen the new one yet.
+  Same id, type and bytes mean the same action to the core. So an action must say what it is about: a "confirm" without a `context` on one
+  page after another cannot be told apart, and a press for the first may count on the second.
 - What the person did counts as seen at once: after a tap, a key, a scroll or a new window size only the new picture counts. A menu
   the person opened takes a tap right away.
 - **A mouse shows what it points at, so it never acts on something elsewhere (#1440).** When another control, row or part stood under it

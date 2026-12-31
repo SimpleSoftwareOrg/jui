@@ -292,18 +292,21 @@ static uint32_t sent_from(JuiEngine *engine, const JuiSent *sent) {
 static void act_lost(JuiEngine *engine, uint32_t sequence) {
     engine->sent.twin = engine->sent.twin != sequence ? engine->sent.twin : 0;
     JuiSent sent = engine->sent;
-    if (sent.sequence != sequence || sent.twin != 0) {
+    bool newest = sent.sequence == sequence && engine->sent_now.sequence == sequence;
+    if (!newest || sent.twin != 0 || engine->clock >= sent.time + jui_sent_again_us) {
         return;
     }
-    engine->sent.sequence = 0;
+    engine->sent_now.sequence = 0;
     frame_now(engine);
     engine->input_unsettled = true;
     uint32_t node = sent_from(engine, &sent);
     if (node != jui_row_none) {
         JuiMeant meant = engine->meant;
+        uint32_t cause = engine->input_cause;
         engine->input_cause = sent.input;
         uint32_t used = parts_event(engine, node, sdk_event_key, sdk_key_enter);
         (void)used;
+        engine->input_cause = cause;
         engine->meant = meant;
     }
 }

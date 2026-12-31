@@ -52,4 +52,10 @@ typedef struct {
     uint16_t act;
 } JuiSent;
 
+typedef struct {
+    uint32_t sequence;
+    uint32_t node;
+    uint32_t slot;
+} JuiSentNow;
+
 #endif

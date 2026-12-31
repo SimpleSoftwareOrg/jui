@@ -655,12 +655,12 @@ async function a_press_on_a_page_that_is_gone_never_reaches_the_new_one(config, 
   check(`${name}: before the new page, the core is told at once`, lostRecords(run) === 1 && pagesBuilt(run) === 1);
   await until(() => pagesBuilt(run) === 2);
   press(run, 2, old);
-  check(`${name}: on the new page, the core is told once`, lostRecords(run) === 2);
+  check(`${name}: on the new page, the core is told of each`, lostRecords(run) === 3);
   await settled();
   check(`${name}: no action of the old page is sent`, requests.length === first + 1 && requests[first].path === '/live.jsonl');
   press(run);
   await until(() => run.transport.status().actionsSent === 1);
-  check(`${name}: a press on the new page is`, requests.length === first + 2 && requests.at(-1).body === `${expectedAction}\n` && lostRecords(run) === 2);
+  check(`${name}: a press on the new page is`, requests.length === first + 2 && requests.at(-1).body === `${expectedAction}\n` && lostRecords(run) === 3);
   run.transport.close();
 }
 

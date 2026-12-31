@@ -379,6 +379,43 @@ static void a_lost_tap_is_not_sent_after_a_newer_one(ctest_t *test) {
     CHECK_EQ_U64(test, sent("go_shifts"), 2);
 }
 
+static void a_triple_tap_counts_once(ctest_t *test) {
+    static const Page next = {"two", "Button", "shifts", "go_shifts", false, false};
+    for (uint32_t arrived = 0; arrived < halves; arrived++) {
+        start();
+        uint32_t action = engine.writer.sequence;
+        uint32_t top = button_top();
+        for (uint32_t i = 0; i <= halves; i++) {
+            tap(top, frame_us);
+        }
+        replaced_by(&next);
+        jui_engine_outbox_clear(&engine);
+        for (uint32_t i = arrived; i <= halves; i++) {
+            told_lost(action + i);
+        }
+        CHECK_EQ_U64(test, sent("go_shifts"), 1 - arrived);
+    }
+}
+
+static void a_lost_tap_is_not_sent_after_typing_or_a_long_time(ctest_t *test) {
+    static const Page next = {"two", "Button", "shifts", "go_shifts", false, false};
+    for (uint32_t typed = 0; typed < halves; typed++) {
+        start();
+        tap(button_top(), frame_us);
+        uint32_t action = engine.writer.sequence - 1;
+        replaced_by(&next);
+        jui_engine_outbox_clear(&engine);
+        if (typed != 0) {
+            (void)kit_key(&engine, sdk_key_tab, 0);
+        } else {
+            step(settled_us);
+            step(settled_us);
+        }
+        told_lost(action);
+        CHECK_EQ_U64(test, sent("go_shifts"), 0);
+    }
+}
+
 static void a_button_that_may_not_act_does_not_send_a_lost_tap(ctest_t *test) {
     static const Page next = {"two", "Button", "shifts", "go_shifts", false, true};
     taps_cross(&next, 1);
@@ -420,6 +457,8 @@ CTEST_SUITE("page_replaced",
             {"a_tap_that_crosses_the_new_page_on_its_way_is_sent_from_there", a_tap_that_crosses_the_new_page_on_its_way_is_sent_from_there},
             {"a_loss_that_is_told_twice_sends_once", a_loss_that_is_told_twice_sends_once},
             {"a_lost_tap_is_not_sent_after_a_newer_one", a_lost_tap_is_not_sent_after_a_newer_one},
+            {"a_triple_tap_counts_once", a_triple_tap_counts_once},
+            {"a_lost_tap_is_not_sent_after_typing_or_a_long_time", a_lost_tap_is_not_sent_after_typing_or_a_long_time},
             {"a_button_that_may_not_act_does_not_send_a_lost_tap", a_button_that_may_not_act_does_not_send_a_lost_tap},
             {"a_page_deleted_before_the_next_one_comes", a_page_deleted_before_the_next_one_comes},
             {"a_tap_that_crosses_another_page_is_not_sent", a_tap_that_crosses_another_page_is_not_sent},

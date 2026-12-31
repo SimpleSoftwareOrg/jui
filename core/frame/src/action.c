@@ -85,20 +85,10 @@ uint32_t jui_row_named(const JuiTables *tables, uint32_t surface, JuiNamed contr
     return row != jui_row_none && jui_row_name(tables, row).type == control.type ? row : jui_row_none;
 }
 
-static void note_sent(JuiEngine *engine, uint32_t node) {
-    JuiSent last = engine->sent;
-    JuiSent *sent = &engine->sent;
-    *sent = (JuiSent){engine->clock, engine->writer.sequence - 1, engine->input_cause, engine->frame.item[node],
-                      jui_row_name(&engine->tables, engine->frame.row[node]), 0, jui_act_hash(engine, node)};
-    bool same = last.control.name == sent->control.name && last.item == sent->item && last.act == sent->act;
-    sent->twin = same && sent->time < last.time + jui_meant_again_us ? last.sequence : 0;
-}
-
 static void send_counted(JuiEngine *engine, uint32_t node, uint32_t length, bool dispatched) {
     uint32_t row = engine->frame.row[node];
     bool sent = jui_frame_send(engine, row, length);
     if (sent) {
-        note_sent(engine, node);
         context_judge_anew(engine);
     }
     jui_frame_typed_end(engine, node);
@@ -125,6 +115,7 @@ uint32_t sdk_action(SdkNode node, uint32_t slot) {
     bool dispatched = false;
     uint32_t length = payload_of(engine, node, slot, &dispatched);
     if (dispatched || jui_eval_route_open_state(&engine->routing) == jui_open_none) {
+        engine->sent_now = (JuiSentNow){engine->writer.sequence, node, slot};
         send_counted(engine, node, length, dispatched);
     }
     return 1;

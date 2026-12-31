@@ -8,7 +8,8 @@
 
 enum {
     jui_meant_again_us = 500000,
-    jui_meant_told_us = 5000000
+    jui_meant_told_us = 5000000,
+    jui_sent_again_us = 2000000
 };
 
 static const uint32_t jui_act_never = UINT32_MAX;
