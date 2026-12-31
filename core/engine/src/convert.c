@@ -289,6 +289,22 @@ static uint32_t sent_from(JuiEngine *engine, const JuiSent *sent) {
     return free ? frame->targets[target].node : jui_row_none;
 }
 
+static void press_again(JuiEngine *engine, const JuiSent *sent) {
+    uint32_t node = sent_from(engine, sent);
+    if (node == jui_row_none) {
+        return;
+    }
+    JuiMeant meant = engine->meant;
+    JuiTried tried = engine->tried;
+    uint32_t cause = engine->input_cause;
+    engine->input_cause = sent->input;
+    uint32_t used = parts_event(engine, node, sdk_event_key, sdk_key_enter);
+    (void)used;
+    engine->input_cause = cause;
+    engine->meant = meant;
+    engine->tried = tried;
+}
+
 static void act_lost(JuiEngine *engine, uint32_t sequence) {
     engine->sent.twin = engine->sent.twin != sequence ? engine->sent.twin : 0;
     JuiSent sent = engine->sent;
@@ -299,18 +315,7 @@ static void act_lost(JuiEngine *engine, uint32_t sequence) {
     engine->sent_now.sequence = 0;
     frame_now(engine);
     engine->input_unsettled = true;
-    uint32_t node = sent_from(engine, &sent);
-    if (node != jui_row_none) {
-        JuiMeant meant = engine->meant;
-        JuiTried tried = engine->tried;
-        uint32_t cause = engine->input_cause;
-        engine->input_cause = sent.input;
-        uint32_t used = parts_event(engine, node, sdk_event_key, sdk_key_enter);
-        (void)used;
-        engine->input_cause = cause;
-        engine->meant = meant;
-        engine->tried = tried;
-    }
+    press_again(engine, &sent);
 }
 
 static JuiApplyStatus told(JuiEngine *engine, const RecordsError *record, uint32_t kind) {
