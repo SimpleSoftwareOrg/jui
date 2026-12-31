@@ -109,7 +109,7 @@ async function fails(inner, file, spoil, more) {
 
 async function colours(inner) {
   const it = await open(inner, 'jui.wasm', 'absent');
-  const { session, state, becomes, close } = it;
+  const { session, state, close } = it;
   const shown = await refused(it, 'jui.wasm');
   check('the line whose colours are judged is there', shown, JSON.stringify(await lines(session)));
   if (!shown) { close(); return; }
@@ -122,8 +122,11 @@ async function colours(inner) {
     check(`the line reads in ${features.length ? 'forced colours' : scheme}`, seen.contrast >= 7, `${seen.contrast}`);
   }
   check('the line is light on a light page and dark on a dark one', backs[0] !== backs[1], JSON.stringify(backs));
+  // Between the page that goes and the one that comes there is no clock to ask.
+  const from = session.events.length;
   await evaluate(session, 'document.querySelector("[role=alert] button").click()');
-  check('the button loads the page again', await becomes(() => state.pages === 2), `${state.pages} pages`);
+  await session.waitEvent('Runtime.executionContextCreated', from).catch(() => {});
+  check('the button loads the page again', state.pages === 2, `${state.pages} pages`);
   close();
 }
 
