@@ -3,7 +3,7 @@
 # (`-gpu swiftshader_indirect`, never the host GPU), 2 GiB of guest memory and 4 cores (the emulator process stays under 4 GiB of the
 # 8 GiB a command may use). The emulator, platform-tools and the Google APIs system image come from dl.google.com at pinned versions,
 # each checked against its SHA-1 before it is unpacked into JUI_ANDROID_CACHE (about 5 GB unpacked); the AVD is written by hand (no
-# avdmanager). Needs KVM (/dev/kvm readable and writable), unzip or python3, curl. `start` returns when the system has booted;
+# avdmanager). Needs KVM (/dev/kvm readable and writable), unzip, curl. `start` returns when the system has booted;
 # `stop` ends the emulator and the adb server. ANDROID_ADB_SERVER_PORT (default 5037) is honoured.
 set -euo pipefail
 cache="${JUI_ANDROID_CACHE:?set JUI_ANDROID_CACHE to a cache directory}"
@@ -24,11 +24,8 @@ EOF
 }
 
 unpack() {
-  if command -v unzip > /dev/null && unzip -v > /dev/null 2>&1; then
-    unzip -q -o "$1" -d "$2"
-  else
-    python3 -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$1" "$2"
-  fi
+  command -v unzip > /dev/null && unzip -v > /dev/null 2>&1 || { echo "emulator: Info-ZIP unzip is required" >&2; exit 1; }
+  unzip -q -o "$1" -d "$2"
 }
 
 fetch() {
