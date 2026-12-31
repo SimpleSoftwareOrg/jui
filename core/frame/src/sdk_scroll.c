@@ -292,16 +292,17 @@ static uint32_t across_end(JuiRect rect, uint32_t axis) {
     return axis == sdk_axis_horizontal ? sdk_top(rect.point) + sdk_height(rect.size) : sdk_left(rect.point) + sdk_width(rect.size);
 }
 
-bool jui_scroll_thumb(const JuiScroll *scroll, JuiThumb *thumb) {
+bool jui_scroll_thumb(const JuiEngine *engine, const JuiScroll *scroll, JuiThumb *thumb) {
     uint32_t view = context_along(scroll->rect.size, scroll->axis);
     uint32_t room = jui_scroll_limit(scroll);
     if (room == 0 || view <= jui_scroll_bar_inset * both_sides) {
         return false;
     }
     uint32_t track = view - jui_scroll_bar_inset * both_sides;
-    uint64_t share = (uint64_t)track * view / scroll->content;
-    uint32_t least = track < jui_scroll_bar_least ? track : jui_scroll_bar_least;
-    uint32_t length = share < least ? least : jui_unsigned_of(share);
+    uint32_t share = track * view / scroll->content;
+    uint32_t floor = engine->preferences_record.scroll == records_scroll_desktop ? jui_scroll_bar_least : jui_scroll_bar_least_touch;
+    uint32_t least = track < floor ? track : floor;
+    uint32_t length = share < least ? least : share;
     uint32_t travel = track - length;
     uint32_t offset = scroll->offset < room ? scroll->offset : room;
     thumb->track_start = along_start(scroll->rect, scroll->axis) + jui_scroll_bar_inset;
@@ -324,8 +325,8 @@ static bool bar_moving(const JuiDrag *drag) {
     return drag->dragging || drag->gliding || drag->springing || drag->thumb || drag->bar_hold;
 }
 
-static uint32_t faded(uint64_t part, uint64_t whole, uint32_t level) {
-    return part >= whole ? level : jui_unsigned_of(part * level / whole);
+static uint32_t faded(uint64_t part, uint32_t whole, uint32_t level) {
+    return part >= whole ? level : jui_low_half(part) * level / whole;
 }
 
 static uint64_t bar_lasts(const JuiEngine *engine) {
@@ -352,8 +353,8 @@ uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll, 
     if (bar_moving(drag) || idle < jui_scroll_bar_still_us) {
         return level;
     }
-    uint64_t left = jui_scroll_bar_still_us + jui_scroll_bar_fade_us > idle ? jui_scroll_bar_still_us + jui_scroll_bar_fade_us - idle : 0;
-    return instant ? 0 : faded(left, jui_scroll_bar_fade_us, level);
+    uint64_t end = jui_scroll_bar_still_us + jui_scroll_bar_fade_us;
+    return instant || idle >= end ? 0 : faded(end - idle, jui_scroll_bar_fade_us, level);
 }
 
 bool jui_scroll_bar_fading(const JuiEngine *engine) {

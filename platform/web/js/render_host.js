@@ -548,8 +548,15 @@ export function wake(state) {
   clearTimeout(state.wakeTimer);
   if (state.scheduled) return;
   state.scheduled = true;
-  state.raf((stamp) => frame(state, stamp));
+  state.raf((stamp, late) => late ? drained(state).then(() => frame(state)) : frame(state, stamp));
 }
+
+// The browser holds its animation frames back while the graphics chip is behind: a frame taken without it waits for those already handed over,
+// or they would pile up. Not for longer than 500 ms: the answer too can fail to come.
+const drained = (state) => new Promise((resolve) => {
+  const late = setTimeout(resolve, 500);
+  Promise.resolve(state.gpu.device?.queue.onSubmittedWorkDone()).then(() => resolve(clearTimeout(late)));
+});
 
 // Theme (docs/web-driver.md): config.theme (ant, material, work) and config.density (touch, comfortable, compact), before the first record.
 const themes = { ant: [0, 'noto'], material: [1, 'roboto'], work: [2, 'noto'] };
@@ -794,10 +801,10 @@ const frameOwed = 40;
 let owed = false;
 
 function nextFrame(call) {
-  const give = (stamp) => call?.(stamp, clearTimeout(late), call = null);
-  const late = owed ? (fromPage('raf').then(give), 0) : setTimeout(() => {
+  const give = (stamp, page) => call?.(stamp, page, clearTimeout(late), call = null);
+  const late = owed ? (fromPage('raf').then((data) => give(data?.stamp, 1)), 0) : setTimeout(() => {
     owed = true;
-    fromPage('raf', 1).then(give);
+    fromPage('raf', 1).then((data) => give(data?.stamp, 1));
   }, frameOwed);
   requestAnimationFrame((stamp) => give(stamp, owed = false));
 }

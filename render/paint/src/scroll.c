@@ -79,7 +79,8 @@ static struct bar_line bar_line_of(const struct paint_scroll *scroll, struct ren
     uint32_t room = scroll->content - extent;
     int32_t inset = paint_scaled(jui_scroll_bar_inset, scale);
     int32_t track = (vertical ? view.height : view.width) - inset * half;
-    int32_t length = bounded(share(track, extent, scroll->content), paint_scaled(jui_scroll_bar_least, scale), track);
+    uint32_t floor = (scroll->variants & paint_bar_touch) != 0 ? jui_scroll_bar_least_touch : jui_scroll_bar_least;
+    int32_t length = bounded(share(track, extent, scroll->content), paint_scaled(floor, scale), track);
     int32_t travel = bar_travel(track - length, scroll, room, scale);
     int32_t thin = paint_scaled(jui_host_token(sdk_token_scrollbar_size), scale);
     int32_t thick = paint_scaled(jui_host_token(sdk_token_scrollbar_hover_size), scale);

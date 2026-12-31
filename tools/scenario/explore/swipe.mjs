@@ -43,13 +43,13 @@ const known = [];
 export const pageStep = 400;
 export const emptyPages = 3;
 const barProfiles = ['ios', 'android'];
-const barModes = ['rest', 'glide', 'pull'];
-const barDistances = [5, 12, 20, 28];
+const barModes = ['rest', 'glide', 'pull', 'glide_pull'];
+const barDistances = [5, 15, 25, 35, 42];
 const barTrembles = [[3, 3], [-3, -3], [3, -3], [-3, 3], [0, 0]];
 const restFrames = Array(8).fill(100000);
 const barInset = 2;
-const barLeast = 24;
-const barHoldUs = 160000;
+const barLeast = 44;
+const barHoldUs = 110000;
 const barReachShare = 3;
 const pressedBit = 512;
 
@@ -317,7 +317,7 @@ async function showBar(runner, target, find, mode) {
   if (!base) return null;
   const bar = thumbOf(base);
   if (!bar) return null;
-  const gliding = mode === 'glide';
+  const gliding = mode === 'glide' || mode === 'glide_pull';
   const all = (start.scrolls ?? []).map(thumbOf).filter(Boolean);
   const dir = bar.offset < bar.room / 2 ? -1 : 1;
   const step = gliding ? Math.max(24, Math.min(Math.floor(bar.room / 2), 96)) : 24;
@@ -334,7 +334,7 @@ async function showBar(runner, target, find, mode) {
     const after = (await runner.play(lines)).at(-1);
     const entry = find(after);
     const moving = !gliding || ['glide', 'spring'].includes(after.wake?.cause);
-    if (entry && thumbOf(entry)?.offset !== bar.offset && moving) return { before: after, thumb: thumbOf(entry) };
+    if (entry && thumbOf(entry)?.offset !== bar.offset && moving) return { before: after, thumb: thumbOf(entry), dir, cause: after.wake?.cause };
     await runner.start();
   }
   return null;
@@ -344,8 +344,8 @@ async function catchBar(runner, target, distance, mode) {
   const find = (result) => result.scrolls?.find((entry) => sameBar(entry, target));
   const shown = await showBar(runner, target, find, mode);
   if (!shown?.thumb) return null;
-  const { before, thumb } = shown;
-  if (Math.min(28, Math.floor(thumb.breadth / barReachShare) + barInset) < distance) return null;
+  const { before, thumb, dir, cause } = shown;
+  if (Math.min(42, Math.floor(thumb.breadth / barReachShare)) + barInset < distance) return null;
   const along = thumb.start + Math.floor(thumb.length / 2);
   const edgeSide = thumb.vertical ? thumb.left + thumb.width : thumb.top + thumb.height;
   const point = thumb.vertical ? [edgeSide - distance, along] : [along, edgeSide - distance];
@@ -353,17 +353,20 @@ async function catchBar(runner, target, distance, mode) {
   const wait = barHoldUs - barTrembles.length * stepMicroseconds + stepMicroseconds;
   const wall = wallOf(runner);
   const atEnd = (value) => (thumb.vertical ? [point[0], value] : [value, point[1]]);
-  const slide = (from, to) => Array.from({ length: moves }, (unused, index) => runner.at({ pointer: ['move', ...atEnd(Math.round(from + ((to - from) * (index + 1)) / moves))] }));
+  const slide = (from, to, firstWait = stepMicroseconds) => Array.from({ length: moves }, (unused, index) => runner.at({ pointer: ['move', ...atEnd(Math.round(from + ((to - from) * (index + 1)) / moves))] }, index === 0 ? firstWait : stepMicroseconds));
+  const immediate = mode === 'pull' || mode === 'glide_pull';
+  const toStartFirst = mode !== 'glide_pull' || (cause === 'spring' ? thumb.offset >= thumb.room / 2 : dir > 0);
+  const [first, second] = toStartFirst ? [thumb.trackStart, thumb.trackStart + thumb.track] : [thumb.trackStart + thumb.track, thumb.trackStart];
   const lines = [runner.at({ pointer: ['down', ...point] })];
-  if (mode !== 'pull') {
+  if (!immediate) {
     for (const [dx, dy] of barTrembles) lines.push(runner.at({ pointer: ['move', point[0] + dx, point[1] + dy] }));
     lines.push(runner.at({ frame: wall }, wait));
   }
-  lines.push(runner.check, ...slide(along, thumb.trackStart), runner.check,
-    ...slide(thumb.trackStart, thumb.trackStart + thumb.track), runner.check,
-    runner.at({ pointer: ['up', ...atEnd(thumb.trackStart + thumb.track)] }), runner.check);
-  const [held, up, down, after] = await runner.play(lines);
-  const [topBar, endBar] = [find(up), find(down)].map((entry) => entry && thumbOf(entry));
+  lines.push(runner.check, ...slide(along, first, mode === 'glide_pull' ? 8000 : stepMicroseconds), runner.check,
+    ...slide(first, second), runner.check,
+    runner.at({ pointer: ['up', ...atEnd(second)] }), runner.check);
+  const [held, firstStop, secondStop, after] = await runner.play(lines);
+  const [topBar, endBar] = (toStartFirst ? [find(firstStop), find(secondStop)] : [find(secondStop), find(firstStop)]).map((entry) => entry && thumbOf(entry));
   const problems = [];
   if (topBar?.offset !== 0 || endBar?.offset !== endBar?.room) problems.push(`did not follow full length (${topBar?.offset ?? '?'}..${endBar?.offset ?? '?'} of 0..${endBar?.room ?? thumb.room}, start ${thumb.offset}/${thumb.room})`);
   if (pressedCount(held) > pressedCount(before)) problems.push('looks pressed');

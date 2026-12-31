@@ -356,6 +356,8 @@ static void scrollbar_thumb_follows_the_offset(ctest_t *test) {
     CHECK(test, placed(past, (const float[]){92.0f, 149.0f, 6.0f, 49.0f}));
     struct render_instance *long_list = bar((struct paint_scroll){view, 400000, 0, sdk_axis_vertical, 0, opaque, {0, 0}, 0}, unit);
     CHECK(test, placed(long_list, (const float[]){92.0f, 2.0f, 6.0f, 24.0f}));
+    struct render_instance *touch_list = bar((struct paint_scroll){view, 400000, 0, sdk_axis_vertical, paint_bar_touch, opaque, {0, 0}, 0}, unit);
+    CHECK(test, placed(touch_list, (const float[]){92.0f, 2.0f, 6.0f, 44.0f}));
     struct render_instance *moved = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, opaque, {20, 30}, 0}, unit);
     CHECK(test, placed(moved, (const float[]){72.0f, -28.0f, 6.0f, 49.0f}));
     struct render_instance *fine_bar = bar((struct paint_scroll){view, 400, 100, sdk_axis_vertical, 0, opaque, {0, 0}, 128}, double_scale);

@@ -59,7 +59,8 @@ static uint32_t bar_variants(const JuiEngine *engine, const JuiScroll *scroll) {
     bool held = hovered && drag->thumb;
     bool same = drag->bar_was_across == across && jui_frame_stands(&engine->frame, scroll->node, drag->bar_was);
     uint32_t wide = same ? drag->bar_wide_share : 0;
-    return (held ? sdk_variant_pressed : 0) | (hovered ? sdk_variant_hover : 0) | wide << paint_bar_wide_shift;
+    uint32_t touch = jui_scroll_bar_room(engine) == 0 ? paint_bar_touch : 0;
+    return (held ? sdk_variant_pressed : 0) | (hovered ? sdk_variant_hover : 0) | touch | wide << paint_bar_wide_shift;
 }
 
 static bool under_modal(const JuiFrame *frame, uint32_t node) {

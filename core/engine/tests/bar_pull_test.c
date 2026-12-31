@@ -96,7 +96,7 @@ static const JuiScroll *only_scroll(void) {
 
 static JuiThumb thumb_now(void) {
     JuiThumb thumb = {0, 0, 0, 0, 0};
-    bool shown = jui_scroll_thumb(only_scroll(), &thumb);
+    bool shown = jui_scroll_thumb(&engine, only_scroll(), &thumb);
     (void)shown;
     return thumb;
 }
@@ -306,7 +306,92 @@ static void rows_that_come_while_the_bar_is_held_keep_it(ctest_t *test) {
     CHECK_EQ_U64(test, jui_engine_outbox(&engine).length, 0);
 }
 
+static void spring_subpixel_at(bool at_top) {
+    items_screen("List", records_scroll_ios);
+    if (!at_top) {
+        kit_key(&engine, records_key_named_base + 10, 0);
+        kit_scroll(&engine, 100, 100, -40);
+    } else {
+        kit_scroll(&engine, 100, 100, 40);
+    }
+    uint32_t start = at_top ? 50 : 150;
+    int32_t step = at_top ? 40 : -40;
+    touch(records_pointer_down, 100, start, step_time);
+    touch(records_pointer_move, 100, (uint32_t)((int32_t)start + step), step_time);
+    touch(records_pointer_move, 100, (uint32_t)((int32_t)start + step * 2), step_time);
+    touch(records_pointer_up, 100, (uint32_t)((int32_t)start + step * 2), step_time);
+    for (uint32_t i = 0; i < 60 && !(engine.drag.springing && engine.drag.over == 0 && engine.drag.spring_place != 0); i++) {
+        tick(step_time);
+    }
+    jui_engine_outbox_clear(&engine);
+}
+
+static void check_subpixel_spring_pull(ctest_t *test, bool at_top, bool down, bool expect) {
+    spring_subpixel_at(at_top);
+    CHECK(test, engine.drag.springing && engine.drag.over == 0);
+    CHECK(test, at_top ? engine.drag.spring_place < 0 : engine.drag.spring_place > 0);
+    uint32_t top = thumb_now().start + thumb_now().length / 2;
+    uint32_t left = window_width - 15;
+    touch(records_pointer_down, left, top, 0);
+    touch(records_pointer_move, left, down ? top + 5 : top - 5, 8000);
+    CHECK(test, engine.drag.thumb == expect);
+    touch(records_pointer_up, left, down ? top + 5 : top - 5, 0);
+}
+
+static void spring_near_zero_uses_spring_direction(ctest_t *test) {
+    check_subpixel_spring_pull(test, true, true, true);
+    check_subpixel_spring_pull(test, true, false, false);
+    check_subpixel_spring_pull(test, false, false, true);
+    check_subpixel_spring_pull(test, false, true, false);
+}
+
+static void flick_forward_glide(void) {
+    items_screen("List", records_scroll_ios);
+    kit_scroll(&engine, 100, 100, 400);
+    touch(records_pointer_down, 100, 150, step_time);
+    touch(records_pointer_move, 100, 120, step_time);
+    touch(records_pointer_move, 100, 90, step_time);
+    touch(records_pointer_up, 100, 90, step_time);
+    tick(step_time);
+    tick(step_time);
+}
+
+static uint32_t begin_short_flick(uint32_t left) {
+    flick_forward_glide();
+    uint32_t top = thumb_now().start + thumb_now().length / 2;
+    touch(records_pointer_down, left, top, 0);
+    touch(records_pointer_move, left, top - 5, 8000);
+    return top;
+}
+
+static void check_short_flick_rest_and_reverse(ctest_t *test, uint32_t left) {
+    uint32_t top = begin_short_flick(left);
+    CHECK(test, !engine.drag.thumb && engine.drag.bar_hold);
+    CHECK(test, engine.drag.bar_hold_at != UINT64_MAX);
+    tick(110000);
+    CHECK(test, engine.drag.thumb && !engine.drag.bar_hold);
+    touch(records_pointer_up, left, top - 5, 0);
+    top = begin_short_flick(left);
+    touch(records_pointer_move, left, top + 5, 8000);
+    CHECK(test, engine.drag.thumb && !engine.drag.bar_hold);
+    touch(records_pointer_up, left, top + 5, 0);
+}
+
+static void short_flick_move_keeps_hold_timer_live(ctest_t *test) {
+    uint32_t left = window_width - 15;
+    check_short_flick_rest_and_reverse(test, left);
+    uint32_t top = begin_short_flick(left);
+    uint32_t caught = only_scroll()->offset;
+    touch(records_pointer_move, left, top - 9, 8000);
+    CHECK(test, !engine.drag.thumb && !engine.drag.bar_hold);
+    CHECK(test, engine.drag.dragging);
+    CHECK_EQ_U64(test, only_scroll()->offset, caught + 1);
+    touch(records_pointer_up, left, top - 9, 0);
+}
+
 CTEST_SUITE("bar_pull",
+            { "spring_near_zero_uses_spring_direction", spring_near_zero_uses_spring_direction },
+            { "short_flick_move_keeps_hold_timer_live", short_flick_move_keeps_hold_timer_live },
             { "a_slow_pull_starts_without_a_jump_and_reaches_the_end", a_slow_pull_starts_without_a_jump_and_reaches_the_end },
             { "a_tap_that_trembles_along_the_bar_presses", a_tap_that_trembles_along_the_bar_presses },
             { "a_bar_under_an_open_overlay_is_not_caught", a_bar_under_an_open_overlay_is_not_caught },

@@ -20,6 +20,7 @@ const virtual = {
   coreMode: { againFrames: 0, draw: true, sendActionOnUp: false, sendActionOnDown: false, acceptLog: [] },
   memory: new WebAssembly.Memory({ initial: 2 }),
   loseDevice: null,
+  chip: async () => {}, // answers when all that was handed to the graphics chip is done
   resetLogs() {
     this.drawn = [];
     this.actions = [];
@@ -174,7 +175,7 @@ const fakeGpu = {
           beginRenderPass: () => ({ setPipeline() {}, setVertexBuffer() {}, setBindGroup() {}, draw() {}, end() {} }),
           finish: () => ({}),
         }),
-        queue: { writeTexture() {}, writeBuffer() {}, submit() {}, onSubmittedWorkDone: async () => {} },
+        queue: { writeTexture() {}, writeBuffer() {}, submit() {}, onSubmittedWorkDone: () => virtual.chip() },
       };
     },
   }),
@@ -523,6 +524,36 @@ assert.equal(virtual.drawn.length, 5, 'all glide frames drew');
 assert.ok(virtual.drawn[0] - glideStart <= 50, `first frame ${virtual.drawn[0] - glideStart} ms`);
 for (let index = 2; index < virtual.drawn.length; index++) {
   assert.ok(virtual.drawn[index] - virtual.drawn[index - 1] <= 20, `glide paced by page rAF: ${virtual.drawn}`);
+}
+
+// 4b. The browser holds its frames back because the graphics chip is behind: a frame taken without it waits for those before, none pile up.
+const chipBehind = async (session, frameCost) => {
+  virtual.resetLogs();
+  virtual.autoRaf = { worker: false, page: false };
+  let freeAt = virtual.now;
+  let counted = 0;
+  let mostWaiting = 0;
+  virtual.chip = () => {
+    for (; counted < virtual.drawn.length; counted++) freeAt = Math.max(freeAt, virtual.drawn[counted]) + frameCost;
+    mostWaiting = Math.max(mostWaiting, Math.ceil((freeAt - virtual.now) / frameCost));
+    return new Promise((resolve) => { globalThis.setTimeout(resolve, Math.max(0, freeAt - virtual.now)); });
+  };
+  virtual.coreMode.againFrames = 8;
+  const from = await sendPointer(session, pointerPhase.down);
+  await advanceTo(from + 9 * Math.max(frameCost, 540) + 100);
+  const drawn = [...virtual.drawn];
+  virtual.chip = async () => {};
+  virtual.coreMode.againFrames = 0;
+  await advanceTo(virtual.now + 60000);
+  return { drawn, mostWaiting };
+};
+{
+  const { drawn, mostWaiting } = await chipBehind(workerSession, 120);
+  assert.equal(drawn.length, 9, `all frames drew: ${drawn}`);
+  for (let index = 1; index < drawn.length; index++) assert.ok(drawn[index] - drawn[index - 1] >= 120, `a frame went to a chip still busy with the last: ${drawn}`);
+  assert.ok(mostWaiting <= 1, `${mostWaiting} frames waited for the chip`);
+  const stuck = await chipBehind(workerSession, 1e6);
+  assert.ok(stuck.drawn.length >= 8 && stuck.drawn[1] - stuck.drawn[0] <= 550, `a chip that never answers holds the page for 500 ms at most: ${stuck.drawn}`);
 }
 
 // 5. Hidden page in worker mode (with owed reset to false, so `now: 1` arrives while hidden):
