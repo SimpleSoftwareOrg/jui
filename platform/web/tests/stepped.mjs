@@ -1,0 +1,93 @@
+// A page whose frames, timers and clock belong to the test (installClock with ownFrames, browser.mjs): nothing on it goes on by itself, and
+// every wait here is for an answer of the page, never for a time. A step is one frame of 1000/60 ms; each comes back when the page, its
+// workers, their messages and the graphics chip have done what it caused, so a count of frames is the same on every machine.
+import { evaluate, until } from './browser.mjs';
+
+export const frameMs = 1000 / 60;
+const quietMs = 1000;
+const settleSteps = 3000;
+const firstFrames = 60;
+
+export async function step(clock, count = 1) {
+  let state;
+  for (let each = 0; each < count; each++) state = await clock.frame();
+  return state ?? clock.idle();
+}
+
+// Frames until the page has answered: a call into JUI may wait for one.
+export async function during(clock, asked) {
+  let open = true;
+  const answer = asked.finally(() => { open = false; });
+  while (open) await clock.frame();
+  return answer;
+}
+
+// As many frames as fill that time: what would happen in it, happens. While a frame is asked for, the clock must not jump over it: a browser
+// that gives none for 40 ms is one that lost it, and JUI goes on without (render_host.js).
+export const pass = (clock, milliseconds) => step(clock, Math.ceil(milliseconds / frameMs));
+
+// Until no animation frame is asked for and no timer is due within `quiet` ms. The time jumps to the next timer, frames are given one by one.
+export async function settle(clock, { quiet = quietMs } = {}) {
+  for (let steps = 0; steps < settleSteps; steps++) {
+    const state = await clock.idle();
+    const next = Math.min(...state.timers.map((timer) => timer.due));
+    if (state.pendingRaf) await clock.frame();
+    else if (next <= state.now + quiet) await clock.advanceTo(next);
+    else return state;
+  }
+  throw new Error(`the page does not come to rest in ${settleSteps} steps: ${JSON.stringify(await clock.idle())}`);
+}
+
+// Frames until `expression` holds: how many it took, or null after `most`.
+export async function framesUntil(session, clock, expression, most) {
+  for (let count = 0; count <= most; count++) {
+    if (await evaluate(session, expression)) return count;
+    if (count < most) await clock.frame();
+  }
+  return null;
+}
+
+// Frames for as long as something on its way over the network has not come: how many says nothing, so nobody is told.
+export async function arrives(session, clock, expression) {
+  while (!await evaluate(session, expression)) await clock.frame();
+}
+
+// Does `change` to the page and waits until its observers were told of it (ResizeObserver): the browser tells them in frames of its own.
+export async function observed(session, change) {
+  await evaluate(session, `${change}; new Promise((resolve) => { const { realRaf } = self.__juiClock; realRaf(() => realRaf(() => resolve(true))); })`);
+}
+
+export const has = (type) => `window.juiMessages.some((message) => message.type === ${JSON.stringify(type)})`;
+
+// Opens a page of the driver (index.html, demo.js) with a stream, until its first picture stands and the files that come after it are there: the
+// accessibility mirror, which has said all it had, and the text input. While files come the time stands still.
+// A stream that stays open never says `streamed`, and a file a test holds back never comes: `streamed` and `typing` leave those out.
+export async function open(session, clock, url, { what = 'the page', streamed = true, typing = true } = {}) {
+  await session.send('Page.navigate', { url });
+  await until(session, 'window.juiReady ? "x" : null', what);
+  await until(session, 'window.juiReady.then(() => true)', `${what}: jui`);
+  await until(session, `${has('ready')} && ${has('fonts')} && ${streamed ? has('streamed') : true} || null`, `${what}: fonts and stream`);
+  if (await framesUntil(session, clock, has('drawn'), firstFrames) === null) throw new Error(`${what}: nothing drawn in ${firstFrames} frames`);
+  await until(session, `window.juiMessages.some((message) => message.type === 'a11y' && message.nodes?.length === 0) || null`, `${what}: the mirror`);
+  if (typing) await evaluate(session, `import(new URL('js/text_input.js', location.href).href).then(() => true)`);
+  await clock.idle();
+}
+
+const heard = { touchStart: ['pointerdown', 'touchstart'], touchMove: ['pointermove', 'touchmove'], touchEnd: ['pointerup', 'touchend'], click: ['pointerup', 'touchend', 'click'] };
+
+// One event of a finger; it is over when the page has heard it. `click` is the end of a tap: the click that follows is waited for too.
+// `timestamp` (seconds) is the time the browser's own gestures take it to have.
+export async function touch(session, clock, type, x, y, timestamp) {
+  const before = await clock.events();
+  const ends = type === 'touchEnd' || type === 'click';
+  await session.send('Input.dispatchTouchEvent', { type: ends ? 'touchEnd' : type, touchPoints: ends ? [] : [{ x, y, id: 1 }], ...(timestamp === undefined ? {} : { timestamp }) });
+  await clock.waitEvents(Object.fromEntries(heard[type].map((name) => [name, (before[name] ?? 0) + 1])));
+  await clock.idle();
+}
+
+// A finger that lifts at its place after `held` ms.
+export async function tap(session, clock, x, y, held = 100) {
+  await touch(session, clock, 'touchStart', x, y);
+  await pass(clock, held);
+  await touch(session, clock, 'click');
+}
