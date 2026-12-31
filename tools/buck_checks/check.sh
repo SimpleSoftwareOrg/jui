@@ -37,8 +37,8 @@ def norm:
     | reduce .[] as $part ([]; if $part == "" or $part == "." then . elif $part == ".." then (if length > 0 and .[-1] != ".." then .[0:-1] else . + [$part] end) else . + [$part] end)
     | if length == 0 then "." else join("/") end
   else . end;
-def strip_cell: sub("^[^/]*//"; "");
-def resolve($pkg): if contains("//") then (strip_cell | norm) elif $pkg == "" then norm else ($pkg + "/" + . | norm) end;
+def strip_cell: sub("^(jui)?//"; "");
+def resolve($pkg): if test("^[a-z_]+//") and (startswith("jui//") | not) then . elif contains("//") then (strip_cell | norm) elif $pkg == "" then norm else ($pkg + "/" + . | norm) end;
 def owner($pkgs):
   (split("/") | .[0:-1]) as $dirs
   | (reduce range($dirs | length; 0; -1) as $len (null; if . != null then . else ($dirs[0:$len] | join("/")) as $cand | if $pkgs[$cand] then $cand else null end end))
@@ -68,8 +68,9 @@ for script in platform/linux/build.sh platform/linux/vulkan/build.sh platform/an
     for src_path in "$root/$folder/"*.c; do if [ -f "$src_path" ]; then disk_c+="$folder"$'\t'"$folder/${src_path##*/}"$'\n'; fi; done
   done < <(jq -r '.folders[]' <<< "$parsed")
 done
-report="$(jq -r --arg disk "$disk_headers" --arg lists "$list_rows" --argjson scripts "$scripts_json" --arg disk_c "$disk_c" --arg missing "$missing_text" "$jq_lib"'
-  if (type == "array" and any(.[]; type == "object" and has("name") and has("buck.package"))) | not then error("buck_checks: empty or targetless buck2 answer") else . end
+report="$(jq -r -s --arg disk "$disk_headers" --arg lists "$list_rows" --argjson scripts "$scripts_json" --arg disk_c "$disk_c" --arg missing "$missing_text" "$jq_lib"'
+  if (length == 1 and (.[0] | type == "array" and length > 0 and all(.[]; type == "object" and has("name") and has("buck.type") and ((.["buck.package"]? // "") | startswith("jui//"))))) | not
+  then error("buck_checks: not one whole answer of buck2 about this repository") else .[0] end
   | . as $targets | ($disk | split("\n") | map(select(length > 0)) | unique) as $all_headers
   | (reduce ($targets[] | (.["buck.package"] | strip_cell | norm)) as $pkg ({}; .[$pkg] = true)) as $pkgs
   | (reduce ($targets[] | (.["buck.package"] | strip_cell | norm) as $pkg | (.headers? // []) | .. | strings | select(endswith(".h")) | resolve($pkg)) as $hdr ({}; .[$hdr] = true)) as $named
@@ -101,6 +102,6 @@ report="$(jq -r --arg disk "$disk_headers" --arg lists "$list_rows" --argjson sc
      else "headers_named: ok (\($unnamed | length) known gaps, \($all_headers | length) headers checked)" end),
     (if ($glob_problems | length) > 0 then ($glob_problems[]) else "build_globs: ok" end),
     (if (($hdr_problems | length) + ($glob_problems | length)) > 0 then "1" else "0" end)
-' <<< "$answer")" || { echo "buck_checks: empty or targetless buck2 answer" >&2; exit 1; }
+' <<< "$answer")" || { echo "buck_checks: not one whole answer of buck2 about this repository" >&2; exit 1; }
 printf '%s\n' "${report%$'\n'*}"
 exit "${report##*$'\n'}"

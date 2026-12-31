@@ -181,13 +181,13 @@ expect_run "missing json file fails" 1 "json file not found" "$script" --json "$
 : > "$tree/empty.json"
 expect_run "empty json file fails" 1 "empty or targetless buck2 answer" "$script" --json "$tree/empty.json" "$tree"
 printf '[]\n' > "$tree/arr.json"
-expect_run "empty array json fails" 1 "empty or targetless buck2 answer" "$script" --json "$tree/arr.json" "$tree"
+expect_run "empty array json fails" 1 "not one whole answer" "$script" --json "$tree/arr.json" "$tree"
 printf '{}\n' > "$tree/obj.json"
-expect_run "object json fails" 1 "empty or targetless buck2 answer" "$script" --json "$tree/obj.json" "$tree"
+expect_run "object json fails" 1 "not one whole answer" "$script" --json "$tree/obj.json" "$tree"
 printf '[{}]\n' > "$tree/notgt.json"
-expect_run "array without targets fails" 1 "empty or targetless buck2 answer" "$script" --json "$tree/notgt.json" "$tree"
+expect_run "array without targets fails" 1 "not one whole answer" "$script" --json "$tree/notgt.json" "$tree"
 printf '{bad\n' > "$tree/bad.json"
-expect_run "invalid json fails" 1 "empty or targetless buck2 answer" "$script" --json "$tree/bad.json" "$tree"
+expect_run "invalid json fails" 1 "not one whole answer" "$script" --json "$tree/bad.json" "$tree"
 
 new_tree
 cat > "$tree/fake_buck2" <<'EOF'
@@ -209,6 +209,23 @@ else
   cat "$tree/ok.log"
   failed=$((failed + 1))
 fi
+
+new_tree
+cat "$tree/bq.json" "$tree/bq.json" > "$tree/two.json"
+expect_run "two answers fail" 1 "not one whole answer" "$script" --json "$tree/two.json" "$tree"
+printf ' \n\n' > "$tree/blank.json"
+expect_run "an answer of blanks fails" 1 "not one whole answer" "$script" --json "$tree/blank.json" "$tree"
+sed '2s/"buck.type": "[^"]*", //' "$tree/bq.json" > "$tree/half.json"
+expect_run "a target without its type fails" 1 "not one whole answer" "$script" --json "$tree/half.json" "$tree"
+sed '2s#jui//pkg"#gate//pkg"#' "$tree/bq.json" > "$tree/other.json"
+expect_run "a target of another cell fails" 1 "not one whole answer" "$script" --json "$tree/other.json" "$tree"
+: > "$tree/pkg/named.h"
+sed '2s#"srcs"#"headers": ["gate//pkg/named.h"], "srcs"#' "$tree/bq.json" > "$tree/cell.json"
+expect_run "a header of another cell names none of ours" 1 "unlisted: pkg/named.h" "$script" --json "$tree/cell.json" "$tree"
+sed '2s#"srcs"#"headers": ["src/../named.h"], "srcs"#' "$tree/bq.json" > "$tree/dots.json"
+expect_run "a header with dots in its path is found" 0 "headers_named: ok (0 known gaps, 1 headers checked)" "$script" --json "$tree/dots.json" "$tree"
+rm "$tree/platform/android/vulkan/host.sh"
+expect_run "a missing build script fails" 1 "platform/android/vulkan/host.sh: missing" "$script" --json "$tree/dots.json" "$tree"
 
 echo "check_test: $passed passed, $failed failed"
 [ "$failed" -eq 0 ]
