@@ -42,15 +42,34 @@ static uint32_t around(const JuiFrame *frame, uint32_t node) {
     return jui_frame_overlay_of(frame, node) == jui_overlay_cap ? frame->parent[node] : jui_frame_node_cap;
 }
 
-void jui_frame_view(const JuiFrame *frame, uint32_t node, uint32_t clip, JuiView *view) {
-    *view = (JuiView){{-INT32_MAX, INT32_MAX}, {-INT32_MAX, INT32_MAX}};
+__attribute__((minsize)) uint32_t jui_frame_view_split(const JuiFrame *frame, const JuiDraw *draw, uint32_t split, JuiView *views) {
+    JuiView full = {{-INT32_MAX, INT32_MAX}, {-INT32_MAX, INT32_MAX}};
+    views[0] = full;
+    views[1] = full;
+    uint32_t node = draw->node;
+    uint32_t clip = draw->clip;
+    uint32_t slot = split == jui_row_none ? 1 : 0;
+    uint32_t mask = 0;
+    JuiView *target = &views[slot];
     for (uint32_t level = 0; level < jui_frame_level_cap && node < frame->nodes && clips(frame, clip); level++) {
+        if (node == split) {
+            slot = 1;
+            target = &views[1];
+        }
         if (frame->inner[node] == clip && frame->clip[node] != clip) {
             JuiView own;
             jui_view_of(frame->clips[clip - 1], jui_frame_outer_shift(frame, node), &own);
-            jui_view_cut(view, &own, view);
+            jui_view_cut(target, &own, target);
+            mask |= 1u << slot;
             clip = frame->clip[node];
         }
         node = around(frame, node);
     }
+    return mask;
+}
+
+void jui_frame_view(const JuiFrame *frame, uint32_t node, uint32_t clip, JuiView *view) {
+    JuiView views[2];
+    (void)jui_frame_view_split(frame, &(JuiDraw){.node = node, .clip = clip}, jui_row_none, views);
+    *view = views[1];
 }

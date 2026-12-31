@@ -97,18 +97,17 @@ __attribute__((noinline, minsize)) static Fine fine_of(const JuiEngine *engine) 
     return fine;
 }
 
-static struct paint_scroll bar_of(const JuiEngine *engine, const JuiScroll *scroll, const Fine *fine) {
+static struct paint_scroll bar_of(const JuiEngine *engine, const JuiScroll *scroll) {
     uint32_t shown = under_modal(&engine->frame, scroll->node) ? 0 : jui_scroll_bar_shown(engine, scroll, engine->clock);
-    int32_t own = fine->sub != 0 && scroll->node == fine->node && scroll->axis == fine->axis ? fine->sub : 0;
     struct paint_scroll bar = {scroll->rect, scroll->content, scroll->offset, scroll->axis, bar_variants(engine, scroll),
-                               painted_level(shown), jui_frame_outer_shift(&engine->frame, scroll->node), own};
+                               painted_level(shown), jui_frame_outer_shift(&engine->frame, scroll->node)};
     return bar;
 }
 
-static void scrollbars(struct paint_target *target, const JuiEngine *engine, const Fine *fine) {
+static void scrollbars(struct paint_target *target, const JuiEngine *engine) {
     for (uint32_t i = 0; i < jui_frame_bars(&engine->frame); i++) {
         const JuiScroll *scroll = jui_frame_bar(&engine->frame, i);
-        struct paint_scroll bar = bar_of(engine, scroll, fine);
+        struct paint_scroll bar = bar_of(engine, scroll);
         paint_clip_around(target, &engine->frame, scroll->node);
         bool drawn = paint_scrollbar(target, &bar);
         (void)drawn;
@@ -126,7 +125,7 @@ static void read_look(Look *look, const JuiEngine *engine) {
         look->tokens[token] = jui_host_token(token);
     }
     for (uint32_t i = 0; i < jui_frame_bars(&engine->frame); i++) {
-        look->bars[i] = bar_of(engine, jui_frame_bar(&engine->frame, i), &fine);
+        look->bars[i] = bar_of(engine, jui_frame_bar(&engine->frame, i));
     }
 }
 
@@ -171,7 +170,7 @@ static uint32_t paint_window(JuiDrawing *drawing, const JuiEngine *engine, uint3
     struct paint_target target = target_of(drawing, scale, &fine);
     uint32_t missing = paint_frame(&target, &engine->frame);
     if (!render_list_filled(&drawing->list)) {
-        scrollbars(&target, engine, &fine);
+        scrollbars(&target, engine);
     }
     return missing;
 }

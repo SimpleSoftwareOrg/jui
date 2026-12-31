@@ -32,6 +32,7 @@ void paint_shape(struct paint_target *target, const JuiFrame *frame, const JuiDr
 void paint_picture(struct paint_target *target, const JuiDraw *draw, uint32_t index);
 void paint_scrim(struct paint_target *target);
 struct render_area paint_moved(struct render_area area, JuiShift shift, int32_t scale);
+bool paint_under_fine(const struct paint_target *target, const JuiFrame *frame, uint32_t node, bool include_self);
 struct render_area paint_clip_of(const struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw);
 uint32_t paint_text(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw);
 

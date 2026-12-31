@@ -144,18 +144,14 @@ static void no_speed_no_fling(ctest_t *test) {
     JuiFling fling = jui_fling_spline(0);
     CHECK_EQ_U64(test, fling.duration, 0);
     CHECK_EQ_U64(test, jui_fling_travel(fling, 1000), 0);
-    CHECK_EQ_U64(test, jui_fling_travel_milli(fling, 1000), 0);
 }
 
-static void sub_pixel_velocity_and_milli_fling(ctest_t *test) {
+static void sub_pixel_velocity(ctest_t *test) {
     jui_velocity_clear(&velocity);
     for (uint32_t i = 0; i <= 6; i++) {
         jui_velocity_add(&velocity, start_time + (uint64_t)i * 16000, 16000 - i * 8);
     }
     CHECK(test, near(jui_velocity_estimate_scaled(&velocity, start_time + 96000, jui_velocity_sub), -31, 2));
-    JuiFling fling = jui_fling_spline(1000);
-    uint64_t milli = jui_fling_travel_milli(fling, 50000);
-    CHECK(test, milli % 1000 != 0);
 }
 
 static void the_travel_only_grows(ctest_t *test) {
@@ -182,5 +178,5 @@ CTEST_SUITE("scroll",
            { "a_slowing_finger_and_a_flick_keep_their_speed", a_slowing_finger_and_a_flick_keep_their_speed },
            { "the_android_spline_matches_overscroller", the_android_spline_matches_overscroller },
            { "no_speed_no_fling", no_speed_no_fling },
-           { "sub_pixel_velocity_and_milli_fling", sub_pixel_velocity_and_milli_fling },
+           { "sub_pixel_velocity", sub_pixel_velocity },
            { "the_travel_only_grows", the_travel_only_grows })

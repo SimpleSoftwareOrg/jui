@@ -31,13 +31,24 @@ struct render_area paint_moved(struct render_area area, JuiShift shift, int32_t 
     return area;
 }
 
-struct render_area paint_clip_of(const struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
-    JuiView view;
-    jui_frame_view(frame, draw->node, draw->clip, &view);
-    int32_t left = scaled_shift(view.across.start, target->scale);
-    int32_t top = scaled_shift(view.down.start, target->scale);
-    struct render_area area = {left, top, scaled_shift(view.across.end, target->scale) - left, scaled_shift(view.down.end, target->scale) - top};
-    return area;
+static struct render_area view_area(const JuiView *view, int32_t scale) {
+    int32_t left = scaled_shift(view->across.start, scale);
+    int32_t top = scaled_shift(view->down.start, scale);
+    return (struct render_area){left, top, scaled_shift(view->across.end, scale) - left, scaled_shift(view->down.end, scale) - top};
+}
+
+__attribute__((minsize)) struct render_area paint_clip_of(const struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
+    bool fine = (target->fine_across | target->fine_down) != 0 && paint_under_fine(target, frame, draw->node, false);
+    JuiView views[2];
+    uint32_t mask = jui_frame_view_split(frame, draw, fine ? target->fine_node : jui_row_none, views);
+    struct render_area outer = view_area(&views[1], target->scale);
+    if ((mask & 1u) == 0) {
+        return outer;
+    }
+    struct render_area inner = view_area(&views[0], target->scale);
+    inner.left -= target->fine_across;
+    inner.top -= target->fine_down;
+    return (mask & 2u) != 0 ? render_area_meet(&inner, &outer) : inner;
 }
 
 static uint32_t fraction_of(uint32_t part, uint32_t whole) {
@@ -61,19 +72,6 @@ static int32_t bounded(int32_t value, int32_t least, int32_t most) {
     return value < floor ? floor : (value > most ? most : value);
 }
 
-__attribute__((minsize)) static int32_t bar_travel(int32_t span, const struct paint_scroll *scroll, uint32_t room, int32_t scale) {
-    uint32_t offset = scroll->offset < room ? scroll->offset : room;
-    if (scroll->fine_sub == 0) {
-        return share(span, offset, room);
-    }
-    uint32_t off = offset * render_subpixels;
-    int32_t fine = scroll->fine_sub * paint_scale_unit / scale;
-    uint32_t limit = room * render_subpixels;
-    uint32_t mag = fine < 0 ? (uint32_t)(-fine) : (uint32_t)fine;
-    uint32_t part = fine < 0 ? (off > mag ? off - mag : 0) : (off + mag < limit ? off + mag : limit);
-    return share(span, part, limit);
-}
-
 static struct bar_line bar_line_of(const struct paint_scroll *scroll, struct render_area view, int32_t scale, bool vertical) {
     uint32_t extent = vertical ? sdk_height(scroll->viewport.size) : sdk_width(scroll->viewport.size);
     uint32_t room = scroll->content - extent;
@@ -81,7 +79,7 @@ static struct bar_line bar_line_of(const struct paint_scroll *scroll, struct ren
     int32_t track = (vertical ? view.height : view.width) - inset * half;
     uint32_t floor = (scroll->variants & paint_bar_touch) != 0 ? jui_scroll_bar_least_touch : jui_scroll_bar_least;
     int32_t length = bounded(share(track, extent, scroll->content), paint_scaled(floor, scale), track);
-    int32_t travel = bar_travel(track - length, scroll, room, scale);
+    int32_t travel = share(track - length, scroll->offset < room ? scroll->offset : room, room);
     int32_t thin = paint_scaled(jui_host_token(sdk_token_scrollbar_size), scale);
     int32_t thick = paint_scaled(jui_host_token(sdk_token_scrollbar_hover_size), scale);
     uint32_t wide = scroll->variants >> paint_bar_wide_shift;

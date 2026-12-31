@@ -12,11 +12,11 @@ enum {
 };
 
 typedef struct {
-    int64_t count;
-    int64_t time;
-    int64_t square;
-    int64_t cube;
-    int64_t fourth;
+    int32_t count;
+    int32_t time;
+    int32_t square;
+    int32_t cube;
+    int32_t fourth;
     int64_t place;
     int64_t place_time;
     int64_t place_square;
@@ -42,8 +42,21 @@ static int64_t within(int64_t value, int64_t reach) {
     return value > reach ? reach : (value < -reach ? -reach : value);
 }
 
-static void add_sample(FitSums *sums, int64_t time, int64_t place) {
-    int64_t square = time * time;
+static int32_t age_ms(uint64_t age) {
+    uint64_t left = age + half_ms;
+    int32_t ms = 0;
+    for (int32_t step = 64; step > 0; step >>= 1) {
+        uint64_t chunk = (uint64_t)step * us_per_ms;
+        if (left >= chunk) {
+            left -= chunk;
+            ms -= step;
+        }
+    }
+    return ms;
+}
+
+static void add_sample(FitSums *sums, int32_t time, int64_t place) {
+    int32_t square = time * time;
     sums->count += 1;
     sums->time += time;
     sums->square += square;
@@ -54,7 +67,7 @@ static void add_sample(FitSums *sums, int64_t time, int64_t place) {
     sums->place_square += place * square;
 }
 
-static FitSums gather(const JuiVelocity *velocity, uint32_t unit) {
+__attribute__((minsize)) static FitSums gather(const JuiVelocity *velocity, uint32_t unit) {
     FitSums sums = {0, 0, 0, 0, 0, 0, 0, 0};
     uint32_t newest = slot_back(velocity, 0);
     uint64_t newer_time = velocity->time[newest];
@@ -66,45 +79,45 @@ static FitSums gather(const JuiVelocity *velocity, uint32_t unit) {
         }
         newer_time = velocity->time[slot];
         int64_t place = within((int64_t)velocity->place[slot] - velocity->place[newest], (int64_t)place_reach * unit);
-        add_sample(&sums, -(int64_t)((age + half_ms) / us_per_ms), place);
+        add_sample(&sums, age_ms(age), place);
     }
     return sums;
 }
 
-static int64_t per_second(int64_t numerator, int64_t denominator, uint32_t unit) {
+__attribute__((minsize)) static int64_t per_second(int64_t numerator, int64_t denominator, uint32_t unit) {
     int64_t divisor = denominator * (int64_t)unit;
     int64_t whole = within(numerator / divisor, speed_reach);
     return whole * ms_per_second + numerator % divisor * ms_per_second / divisor;
 }
 
 static int64_t curve_numerator(const FitSums *sums) {
-    int64_t outer = sums->time * sums->fourth - sums->square * sums->cube;
-    int64_t even = sums->count * sums->fourth - sums->square * sums->square;
-    int64_t inner = sums->count * sums->cube - sums->time * sums->square;
+    int64_t outer = (int64_t)sums->time * sums->fourth - (int64_t)sums->square * sums->cube;
+    int64_t even = (int64_t)sums->count * sums->fourth - (int64_t)sums->square * sums->square;
+    int64_t inner = (int64_t)sums->count * sums->cube - (int64_t)sums->time * sums->square;
     return sums->place_time * even - sums->place * outer - sums->place_square * inner;
 }
 
 static int64_t curve_determinant(const FitSums *sums) {
-    int64_t outer = sums->time * sums->fourth - sums->square * sums->cube;
-    int64_t upper = sums->square * sums->fourth - sums->cube * sums->cube;
-    int64_t lower = sums->time * sums->cube - sums->square * sums->square;
+    int64_t outer = (int64_t)sums->time * sums->fourth - (int64_t)sums->square * sums->cube;
+    int64_t upper = (int64_t)sums->square * sums->fourth - (int64_t)sums->cube * sums->cube;
+    int64_t lower = (int64_t)sums->time * sums->cube - (int64_t)sums->square * sums->square;
     return sums->count * upper - sums->time * outer + sums->square * lower;
 }
 
-static bool fit_curve(const FitSums *sums, uint32_t unit, int64_t *slope) {
+__attribute__((minsize)) static bool fit_curve(const FitSums *sums, uint32_t unit, int64_t *slope) {
     int64_t determinant = curve_determinant(sums);
     bool fitted = sums->count >= curve_fewest && determinant != 0;
     *slope = fitted ? per_second(curve_numerator(sums), determinant, unit) : 0;
     return fitted;
 }
 
-static int64_t fit_line(const FitSums *sums, uint32_t unit) {
+__attribute__((minsize)) static int64_t fit_line(const FitSums *sums, uint32_t unit) {
     int64_t numerator = sums->count * sums->place_time - sums->time * sums->place;
     int64_t determinant = sums->count * sums->square - sums->time * sums->time;
     return sums->count >= line_fewest && determinant != 0 ? per_second(numerator, determinant, unit) : 0;
 }
 
-static int64_t last_way(const JuiVelocity *velocity, uint32_t unit) {
+__attribute__((minsize)) static int64_t last_way(const JuiVelocity *velocity, uint32_t unit) {
     int64_t newest = velocity->place[slot_back(velocity, 0)];
     int64_t least = (int64_t)turn_least * unit;
     for (uint32_t back = 1; back < velocity->count; back++) {
@@ -134,6 +147,6 @@ __attribute__((minsize)) int64_t jui_velocity_estimate_scaled(const JuiVelocity 
     return thrown_back ? 0 : within(slope, speed_reach);
 }
 
-int64_t jui_velocity_estimate(const JuiVelocity *velocity, uint64_t now) {
+__attribute__((minsize)) int64_t jui_velocity_estimate(const JuiVelocity *velocity, uint64_t now) {
     return jui_velocity_estimate_scaled(velocity, now, 1);
 }

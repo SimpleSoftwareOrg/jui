@@ -48,7 +48,6 @@ struct paint_scroll {
     uint32_t variants;
     uint32_t shown;
     JuiShift shift;
-    int32_t fine_sub;
 };
 
 struct paint_words {

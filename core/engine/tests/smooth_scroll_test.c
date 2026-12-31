@@ -473,12 +473,6 @@ static void fine_cleared_on_wheel_and_scale(ctest_t *test) {
     now = seek_fine(test, records_scroll_ios);
     send_wheel(now + 16000);
     CHECK_EQ_I64(test, engine.scroll_dev, 0);
-    now = seek_fine(test, records_scroll_android);
-    CHECK(test, engine.scroll_dev != 0);
-    for (uint32_t i = 1; i < glide_cap && jui_engine_gliding(&engine); i++) {
-        kit_tick(&engine, frame_time(now, i));
-    }
-    CHECK_EQ_I64(test, engine.scroll_dev, 0);
 }
 
 CTEST_SUITE("smooth_scroll",

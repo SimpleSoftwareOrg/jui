@@ -204,10 +204,7 @@ bool scroll_release(JuiEngine *engine, uint64_t time);
 void scroll_tick(JuiEngine *engine, uint64_t time);
 void scroll_bounce(JuiEngine *engine, const JuiScroll *scroll);
 void scroll_pull_past(JuiEngine *engine, const JuiScroll *scroll, int64_t pull);
-static inline void scroll_fine_clear(JuiEngine *engine) {
-    engine->drag.travel = 0;
-    engine->scroll_dev = 0;
-}
+void scroll_fine_clear(JuiEngine *engine);
 
 static inline bool scroll_fine_active(const JuiEngine *engine) {
     return (engine->scale > 0 ? engine->scale : jui_scale_unit) > jui_scale_unit;
@@ -218,10 +215,10 @@ static inline uint32_t scroll_fine_unit(const JuiEngine *engine) {
 }
 
 uint32_t scroll_fine_sample(const JuiEngine *engine, uint32_t position, int32_t raw);
+int32_t scroll_fine_dev(const JuiEngine *engine, const JuiScroll *scroll);
 int32_t scroll_fine_sub_of(const JuiEngine *engine, const JuiScroll *scroll);
 bool scroll_fine_show(JuiEngine *engine, const JuiScroll *scroll, uint32_t mag, bool forward);
 void scroll_fine_settle(JuiEngine *engine, const JuiScroll *scroll, bool forward);
-bool scroll_fine_spline(JuiEngine *engine, const JuiScroll *scroll, uint64_t time);
 bool scroll_fine_ios_step(JuiEngine *engine, const JuiScroll *scroll);
 void scroll_fine_rest(JuiEngine *engine, const JuiScroll *scroll, uint64_t time);
 void scroll_fine_start(JuiEngine *engine, uint32_t position);
