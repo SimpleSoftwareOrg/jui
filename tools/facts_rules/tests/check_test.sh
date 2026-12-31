@@ -196,4 +196,43 @@ printf '#!/bin/sh\necho broken >&2\nexit 3\n' > "$place/buck2"
 chmod +x "$place/buck2"
 expect_run 1 'broken' 'query_failure'
 
+# 13. multi-object JSON result streams are red regardless of exit code
+setup_case
+body="$(cat "$place/ans.symbols.body")"
+set_answer symbols "${body}"$'\n'"${body}" 2
+expect_run 1 'FAIL symbols: no judgement' 'stream_fail_fail_rc2'
+setup_case
+pass_body="$(jq -c '.status = "PASS"' "$place/ans.symbols.body")"
+set_answer symbols "${pass_body}"$'\n'"${pass_body}" 139
+expect_run 1 'FAIL symbols: no judgement' 'stream_pass_pass_139'
+
+# 14. empty uquery output is red
+setup_case
+: > "$place/uquery"
+expect_run 1 'uquery did not return valid thread JSON' 'empty_uquery'
+
+# 15. listing without trailing newline still counts its last line
+setup_case
+printf '%s' "$(cat "$place/listing_entries")" > "$place/listing_no_nl"
+mv "$place/listing_no_nl" "$place/listing_entries"
+expect_run 0 'every one of them sees its plant' 'listing_no_trailing_nl'
+
+# 16. newline in a finding cannot inject a second summary line
+setup_case
+jq '.findings += [{rule:"goto",severity:"error",target:"//core:core",msg:"x\nSUMMARY\tfake summary line\n"}]' "$place/ans.semantic-suppressions.body" > "$place/tmp.body"
+set_answer semantic-suppressions "$(cat "$place/tmp.body")" 1
+: > "$place/step_summary.md"
+got_code=0
+GITHUB_STEP_SUMMARY="$place/step_summary.md" BUCK2="$place/buck2" "$program" "$place/listing_entries" "$place/out" > "$work/last.out" 2>&1 || got_code=$?
+[ "$got_code" -eq 1 ] || fail "summary_newline_inject: exit $got_code, want 1"
+[ "$(wc -l < "$place/step_summary.md")" -eq 2 ] || fail "summary_newline_inject: expected 2 summary lines, got $(wc -l < "$place/step_summary.md")"
+! grep -qF 'fake summary line' "$place/step_summary.md" || fail 'summary_newline_inject: fake summary line injected'
+cases=$((cases + 1))
+
+# 17. multi-object facts stream is red
+setup_case
+cat "$place/core:core.json" "$place/core:core.json" > "$place/core:core.json.tmp"
+mv "$place/core:core.json.tmp" "$place/core:core.json"
+expect_run 1 'FAIL //core:core: ' 'stream_facts'
+
 echo "check_test: ok ($cases cases)"

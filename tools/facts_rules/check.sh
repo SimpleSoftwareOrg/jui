@@ -87,7 +87,7 @@ load_blocks() {
 declare -A built=()
 load_listing() {
   local line target path
-  while IFS= read -r line; do
+  while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
       *' '*)
         target="${line%% *}"
@@ -96,6 +96,12 @@ load_listing() {
         ;;
     esac
   done < "$listing"
+}
+
+require_one_json() {
+  local path="$1"
+  [ -r "$path" ] || { printf 'cannot read %s\n' "$path" > "$work/jq.err"; return 1; }
+  jq -se 'length == 1' "$path" > /dev/null 2> "$work/jq.err"
 }
 
 lookup_target() {
@@ -138,6 +144,7 @@ if [ "${#modules[@]}" -eq 0 ] || [ "${#missing[@]}" -gt 0 ]; then
   fail_red "the build left no facts of ${#missing[@]} of ${#modules[@]} modules: $shown"
 fi
 
+require_one_json "$work/uquery.out" || fail_red 'uquery did not return valid thread JSON'
 jq '
   if type != "object" then error("uquery is not an object") else
     {declared: (reduce (to_entries[] | .value) as $node ({};
@@ -159,7 +166,7 @@ record_fact() {
   local label="$1" src="$2" count_target="$3"
   local dest units
   dest="$(printf '%s/facts/%05d.json' "$out" "$number")"
-  if ! units="$(jq -er --arg want "$label" '
+  if ! require_one_json "$src" || ! units="$(jq -er --arg want "$label" '
     if type != "object" or .label != $want or (.units | type) != "array"
     then error("invalid facts") else (.units | length) end
   ' "$src" 2> "$work/jq.err")"; then
@@ -178,8 +185,7 @@ validate_batch() {
   local spec_file="$1" out_file="$2"
   local line label path
   while IFS=$'\t' read -r label path; do
-    [ -r "$path" ] || fail_red "$label: no facts: cannot read $path"
-    if ! jq -e --arg want "$label" '
+    if ! require_one_json "$path" || ! jq -e --arg want "$label" '
       if type != "object" or .label != $want or (.units | type) != "array"
       then error("invalid facts") else (.units | length) end
     ' "$path" > "$work/one_units" 2> "$work/jq.err"; then
@@ -197,6 +203,7 @@ for label in "${modules[@]}"; do
 done
 
 [ -n "$reaches_path" ] || fail_red 'the plant reaches has no facts'
+require_one_json "$reaches_path" || fail_red "${plants}reaches: no facts: $(tr '\n' ' ' < "$work/jq.err")"
 
 jq -c --arg fuz "${plants}fuzzer" --arg fdep "${plants}faults" \
       --arg bor "${plants}borrower" \
@@ -263,7 +270,7 @@ run_stage() {
   if [ ! -f "$result" ] || [ ! -s "$result" ]; then
     fail_red "$stage: no judgement (exit $code): $(tail -c 2000 "$log" 2> /dev/null || true)"
   fi
-  if ! jq -e '
+  if ! require_one_json "$result" || ! jq -e '
     type == "object" and
     (.status == "PASS" or .status == "FAIL") and
     (.findings | type == "array") and
@@ -275,30 +282,31 @@ run_stage() {
   fi
   local status
   status="$(jq -r '.status' "$result")"
-  if { [ "$status" = PASS ] && [ "$code" -ne 0 ]; } || { [ "$status" = FAIL ] && [ "$code" -ne 1 ]; }; then
+  if ! { { [ "$status" = PASS ] && [ "$code" -eq 0 ]; } || { [ "$status" = FAIL ] && [ "$code" -eq 1 ]; }; }; then
     local sample
     sample="$(jq -c '.findings' "$result" | cut -c 1-2000)"
     fail_red "$stage: exit $code and status $status are no judgement: $sample"
   fi
   if ! jq -r --slurpfile blocks "$work/blocks.json" --arg stage "$stage" --arg plants "$plants" \
     --argjson whole_targets "$whole_targets" --argjson whole_units "$whole_units" '
-    def where: if (.target // "") != "" then .target elif (.module // "") != "" then .module else "" end;
-    def valstr: if type == "string" then . elif type == "boolean" then (if . then "True" else "False" end) elif . == null then "None" else tostring end;
+    def flat: tostring | gsub("[\r\n]+"; " ");
+    def where: (if (.target // "") != "" then .target elif (.module // "") != "" then .module else "" end) | flat;
+    def valstr: (if type == "string" then . elif type == "boolean" then (if . then "True" else "False" end) elif . == null then "None" else tostring end) | flat;
     def is_meta: . == "rule" or . == "severity" or . == "target" or . == "module" or . == "file" or . == "line";
     def said:
-      (if (.file // "") != "" then "\(.file):\(.line // "")" else "" end) as $place |
-      (to_entries | map(select(.key | is_meta | not) | "\(.key)=\(.value | valstr)") | join(" ")) as $rest |
-      "\(.rule)\t\(where)\t\($place)\t\($rest)"[0:400];
+      (if (.file // "") != "" then "\(.file | flat):\(.line // "" | flat)" else "" end) as $place |
+      (to_entries | map(select(.key | is_meta | not) | "\(.key | flat)=\(.value | valstr)") | join(" ")) as $rest |
+      "\(.rule | flat)\t\(where)\t\($place)\t\($rest)"[0:400];
     ($blocks[0] | map(select(.stage == $stage))) as $mine |
     (reduce $mine[] as $row ({}; .[$row.rule] = $row.plant)) as $mine_map |
     .findings as $findings |
-    (reduce $findings[] as $item ({}; .[$item.rule] = ((.[$item.rule] // {}) + {($item | where): true}))) as $planted |
+    (reduce $findings[] as $item ({}; .[$item.rule | flat] = ((.[$item.rule | flat] // {}) + {($item | where): true}))) as $planted |
     ([$mine[] | select(($planted[.rule][($plants + .plant)] // false) | not)
-      | "\(.rule): does not name the planted fault \($plants)\(.plant), so it does not look"]) as $missing_plants |
+      | "\(.rule | flat): does not name the planted fault \($plants)\(.plant | flat), so it does not look"]) as $missing_plants |
     [$findings[] | select((where | startswith($plants)) | not)] as $real |
     ([$real[] | select($mine_map[.rule] != null) | said]) as $blocked |
-    (reduce ($real[] | select($mine_map[.rule] == null and (.severity // "") != "info")) as $item ({}; .[$item.rule] = ((.[$item.rule] // 0) + 1))) as $others_map |
-    ($others_map | to_entries | sort_by(-.value, .key) | map("\(.key) \(.value)") | join(", ")) as $counted |
+    (reduce ($real[] | select($mine_map[.rule] == null and (.severity // "") != "info")) as $item ({}; .[$item.rule | flat] = ((.[$item.rule | flat] // 0) + 1))) as $others_map |
+    ($others_map | to_entries | sort_by(-.value, .key) | map("\(.key | flat) \(.value)") | join(", ")) as $counted |
     .metadata.targets as $seen_targets |
     .metadata.units as $seen_units |
     ($missing_plants + $blocked + (if $seen_targets != $whole_targets or $seen_units != $whole_units then
@@ -308,17 +316,16 @@ run_stage() {
   ' "$result" > "$work/$stage.verdict"; then
     fail_red "$stage: cannot judge findings"
   fi
+  local saw_summary=0
   while IFS= read -r entry; do
-    case "$entry" in
-      SUMMARY$'\t'*)
-        local summary="${entry#SUMMARY$'\t'}"
-        echo "$summary"
-        [ -z "${GITHUB_STEP_SUMMARY:-}" ] || printf -- '- %s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
-        ;;
-      RED$'\t'*)
-        red_lines+=("${entry#RED$'\t'}")
-        ;;
-    esac
+    if [ "$saw_summary" -eq 0 ] && [[ "$entry" == SUMMARY$'\t'* ]]; then
+      saw_summary=1
+      local summary="${entry#SUMMARY$'\t'}"
+      echo "$summary"
+      [ -z "${GITHUB_STEP_SUMMARY:-}" ] || printf -- '- %s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
+    elif [[ "$entry" == RED$'\t'* ]]; then
+      red_lines+=("${entry#RED$'\t'}")
+    fi
   done < "$work/$stage.verdict"
 }
 

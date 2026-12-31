@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # .github/ci/build.sh TARGET OUT: build and test JUI for TARGET on this machine (local.buckconfig: every action here, no cache):
 #   linux    every target in release, then in san (linux_release, linux_san); building a c_test's <name>_results runs the test. Then two stages of the
-#            gate over the facts that the release build left (tools/facts_rules/check.py)
+#            gate over the facts that the release build left (tools/facts_rules/check.sh)
 #   wasm32   every c_wasm module, every package window module and the package release (tools/packages) for toolchains//:wasm32_release
 #   android  every target for toolchains//:android_release (c_android_so and the libraries; tests do not run there)
 # Writes OUT.<platform>.listing (Buck2's --show-full-output) and OUT.<platform>.actions (its action ends) for each build; Buck2's console goes to stderr. Then checks the test results
