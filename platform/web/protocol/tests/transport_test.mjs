@@ -13,7 +13,7 @@ const { openTransport, numberPresses, startProtocol } = await import(process.arg
 const encoder = new TextEncoder();
 const mostTries = 2000;
 const longestPause = 1000; // of those the tests give the transport; a server has longer to answer
-const answerWithin = 5000;
+const answerWithin = 3000; // not the transport's own 5000
 const timers = ownTimers();
 timers.install();
 const { fetch: ask } = globalThis;
@@ -370,12 +370,14 @@ async function rest(milliseconds) {
   time.now = end;
 }
 
-// A pause of the transport goes by when the page waits for nothing else; the time a server has to answer goes by in `rest` alone.
-async function until(holds) {
+// A pause of the transport goes by when the page waits for nothing else, all of them together in `within` ms of the test's time; the time a server
+// has to answer goes by in `rest` alone.
+async function until(holds, within = 10000) {
+  const end = time.now + within;
   for (let tries = 0; tries < mostTries; tries++) {
     if (holds()) return true;
     await trips(1);
-    if (!holds()) timers.next(time.now + longestPause);
+    if (!holds()) timers.next(Math.min(end, time.now + longestPause));
   }
   return false;
 }
@@ -434,7 +436,7 @@ async function errorLines() {
 async function backpressure() {
   const refusals = 100;
   const run = start(`http://${origin}/big.jsonl`, { refuse: refusals, config: { sendLimit: 8192 } });
-  check(`backpressure: a 1.5 MB stream ends after send has refused ${refusals} times`, await until(() => run.state() === 'ended'));
+  check(`backpressure: a 1.5 MB stream ends after send has refused ${refusals} times`, await until(() => run.state() === 'ended', 30000));
   check('backpressure: send was refused', run.probe.refusals === refusals, `${run.probe.refusals}`);
   const whole = run.chunks.every((chunk) => chunk.length <= 8192 && records(chunk).reduce((sum, { length }) => sum + length, 0) === chunk.length);
   check('backpressure: each send is whole records within sendLimit', whole && run.chunks.length > 100, `${run.chunks.length} sends`);
@@ -712,7 +714,7 @@ async function a_press_from_before_again_is_told_after_the_message() {
   await rest(20);
   check(`${name}: not inside it`, lostRecords(run) === 0);
   pages.pop().write(late.slice(50));
-  check(`${name}: when it ends`, await until(() => lostRecords(run) === 1));
+  check(`${name}: when it ends`, await until(() => lostRecords(run) === 1, 1000));
   check(`${name}: nothing is sent`, requests.length === first);
   run.transport.close();
 }
@@ -844,7 +846,7 @@ async function a_refused_sign_in_is_not_tried_again() {
   for (const path of signIns) {
     const first = requests.length;
     const run = live(path, '/live/actions');
-    check(`${name}: ${path} for the stream`, await until(() => run.state() === 'signin'), run.state());
+    check(`${name}: ${path} for the stream`, await until(() => run.state() === 'signin', 1000), run.state());
     await settled();
     check(`${name}: ${path} for the stream, one request`, requests.length === first + 1, JSON.stringify(requests.slice(first).map(({ url }) => url)));
     check(`${name}: ${path} for the stream, no lost connection`, stateNames(run) === 'connecting signin' && run.transport.status().failures === 0
@@ -857,7 +859,7 @@ async function a_refused_sign_in_is_not_tried_again() {
     const first = requests.length;
     const page = pages.pop();
     press(run, 2);
-    check(`${name}: ${path} for an action`, await until(() => run.state() === 'signin'), run.state());
+    check(`${name}: ${path} for an action`, await until(() => run.state() === 'signin', 1000), run.state());
     await settled();
     check(`${name}: ${path} for an action, one request, and the stream is let go`, requests.length === first + 1 && page.destroyed);
     check(`${name}: ${path} for an action, both are lost and the core is told once`, run.transport.status().actionsLost === 2 && lostRecords(run) === 1);
@@ -874,12 +876,12 @@ async function a_300_and_a_304_are_no_sign_in() {
   const name = 'a_300_and_a_304_are_no_sign_in';
   for (const path of noSignIns) {
     const refused = live(path, '/live/actions');
-    check(`${name}: ${path} for the stream is a cut`, await until(() => refused.transport.status().failures === 2) && !stateNames(refused).includes('signin'), stateNames(refused));
+    check(`${name}: ${path} for the stream is a cut`, await until(() => refused.transport.status().failures === 2, 1000) && !stateNames(refused).includes('signin'), stateNames(refused));
     refused.transport.close();
     const run = live('/live.jsonl', path);
     await until(() => run.bytes().length === reference(screen).length);
     press(run);
-    check(`${name}: ${path} for an action loses it, the stream stays`, await until(() => lostRecords(run) === 1) && run.state() === 'open' && run.transport.status().actionsLost === 1);
+    check(`${name}: ${path} for an action loses it, the stream stays`, await until(() => lostRecords(run) === 1, 1000) && run.state() === 'open' && run.transport.status().actionsLost === 1);
     run.transport.close();
   }
 }
@@ -890,7 +892,7 @@ async function a_sign_in_inside_a_message_is_told() {
   await until(() => run.bytes().length === reference(screen).length && !run.exports.proto_idle());
   press(run);
   await until(() => run.state() === 'signin');
-  check(`${name}: the core is told of the lost action`, await until(() => lostRecords(run) === 1) && run.transport.status().actionsLost === 1);
+  check(`${name}: the core is told of the lost action`, await until(() => lostRecords(run) === 1, 1000) && run.transport.status().actionsLost === 1);
   check(`${name}: nothing of the half message`, same(run.bytes().slice(0, reference(screen).length), reference(screen)) && run.exports.proto_idle() === 1);
   run.transport.close();
 }
@@ -900,7 +902,7 @@ async function a_redirect_as_a_browser_tells_it() {
   let calls = 0;
   globalThis.fetch = async (url, { redirect }) => { calls++; return { type: 'opaqueredirect', ok: false, status: 0, body: null, redirect }; };
   const run = live('/live.jsonl', '/live/actions');
-  await until(() => run.state() === 'signin');
+  await until(() => run.state() === 'signin', 1000);
   await settled();
   check('a_redirect_as_a_browser_tells_it: status 0 asks for a sign-in, one request', run.state() === 'signin' && calls === 1, `${run.state()} ${calls}`);
   run.transport.close();
@@ -916,7 +918,7 @@ async function a_204_with_a_body_as_chrome_gives_it() {
   const run = live('/act.jsonl', '/live/none');
   await until(() => run.state() === 'ended');
   press(run);
-  check('a_204_with_a_body_as_chrome_gives_it: loses the action', await until(() => lostRecords(run) === 1) && run.transport.status().actionsLost === 1);
+  check('a_204_with_a_body_as_chrome_gives_it: loses the action', await until(() => lostRecords(run) === 1, 1000) && run.transport.status().actionsLost === 1);
   run.transport.close();
   const before = live('/act.jsonl', '/live/none', { live: undefined });
   await until(() => before.state() === 'ended');
@@ -955,7 +957,7 @@ async function empty_lines_change_nothing() {
   check(`${name}: no record`, same(run.bytes(), reference(screen)));
   check(`${name}: no error line, still open`, run.events.length === 0 && run.state() === 'open' && run.transport.status().linesDropped === 0);
   press(run);
-  check(`${name}: an answer is not held up`, await until(() => same(run.bytes(), reference(screen, answer))));
+  check(`${name}: an answer is not held up`, await until(() => same(run.bytes(), reference(screen, answer)), 1000));
   run.transport.close();
 }
 
@@ -965,13 +967,13 @@ async function an_answer_without_a_body() {
     const empty = live('/act.jsonl', '/live/empty', { live: false, ...config });
     await until(() => empty.state() === 'ended');
     press(empty);
-    await until(() => empty.transport.status().actionsSent === 1);
+    await until(() => empty.transport.status().actionsSent === 1, 1000);
     check(`${name}: 200 without a byte loses no action`, empty.transport.status().actionsSent === 1 && empty.transport.status().actionsLost === 0 && lostRecords(empty) === 0);
     empty.transport.close();
     const none = live('/act.jsonl', '/live/none', { live: false, ...config });
     await until(() => none.state() === 'ended');
     press(none);
-    check(`${name}: 204 does`, await until(() => lostRecords(none) === 1) && none.transport.status().actionsLost === 1 && none.state() === 'ended');
+    check(`${name}: 204 does`, await until(() => lostRecords(none) === 1, 1000) && none.transport.status().actionsLost === 1 && none.state() === 'ended');
     none.transport.close();
   }
 }
@@ -993,7 +995,7 @@ async function a_file_that_ends_is_as_before() {
   check(`${name}: the same bytes`, same(run.bytes(), reference(screen, answer)));
   run.transport.close();
   const refused = start(at('/sign/401'), { config: { retryFirst: 10 } });
-  check(`${name}: 401 is tried again`, await until(() => refused.transport.status().failures === 3));
+  check(`${name}: 401 is tried again`, await until(() => refused.transport.status().failures === 3, 1000));
   refused.transport.close();
   globalThis.fetch = own;
 }
