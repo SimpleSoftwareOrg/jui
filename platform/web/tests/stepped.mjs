@@ -52,6 +52,54 @@ export async function arrives(session, clock, expression) {
   while (!await evaluate(session, expression)) await clock.frame();
 }
 
+// What a server in front of a page has to say about its answers, when it is late by the page's time: an answer lies between `begins` and `ends`,
+// `later` holds one back, and `quiet` comes when none is being given.
+export function answers() {
+  let [now, running, waits, calm] = [0, 0, [], []];
+  const all = { moves: 0 };
+  all.begins = () => { running++; all.moves++; };
+  all.ends = () => { all.moves++; if (!--running) calm.splice(0).forEach((tell) => tell()); };
+  all.until = (promise) => { all.ends(); return promise.then(all.begins); };
+  all.later = (milliseconds) => { const due = now + milliseconds; return all.until(new Promise((go) => { waits.push({ due, go }); })); };
+  all.quiet = () => (running ? new Promise((resolve) => { calm.push(resolve); }) : null);
+  all.tick = (time) => {
+    now = time;
+    const due = waits.filter((each) => each.due <= now);
+    waits = waits.filter((each) => each.due > now);
+    due.forEach(({ go }) => go());
+  };
+  return all;
+}
+
+// The time of a page behind such a server (installClock with `lateFiles`). A step is a frame while something is on its way or is to be drawn, or
+// a jump over the pauses in which nothing happens.
+const calmSteps = 10;
+const jumpMs = 250;
+export function behind(clock, server) {
+  let [now, moves, calm] = [0, 0, 0];
+  const go = async () => {
+    await server.quiet();
+    const { pendingRaf } = await clock.idle();
+    calm = server.moves === moves ? calm + 1 : 0;
+    moves = server.moves;
+    if (pendingRaf || calm < calmSteps) await clock.frame();
+    else await clock.advance(jumpMs);
+    now = await clock.now();
+    server.tick(now);
+  };
+  return {
+    pass: async (milliseconds) => { for (const end = now + milliseconds; now < end;) await go(); },
+    // `every`: a question that takes the browser long is asked once in so many steps. `wait` is of the page's time: a red run ends there.
+    becomes: async (holds, every = 1, wait = 300000) => {
+      for (const end = now + wait; now < end;) {
+        if (await holds()) return true;
+        for (let steps = 0; steps < every; steps++) await go();
+      }
+      return holds();
+    },
+  };
+}
+
 // Does `change` to the page and waits until its observers were told of it (ResizeObserver): the browser tells them in frames of its own.
 export async function observed(session, change) {
   await evaluate(session, `${change}; new Promise((resolve) => { const { realRaf } = self.__juiClock; realRaf(() => realRaf(() => resolve(true))); })`);
