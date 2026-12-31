@@ -5,17 +5,18 @@
 // - a file that is not there, or not the one of the manifest: the page works as while it waits, the host is told, and the console has one line;
 // - a page without packages gets the file all the same, from the release that its layout names;
 // - a page without a pattern does not ask for it.
-// With JUI_TIMING it also tells how long after the fields the line shows when every answer of the server takes 150 ms more.
+// The clock and the frames are the test's (stepped.mjs): it gives as many as something on its way needs, and what must not happen has a number of them.
 // Usage: node regex_test.mjs STAGE PROFILE ICD
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
+import { consoleLines, evaluate, installClock, launch, serve, until } from './browser.mjs';
+import { framesUntil, open, pass } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
-const wait = 20000;
-const slowMs = 150;
+const afterMs = 200;
+const showFrames = 10;
+const actions = 'window.juiMessages.filter((message) => message.type === "action").length';
 const catalogId = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const told = 'Digits only';
 const checks = (pattern) => (pattern ? { '@checks': [{ condition: { '@call': 'regex', args: { value: { '@path': '/table' }, pattern: '^[0-9]+$' } }, message: told }] } : {});
@@ -38,9 +39,10 @@ function check(what, ok, detail = '') {
   failures += ok ? 0 : 1;
 }
 
-// `fate`: 'held' until the test lets go, 'absent', 'altered', or nothing.
+// `asked` comes true with the first question for the file. `fate`: 'held' until the test lets go, 'absent', 'altered', or nothing.
 async function server(inner, fate) {
-  const state = { asked: 0, sent: [], free: null };
+  const state = { asked: 0, sent: [], free: null, isAsked: null };
+  const asked = new Promise((resolve) => { state.isAsked = resolve; });
   const held = new Promise((resolve) => { state.free = resolve; });
   const outer = createServer(async (request, response) => {
     if (request.method === 'POST') {
@@ -50,12 +52,12 @@ async function server(inner, fate) {
       response.end();
       return;
     }
-    if (fate === 'slow') await sleep(slowMs);
     const reply = await fetch(`http://127.0.0.1:${inner.address().port}${request.url}`);
     let bytes = Buffer.from(await reply.arrayBuffer());
     let status = reply.status;
     if (isFile(basename(request.url.split('?')[0]))) {
       state.asked++;
+      state.isAsked();
       if (fate === 'held') await held;
       if (fate === 'absent') [status, bytes] = [404, Buffer.alloc(0)];
       if (fate === 'altered') bytes = Buffer.concat([bytes, Buffer.from([0, 1, 0])]);
@@ -64,7 +66,7 @@ async function server(inner, fate) {
     response.end(bytes);
   });
   await new Promise((resolve) => outer.listen(0, '127.0.0.1', resolve));
-  return { state, outer, port: outer.address().port };
+  return { state, asked, outer, port: outer.address().port };
 }
 
 const seen = `(() => {
@@ -75,25 +77,27 @@ const seen = `(() => {
 })()`;
 
 async function page(inner, fate, { file = 'pattern', more = '' } = {}) {
-  const { state, outer, port } = await server(inner, fate);
+  const { state, asked, outer, port } = await server(inner, fate);
   const { chrome, session } = await launch(`${profile}-${opened++}`, icd);
   await session.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 300, deviceScaleFactor: 1, mobile: false });
-  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/index.html?debug&adapter=swiftshader&line=off&protocol=protocol.wasm&stream=regex/${file}.jsonl&actions=/actions${more}` });
-  const becomes = async (wanted) => {
-    for (const end = Date.now() + wait; Date.now() < end; await sleep(20)) if (await evaluate(session, seen) === JSON.stringify(wanted)) return true;
-    return false;
-  };
+  const clock = await installClock(session, { ownFrames: true });
+  await open(session, clock, `http://127.0.0.1:${port}/plain/index.html?debug&adapter=swiftshader&line=off&protocol=protocol.wasm&stream=regex/${file}.jsonl&actions=/actions${more}`);
+  const becomes = async (wanted) => await framesUntil(session, clock, `${seen} === ${JSON.stringify(JSON.stringify(wanted))}`, showFrames) !== null;
+  // The count is reached, and not passed in the frames after; the server has all that the page sent.
   const sends = async (count) => {
-    for (const end = Date.now() + wait; Date.now() < end && state.sent.length < count; await sleep(20));
-    await sleep(200);
+    await framesUntil(session, clock, `${actions} >= ${count}`, showFrames);
+    await pass(clock, afterMs);
+    const acted = await evaluate(session, actions);
+    while (state.sent.length < acted) await clock.frame();
     return state.sent.length === count;
   };
   const press = async () => {
     const [x, y] = JSON.parse(await evaluate(session, `(() => { const { x, y, width, height } = document.querySelector('[data-jui-a11y] [role=button]').getBoundingClientRect(); return JSON.stringify([x + width / 2, y + height / 2]); })()`));
     for (const type of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+    await clock.idle();
   };
-  const hears = () => until(session, 'JSON.stringify(window.juiMessages?.find(({ type, catalog }) => type === "package" && catalog === "regex") ?? null).replace("null", "") || null', wait, 'what became of the file').then(JSON.parse);
-  return { session, state, becomes, sends, press, hears, now: () => evaluate(session, seen), close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
+  const hears = () => until(session, 'JSON.stringify(window.juiMessages?.find(({ type, catalog }) => type === "package" && catalog === "regex") ?? null).replace("null", "") || null', 'what became of the file').then(JSON.parse);
+  return { session, state, asked, becomes, sends, press, hears, now: () => evaluate(session, seen), close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
 }
 
 const fine = { wrong: false, off: false };
@@ -102,13 +106,14 @@ const refused = { wrong: true, off: true };
 async function late(inner) {
   const it = await page(inner, 'held');
   check('on its way: nothing is wrong yet', await it.becomes(fine), await it.now());
-  for (const end = Date.now() + wait; Date.now() < end && !it.state.asked; await sleep(20));
+  await it.asked;
   check('on its way: the page has asked for it, before anybody typed', it.state.asked === 1, `${it.state.asked} times`);
   await it.press();
   check('on its way: a press acts at once', await it.sends(1), `${it.state.sent.length} sent`);
   it.state.free();
+  const heard = await it.hears();
   check('it has come: the value is wrong and the button off, by themselves', await it.becomes(refused), await it.now());
-  check('it has come: the host is told', (await it.hears()).loaded === true, JSON.stringify(await it.hears()));
+  check('it has come: the host is told', heard.loaded === true, JSON.stringify(heard));
   await it.press();
   check('it has come: a press does nothing', await it.sends(1), `${it.state.sent.length} sent`);
   const field = JSON.parse(await evaluate(it.session, `(() => { const { x, y, width, height } = document.querySelector('[data-jui-a11y] [role=textbox]').getBoundingClientRect(); return JSON.stringify([x + width / 2, y + height / 2]); })()`));
@@ -136,6 +141,7 @@ async function spoiled(inner, fate, reason) {
 
 async function withoutPackages(inner) {
   const it = await page(inner, '', { more: '&packages=' });
+  await it.hears();
   check('a page without packages judges patterns too', await it.becomes(refused), await it.now());
   it.close();
 }
@@ -167,19 +173,6 @@ function parts() {
   check('the core takes a whole one', says(mark, 1) === ok, says(mark, 1));
 }
 
-async function timing(inner) {
-  const it = await page(inner, 'slow');
-  const both = await until(it.session, `(() => {
-    const state = ${seen};
-    if (!state) return null;
-    const { wrong } = JSON.parse(state);
-    window.firstSeen ??= performance.now();
-    return wrong ? JSON.stringify([window.firstSeen, performance.now()]) : null;
-  })()`, wait, 'the wrong value told').then(JSON.parse);
-  console.log(`time: with answers ${slowMs} ms late the fields stand after ${Math.round(both[0])} ms, the wrong value is told ${Math.round(both[1] - both[0])} ms later`);
-  it.close();
-}
-
 mkdirSync(join(stage, 'regex'), { recursive: true });
 for (const [name, pattern] of [['pattern', true], ['plain', false]]) writeFileSync(join(stage, 'regex', `${name}.jsonl`), messages(pattern).map((message) => `${JSON.stringify(message)}\n`).join(''));
 const inner = await serve(stage);
@@ -190,7 +183,6 @@ try {
   await spoiled(inner, 'altered', 'integrity');
   await withoutPackages(inner);
   await withoutPattern(inner);
-  if (process.env.JUI_TIMING) await timing(inner);
 } finally {
   inner.close();
 }
