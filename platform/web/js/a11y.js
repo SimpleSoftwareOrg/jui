@@ -9,6 +9,7 @@ const menuRole = 16;
 const menuItemRole = 17;
 const rowRole = 28;
 const chunkMs = 2;
+const stillMs = 100;
 const answerMs = 5000;
 const still = { preventScroll: true };
 const sameRect = (a, b) => !a || !b ? !a && !b : a.every((value, index) => value === b[index]);
@@ -279,9 +280,13 @@ export function createA11y(canvas, send, editor, setValue, keys, boxOf = [() => 
       state.leads = 1;
     }
   };
+  // While a finger is down or the page glides, what waits is taken up once nothing has moved for `stillMs`: a finger may rest on the page for long.
+  const plan = (wait) => {
+    clearTimeout(chunkTimer);
+    chunkTimer = queued() ? setTimeout(drain, wait) : 0;
+  };
   const drain = (budget = chunkMs) => {
     chunkTimer = 0;
-    if (moving && budget !== Infinity) return;
     alignHost();
     if (scaleDirty) { scaleDirty = false; entries.forEach(placeEntry); }
     const deadline = performance.now() + budget;
@@ -299,7 +304,7 @@ export function createA11y(canvas, send, editor, setValue, keys, boxOf = [() => 
       upsert(node);
     });
     if (needArm) arm();
-    if (queued() && !moving) chunkTimer = setTimeout(drain, 0);
+    if (queued()) plan(0);
   };
   const applyUrgentParent = (node, batchMap) => {
     const chain = [];
@@ -341,9 +346,7 @@ export function createA11y(canvas, send, editor, setValue, keys, boxOf = [() => 
       const value = !!next;
       if (value === moving) return;
       moving = value;
-      clearTimeout(chunkTimer);
-      chunkTimer = 0;
-      if (!moving && queued()) chunkTimer = setTimeout(drain, wait);
+      plan(moving ? stillMs : wait);
     },
     apply: (input) => {
       const raw = input instanceof Uint8Array;
@@ -413,7 +416,8 @@ export function createA11y(canvas, send, editor, setValue, keys, boxOf = [() => 
         lastCovered = !!input.covered;
         finishFocus(focused, input.covered, held, raw);
       }
-      if (queued() && !moving && !chunkTimer) drain();
+      if (moving) plan(stillMs);
+      else if (queued() && !chunkTimer) drain();
     },
     destroy: () => { clearTimeout(chunkTimer); chunkTimer = 0; pending.clear(); unmount.clear(); watcher?.destroy(); host.remove(); },
   };
