@@ -17,7 +17,24 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 failures=0
 fail() { echo "gen_test: $1" >&2; failures=$((failures + 1)); }
-digest() { "$python" -I -c 'import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest()[:16])' "$1"; }
+digest() { sha256sum "$1" | cut -c1-16; }
+
+extensions_ok() { # extensions_ok BASIC_C EXTENSIONS_JSON FUNCTIONS_JSON
+  local listed wanted
+  listed="$(awk '
+    /protocol_catalog_basic_extensions\[\][[:space:]]*=/ { inside = 1 }
+    inside {
+      line = $0
+      while (match(line, /"([^"\\]|\\.)*"/)) {
+        print substr(line, RSTART, RLENGTH)
+        line = substr(line, RSTART + RLENGTH)
+      }
+      if (index($0, ";")) exit
+    }
+  ' "$1" | jq -S -s 'add | fromjson | with_entries(.value |= sort)')"
+  wanted="$(jq -S --slurpfile funcs "$3" '(. + {functions: $funcs[0]}) | with_entries(.value |= (keys | sort))' "$2")"
+  [ -n "$listed" ] && [ "$listed" = "$wanted" ]
+}
 
 current() { # current SCHEMA NAME [LAYOUT]: protocol/catalogs/NAME.c is what gen.py makes of SCHEMA (with LAYOUT), with SCHEMA's hash
   local table="$root/protocol/catalogs/$2.c" hash
@@ -51,13 +68,7 @@ done
 if [ $# = 1 ]; then
   current "$1/catalogs/basic/v1/catalog.json" basic
   grep -q '"tabs/\*/child" "\\000"' "$root/protocol/catalogs/basic.c" || fail "Tabs has no Child-typed location tabs/*/child"
-  "$python" -I -c 'import json, re, sys
-block = re.search(r"protocol_catalog_basic_extensions\[\]\s*=\s*((?:\"(?:\\.|[^\"\\])*\"\s*)+);", open(sys.argv[1]).read()).group(1)
-listed = json.loads("".join(json.loads("\"" + part + "\"") for part in re.findall(r"\"((?:\\.|[^\"\\])*)\"", block)))
-wanted = json.load(open(sys.argv[2]))
-wanted["functions"] = json.load(open(sys.argv[3]))
-sys.exit({name: sorted(listed[name]) for name in listed} != {name: sorted(wanted[name]) for name in wanted})' \
-    "$root/protocol/catalogs/basic.c" "$root/tools/catalog/basic_extensions.json" "$root/tools/catalog/basic_functions.json" ||
+  extensions_ok "$root/protocol/catalogs/basic.c" "$root/tools/catalog/basic_extensions.json" "$root/tools/catalog/basic_functions.json" ||
     fail "protocol/catalogs/basic.c does not list the Basic extensions of tools/catalog/basic_extensions.json and basic_functions.json"
 fi
 PYTHON="$python" "$here/names_test.sh" || fail "tools/catalog/names.py check does not find a break"

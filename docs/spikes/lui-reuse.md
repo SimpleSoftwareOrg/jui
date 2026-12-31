@@ -319,6 +319,8 @@ JUI's binaries. Atlases generated from an OFL font ship with that font's OFL not
 
 ## Reproduce
 
+The study code was removed from the tree; it stays in the history at commit `f2b17ab33`.
+
 ```sh
 LUI_ROOT=/path/to/simple-business/lui JUI_LUI_CACHE=/some/empty/dir NAGA=/path/to/naga spikes/lui/run.sh
 ```

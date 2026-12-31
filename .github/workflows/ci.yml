@@ -685,10 +685,11 @@ jobs:
         env:
           JUI_FONTS_CACHE: ${{ runner.temp }}/fonts
         run: tools/fonts/cut.sh --check
-      - name: Budget numbers of the fonts (tools/fonts/measure.py)
+      - name: Budget numbers of the fonts (tools/fonts/measure.sh)
         run: |
+          command -v brotli > /dev/null || .github/ci/apt.sh brotli
           mkdir -p "$RUNNER_TEMP/budget"
-          "$RUNNER_TEMP/fonts/venv/bin/python" -I tools/fonts/measure.py tools/fonts/chunks "$RUNNER_TEMP/budget/fonts.json"
+          tools/fonts/measure.sh tools/fonts/chunks "$RUNNER_TEMP/budget/fonts.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: budget-fonts

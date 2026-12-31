@@ -528,6 +528,8 @@ Ant's stack cannot be honoured literally outside a browser. Its intent is "the p
 
 ## Reproduce
 
+The study code was removed from the tree; it stays in the history at commit `749582003`.
+
 ```sh
 JUI_FONTS_CACHE=/some/empty/dir LUI_ROOT=/path/to/simple-business/lui JUI_FONTS_CDN=1 spikes/fonts/run.sh
 ```

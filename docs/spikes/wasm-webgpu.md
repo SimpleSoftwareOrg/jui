@@ -178,6 +178,8 @@ integer arguments.
 
 ## Reproduce
 
+The study code was removed from the tree; it stays in the history at commit `5e29ed0e4`.
+
 ```bash
 export JUI_CACHE=/path/on/a/big/disk/jui-render
 EMSDK=/path/to/activated/emsdk spikes/render/wasm.sh   # without EMSDK only the hand-written build runs

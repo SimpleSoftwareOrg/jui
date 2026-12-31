@@ -465,8 +465,11 @@ The parts are joined by one `concat`; a template that is one literal stays a `st
 (`templateDepth` of `docs/limits.md`, the reference parsers' depth); a malformed template is refused with `VALIDATION_FAILED`
 at the path of `value`, with the reference parser's message, since the protocol checks it as it validates the message.
 Identifiers follow UAX #31 as Python's `str.isidentifier` does: a path takes XID_Continue code points and `/ . -`, a
-function or argument name starts with XID_Start or `_` and goes on with XID_Continue (`protocol/src/xid_table.c`, made by
-`tools/records/gen_xid.py`); a number literal past the double range is refused as out of range.
+function or argument name starts with XID_Start or `_` and goes on with XID_Continue (`protocol/src/xid_table.c`,
+packed from Unicode 15.0.0 `DerivedCoreProperties.txt` properties `XID_Start` and `XID_Continue` under UAX #31 as
+Python's `str.isidentifier` sees `U+0080..U+10FFFF`, surrogates excluded: 1037 runs of class 1 and 2 stored LSB-first
+as a class bit, order-1 Exp-Golomb gap from the previous run's end, and order-2 Exp-Golomb length less one; the
+removed generator `tools/records/gen_xid.py` stays in history at commit `f8211de8e`); a number literal past the double range is refused as out of range.
 
 **Who does what.** The protocol lane writes the compiler: A2UI values and `${...}` templates go in, programs come out (#13, #94).
 The core lane writes the interpreter and the functions. Each side reads the other's work only through this table and this page.

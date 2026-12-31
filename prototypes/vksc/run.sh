@@ -54,11 +54,9 @@ set +e
 rc=$?
 set -e
 t4=$(date +%s.%N)
-python3 -I - "$t0" "$t1" "$t2" "$t3" "$t4" <<'EOF'
-import sys
-t = [float(x) for x in sys.argv[1:]]
-print("timing: shaders %.2fs, pipeline cache %.2fs, C compile %.2fs, run %.2fs, total %.2fs"
-      % (t[1]-t[0], t[2]-t[1], t[3]-t[2], t[4]-t[3], t[4]-t[0]))
-EOF
+awk -v t0="$t0" -v t1="$t1" -v t2="$t2" -v t3="$t3" -v t4="$t4" 'BEGIN {
+  printf "timing: shaders %.2fs, pipeline cache %.2fs, C compile %.2fs, run %.2fs, total %.2fs\n",
+    t1 - t0, t2 - t1, t3 - t2, t4 - t3, t4 - t0
+}'
 python3 -I "$R/scripts/ppm2png.py" "$O/hello_sc.ppm" "$O/hello_sc.png" && echo "png: $O/hello_sc.png"
 exit $rc

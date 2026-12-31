@@ -1,6 +1,6 @@
 # Spike: A2UI v1.0 protocol layer (tickets #7 and #8)
 
-Code: `spikes/protocol/`. One script reproduces every number below:
+Code: `spikes/protocol/`. The study code was removed from the tree; it stays in the history at commit `aafecce93`. One script reproduces every number below:
 
 ```sh
 JUI_PROTOCOL_CACHE=/some/scratch/dir FUZZ_SECONDS=300 spikes/protocol/run_all.sh
