@@ -187,6 +187,17 @@ function check(what, ok, detail) {
   failures += ok ? 0 : 1;
 }
 
+// Two channels: nobody listens to the first, the second has a listener and gives its message some frames of the browser later.
+const lateMessage = `(() => {
+  const [silent, slow] = [new MessageChannel(), new MessageChannel()];
+  window.heard = 0;
+  slow.port2.addEventListener('message', () => { window.heard++; });
+  for (const { port1 } of [silent, slow]) port1.postMessage(0);
+  const { realRaf } = self.__juiClock;
+  realRaf(() => realRaf(() => slow.port2.start()));
+  return true;
+})()`;
+
 // A file that is not there. Without the core nothing is drawn, so this page is also what an empty one looks like.
 async function absent(inner) {
   const it = await open(inner, (name) => (name === 'jui.wasm' ? 'absent' : ''), 'index.html');
@@ -197,6 +208,9 @@ async function absent(inner) {
   check('a file that is not there: asked for once', asked.get('jui.wasm') === 1, `asked ${asked.get('jui.wasm')} times`);
   check('a page that records nothing does not ask for the recording core', !asked.has('jui.recording.wasm'), `${asked.get('jui.recording.wasm')} times`);
   const empty = await picture(it);
+  await evaluate(it.session, lateMessage);
+  await it.clock.idle();
+  check('a page has not come to rest while a message has not come to its listener, whatever nobody listens to', await evaluate(it.session, 'heard') === 1, 'at rest before it');
   close();
   return empty;
 }

@@ -285,7 +285,12 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
     const pendingProbes = new Map();
     const changeWaiters = [];
     const seenPorts = new WeakSet();
-    const deafPorts = new Set();
+    // With `lateFiles` each end of the page's channels is counted by itself. Of a pair the numbers are n and n ^ 1; a worker knows an end by its place
+    // among those it was handed, whose numbers are in `handed`.
+    const ends = new Map();
+    const handed = new Map();
+    const countEnds = (ports) => { for (const port of ports) ends.set(port, { number: ends.size, sent: 0, handled: 0, heard: false }); };
+    const listEnds = () => [...ends.values()].map((end) => ({ ...end }));
     const closedPorts = new WeakSet();
     const realPortPost = typeof self.MessagePort === 'function' ? self.MessagePort.prototype.postMessage : null;
     const realPortOnMessage = typeof self.MessagePort === 'function' ? Object.getOwnPropertyDescriptor(self.MessagePort.prototype, 'onmessage') : null;
@@ -408,7 +413,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         handledFromPage,
         portSent,
         portHandled,
-        deaf: deafPorts.size,
+        ends: listEnds(),
         pendingAsync,
         inRaf,
         ringPending,
@@ -475,7 +480,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         timerFires,
         portSent,
         portHandled,
-        deaf: deafPorts.size,
+        ends: [listEnds(), ...[...workerStates].map(([id, { ends: held }]) => held.map((end) => ({ ...end, number: handed.get(id)[end.number] })))].flat(),
         sentToWorker: new Map(sentToWorker),
         handledFromWorker: new Map(handledFromWorker),
         pendingRaf: rafCallbacks.size,
@@ -496,13 +501,15 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         totalPortSent += state.portSent;
         totalPortHandled += state.portHandled;
       }
-      return totalPortSent === totalPortHandled || (totalPortSent > totalPortHandled && [pageState, ...workerStates.values()].some(({ deaf }) => deaf));
+      const sentTo = (number) => pageState.ends.reduce((sum, end) => sum + (end.number === (number ^ 1) ? end.sent : 0), 0);
+      return totalPortSent === totalPortHandled && pageState.ends.every(({ number, heard, handled }) => !heard || handled >= sentTo(number));
     };
     const sameSnapshot = (first, second) => {
       if (!first || !second) return false;
       const pageA = first.pageState;
       const pageB = second.pageState;
       if (pageA.portSent !== pageB.portSent || pageA.portHandled !== pageB.portHandled || pageA.timerFires !== pageB.timerFires) return false;
+      if (JSON.stringify(pageA.ends) !== JSON.stringify(pageB.ends)) return false;
       if (pageA.liveIds.length !== pageB.liveIds.length) return false;
       for (let index = 0; index < pageA.liveIds.length; index++) {
         const id = pageA.liveIds[index];
@@ -666,30 +673,38 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       };
       if (realPortPost && realPortOnMessage && realAddListener) {
         const onPortMessage = function juiClockOnPortMessage() {
+          const end = ends.get(this);
           afterMicrotasks(function juiClockOnPortMessageDone() {
-            portHandled += 1;
+            if (end) end.handled += 1;
+            else portHandled += 1;
             notifyState();
           });
         };
         const watchPort = (port) => {
           if (seenPorts.has(port)) return;
           seenPorts.add(port);
-          deafPorts.delete(port);
+          if (ends.has(port)) ends.get(port).heard = true;
           realAddListener.call(port, 'message', onPortMessage);
         };
         const realPortClose = self.MessagePort.prototype.close;
         const realPortStart = self.MessagePort.prototype.start;
         self.MessagePort.prototype.close = function () {
           closedPorts.add(this);
+          if (ends.has(this)) ends.get(this).heard = false;
           return realPortClose.call(this);
         };
         self.MessagePort.prototype.postMessage = function (...args) {
-          const counted = !closedPorts.has(this);
-          if (counted) portSent += 1;
+          const [counted, end] = [!closedPorts.has(this), ends.get(this)];
+          const count = (more) => {
+            if (!counted) return;
+            if (end) end.sent += more;
+            else portSent += more;
+          };
+          count(1);
           try {
             return realPortPost.apply(this, args);
           } catch (error) {
-            if (counted) portSent -= 1;
+            count(-1);
             throw error;
           }
         };
@@ -771,7 +786,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       if (!isPage) {
         if (realAddListener) {
           realAddListener.call(self, 'message', function juiClockOnPageMessage({ ports }) {
-            if (filesWait) for (const port of ports) if (!seenPorts.has(port)) deafPorts.add(port);
+            if (filesWait) countEnds(ports);
             afterMicrotasks(function juiClockOnPageMessageDone() {
               handledFromPage += 1;
               notifyState();
@@ -864,13 +879,13 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
           self.MessageChannel = class extends RealChannel {
             constructor() {
               super();
-              deafPorts.add(this.port1).add(this.port2);
+              countEnds([this.port1, this.port2]);
             }
           };
         }
         RealWorker.prototype.postMessage = function (...args) {
-          if (filesWait) for (const given of args[1]?.transfer ?? args[1] ?? []) deafPorts.delete(given);
           const id = this.__clockWorkerId;
+          if (filesWait) handed.set(id, [...handed.get(id) ?? [], ...(args[1]?.transfer ?? args[1] ?? []).filter((given) => ends.has(given)).map((given) => ends.get(given).number)]);
           const counted = id !== undefined && !deadIds.has(id);
           if (counted) sentToWorker.set(id, (sentToWorker.get(id) ?? 0) + 1);
           try {
