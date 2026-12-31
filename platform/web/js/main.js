@@ -308,8 +308,15 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     if (!write()) { flush(); write(); }
     schedule();
   };
-  const input = { ownBatch: batch, inputState: state, addRecord: add };
+  let box;
+  const resetBox = () => { box = null; };
+  const getBox = () => (box ??= canvas.getBoundingClientRect());
+  const fingers = new Set();
+  const input = { ownBatch: batch, inputState: state, addRecord: add, box: [getBox, resetBox],
+    mark: (event, on) => { if (event.pointerType === 'touch') { fingers[on ? 'add' : 'delete'](event.pointerId); editor.sync?.(on ? 0 : 64); } } };
   const life = new AbortController();
+  document.addEventListener('scroll', resetBox, { capture: true, passive: true, signal: life.signal });
+  addEventListener('resize', resetBox, { passive: true, signal: life.signal });
   let come;
   const textInput = new Promise((resolve) => { come = resolve; });
   const listen = (target) => [listenPointer, listenKeys, listenClipboard].forEach((each) => each(target, input, canvas));
@@ -349,13 +356,14 @@ function createInput(canvas, send, { page, tabGoesRound }) {
       state.seen = seen;
       if (seen < editor.tabbed) return;
       editor.waitsUntil = 0;
-      follow(canvas, editor, edit);
-      editor.place = () => placeEditor(editor, canvas, dpr(), x, y, width, height);
-      editor.place();
+      editor.place = () => placeEditor(editor, getBox(), dpr(), x, y, width, height);
+      if (follow(canvas, editor, edit)) editor.place();
       if (edit.text !== undefined) editor.textHelper.showEdit(edit, seen);
     },
     sendRoute: (text) => add(() => batch.route(clock(), text)),
     stopInput: () => { life.abort(); editor.removeInput(); },
+    box: input.box,
+    fingers,
   };
 }
 
@@ -370,6 +378,7 @@ function waitingText(module, ...given) {
 function follow(canvas, editor, edit) {
   if (edit) editor.takeInput(edit.flags & maskedEdit);
   const { element } = editor;
+  if (!edit && !editor.isEditing && element.readOnly) return;
   editor.isEditing = !!edit;
   element.readOnly = !edit;
   const mode = edit.flags & ownKeysEdit ? 'none' : edit.flags & numberEdit ? 'decimal' : 'text';
@@ -377,13 +386,13 @@ function follow(canvas, editor, edit) {
   element.inputMode = mode;
   if (reopens) element.blur();
   if (reopens || document.activeElement === (edit ? canvas : element)) (edit ? element : canvas).focus(still);
+  return 1;
 }
 
 function createHidden(canvas, tag, more) {
   const element = Object.assign(document.createElement(tag), { spellcheck: false, readOnly: true, tabIndex: -1, className: 'jui-input' }, more);
   for (const name of ['autocorrect', 'autocapitalize']) element.setAttribute(name, 'off');
-  Object.assign(element.style, { position: 'fixed', left: '0', top: '0', width: '1px', height: '1px', padding: '0',
-    color: 'transparent', background: 'transparent', caretColor: 'transparent', touchAction: 'none', outline: 'none', fontSize: '16px', border: '0', margin: '0', resize: 'none', overflow: 'hidden', zIndex: '-1' });
+  element.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;padding:0;color:transparent;background:transparent;caret-color:transparent;touch-action:none;outline:none;font-size:16px;border:0;margin:0;resize:none;overflow:hidden;z-index:-1';
   canvas.after(element);
   return element;
 }
@@ -413,8 +422,7 @@ function createEditor(canvas, listen) {
   return editor;
 }
 
-function placeEditor({ element, isEditing, finger, fieldRect: over }, canvas, scale, x, y, width, height) {
-  const box = canvas.getBoundingClientRect();
+function placeEditor({ element, isEditing, finger, fieldRect: over }, box, scale, x, y, width, height) {
   const high = Math.max(1, height / scale);
   const lowest = Math.max(0, box.height - high);
   const field = (finger ?? matchMedia('(pointer:coarse)').matches) && isEditing && y / scale <= lowest && over;
@@ -424,12 +432,11 @@ function placeEditor({ element, isEditing, finger, fieldRect: over }, canvas, sc
 }
 
 function listenPointer(target, input, canvas) {
-  const { ownBatch: batch, addRecord: add, inputState: state } = input;
+  const { ownBatch: batch, addRecord: add, inputState: state, box: [getBox, resetBox], mark } = input;
   const byTouch = (event) => event.pointerType === 'touch';
   // The finger that comes down alone is number 0, on Android too: the core takes it even when it never heard the last one lift (#1873).
   // Whose finger it is says `whole`, the event the page was given: nothing is asked of the moves merged in it but place and time.
-  const send = (phase, event, deltaX = 0, deltaY = 0, time = microseconds(event), whole = event) => {
-    const box = canvas.getBoundingClientRect();
+  const send = (phase, event, deltaX = 0, deltaY = 0, time = microseconds(event), whole = event, box = getBox()) => {
     add(() => batch.pointer(time, phase, whole.isPrimary ? 0 : whole.pointerId & 7 | 8, units(event.clientX - box.left), units(event.clientY - box.top), deltaX, deltaY,
       whole.buttons | (byTouch(whole) ? button.touch : 0), modifiersOf(whole)));
     if (!whole.isPrimary) return; // a turn of the wheel has none either
@@ -452,18 +459,21 @@ function listenPointer(target, input, canvas) {
     if (event.button === 1 || event.button === 3 || event.button === 4) return;
     target.setPointerCapture(event.pointerId);
     input.editor.caught = input.editor.word & 256;
+    mark(event, true);
+    resetBox();
     send(pointerPhase.down, event);
     const finger = input.editor.finger = event.pointerType !== 'mouse';
     const [times, phase] = finger && target !== canvas && event.offsetX < target.offsetWidth - barReach ? [yieldTimes, pointerPhase.cancel] : [holdTimes, pointerPhase.move];
     times.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries, phase));
   });
-  target.addEventListener('pointerup', (event) => send(pointerPhase.up, event));
+  target.addEventListener('pointerup', (event) => { mark(event); send(pointerPhase.up, event); });
   // A busy page gets many of a finger's moves as one. The core needs each with its time: a flick of too few moves has no speed, and no glide.
   target.addEventListener('pointermove', (event) => {
     const merged = byTouch(event) && event.getCoalescedEvents?.();
-    (merged?.length ? merged : [event]).forEach((each) => send(pointerPhase.move, each, 0, 0, microseconds(each), event));
+    const box = getBox();
+    (merged?.length ? merged : [event]).forEach((each) => send(pointerPhase.move, each, 0, 0, microseconds(each), event, box));
   });
-  const cancel = (event) => send(pointerPhase.cancel, event);
+  const cancel = (event) => { mark(event); send(pointerPhase.cancel, event); };
   target.addEventListener('pointercancel', cancel);
   target.addEventListener('pointerleave', (event) => byTouch(event) || cancel(event));
   target.addEventListener('wheel', (event) => {
@@ -547,28 +557,59 @@ function listenClipboard(target, input, canvas) {
 
 const flagNames = 'disabled checked mixed expanded hasExpanded selected hasSelected focused focusable readOnly required invalid busy hidden removed hasChecked livePolite liveAssertive current multiline active positioned protected drawnOrder shortened'.split(' ');
 export const flag = Object.fromEntries(flagNames.map((name, index) => [name, 1 << index]));
-const action = { focusAction: 1, activateAction: 2, longPress: 9 };
-const textboxRole = 6;
-const groupRole = 3;
-const itemRole = 8;
+const buttonRole = 2;
 const dialogRole = 12;
 const sliderRole = 23;
-const rowRole = 28;
 const stepKeys = { ArrowUp: 4, ArrowRight: 4, ArrowDown: 5, ArrowLeft: 5 };
 const keyActions = { Escape: 6, PageDown: 7, PageUp: 8 };
+
+const unwrap = (map, id) => { const entry = map.get(id); return entry?.a11yNode || entry; };
+
+export function a11yParent(map, node, also) {
+  const find = (key) => unwrap(map, key) || (also && unwrap(also, key));
+  const above = node.parent && find(node.parent);
+  if (!above || node.role !== dialogRole) return above?.id || 0;
+  for (let cur = above; cur && cur.role !== dialogRole; cur = find(cur.parent)) {
+    if (cur.role === buttonRole) return 0;
+  }
+  return above.id;
+}
+
+export function a11yDrop(map, id) {
+  const gone = new Set([id]);
+  for (let more = true; more;) {
+    more = false;
+    for (const raw of map.values()) {
+      const node = raw.a11yNode || raw;
+      if (!gone.has(node.id) && gone.has(a11yParent(map, node))) { gone.add(node.id); more = true; }
+    }
+  }
+  gone.forEach((key) => map.delete(key));
+  return gone;
+}
+
+const isInsideA11y = (map, child, top) => {
+  for (let cur = child; cur; cur = unwrap(map, a11yParent(map, cur))) {
+    if (cur === top) return true;
+  }
+  return false;
+};
+
+export function a11yCovered(map, target, [x, y, width, height] = target.rect) {
+  for (const raw of map.values()) {
+    const other = raw.a11yNode || raw;
+    const [left, top, across, down] = other.rect;
+    if (!(other.flags & flag.hidden) && left < x + width && x < left + across && top < y + height && y < top + down
+      && !isInsideA11y(map, target, other) && !isInsideA11y(map, other, target)) return true;
+  }
+  return false;
+}
 
 export const actionForKey = (role, key, flags = 0) => (role === sliderRole && stepKeys[key]) || ((key === 'Escape' || !(flags & flag.focusable)) && keyActions[key]) || 0;
 
 const nodeWords = 12;
 const positionWords = 5;
 export const roles = '  button group img checkbox textbox list listitem separator status alert dialog tablist tab tabpanel menu menuitem navigation heading link radio switch slider progressbar tooltip textbox grid row gridcell columnheader combobox listbox option tree treeitem radiogroup log'.split(' ');
-const nameFromContent = new Set([1, 2, 8, 10, 11, 14, 17, 19, 20]);
-const liveText = new Set([1, 10, 11]);
-const valueIsText = new Set([6, 26, 31]);
-const toldApart = new Set([6, 23, 24, 26, 31]);
-const boxStyle = { position: 'absolute', margin: '0', padding: '0', border: '0', overflow: 'clip', color: 'transparent', pointerEvents: 'none', whiteSpace: 'pre' };
-const attributes = 'disabled readOnly required invalid busy hidden current multiline'.split(' ').map((name) => ['aria-' + name.toLowerCase(), flag[name]]);
-const tristate = [['aria-checked', flag.checked, flag.hasChecked], ['aria-expanded', flag.expanded, flag.hasExpanded], ['aria-selected', flag.selected, flag.hasSelected]];
 
 export function decodeUpdate(bytes) {
   const words = new Int32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + (bytes.length & ~3)));
@@ -587,228 +628,23 @@ export function decodeUpdate(bytes) {
   return nodes;
 }
 
-function toggle(element, name, value) {
-  if (value) element.setAttribute(name, value); else element.removeAttribute(name);
-}
-
-function writeOwnText(element, text) {
-  const own = [...element.childNodes].find((child) => child.nodeType === 3);
-  if (own) own.data = text; else if (text) element.prepend(text);
-}
-
-// The name of a role in nameFromContent is the element's own text. Beside child elements only a text or a live region keeps it there (a
-// screen reader announces a changed text, not a changed label); a button's or a link's name becomes its label, so it is not read twice.
-// So does the name of a list item that can be pressed: Chrome takes none from the text of a list item. A field's value is its text, and only a
-// slider and a progress bar say `aria-valuetext`: the value of any other role goes into its name.
-function applyName(element, { name, value, role, flags, description }) {
-  const parent = element.children.length;
-  const content = (parent || (role === itemRole && flags & flag.focusable) ? liveText : nameFromContent).has(role);
-  const said = [name, !toldApart.has(role) && value].filter(Boolean).join(' ');
-  const shown = valueIsText.has(role) ? value : content ? said : '';
-  if (parent) writeOwnText(element, shown); else if (element.textContent !== shown && document.activeElement !== element) element.textContent = shown;
-  // An alert or a status that is a stop of its own (a toast) needs both: the text is what is announced, the label what the stop is called
-  const label = (!content || (liveText.has(role) && flags & flag.focusable)) && said;
-  toggle(element, 'aria-label', label);
-  // Chrome leaves the words of a group out of the name of the button around it, so what only holds others together is none
-  if (role === groupRole) toggle(element, 'role', (label || description) && 'group');
-}
-
-function applyState(element, node) {
-  const { flags, value, role, description } = node;
-  toggle(element, 'aria-description', description);
-  toggle(element, 'aria-roledescription', flags & flag.protected && 'protected text');
-  attributes.forEach(([attribute, bit]) => toggle(element, attribute, flags & bit && 'true'));
-  tristate.forEach(([attribute, on, has]) => toggle(element, attribute, flags & has && String(!!(flags & on))));
-  if (flags & flag.mixed) toggle(element, 'aria-checked', 'mixed');
-  toggle(element, 'aria-live', flags & flag.liveAssertive ? 'assertive' : flags & flag.livePolite && 'polite');
-  toggle(element, 'tabindex', flags & flag.focusable && '-1');
-  toggle(element, 'contenteditable', role === textboxRole && !(flags & flag.shortened) && 'plaintext-only');
-  applyName(element, node);
-  toggle(element, 'aria-valuetext', role !== textboxRole && value);
-}
-
-function applyPosition(element, { flags, role, position: [row, rows, column, columns, level] }) {
-  const set = (target, values) => Object.entries(values).forEach(([name, word]) => toggle(target, 'aria-' + name, word));
-  const owner = element.parentElement.closest('[tabindex]');
-  const grid = role > 27 && role < 31 && element.parentElement.closest('[role=grid]');
-  set(element, grid ? { rowindex: row, colindex: column, level } : { posinset: row, setsize: rows, level });
-  // A cell knows its column only: the rows are counted by the entry of a row.
-  if (grid) set(grid, { ...(role === rowRole && { rowcount: rows }), colcount: columns });
-  if (owner && (flags & flag.active || owner.getAttribute('aria-activedescendant') === element.id)) set(owner, { activedescendant: flags & flag.active && element.id });
-}
-
-function place(element, [x, y, width, height], scale, [left, top] = [0, 0]) {
-  Object.assign(element.style, { left: `${(x - left) / scale}px`, top: `${(y - top) / scale}px`, width: `${Math.max(1, width / scale)}px`, height: `${Math.max(1, height / scale)}px` });
-}
-
-function createElement(role) {
-  const element = document.createElement(role === 1 ? 'span' : 'div');
-  if (roles[role]) element.setAttribute('role', roles[role]);
-  Object.assign(element.style, boxStyle);
-  return element;
-}
-
-export function createA11y(canvas, send, editor, setValue, keys) {
-  const host = document.createElement('div');
-  host.setAttribute('data-jui-a11y', '');
-  Object.assign(host.style, boxStyle, { position: 'fixed' });
-  canvas.after(host);
-  keys?.(host);
-  for (const type of ['keydown', 'click']) host.addEventListener(type, () => { state.leads = 1; }, true);
-  const entries = new Map();
-  const state = { mirrorScale: 1 };
-  let watcher;
-  const arm = () => {
-    watcher = watcher?.destroy();
-    entries.forEach(({ a11yNode: { role } }, id) => {
-      if (self.CloseWatcher && (role === dialogRole || role === 17)) {
-        watcher ||= new CloseWatcher();
-        watcher.onclose = () => arm(send(id, 6, 0));
-      }
-    });
-  };
-  const covered = ({ a11yNode: node, ownElement: element }, [x, y, width, height] = node.rect) => [...entries.values()].some(({ a11yNode: { flags, rect: [left, top, across, down] }, ownElement: other }) =>
-    !(flags & flag.hidden) && left < x + width && x < left + across && top < y + height && y < top + down && !other.contains(element) && !element.contains(other));
-  editor.nodeFocused = () => entries.get(state.focusedId)?.a11yNode.flags & flag.focused;
-  // Only the core knows where a Tab goes, and it answers a frame later or more. If the next control here is an obscured field, the password input
-  // takes the keys at once, or the first letters would go into the textarea (#1916). Older answers do not count any more, and if this one says
-  // something else, it puts the element right. Past the last control nothing is next, or the first one where Tab goes round.
-  editor.ahead = (tab) => {
-    const stops = [...host.querySelectorAll('[tabindex]')];
-    if (tab > 1) stops.reverse();
-    state.nextStop = stops[stops.indexOf(editor.waitsUntil ? state.nextStop : editor.nodeFocused() && entries.get(state.focusedId).ownElement) + 1] || stops[editor.tabRound - 1];
-    if (state.nextStop?.getAttribute('aria-roledescription')) editor.takeInput(1);
-  };
-  const away = () => !host.contains(document.activeElement);
-  const alignHost = () => {
-    const rect = canvas.getBoundingClientRect();
-    place(host, [rect.x, rect.y, rect.width, rect.height], 1);
-  };
-  const answer = (event, id, kindOfAction) => {
-    event.preventDefault();
-    event.stopPropagation();
-    send(id, kindOfAction, 0);
-  };
-  const connect = (element, id) => {
-    element.id = `jui-node-${id}`;
-    element.addEventListener('click', (event) => answer(event, id, action.activateAction));
-    element.addEventListener('focus', () => {
-      if (element.isContentEditable) getSelection().selectAllChildren(element);
-      else if (entries.get(id).a11yNode.role === textboxRole) canvas.focus(still);
-      if (state.leads > 1) return;
-      state.leads = 0;
-      send(id, action.focusAction, 0);
-    });
-    element.addEventListener('contextmenu', (event) => answer(event, id, action.longPress));
-    element.addEventListener('keydown', (event) => {
-      if (event.target !== element) return;
-      const node = entries.get(id)?.a11yNode;
-      // A grid that counts its rows and a log read on by the rows they tell (#1677); every other control gets Page Up and Page Down itself.
-      const readsOn = roles[node?.role] === 'log' || element.hasAttribute('aria-rowcount');
-      const kindOfAction = actionForKey(node?.role, event.key, readsOn ? 0 : node?.flags);
-      if (kindOfAction) answer(event, id, kindOfAction);
-    });
-    element.addEventListener('input', (event) => { event.stopPropagation(); setValue?.(id, element.textContent); });
-  };
-  // A dialog stands beside the page: inside the button that opened it, its words would be the button's too.
-  const parentElement = ({ parent, role }) => {
-    const above = parent && entries.get(parent)?.ownElement;
-    return !above || (role === dialogRole && above.closest('[role=button]')) ? host : above;
-  };
-  const placeEntry = ({ ownElement: element, a11yNode: node }) => place(element, node.rect, state.mirrorScale, entries.get(+element.parentElement.dataset.id)?.a11yNode.rect);
-  const reorder = (parent) => {
-    const rank = (child) => entries.get(+child.dataset.id).a11yNode;
-    // what stands here for a parent elsewhere comes after what belongs here
-    const stray = (child) => parent === host && !!entries.get(rank(child).parent);
-    const children = [...parent.children].sort((first, second) => stray(first) - stray(second) || rank(first).order - rank(second).order);
-    children.forEach((child, index) => { if (parent.children[index] !== child) parent.insertBefore(child, parent.children[index] || null); });
-  };
-  const remove = (id) => {
-    const element = entries.get(id)?.ownElement;
-    element?.querySelectorAll('[data-id]').forEach((child) => entries.delete(+child.dataset.id));
-    const owner = entries.get(+element?.parentElement.dataset.id);
-    element?.remove();
-    entries.delete(id);
-    if (owner) applyName(owner.ownElement, owner.a11yNode);
-  };
-  const build = ({ id, role }) => {
-    const element = createElement(role);
-    element.dataset.id = id;
-    connect(element, id);
-    return element;
-  };
-  const rebuild = (entry, node) => {
-    const element = build(node);
-    element.append(...entry.ownElement.childNodes);
-    entry.ownElement.replaceWith(element);
-    entry.ownElement = element;
-  };
-  const upsert = (node) => {
-    let entry = entries.get(node.id);
-    if (!entry) {
-      entry = { ownElement: build(node), a11yNode: node };
-      entries.set(node.id, entry);
-    } else if (entry.a11yNode.role !== node.role) rebuild(entry, node);
-    entry.a11yNode = node;
-    const parent = parentElement(node);
-    if (entry.ownElement.parentElement !== parent) {
-      parent.append(entry.ownElement);
-      const owner = entries.get(node.parent);
-      if (owner) applyName(owner.ownElement, owner.a11yNode);
-    }
-    applyState(entry.ownElement, node);
-    applyPosition(entry.ownElement, node);
-    [entry.ownElement, ...entry.ownElement.querySelectorAll(':scope>[data-id]')].forEach((element) => placeEntry(entries.get(+element.dataset.id)));
-    return parent;
-  };
-  canvas.addEventListener('mousedown', ({ offsetX, offsetY, timeStamp }) => {
-    const [column, row] = [offsetX * state.mirrorScale, offsetY * state.mirrorScale];
-    for (const entry of entries.values()) {
-      const { role, flags, rect: [x, y, width, height] } = entry.a11yNode;
-      if (roles[role] === 'textbox' && !editor.caught && !(flags & (flag.disabled | flag.readOnly)) && column >= x && column < x + width && row >= y && row < y + height
-        && !covered(entry, [column, row, 1, 1])) {
-        editor.takeInput(flags & flag.protected);
-        editor.element.readOnly = false;
-        editor.element.focus(still);
-        // A Tab before the core answers counts from the pressed field, and waits for its answer (#1945).
-        state.nextStop = entry.ownElement;
-        editor.waitsUntil = timeStamp + answerMs;
-      }
-    }
+function waitingA11y(load, ...given) {
+  const [,, editor,,, boxOf] = given;
+  let real, scale, loading, dead = false, moving = false, queue = [];
+  const start = () => loading ??= load().then(({ createA11y }) => {
+    if (dead) return;
+    real = createA11y(...given);
+    if (scale) real.applyScale(scale);
+    real.setMoving(true);
+    queue.splice(0).forEach((item) => real.apply(item));
+    real.setMoving(moving);
   });
   return {
-    applyScale: (value) => { state.mirrorScale = value; alignHost(); entries.forEach(placeEntry); },
-    apply: (bytes) => {
-      alignHost();
-      const held = !away();
-      const nodes = decodeUpdate(bytes);
-      const touched = new Set();
-      nodes.forEach((node) => {
-        if (node.flags & flag.removed) {
-          if (node.id === state.focusedId) editor.tab = 0;
-          remove(node.id);
-        } else touched.add(upsert(node));
-      });
-      touched.forEach(reorder);
-      arm();
-      const focused = nodes.find(({ flags }) => flags & flag.focused);
-      if (focused) {
-        [editor.element, canvas].forEach((element) => element.setAttribute('aria-label', focused.name));
-        state.focusedId = focused.id;
-      }
-      const field = entries.get(state.focusedId);
-      editor.fieldRect = field?.a11yNode.flags & flag.focused && roles[field.a11yNode.role] === 'textbox' && !covered(field) && field.a11yNode.rect;
-      editor.place?.();
-      // After a key or a click on the mirror the browser's focus goes where the core's goes, and to the canvas when its element is gone (#1630).
-      // Not after a focus that assistive technology set (0): the core may still answer the one before it.
-      if (held && (away() || focused && state.leads)) {
-        state.leads = 2;
-        field?.ownElement.focus(still);
-        if (away()) canvas.focus(still);
-        state.leads = 1;
-      }
-    },
-    destroy: () => { watcher?.destroy(); host.remove(); },
+    applyScale: (value) => (real ? real.applyScale(value) : (scale = value)),
+    setMoving: (next, wait) => (real ? real.setMoving(next, wait) : (moving = next)),
+    apply: (data) => (real ? real.apply(data) : data.length === 0 ? (boxOf[1](), editor.place?.()) : queue.push(data)),
+    destroy: () => { dead = true; queue = []; real?.destroy(); },
+    load: start,
   };
 }
 
@@ -932,11 +768,11 @@ function coverCanvas(session, render) {
   render.postMessage({ type: 'canvas', canvas: drawn }, [drawn]);
 }
 
-function chooseRenderer(render) {
+function chooseRenderer(render, webgl) {
   return new Promise((resolve) => {
     render.onmessage = ({ data }) => { if (data.type === 'probe') resolve(data.gpu); };
     setTimeout(resolve, 10000, false);
-    render.postMessage({ type: 'probe' });
+    render.postMessage({ type: 'probe', webgl });
   });
 }
 
@@ -997,26 +833,33 @@ const bring = (name, failed) => (brought[name] ??= again(name, () => import(new 
   return new Promise(whenBack).then(() => bring(name, failed));
 });
 
+const bringLate = (session, name) => bring(name, (error) => session.hostListener('render', { type: 'error', error: error.message }));
+
 function hostMessage(session, data) {
   const { ownCanvas: canvas, ownInput: input, hostListener: listener } = session;
+  const { type } = data;
   if (data.changed) input.setSelection();
-  if (data.type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
-  else if (data.type === 'selection') input.setSelection(data.text);
-  else if (data.type === 'clipboard') input.handleClipboard(data.requests, data.text);
-  else if (data.type === 'cursor') {
-    canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
+  if (type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
+  else if (type === 'selection') input.setSelection(data.text);
+  else if (type === 'clipboard') input.handleClipboard(data.requests, data.text);
+  else if (type === 'cursor') {
+    if ((input.editor.word ^ data.code) & 255) canvas.style.cursor = ['', 'pointer', 'text', 'col-resize'][data.code & 255];
     input.editor.word = data.code;
+    input.editor.sync?.();
     // A direction is closed: the canvas stands inside a longer page (#1738). Until the file is there, and without it, JUI keeps every turn and swipe.
     if (data.code > 1023) (session.tileLoader ??= bring('tile.js')).then(({ tile }) => tile(session));
   }
-  else if (data.type === 'a11y') session.a11yMirror?.apply(data.bytes);
+  else if (type === 'a11y') session.a11yMirror?.apply(data);
   // Nobody types before the first picture stands: the code for it comes right after.
-  else if (data.type === 'drawn') input.textInput(bring('text_input.js', (error) => listener('render', { type: 'error', error: error.message })));
+  else if (type === 'drawn') {
+    input.textInput(bringLate(session, 'text_input.js'));
+    session.a11yMirror?.load?.();
+  }
   else if (data.lost) addEventListener('pointerdown', session.follow, { once: true });
-  else if (data.type === 'save') save(session, data);
-  else if (data.type === 'open_url') openLink(window, data.url);
-  else if (data.type === 'route' && data.how > 1) { session.popping = true; history.back(); }
-  else if (data.type === 'route') history[data.how ? 'replaceState' : 'pushState'](data.route, '', `#${encodeURIComponent(data.route)}`);
+  else if (type === 'save') save(session, data);
+  else if (type === 'open_url') openLink(window, data.url);
+  else if (type === 'route' && data.how > 1) { session.popping = true; history.back(); }
+  else if (type === 'route') history[data.how ? 'replaceState' : 'pushState'](data.route, '', `#${encodeURIComponent(data.route)}`);
   listener('render', data);
 }
 
@@ -1063,6 +906,7 @@ async function startOnMainThread(session, canvas) {
 // moved to another screen) resizes no box: a media query on the current ratio reports it, and is asked anew for the next one.
 function watchSize(canvas, session, resize) {
   const apply = () => {
+    session.ownInput.box[1]();
     const [width, height] = sizeOf(canvas);
     resize(width, height);
     session.ownInput.sendViewport(width, height);
@@ -1088,10 +932,12 @@ function watchKeyboard({ ownCanvas: canvas, ownInput: input, a11yMirror, life })
     const covered = page.clientHeight - height * scale;
     if (covered > 40 && scale > 1) return;
     put('', '');
+    input.box[1]();
     if (covered > 40 && input.fills() && page.scrollHeight - page.clientHeight < covered) {
-      const { top, bottom } = canvas.getBoundingClientRect();
+      const { top, bottom } = input.box[0]();
       const from = Math.max(top, offsetTop);
       put(`${Math.min(bottom, offsetTop + height) - from}px`, `0 ${from - top}px`);
+      input.box[1]();
     }
     a11yMirror.apply(new Uint8Array());
   };
@@ -1127,7 +973,7 @@ export async function startJui(canvas, options = {}) {
   follow();
   const [protocol, render] = helpers;
   startProtocol(session, protocol);
-  const inWorker = config.renderIn === 'worker' || (config.renderIn === 'auto' && await chooseRenderer(render));
+  const inWorker = config.renderIn === 'worker' || (config.renderIn === 'auto' && await chooseRenderer(render, config.webgl));
   const { inputIn, recordsIn, actionsOut } = session.ends;
   let resize;
   let mainState;
@@ -1149,7 +995,8 @@ export async function startJui(canvas, options = {}) {
   }
   session.ownInput.sendHello();
   session.ownInput.sendViewport(width, height);
-  session.a11yMirror = createA11y(canvas, session.ownInput.sendA11y, session.ownInput.editor, session.ownInput.sendSetValue, session.ownInput.listenHostKeys);
+  session.a11yMirror = waitingA11y(() => bringLate(session, 'a11y.js'), canvas, session.ownInput.sendA11y, session.ownInput.editor, session.ownInput.sendSetValue, session.ownInput.listenHostKeys, session.ownInput.box);
+  session.ownInput.editor.sync = (wait) => session.a11yMirror.setMoving(session.ownInput.fingers.size > 0 || !!(session.ownInput.editor.word & 256), wait);
   session.a11yMirror.applyScale(dpr());
   const preferences = watchPreferences(session.ownInput.sendPreferences, life, config.scheme);
   const observer = watchSize(canvas, session, resize);
