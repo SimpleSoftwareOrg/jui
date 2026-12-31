@@ -29,7 +29,7 @@ enum {
     moves = 8,
     ms_us = 1000,
     fade_limit = 40,
-    glide_part = 60,
+    glide_part = 400,
     long_step_ms = 100,
     long_text = 400
 };

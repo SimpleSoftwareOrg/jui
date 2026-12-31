@@ -450,7 +450,7 @@ typedef struct {
     JuiLogs logs;
     JuiShown shown;
     JuiMeant meant;
-    JuiAwaits awaits;
+    JuiAwaits awaits; int32_t scroll_dev; uint32_t scroll_fine_offset;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);

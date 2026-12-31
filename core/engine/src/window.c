@@ -70,6 +70,7 @@ __attribute__((minsize)) void window_reset(JuiEngine *engine) {
     engine->windows_asked = 0;
     engine->action_count = 0;
     parts_drag_reset(&engine->drag);
+    engine->scroll_dev = 0;
     engine->clock = 0;
     engine->input_unsettled = false;
     engine->data_unsettled = false;

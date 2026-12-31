@@ -3,12 +3,15 @@
 #include "core/frame/refuse.h"
 
 #include <stddef.h>
+#include <string.h>
 
 #include "core/host/host.h"
 
 typedef struct {
     uint32_t viewport;
     uint32_t scale;
+    uint32_t fine_node;
+    int32_t fine_sub;
     uint32_t tokens[sdk_token_count];
     struct paint_scroll bars[jui_scroll_cap];
 } Look;
@@ -90,9 +93,27 @@ static void scrollbars(struct paint_target *target, const JuiEngine *engine) {
     render_list_clip(target->canvas.list, NULL);
 }
 
+__attribute__((noinline, minsize)) static int32_t fine_shift(const JuiEngine *engine, uint32_t *node_out, uint32_t *axis_out) {
+    if (scale_of(engine) <= jui_scale_unit || engine->scroll_dev == 0) {
+        return 0;
+    }
+    for (uint32_t i = 0; i < engine->frame.scroll_count; i++) {
+        const JuiScroll *scroll = &engine->frame.scrolls[i];
+        if (scroll->row == 0 && scroll->offset == engine->scroll_fine_offset && jui_frame_stands(&engine->frame, scroll->node, engine->drag.place)) {
+            *node_out = scroll->node;
+            *axis_out = scroll->axis;
+            return engine->scroll_dev * render_subpixels;
+        }
+    }
+    return 0;
+}
+
 static void read_look(Look *look, const JuiEngine *engine) {
+    uint32_t fine_axis = 0;
     look->viewport = jui_frame_window(engine);
     look->scale = scale_of(engine);
+    look->fine_node = 0;
+    look->fine_sub = fine_shift(engine, &look->fine_node, &fine_axis);
     for (uint32_t token = 0; token < sdk_token_count; token++) {
         look->tokens[token] = jui_host_token(token);
     }
@@ -132,7 +153,11 @@ static uint32_t paint_window(JuiDrawing *drawing, const JuiEngine *engine, uint3
     int32_t scale = paint_scale(engine);
     drawing->list.clear = paint_box_style(sdk_box_surface, scale).fill;
     struct paint_images pictures = {drawing->pictures, drawing->picture_count};
-    struct paint_target target = {{&drawing->list, drawing->atlas, &drawing->unknown, 0}, jui_fonts_current(), scale, pictures};
+    uint32_t fine_node = 0;
+    uint32_t fine_axis = 0;
+    int32_t fine_sub = fine_shift(engine, &fine_node, &fine_axis);
+    struct paint_target target = {{&drawing->list, drawing->atlas, &drawing->unknown, 0}, jui_fonts_current(), scale, pictures,
+                                  fine_node, fine_axis == sdk_axis_horizontal ? fine_sub : 0, fine_axis == sdk_axis_vertical ? fine_sub : 0};
     uint32_t missing = paint_frame(&target, &engine->frame);
     if (!render_list_filled(&drawing->list)) {
         scrollbars(&target, engine);

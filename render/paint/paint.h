@@ -32,6 +32,9 @@ struct paint_target {
     struct paint_fonts fonts;
     int32_t scale;
     struct paint_images images;
+    uint32_t fine_node;
+    int32_t fine_across;
+    int32_t fine_down;
 };
 
 enum { paint_bar_alpha = 0x66, paint_bar_wide_shift = 16 };
