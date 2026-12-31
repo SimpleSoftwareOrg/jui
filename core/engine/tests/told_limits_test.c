@@ -18,6 +18,7 @@ enum {
     letters = 26,
     row_step = 40,
     row_rounds = 400,
+    page_rounds = 750,
     column_items = 100,
     word = 4,
     word_mask = 3,
@@ -297,8 +298,8 @@ static bool mixed(uint32_t count) {
 
 static uint32_t most_mixed(ctest_t *test) {
     uint32_t most = 0;
-    while (most < records_cap_component_row && mixed(most + 1)) {
-        most++;
+    for (uint32_t step = records_cap_component_row / 2; step > 0; step /= 2) {
+        most += mixed(most + step) ? step : 0;
     }
     CHECK(test, most > mixed_least && most < records_cap_component_row);
     CHECK_EQ_U64(test, core_refused, 0);
@@ -323,7 +324,7 @@ static void a_page_that_overflows_the_properties_is_refused_whole(ctest_t *test)
 static void a_page_updated_for_hours_is_never_refused(ctest_t *test) {
     start();
     uint32_t most = most_mixed(test);
-    for (uint32_t round = 0; round < half; round++) {
+    for (uint32_t round = 0; round < page_rounds; round++) {
         CHECK(test, mixed(most - round % column_items));
     }
     CHECK_EQ_U64(test, core_refused, 0);
