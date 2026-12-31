@@ -2,13 +2,16 @@
 // worker stands still while the person presses on, so the ring (64 KiB, on a cross-origin isolated page) fills up; the rest must wait in line and
 // not get lost. When the worker goes on it finds more than its buffer takes in one turn, so a record that lies across that cut must stay whole.
 // The drawing worker stands still too, as on a busy phone, so one frame gets every press: the core holds 16 KiB of actions (#1450).
+// A worker stands still for as long as the server holds an answer back that it waits for. Its clock cannot be asked meanwhile, so the frames are the
+// browser's; the clock and the timers are the test's, and stand still too.
 // Usage: node full_channel_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { evaluate, launch, serve, until, webgl } from './browser.mjs';
+import { basename, join } from 'node:path';
+import { evaluate, frames, installClock, launch, serve, until, webgl } from './browser.mjs';
+import { frameMs, has } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
-const wait = 30000;
+const steps = 200; // frames of the browser: how many one answer takes is the machine's
 const buttons = 20;
 const rounds = 2;
 const noteBytes = 3000;
@@ -24,13 +27,21 @@ const messages = [
     ...names.flatMap((name) => [{ id: name, component: 'Button', child: `${name}_text`, action: { event: { name, context: { note: { '@path': '/note' } } } } },
       { id: `${name}_text`, component: 'Text', text: name }])] } },
 ];
-// The driver's workers start with this: a message { still } makes such a worker wait until the page sets that flag, at most two minutes.
+// The driver's workers start with this: a message { still } makes such a worker wait for that file.
 const starter = `import '../js/render_host.js';
-addEventListener('message', ({ data }) => { if (data.still) Atomics.wait(new Int32Array(data.still), 0, 0, 120000); });
+addEventListener('message', ({ data }) => {
+  if (!data.still) return;
+  const file = new XMLHttpRequest();
+  file.open('GET', data.still, false);
+  file.send();
+});
 `;
 const started = `(() => { const Native = Worker; window.Worker = function (url, options) { return new Native(new URL('./full_channel/starter.js', document.baseURI), options); }; })()`;
 const lines = `juiMessages.filter(({ type }) => type === 'action').flatMap(({ json }) => json.split('\\n').filter(Boolean)).map((line) => JSON.parse(line))`;
 const sent = `${lines}.flatMap(({ action }) => action ?? [])`;
+const pointer = 13; // the kind of a record (records_layout.js)
+// The presses and releases that the core has been given since the last question.
+const given = `jui.debug({ command: 'trace' }).then(({ frames }) => frames.flatMap(({ records }) => records).filter((kind) => kind === ${pointer}).length)`;
 let failures = 0;
 
 function check(what, ok, detail = '') {
@@ -38,8 +49,35 @@ function check(what, ok, detail = '') {
   failures += ok ? 0 : 1;
 }
 
-async function press(session) {
-  await evaluate(session, 'window.still = new SharedArrayBuffer(4); window.busy = new SharedArrayBuffer(4); jui.protocol.postMessage({ still }); jui.render.postMessage({ still: busy })');
+// Each worker's file: `asked` when the worker stands still, which it does until `letGo`.
+function gates(server) {
+  const all = Object.fromEntries(['protocol', 'render'].map((worker) => {
+    const gate = {};
+    gate.asked = new Promise((resolve) => { gate.stands = resolve; });
+    gate.open = new Promise((resolve) => { gate.letGo = resolve; });
+    return [worker, gate];
+  }));
+  server.before = (url) => {
+    const gate = all[basename(url, '.gate')];
+    gate?.stands();
+    return gate?.open;
+  };
+  return all;
+}
+
+// Frames of the browser, with the test's time going on by as much.
+async function comes(session, clock, expression) {
+  for (let step = 0; step < steps; step++) {
+    if (await evaluate(session, expression)) return true;
+    await frames(session);
+    await clock.advance(frameMs);
+  }
+  return evaluate(session, expression);
+}
+
+async function press(session, { protocol, render }) {
+  await evaluate(session, `for (const worker of ['protocol', 'render']) jui[worker].postMessage({ still: new URL('full_channel/' + worker + '.gate', location.href).href })`);
+  await Promise.all([protocol.asked, render.asked]);
   for (const name of pressed) {
     const [x, y] = await evaluate(session, `(() => { const { x, y, width, height } = [...document.querySelectorAll('[role=button]')].find((each) => (each.ariaLabel || each.textContent) === '${name}').getBoundingClientRect(); return [x + width / 2, y + height / 2]; })()`);
     for (const type of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
@@ -49,23 +87,29 @@ async function press(session) {
 async function main() {
   mkdirSync(join(stage, 'full_channel'), { recursive: true });
   writeFileSync(join(stage, 'full_channel', 'starter.js'), starter);
+  for (const worker of ['protocol', 'render']) writeFileSync(join(stage, 'full_channel', `${worker}.gate`), '');
   writeFileSync(join(stage, 'full_channel', 'page.jsonl'), messages.map((message) => `${JSON.stringify(message)}\n`).join(''));
   const server = await serve(stage);
+  const workers = gates(server);
   const { chrome, session } = await launch(profile, icd);
   try {
     await session.send('Emulation.setDeviceMetricsOverride', { width: 500, height: 1600, deviceScaleFactor: 1, mobile: false });
+    const clock = await installClock(session);
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: started });
     await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/coi/index.html?debug&protocol=protocol.wasm&stream=full_channel/page.jsonl&render=worker&adapter=${webgl ? 'webgl2' : 'swiftshader'}` });
-    await until(session, `document.querySelectorAll('[role=button]').length === ${buttons} || null`, wait, 'the buttons');
-    await press(session);
-    const release = (flag) => evaluate(session, `Atomics.store(new Int32Array(${flag}), 0, 1), Atomics.notify(new Int32Array(${flag}), 0)`);
-    await release('busy');
-    await evaluate(session, 'jui.debug({ command: "frame" }).then(() => true)');
+    await until(session, `window.jui && ${has('ready')} && ${has('streamed')} && ${has('drawn')} || null`, 'the page');
+    await evaluate(session, 'import(new URL("js/a11y.js", location.href).href).then(() => true)');
+    if (!await comes(session, clock, `document.querySelectorAll('[role=button]').length === ${buttons}`)) throw new Error('the buttons are not there');
+    await evaluate(session, given);
+    await press(session, workers);
+    workers.render.letGo();
+    let taken = 0;
+    await until(session, async () => (taken += await evaluate(session, given)) >= 2 * pressed.length, 'the presses in the core');
     const early = await evaluate(session, `${sent}.length`);
     check('the presses are over while the protocol worker stands still', early === 0, `${early} actions`);
-    await release('still');
+    workers.protocol.letGo();
     check('they are more than the channel holds, and than the core holds in one frame', pressed.length * noteBytes > Math.max(ringBytes, coreBytes));
-    await until(session, `${sent}.length >= ${pressed.length} || null`, wait, 'every action').catch(() => {});
+    await comes(session, clock, `${sent}.length >= ${pressed.length}`);
     const arrived = await evaluate(session, `${sent}.map(({ name, context }) => name + ' ' + (context?.note?.length ?? 0))`);
     const wanted = pressed.map((name) => `${name} ${noteBytes}`);
     check('every action arrives once, whole and in its order', JSON.stringify(arrived) === JSON.stringify(wanted), JSON.stringify(arrived));
