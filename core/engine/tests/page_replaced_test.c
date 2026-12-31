@@ -420,9 +420,13 @@ static void a_button_that_may_not_act_does_not_send_a_lost_tap(ctest_t *test) {
     static const Page next = {"two", "Button", "shifts", "go_shifts", false, true};
     taps_cross(&next, 1);
     CHECK_EQ_U64(test, agent_gets("go_shifts"), 0);
+    engine.focus.row = jui_row_none;
+    JuiFocus focus = engine.focus;
     hand_over();
     step(frame_us);
     CHECK_EQ_U64(test, sent("go_shifts"), 0);
+    CHECK_EQ_U64(test, engine.focus.row, focus.row);
+    CHECK(test, !engine.tried.waits);
 }
 
 static void a_page_deleted_before_the_next_one_comes(ctest_t *test) {

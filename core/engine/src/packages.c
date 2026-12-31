@@ -245,7 +245,7 @@ uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t a
     }
     bool before = engine->activating;
     engine->activating = activates(kind, argument) && !engine->key_repeated;
-    bool whole = engine->activating && parts_word(engine, node, false) == 0;
+    bool whole = engine->activating && kind == sdk_event_release && engine->press.part == 0 && parts_word(engine, node, false) == 0;
     uint32_t sequence = engine->writer.sequence;
     uint32_t used = judged_event(engine, node, kind, argument);
     if (whole) {

@@ -296,8 +296,8 @@ its place, and the page shows no line for it.
   that has an action, and a press that is held, go over to the control of the new page with the same id, catalog and type. The press counts
   there only if its action is the same, as below. A press that was already on its way when the page was deleted comes back as `ACT_LOST`
   with the number of its `action` record; the core presses the same control of the new page again, as Enter does, if its action has the same
-  bytes. That holds for a press that sent one action, from the control's own action, on a control without parts (a Button, not a DataGrid). A
-  control whose checks fail, that is busy or that lies under a dialog sends nothing. A lost press is not sent again after a newer action,
+  bytes. That holds for a finger or a mouse that sent one action, from the control's own action, on a control without parts (a Button, not a
+  DataGrid). A control whose checks fail, that is busy or that lies under a dialog sends nothing, and the focus stays where it is. A lost press is not sent again after a newer action,
   after a key or typing, or after 2 s. The second of two presses on one control within 500 ms is not carried: the first may have brought the
   page, and nobody has seen the new one yet.
   Same id, type and bytes mean the same action to the core. So an action must say what it is about: a "confirm" without a `context` on one
