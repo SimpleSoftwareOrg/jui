@@ -95,7 +95,7 @@ const player = `(() => {
 
 // The core's answers reach the page `window.lateBy` ms late, in their order, or, while `window.holding`, only at `window.release()`.
 const lateScript = `(() => {
-  const Native = window.Worker;
+  const { Worker: Native, setTimeout: byTheClock } = window; // the timers are those of installClock
   const held = [];
   window.lateBy = 0;
   window.holding = false;
@@ -108,7 +108,7 @@ const lateScript = `(() => {
     worker.addEventListener('message', (event) => {
       const pass = () => handler?.(event);
       if (window.holding) held.push(Object.assign(pass, { data: event.data }));
-      else if (window.lateBy) setTimeout(pass, window.lateBy);
+      else if (window.lateBy) byTheClock.call(window, pass, window.lateBy);
       else pass();
     });
     Object.defineProperty(worker, 'onmessage', { get: () => handler, set: (next) => { handler = next; } });

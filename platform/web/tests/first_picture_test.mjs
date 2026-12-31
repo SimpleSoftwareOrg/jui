@@ -22,8 +22,8 @@ const messages = [
     { id: 'figure', '@catalogId': chart, component: 'Kpi', label: 'Guests', value: 312 }] } },
 ];
 // Before the driver's own lines, on the page and in its workers: the end of the wait never comes.
-const endless = `const real = self.setTimeout.bind(self);
-self.setTimeout = (call, delay = 0, ...given) => (delay === 200 ? 1 : real(call, delay, ...given));
+const endless = `const { setTimeout: real } = self;
+self.setTimeout = (call, delay = 0, ...given) => (delay === 200 ? 1 : real.call(self, call, delay, ...given));
 if (self.document) {
   const Real = self.Worker;
   self.Worker = class extends Real {
