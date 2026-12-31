@@ -566,7 +566,7 @@ the names, kinds and enum values of that schema as data, not its text. `gen.py` 
 (Text `juiVerbatim`, `juiTone` and `juiStrong`, TextField `readOnly` and `maxLength`, Button `juiShortcut`, `juiBusy`, `juiBusyOnPress` and `juiTone`, Icon `juiTone`, Column `juiRows`, List `juiSelection`, `juiSelectionMode` and `juiRows`,
 Column `juiShown`, [catalogs/basic.md](catalogs/basic.md)) after each type's own properties, so their slots follow the upstream ones; the hash
 stays the upstream file's. JUI's own functions come from `tools/catalog/basic_functions.json` the same way. Every name stands in `catalogs/names.tsv`:
-`tools/catalog/names.py check` fails when a component, property or function is gone or has another type and `catalogs/breaks.tsv` does not say so. Their schemas follow what the core reads: `readOnly` a DynamicBoolean, `maxLength` a DynamicNumber,
+`tools/catalog/names.sh check` fails when a component, property or function is gone or has another type and `catalogs/breaks.tsv` does not say so. Their schemas follow what the core reads: `readOnly` a DynamicBoolean, `maxLength` a DynamicNumber,
 `juiShortcut` a DynamicString (the core evaluates it each frame), `juiSelection` a DataBinding only (the List writes the
 selection to that path, so a literal or a call is refused: the value kind `binding` takes nothing but a `path` program;
 a DataBinding as one branch of a union stays `dynamic_value`), `juiSelectionMode` the static enum `"single"` | `"multiple"`
