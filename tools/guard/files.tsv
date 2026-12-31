@@ -62,8 +62,9 @@ render/shaders/check.sh	sealed
 render/tests/frames.sh	sealed
 site/test.sh	sealed
 theme/matrix.json	sealed
+tools/buck_checks/check.sh	sealed
+tools/buck_checks/tests	sealed
 tools/budget	sealed
-tools/build_globs_check.py	sealed
 tools/catalog/gen.py	sealed
 tools/catalog/names.py	sealed
 tools/catalog/tests	sealed
@@ -89,11 +90,9 @@ tools/fuzz/sanitizers.sh	sealed
 tools/fuzz/tests/triage_test.sh	sealed
 tools/fuzz/triage.sh	sealed
 tools/guard/tests	sealed
-tools/headers_named.py	sealed
 tools/headers_named/engine.txt	lines_open
 tools/headers_named/new.txt	lines_open
 tools/headers_named/parts.txt	lines_open
-tools/headers_named/tests	sealed
 tools/llvm	sealed
 tools/looks/BUCK	sealed
 tools/looks/contrast.h	sealed
