@@ -1,0 +1,3 @@
+platform/android/tests/emulator.sh	test-sleep	2	pause between two questions to the emulator while it starts; the answer decides
+platform/web/tests/browser.mjs	test-real-clock	15	outer guards against a hung browser and the time a request took in a failure message; no check compares a time
+platform/web/tests/browser.mjs	test-sleep	4	short pause between two questions to a page that draws no frames; the answer decides, never the pause

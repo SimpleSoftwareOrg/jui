@@ -7,16 +7,13 @@
 // Usage: node long_press_test.mjs STAGE PROFILE ICD
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { evaluate, launch, serve, until, webgl } from './browser.mjs';
+import { evaluate, frames, installClock, launch, serve, until, webgl } from './browser.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
-const wait = 20000;
 const phoneMs = 1200;
 const heldMs = 1800;
 const restMs = 1000;
 const barShownMs = 450;
-const barTimes = 10;
 // Longer than the page waits at most before it says that a finger still rests: 251 ms and three times 300.
 const barRestMs = 1300;
 const below = Array.from({ length: 40 }, (_, index) => `line${index}`);
@@ -59,98 +56,112 @@ const watch = `(() => {
   const textarea = document.querySelector('textarea');
   const { get, set } = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
   window.writes = [];
-  const note = (what) => writes.push(Math.round(performance.now()) + ' ' + what);
+  const note = (what) => writes.push(self.__juiClock.now() + ' ' + what);
   Object.defineProperty(textarea, 'value', { configurable: true, get() { return get.call(this); }, set(value) { note('value'); set.call(this, value); } });
   textarea.setSelectionRange = function (...range) { note('selection ' + range); HTMLTextAreaElement.prototype.setSelectionRange.apply(this, range); };
 })()`;
 const byBrowser = (from, to) => `HTMLTextAreaElement.prototype.setSelectionRange.call(document.querySelector('textarea'), ${from}, ${to})`;
 
-async function edited(session, first) {
+async function edited(session, clock, first) {
   const [x, y, , height] = first;
   await down(session, x + 60, y + height * 0.65);
   await up(session);
-  await until(session, `document.activeElement?.tagName === 'TEXTAREA' && document.activeElement.value === ${JSON.stringify(values[0])} && getComputedStyle(document.activeElement).pointerEvents === 'auto' || null`, wait, 'the field that is edited');
+  await until(session, `document.activeElement?.tagName === 'TEXTAREA' && document.activeElement.value === ${JSON.stringify(values[0])} && getComputedStyle(document.activeElement).pointerEvents === 'auto' || null`, 'the field that is edited');
   // On a busy machine the tap itself may have become a long press: the caret goes to the end, so that every word selected later is a new one.
   for (const type of ['rawKeyDown', 'keyUp']) await session.send('Input.dispatchKeyEvent', { type, key: 'End', code: 'End', windowsVirtualKeyCode: 35 });
-  await until(session, `(({ selectionStart, value }) => selectionStart === value.length || null)(document.querySelector('textarea'))`, wait, 'the caret at the end');
-  await sleep(restMs);
+  await until(session, `(({ selectionStart, value }) => selectionStart === value.length || null)(document.querySelector('textarea'))`, 'the caret at the end');
+  await clock.advance(restMs);
+  await frames(session, 2);
 }
 
-async function browserLeads(session, first) {
-  await edited(session, first);
+async function browserLeads(session, clock, first) {
+  await edited(session, clock, first);
   await evaluate(session, watch);
   const line = await evaluate(session, `(({ top, height }) => top + height / 2)(document.querySelector('textarea').getBoundingClientRect())`);
   await down(session, first[0] + 60, line);
-  await sleep(phoneMs);
+  await frames(session, 2);
+  await clock.advance(phoneMs);
+  await frames(session, 2);
   // Not the word under the finger, which would be the core's: an answer of the core that comes only with the lift would not show then.
   await evaluate(session, byBrowser(9, 11));
-  await sleep(heldMs - phoneMs);
+  await clock.advance(heldMs - phoneMs);
+  await frames(session, 2);
   // A finger that then moves draws the browser's selection further: the core must not select along.
   await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: first[0] + 120, y: line, id: 1 }] });
-  await sleep(restMs);
+  await clock.advance(restMs);
+  await frames(session, 2);
   await up(session);
-  await sleep(restMs);
+  await clock.advance(restMs);
+  await frames(session, 2);
   const writes = await evaluate(session, 'writes.splice(0)');
   check('nothing is written into the textarea', writes.length === 0, writes.join(', '));
   check('the browser\'s word stays', (await state(session)).word === 'of', (await state(session)).word);
   await session.send('Input.insertText', { text: 'and' });
   const wanted = 'two cups and tea';
-  await until(session, `document.querySelectorAll('[role=textbox]')[0].textContent === '${wanted}' || null`, wait, 'the new word').catch(() => {});
+  await until(session, `document.querySelectorAll('[role=textbox]')[0].textContent === '${wanted}' || null`, 'the new word').catch(() => {});
   check('a word typed then takes its place in the field too', (await state(session)).value === wanted && await said(session, 0) === wanted, `${(await state(session)).value}, ${await said(session, 0)}`);
 }
 
-async function coreLeads(session, second) {
+async function coreLeads(session, clock, second) {
   const [x, y, , height] = second;
   await down(session, x + 30, y + height * 0.65);
-  await sleep(heldMs);
+  await frames(session, 2);
+  await clock.advance(heldMs);
+  await frames(session, 2);
   await up(session);
-  const word = await until(session, `(() => { const { value, selectionStart, selectionEnd } = document.querySelector('textarea'); return value === ${JSON.stringify(values[1])} && selectionEnd > selectionStart ? value.slice(selectionStart, selectionEnd) : null; })()`, wait, 'a word').catch(() => '');
+  const word = await until(session, `(() => { const { value, selectionStart, selectionEnd } = document.querySelector('textarea'); return value === ${JSON.stringify(values[1])} && selectionEnd > selectionStart ? value.slice(selectionStart, selectionEnd) : null; })()`, 'a word').catch(() => '');
   check('a finger that rests on a field not edited yet selects a word', word === 'one', word);
 }
 
-// The bar shows for half a second after the page has moved, then it fades. The core asks
-// its own clock, so a page that takes the press late has missed the bar (#1505): such a try says nothing, and the finger tries again.
-async function barLeads(session, second) {
+async function barLeads(session, clock, second) {
   const edge = await evaluate(session, 'innerWidth') - 5; // the page's bar, at the window's edge beside the field
   const top = () => evaluate(session, `document.querySelectorAll('[role=textbox]')[1].getBoundingClientRect().top`);
   const drag = async (x, from, to, held) => {
     await down(session, x, from);
-    await sleep(held);
-    for (let step = 1; step <= 6; step++) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: from + (to - from) * step / 6, id: 1 }] });
-    await sleep(100); // no glide
+    if (held) await clock.advance(held);
+    for (let step = 1; step <= 6; step++) {
+      await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: from + (to - from) * step / 6, id: 1 }] });
+      await clock.advance(16);
+      await frames(session, 1);
+    }
+    await clock.advance(100);
     await up(session);
+    await frames(session, 2);
   };
   await evaluate(session, `['pointermove', 'pointerdown'].forEach((type) => addEventListener(type, (event) => {
-    if (type === 'pointerdown') window.shownFor = performance.now() - window.movedAt;
+    if (type === 'pointerdown') window.shownFor = self.__juiClock.now() - window.movedAt;
     window.movedAt = event.timeStamp;
   }, true))`);
   await drag(100, 500, 460, 0);
-  await sleep(restMs);
+  await clock.advance(restMs);
+  await frames(session, 2);
   const at = await evaluate(session, `(({ top, height }) => top + height / 2)(document.querySelector('textarea').getBoundingClientRect())`);
-  let gap = barShownMs;
-  for (let time = 0; time < barTimes && gap >= barShownMs; time++) {
-    if (time > 0) await up(session);
-    await drag(100, 500, 480, 0);
-    await drag(100, 480, 500, 0);
-    await down(session, edge, at);
-    gap = await evaluate(session, 'window.shownFor');
-  }
-  check('the scrollbar is pressed while it shows', gap < barShownMs, `${gap} ms after the last move, ${barTimes} times`);
+  await drag(100, 500, 480, 0);
+  await drag(100, 480, 500, 0);
+  await down(session, edge, at);
+  await frames(session, 2);
+  const gap = await evaluate(session, 'window.shownFor');
+  check('the scrollbar is pressed while it shows on the test clock', gap < barShownMs, `${gap} ms on the test clock after the last move`);
   const before = await top();
-  await sleep(barRestMs);
-  for (let step = 1; step <= 6; step++) await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: edge, y: at + step * 7, id: 1 }] });
-  await sleep(restMs);
+  await clock.advance(barRestMs);
+  await frames(session, 2);
+  for (let step = 1; step <= 6; step++) {
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: edge, y: at + step * 7, id: 1 }] });
+    await frames(session, 1);
+  }
+  await clock.advance(restMs);
+  await frames(session, 2);
   const after = await top();
   await up(session);
   check('a finger that rests on the scrollbar beside the field moves the page with it', after < before - 40, `from ${before} to ${after}, pressed ${gap} ms after the last move`);
 }
 
-async function otherButtons(session, port) {
+async function otherButtons(session, clock, port) {
   await session.send('Emulation.setTouchEmulationEnabled', { enabled: false });
   await session.send('Emulation.setDeviceMetricsOverride', { width: 800, height: 600, deviceScaleFactor: 1, mobile: false });
   await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/index.html?debug&protocol=protocol.wasm&stream=pay.jsonl&render=worker&adapter=${webgl ? 'webgl2' : 'swiftshader'}` });
   const pay = `[...document.querySelectorAll('[data-jui-a11y] [role=button]')].find((element) => (element.getAttribute('aria-label') || element.textContent) === 'Pay')`;
-  await until(session, `${pay} || null`, wait, 'the Pay button');
+  await until(session, `${pay} || null`, 'the Pay button');
   // A same-document entry keeps Back on this page instead of leaving it.
   await evaluate(session, `history.pushState(null, '', '#pay'); window.downButtons = []; addEventListener('pointerdown', (event) => window.downButtons.push(event.button), true);`);
   const [x, y] = await evaluate(session, `(() => { const { x, y, width, height } = ${pay}.getBoundingClientRect(); return [x + width / 2, y + height / 2]; })()`);
@@ -158,22 +169,25 @@ async function otherButtons(session, port) {
   const click = async (button, buttons) => {
     await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none', buttons: 0 });
     await session.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button, buttons, clickCount: 1 });
-    await sleep(60);
+    await clock.advance(60);
+    await frames(session, 1);
     await session.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button, buttons: 0, clickCount: 1 });
   };
   for (const [name, buttons, code] of payButtons) {
     const before = await evaluate(session, actions);
     await evaluate(session, 'window.downButtons = []');
     await click(name, buttons);
-    await sleep(otherMs);
+    await clock.advance(otherMs);
+    await frames(session, 5);
     const seen = await evaluate(session, 'window.downButtons');
     const sent = await evaluate(session, actions) - before;
     check(`a ${name} click on Pay sends no action`, seen.includes(code) && sent === 0, `pointerdown ${JSON.stringify(seen)}, ${sent} actions`);
   }
   const before = await evaluate(session, actions);
   await click('left', 1);
-  const arrived = await until(session, `${actions} === ${before + 1} || null`, wait, 'the Pay action').catch(() => false);
-  await sleep(otherMs);
+  const arrived = await until(session, `${actions} === ${before + 1} || null`, 'the Pay action').catch(() => false);
+  await clock.advance(otherMs);
+  await frames(session, 5);
   const sent = await evaluate(session, actions) - before;
   check('a left click on Pay after them sends one action', Boolean(arrived) && sent === 1, `${sent} actions`);
 }
@@ -184,15 +198,16 @@ async function main() {
   const server = await serve(stage);
   const { chrome, session } = await launch(profile, icd);
   try {
+    const clock = await installClock(session);
     await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 600, deviceScaleFactor: 2, mobile: true });
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/index.html?debug&protocol=protocol.wasm&stream=long_press.jsonl&render=worker&adapter=${webgl ? 'webgl2' : 'swiftshader'}` });
-    await until(session, `document.querySelectorAll('[role=textbox]').length === 2 || null`, wait, 'both fields');
+    await until(session, `document.querySelectorAll('[role=textbox]').length === 2 || null`, 'both fields');
     const fields = [await box(session, 0), await box(session, 1)];
-    await browserLeads(session, fields[0]);
-    await coreLeads(session, fields[1]);
-    await barLeads(session, fields[1]);
-    await otherButtons(session, server.address().port);
+    await browserLeads(session, clock, fields[0]);
+    await coreLeads(session, clock, fields[1]);
+    await barLeads(session, clock, fields[1]);
+    await otherButtons(session, clock, server.address().port);
   } finally {
     chrome.kill('SIGTERM');
     server.close();
