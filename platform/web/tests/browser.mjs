@@ -32,19 +32,14 @@ function bundledSwiftshader() {
   return icd;
 }
 
-// `delay` holds every answer back that many milliseconds, as a slow line does, for the workers too (Chrome's own network emulation is the
-// page's only). `cacheable` answers as a static host does (GitHub Pages: ten minutes), where the default makes every load fetch anew.
-// `tls` ({ key, cert }) serves HTTPS with HTTP/2, as a static host does: HTTP/1.1 holds a browser to six requests at once. server.log has
-// each request with the times it came and was answered. A test may set server.absent (what answers 404) and server.before (awaited before a file is answered).
-export function serve(root, { delay = 0, cacheable = false, tls = null } = {}) {
+// `cacheable` answers as a static host does (GitHub Pages: ten minutes), where the default makes every load fetch anew.
+// `tls` ({ key, cert }) serves HTTPS with HTTP/2, as a static host does: HTTP/1.1 holds a browser to six requests at once. A test may set
+// server.absent (what answers 404) and server.before (awaited before a file is answered: a promise holds it back).
+export function serve(root, { cacheable = false, tls = null } = {}) {
   const requests = [];
-  const log = [];
   const posts = new Map();
   const answer = async (request, response) => {
     requests.push(request.url);
-    const entry = { url: request.url, from: performance.now() };
-    log.push(entry);
-    response.on('finish', () => { entry.to = performance.now(); });
     const url = new URL(request.url, 'http://x').pathname;
     if (request.method === 'POST') {
       const parts = [];
@@ -61,7 +56,6 @@ export function serve(root, { delay = 0, cacheable = false, tls = null } = {}) {
     try {
       await server.before?.(url);
       const body = await readFile(path);
-      if (delay) await sleep(delay);
       response.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'cache-control': /\.[0-9a-f]{12}\.wasm$/.test(path) ? 'public, max-age=31536000, immutable' : cacheable ? 'max-age=600' : 'no-store',
         ...(isolated ? isolation : {}) });
       response.end(body);
@@ -75,7 +69,6 @@ export function serve(root, { delay = 0, cacheable = false, tls = null } = {}) {
   };
   const server = tls ? createSecureServer(tls, answer) : createServer(answer);
   server.requests = requests;
-  server.log = log;
   server.posts = posts;
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
