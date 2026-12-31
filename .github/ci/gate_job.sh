@@ -57,7 +57,7 @@ check "Package windows and catalogs (tools/packages/tests)" 'tools/packages/test
 check "Triage and ledger of the nightly fuzz campaign (tools/fuzz/tests)" 'tools/fuzz/tests/triage_test.sh > /dev/null'
 check "Shared numbers are used once and only appended (tools/registry)" '[ -z "${BASE:-}" ] || git cat-file -e "$BASE^{commit}" 2> /dev/null || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE"; tools/registry/tests/check_test.sh > /dev/null; tools/registry/check.sh'
 check "No new Python, and the list of what is left only gets shorter (tools/nopython)" 'tools/nopython/check-test.sh > /dev/null; if [ -n "${BASE:-}" ]; then git cat-file -e "$BASE^{commit}" 2> /dev/null || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE"; tools/nopython/check.sh --base "$BASE"; else tools/nopython/check.sh; fi'
-check "The list of the files that judge a change has a place for every file a check calls (tools/guard)" 'python3 -I tools/guard/tests/names_every_check_test.py; python3 -I tools/guard/tests/names_every_check.py'
+check "The list of the files that judge a change has a place for every file a check calls (tools/guard)" 'nec="$RUNNER_TEMP/names_every_check"; "${CC:-cc}" -std=c17 -O2 -Wall -Wextra -Werror -o "$nec" tools/guard/tests/names_every_check.c; NEC_BIN="$nec" tools/guard/tests/names_every_check_test.sh; "$nec" .'
 check "No answer of the judge is no green (tools/facts_rules/tests; build.sh runs the check on the real facts)" 'tools/facts_rules/tests/check_test.sh'
 check "The gate's structure check, no baseline (.github/ci/gate.sh)" '.github/ci/gate.sh'
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then

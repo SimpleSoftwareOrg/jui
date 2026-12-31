@@ -1,5 +1,4 @@
 # kind	file	count
-calls	.github/ci/gate_job.sh	2
 calls	.github/workflows/ci.yml	2
 calls	conformance/run.sh	1
 calls	platform/android/tests/keyboard.sh	2
@@ -34,5 +33,3 @@ lines	tools/catalog/tests/slots.py	44
 lines	tools/fonts/breaks.py	120
 lines	tools/fonts/cut.py	342
 lines	tools/fonts/marks.py	62
-lines	tools/guard/tests/names_every_check.py	255
-lines	tools/guard/tests/names_every_check_test.py	144
