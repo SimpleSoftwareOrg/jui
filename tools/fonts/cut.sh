@@ -4,7 +4,7 @@
 # Roboto (Material) Regular and Medium; scripts: latin, cyrillic, greek; and Noto Sans Mono Regular, the code style's face in both themes
 # (#604), in latin and cyrillic only.
 # It also cuts the icon font (#20): the A2UI basic catalogue's icons from Material Symbols Outlined (Apache-2.0), listed in
-# chunks/icons.tsv with their notice, and tools/fonts/icons.py writes icons/src/names.c from that list.
+# chunks/icons.tsv with their notice, and tools/fonts/icons.sh writes icons/src/names.c from that list.
 # The Latin chunks of Noto Sans and Roboto also hold the common combining marks, moved over the letter before them by the distances in
 # marks.tsv, which tools/fonts/marks.py measures on the same fonts (#1215).
 # Outlines that lie over each other are joined, or the distance field would draw their hidden edges as cracks (#1821, tools/fonts/tests/edges_test.c).
@@ -55,4 +55,4 @@ done
 "$cache/venv/bin/python" -I "$here/marks.py" "$cache/src" "$root" "$@"
 "$cache/venv/bin/python" -I "$here/cut.py" "$cache/src" "$here/chunks" "$@"
 "$cache/venv/bin/python" -I "$here/breaks.py" "$cache/src" "$root" "$@"
-"$cache/venv/bin/python" -I "$here/icons.py" "$root" "$@"
+"$here/icons.sh" "$root" "$@"

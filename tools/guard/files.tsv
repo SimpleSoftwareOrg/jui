@@ -75,9 +75,9 @@ tools/fonts/breaks.py	sealed
 tools/fonts/cut.py	sealed
 tools/fonts/cut.sh	sealed
 tools/fonts/fetch.sh	sealed
-tools/fonts/icons.py	sealed
+tools/fonts/icons.sh	sealed
 tools/fonts/marks.py	sealed
-tools/fonts/measure.py	sealed
+tools/fonts/measure.sh	sealed
 tools/fonts/probe	sealed
 tools/fonts/signs_check.sh	sealed
 tools/fonts/tests	sealed
