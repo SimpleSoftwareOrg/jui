@@ -252,8 +252,8 @@ export async function until(session, expression, third, fourth, fifth = outerWai
     : `timeout waiting for ${what} after ${Date.now() - started} ms: ${state}, last console error: ${error}`);
 }
 
-function clockSource(channelName, origin, initialNow, assignedId) {
-  function bootClock(name, baseOrigin, startNow, fixedId) {
+function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '', workerScriptUrl = '') {
+  function bootClock(name, baseOrigin, startNow, fixedId, pageOrigin, ownWorkerUrl) {
     let now = startNow;
     let nextId = 1;
     let nextWorker = 1;
@@ -308,20 +308,207 @@ function clockSource(channelName, origin, initialNow, assignedId) {
       return best;
     };
     let streamBytes = 0;
-    const channel = new BroadcastChannel(name);
     const isPage = Boolean(self.document);
+    const originUrl = pageOrigin || (self.location?.origin && self.location.origin !== 'null' ? self.location.origin : '');
+    const macroChannel = new MessageChannel();
+    const macroQueue = [];
+    macroChannel.port1.onmessage = () => {
+      const call = macroQueue.shift();
+      if (call) call();
+    };
+    const macrotask = (call) => {
+      macroQueue.push(call);
+      macroChannel.port2.postMessage(0);
+    };
+    const flushMacros = () => new Promise((resolve) => macrotask(() => macrotask(resolve)));
+    const started = new Map();
+    const awaiting = new Map();
+    const settled = new Map();
+    const responses = new WeakMap();
+    const workerSent = new Map();
+    let handledMessages = 0;
+    const bump = (map, key, delta) => {
+      const next = (map.get(key) ?? 0) + delta;
+      if (next > 0) map.set(key, next);
+      else map.delete(key);
+    };
+    const keyOf = (rawUrl) => {
+      try {
+        const parsed = new URL(String(rawUrl), self.location.href);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+        if (originUrl && parsed.origin !== originUrl) return null;
+        return parsed.pathname + parsed.search;
+      } catch {
+        return null;
+      }
+    };
+    const workerKey = ownWorkerUrl ? keyOf(ownWorkerUrl) : null;
+    const recordEntry = (entry) => {
+      if (entry.initiatorType === 'fetch') return;
+      const key = keyOf(entry.name);
+      if (!key || (workerKey && key === workerKey)) return;
+      macrotask(() => bump(settled, key, 1));
+    };
+    let observer = null;
+    if (typeof PerformanceObserver === 'function') {
+      try {
+        observer = new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) recordEntry(entry);
+        });
+        observer.observe({ type: 'resource', buffered: true });
+      } catch {}
+    }
+    const trackRead = (target, promise) => {
+      const record = target && responses.get(target);
+      if (record) record.pendingReads.push(promise.catch(() => {}));
+      return promise;
+    };
+    if (typeof Response === 'function') {
+      for (const method of ['json', 'text', 'arrayBuffer', 'blob']) {
+        const real = Response.prototype[method];
+        if (typeof real === 'function') {
+          Response.prototype[method] = function (...args) {
+            return trackRead(this, real.apply(this, args));
+          };
+        }
+      }
+    }
+    if (typeof WebAssembly === 'object') {
+      for (const method of ['compileStreaming', 'instantiateStreaming']) {
+        const real = WebAssembly[method];
+        if (typeof real === 'function') {
+          WebAssembly[method] = (source, ...args) => {
+            const promise = real.call(WebAssembly, source, ...args);
+            if (typeof Response === 'function' && source instanceof Response) return trackRead(source, promise);
+            if (source && typeof source.then === 'function') {
+              source.then((res) => trackRead(res, promise), () => {});
+            }
+            return promise;
+          };
+        }
+      }
+    }
+    if (typeof self.fetch === 'function') {
+      const realFetch = self.fetch.bind(self);
+      self.fetch = async (input, init) => {
+        const raw = input && typeof input === 'object' && 'url' in input ? input.url : String(input);
+        const key = keyOf(raw);
+        const signal = init?.signal ?? (input && typeof input === 'object' && 'signal' in input ? input.signal : null);
+        if (!key) return realFetch(input, init);
+        bump(started, key, 1);
+        bump(awaiting, key, 1);
+        let finished = false;
+        const finish = (didSettle) => {
+          if (finished) return;
+          finished = true;
+          macrotask(() => {
+            bump(awaiting, key, -1);
+            if (didSettle) bump(settled, key, 1);
+          });
+        };
+        const onAbort = () => finish(false);
+        if (signal) {
+          if (signal.aborted) { finish(false); return realFetch(input, init); }
+          signal.addEventListener('abort', onAbort, { once: true });
+        }
+        let response;
+        try {
+          response = await realFetch(input, init);
+        } catch (error) {
+          signal?.removeEventListener('abort', onAbort);
+          finish(false);
+          throw error;
+        }
+        signal?.removeEventListener('abort', onAbort);
+        if (!response.ok || !response.body) {
+          finish(true);
+          return response;
+        }
+        const pendingReads = [];
+        responses.set(response, { pendingReads });
+        let bodyDone;
+        try {
+          const reader = response.clone().body.getReader();
+          bodyDone = (async () => {
+            for (;;) {
+              const { done } = await reader.read();
+              if (done) break;
+            }
+          })().catch(() => {});
+        } catch {
+          bodyDone = Promise.resolve();
+        }
+        bodyDone.then(async () => {
+          await Promise.resolve();
+          while (pendingReads.length) await Promise.all(pendingReads.splice(0));
+          finish(!signal?.aborted);
+        });
+        return response;
+      };
+    }
+    const addCounts = (target, source) => {
+      for (const [key, count] of Object.entries(source || {})) target[key] = (target[key] ?? 0) + count;
+    };
+    const sumCounts = (obj) => Object.values(obj).reduce((sum, count) => sum + count, 0);
+    const mergeNet = (into, part) => {
+      if (!part) return;
+      addCounts(into.started, part.started);
+      addCounts(into.awaiting, part.awaiting);
+      addCounts(into.settled, part.settled);
+      addCounts(into.handledByWorker, part.handledByWorker);
+      into.streamBytes += part.streamBytes || 0;
+    };
+    const readNet = async () => {
+      if (observer) for (const entry of observer.takeRecords()) recordEntry(entry);
+      await flushMacros();
+      return {
+        started: Object.fromEntries(started),
+        awaiting: Object.fromEntries(awaiting),
+        settled: Object.fromEntries(settled),
+        handledByWorker: isPage ? {} : { [workerId]: handledMessages },
+        streamBytes,
+      };
+    };
+    if (!isPage) {
+      let userOnMessage = null;
+      let proto = self;
+      let descriptor = null;
+      while (proto && !(descriptor = Object.getOwnPropertyDescriptor(proto, 'onmessage'))) {
+        proto = Object.getPrototypeOf(proto);
+      }
+      if (descriptor?.set) {
+        Object.defineProperty(self, 'onmessage', {
+          configurable: true,
+          get: () => userOnMessage,
+          set: (fn) => {
+            userOnMessage = fn;
+            const wrapped = typeof fn === 'function' ? (event) => {
+              try {
+                return fn.call(self, event);
+              } finally {
+                handledMessages++;
+              }
+            } : fn;
+            descriptor.set.call(self, wrapped);
+          },
+        });
+      }
+    }
+    const channel = new BroadcastChannel(name);
     const workerId = isPage ? 0 : fixedId;
     const live = new Set();
     const pendingAcks = new Map();
-    const settleAck = (id, from, due, bytes) => {
+    const workerDone = new Map();
+    const settleAck = (id, from, due, bytes, net) => {
       const waiting = pendingAcks.get(id);
       if (!waiting) return;
       if (due !== undefined && due !== null && (waiting.due === null || due < waiting.due)) waiting.due = due;
       if (bytes !== undefined && bytes !== null) waiting.bytes += bytes;
+      if (net) mergeNet(waiting.net, net);
       waiting.left.delete(from);
       if (!waiting.left.size) {
         pendingAcks.delete(id);
-        waiting.resolve({ due: waiting.due, bytes: waiting.bytes });
+        waiting.resolve({ due: waiting.due, bytes: waiting.bytes, net: waiting.net });
       }
     };
     const dropWorker = (id) => {
@@ -329,10 +516,11 @@ function clockSource(channelName, origin, initialNow, assignedId) {
       for (const ackId of [...pendingAcks.keys()]) settleAck(ackId, id);
     };
     const sendToWorkers = (message) => {
-      if (!live.size) return Promise.resolve({ due: null, bytes: 0 });
+      const emptyNet = { started: {}, awaiting: {}, settled: {}, handledByWorker: {}, streamBytes: 0 };
+      if (!live.size) return Promise.resolve({ due: null, bytes: 0, net: emptyNet });
       const id = ++seq;
       return new Promise((resolve) => {
-        pendingAcks.set(id, { left: new Set(live), resolve, due: null, bytes: 0 });
+        pendingAcks.set(id, { left: new Set(live), resolve, due: null, bytes: 0, net: emptyNet });
         channel.postMessage({ ...message, seq: id });
       });
     };
@@ -343,8 +531,10 @@ function clockSource(channelName, origin, initialNow, assignedId) {
             live.add(data.from);
             channel.postMessage({ type: 'set', seq: 0, to: now });
           }
+        } else if (data.type === 'workerLoaded') {
+          workerDone.get(data.from)?.(true);
         } else if (data.type === 'ack') {
-          settleAck(data.seq, data.from, data.due, data.bytes);
+          settleAck(data.seq, data.from, data.due, data.bytes, data.net);
         }
         return;
       }
@@ -356,6 +546,8 @@ function clockSource(channelName, origin, initialNow, assignedId) {
         channel.postMessage({ type: 'ack', seq: data.seq, from: workerId, due: nextDue(data.minDelay ?? 0) });
       } else if (data.type === 'streamBytes') {
         channel.postMessage({ type: 'ack', seq: data.seq, from: workerId, bytes: streamBytes });
+      } else if (data.type === 'netState') {
+        readNet().then((net) => channel.postMessage({ type: 'ack', seq: data.seq, from: workerId, net }));
       }
     };
     if (typeof self.WritableStream === 'function') {
@@ -417,6 +609,32 @@ function clockSource(channelName, origin, initialNow, assignedId) {
         const { bytes } = await sendToWorkers({ type: 'streamBytes' });
         return streamBytes + bytes;
       },
+      async netState() {
+        const total = { started: {}, awaiting: {}, settled: {}, handledByWorker: {}, streamBytes: 0 };
+        const { net: fromWorkers } = await sendToWorkers({ type: 'netState' });
+        mergeNet(total, fromWorkers);
+        mergeNet(total, await readNet());
+        let pendingWorkerMessages = 0;
+        for (const id of live) {
+          const sentCount = workerSent.get(id) ?? 0;
+          const handledCount = total.handledByWorker[id] ?? 0;
+          if (sentCount > handledCount) pendingWorkerMessages += sentCount - handledCount;
+        }
+        return {
+          started: total.started,
+          awaiting: total.awaiting,
+          settled: total.settled,
+          streamBytes: total.streamBytes,
+          pendingWorkerMessages,
+          totalStarted: sumCounts(total.started),
+          totalAwaiting: sumCounts(total.awaiting),
+          totalSettled: sumCounts(total.settled),
+          workers: live.size,
+        };
+      },
+      noteLoaded() {
+        if (!isPage) channel.postMessage({ type: 'workerLoaded', from: workerId });
+      },
     };
     self.__juiClock = clockApi;
     if (isPage) {
@@ -430,18 +648,44 @@ function clockSource(channelName, origin, initialNow, assignedId) {
       self.Worker = class extends RealWorker {
         constructor(url, options) {
           const id = nextWorker++;
-          const boot = `(${bootClock.toString()})(${JSON.stringify(name)}, ${JSON.stringify(baseOrigin)}, ${now}, ${id});`;
+          const wKey = keyOf(url);
+          if (wKey) {
+            bump(started, wKey, 1);
+            bump(awaiting, wKey, 1);
+          }
+          let finished = false;
+          const finishWorker = (didSettle) => {
+            if (finished) return;
+            finished = true;
+            workerDone.delete(id);
+            if (wKey) {
+              macrotask(() => {
+                bump(awaiting, wKey, -1);
+                if (didSettle) bump(settled, wKey, 1);
+              });
+            }
+          };
+          workerDone.set(id, finishWorker);
+          const boot = `(${bootClock.toString()})(${JSON.stringify(name)}, ${JSON.stringify(baseOrigin)}, ${now}, ${id}, ${JSON.stringify(originUrl)}, ${JSON.stringify(String(url))});`;
           const bootUrl = URL.createObjectURL(new Blob([boot], { type: 'text/javascript' }));
-          const entry = `import ${JSON.stringify(bootUrl)};\nimport ${JSON.stringify(String(url))};\n`;
+          const entry = `import ${JSON.stringify(bootUrl)};\nimport ${JSON.stringify(String(url))};\nself.__juiClock.noteLoaded();\n`;
           const entryUrl = URL.createObjectURL(new Blob([entry], { type: 'text/javascript' }));
           super(entryUrl, options);
           this.__clockWorkerId = id;
           this.__clockUrls = [bootUrl, entryUrl];
-          this.addEventListener('error', () => { deadIds.add(id); dropWorker(id); }, { once: true });
+          this.__finishWorker = finishWorker;
+          this.addEventListener('error', () => { deadIds.add(id); dropWorker(id); finishWorker(true); }, { once: true });
+        }
+        postMessage(message, transfer) {
+          workerSent.set(this.__clockWorkerId, (workerSent.get(this.__clockWorkerId) ?? 0) + 1);
+          if (transfer === undefined) return super.postMessage(message);
+          return super.postMessage(message, transfer);
         }
         terminate() {
           deadIds.add(this.__clockWorkerId);
           dropWorker(this.__clockWorkerId);
+          workerSent.delete(this.__clockWorkerId);
+          this.__finishWorker(false);
           for (const blobUrl of this.__clockUrls) URL.revokeObjectURL(blobUrl);
           super.terminate();
         }
@@ -450,7 +694,7 @@ function clockSource(channelName, origin, initialNow, assignedId) {
       channel.postMessage({ type: 'hello', from: workerId });
     }
   }
-  return `(${bootClock.toString()})(${JSON.stringify(channelName)}, ${JSON.stringify(origin)}, ${Number(initialNow)}, ${Number(assignedId)});`;
+  return `(${bootClock.toString()})(${JSON.stringify(channelName)}, ${JSON.stringify(origin)}, ${Number(initialNow)}, ${Number(assignedId)}, ${JSON.stringify(siteOrigin)}, ${JSON.stringify(workerScriptUrl)});`;
 }
 
 export async function installClock(session, { origin = 1766000000000, channel = 'jui-test-clock' } = {}) {
@@ -463,6 +707,7 @@ export async function installClock(session, { origin = 1766000000000, channel = 
     nextDue: (minDelay = 0) => evaluate(session, `self.__juiClock.nextDue(${Number(minDelay)})`),
     advanceNext: (minDelay = 0) => evaluate(session, `self.__juiClock.advanceNext(${Number(minDelay)})`),
     streamBytes: () => evaluate(session, 'self.__juiClock.streamBytes()'),
+    netState: () => evaluate(session, 'self.__juiClock.netState()'),
     workers: () => evaluate(session, 'self.__juiClock.workers()'),
   };
 }

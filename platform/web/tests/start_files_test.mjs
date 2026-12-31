@@ -126,26 +126,51 @@ async function spoiler(inner, spoil, tls) {
     spoil,
     asked: new Map(),
     retried: new Set(),
+    received: new Map(),
+    receivedApp: new Map(),
+    ended: new Map(),
+    totalReceived: 0,
+    totalEnded: 0,
     aliveBytes: 0,
     held: true,
     inFlight: 0,
     lateQueue: [],
     releaseHeld: () => { state.held = false; releaseHeld(); },
-    flushLate: () => { for (const resume of state.lateQueue.splice(0)) resume(); },
+    flushLate: () => {
+      const resumed = state.lateQueue.splice(0);
+      state.inFlight += resumed.length;
+      for (const resume of resumed) resume();
+    },
     park: () => new Promise((resolve) => state.lateQueue.push(resolve)),
   };
   const outer = createSecureServer(tls, async (request, response) => {
-    const name = basename(request.url.split('?')[0]);
+    const reqUrl = new URL(request.url, 'https://127.0.0.1');
+    const key = reqUrl.pathname + reqUrl.search;
+    const pathname = reqUrl.pathname;
+    const name = basename(pathname);
     const byPage = request.headers['sec-fetch-dest'] === 'script' && !request.headers.referer?.includes('blob:') && /(quick_)?(index|tile)\.html/.test(request.headers.referer ?? '');
+    const track = request.headers['sec-fetch-dest'] !== 'document' && !/(quick_)?(index|tile)\.html$/.test(pathname);
+    let endedOnce = false;
+    const markEnded = () => {
+      if (!track || endedOnce) return;
+      endedOnce = true;
+      state.ended.set(key, (state.ended.get(key) ?? 0) + 1);
+      state.totalEnded++;
+    };
+    if (track) {
+      state.received.set(key, (state.received.get(key) ?? 0) + 1);
+      state.totalReceived++;
+      if (!byPage) state.receivedApp.set(key, (state.receivedApp.get(key) ?? 0) + 1);
+    }
     const times = (state.asked.get(name) ?? 0) + (byPage ? 0 : 1);
     state.asked.set(name, times);
     if (!byPage && name === 'render_host.js' && /\?\d+$/.test(request.url)) state.retried.add(name);
     const fate = byPage ? '' : state.spoil(name, times);
     if (fate === 'never') return;
     if (fate === 'late') await state.park();
-    if (fate === 'refuse') { response.writeHead(503); response.end(); return; }
-    if (fate === 'absent') { response.writeHead(404); response.end(); return; }
-    state.inFlight++;
+    else if (fate === 'refuse') { response.writeHead(503); response.end(); markEnded(); return; }
+    else if (fate === 'absent') { response.writeHead(404); response.end(); markEnded(); return; }
+    else state.inFlight++;
     try {
       const get = () => fetch(`http://127.0.0.1:${inner.address().port}${request.url}`);
       const reply = await get().catch(get);
@@ -167,10 +192,10 @@ async function spoiler(inner, spoil, tls) {
         response.write(chunk);
         state.inFlight--;
         await state.park();
-        state.inFlight++;
       }
       if (fate !== 'drops' && countAlive) state.aliveBytes += bytes.length;
       response.end(fate === 'drops' ? '' : bytes);
+      markEnded();
     } finally {
       state.inFlight--;
     }
@@ -234,25 +259,48 @@ async function becomes(session, holds, what = 'condition') {
   return until(session, holds, what).then(() => true, () => false);
 }
 
+async function isQuiescent(clock, state) {
+  if (state.inFlight > 0) return false;
+  const beforeLate = state.lateQueue.length;
+  const beforeRec = state.totalReceived;
+  const beforeEnd = state.totalEnded;
+  const beforeAlive = state.aliveBytes;
+  const net = await clock.netState();
+  if (state.inFlight > 0 || state.lateQueue.length !== beforeLate || state.totalReceived !== beforeRec || state.totalEnded !== beforeEnd || state.aliveBytes !== beforeAlive) return false;
+  if (net.streamBytes < state.aliveBytes || net.pendingWorkerMessages > 0) return false;
+  for (const [url, awaiting] of Object.entries(net.awaiting)) {
+    if (awaiting > 0 && (net.started[url] ?? 0) > (state.receivedApp.get(url) ?? 0)) return false;
+  }
+  for (const [url, ended] of state.ended) {
+    if ((net.settled[url] ?? 0) < ended) return false;
+  }
+  const settledAgain = await clock.netState();
+  return settledAgain.pendingWorkerMessages === 0
+    && settledAgain.totalStarted === net.totalStarted
+    && settledAgain.totalSettled === net.totalSettled
+    && settledAgain.totalAwaiting === net.totalAwaiting
+    && settledAgain.workers === net.workers
+    && settledAgain.streamBytes === net.streamBytes
+    && state.inFlight === 0
+    && state.lateQueue.length === beforeLate
+    && state.totalReceived === beforeRec
+    && state.totalEnded === beforeEnd
+    && state.aliveBytes === beforeAlive;
+}
+
+async function waitQuiescent(session, clock, state, what) {
+  return until(session, () => isQuiescent(clock, state), what);
+}
+
 async function pumpUntil(session, clock, state, holds, what, stepMs = null) {
   return until(session, async () => {
     if (await holds()) return true;
-    if (state.lateQueue.length > 0 && state.inFlight === 0) {
-      let seen = state.lateQueue.length;
-      for (;;) {
-        await frames(session, 2);
-        if (state.lateQueue.length === seen) break;
-        seen = state.lateQueue.length;
-      }
-      if (state.inFlight === 0 && (stepMs === null || await clock.streamBytes() >= state.aliveBytes)) {
-        if (stepMs !== null) await clock.advance(stepMs);
-        state.flushLate();
-      }
-    } else if (state.inFlight === 0) {
-      await frames(session, 2);
-      if (state.inFlight === 0 && state.lateQueue.length === 0 && (stepMs === null || await clock.streamBytes() >= state.aliveBytes)) {
-        await clock.advanceNext(firstPauseMs);
-      }
+    if (!await isQuiescent(clock, state)) return holds();
+    if (state.lateQueue.length > 0) {
+      if (stepMs !== null) await clock.advance(stepMs);
+      state.flushLate();
+    } else {
+      await clock.advanceNext(firstPauseMs);
     }
     return holds();
   }, what).then(() => true, () => false);
@@ -306,6 +354,7 @@ async function never(inner, empty, { file, told: hears, drawn, askers = 1 }) {
   }
   if (drawn) check(`${file} never answered: the rest of the page is drawn`, await pumpUntil(session, clock, state, async () => ![empty, ''].includes(await picture(session)), `${file} drawn`), 'the page stays empty');
   const enough = await pumpUntil(session, clock, state, async () => (asked.get(file) ?? 0) >= tries, `${file} tries`);
+  await waitQuiescent(session, clock, state, `${file} settled`);
   await clock.advance(rest);
   await frames(session, 5);
   check(`${file} never answered: asked for ${tries} times`, enough && asked.get(file) <= tries * askers, `${asked.get(file)} times`);
@@ -316,12 +365,14 @@ async function never(inner, empty, { file, told: hears, drawn, askers = 1 }) {
 async function photoLater(inner, wanted) {
   const gone = await open(inner, (name) => (name === 'photo.png' ? 'absent' : ''), 'index.html');
   await becomes(gone.session, async () => gone.asked.get('photo.png') > 0, 'absent photo asked');
+  await waitQuiescent(gone.session, gone.clock, gone.state, 'absent photo settled');
   await gone.clock.advance(rest);
   await frames(gone.session, 5);
   check('a picture that is not there: asked for once', gone.asked.get('photo.png') === 1, `${gone.asked.get('photo.png')} times`);
   gone.close();
   const { session, clock, state, asked, close } = await open(inner, (name, times) => (name === 'photo.png' && times <= tries ? 'refuse' : ''), 'index.html');
   await pumpUntil(session, clock, state, async () => (asked.get('photo.png') ?? 0) >= tries, 'photo refused five times');
+  await waitQuiescent(session, clock, state, 'photo refused settled');
   await clock.advance(rest);
   await frames(session, 5);
   check('a picture refused five times: grey, and not asked for again', asked.get('photo.png') === tries && await picture(session) !== wanted, `${asked.get('photo.png')} times`);
@@ -338,10 +389,12 @@ async function comesBack(inner, wanted, { file, page, stream, told: hears, holds
   if (page) await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 100, y: 100 });
   await pumpUntil(session, clock, state, async () => (asked.get(file) ?? 0) >= tries, `${file} refused five times`);
   if (hears) check(`${file} refused five times: the host is told`, await pumpUntil(session, clock, state, async () => hears(await told(session)), `${file} told`), JSON.stringify(await told(session)).slice(0, 300));
+  await waitQuiescent(session, clock, state, `${file} refused settled`);
   await clock.advance(rest);
   await frames(session, 5);
   const before = await picture(session);
   await turn(session, true);
+  await waitQuiescent(session, clock, state, `${file} hidden settled`);
   await clock.advance(rest);
   await frames(session, 5);
   check(`${file} refused five times: left alone, and while the page is hidden`, asked.get(file) === tries && !await holds(session, before), `asked ${asked.get(file)} times`);
@@ -356,11 +409,13 @@ async function staysAway(inner, { file, told: hears }) {
   for (const [fate, first, second] of [['absent', 1, 1], ['refuse', tries, 2 * tries]]) {
     const { session, clock, state, asked, close } = await open(inner, (name) => (name === file ? fate : ''));
     await pumpUntil(session, clock, state, async () => (asked.get(file) ?? 0) >= first && hears(await told(session)), `${file} ${fate} first`);
+    await waitQuiescent(session, clock, state, `${file} ${fate} first settled`);
     await clock.advance(rest);
     await frames(session, 5);
     const before = asked.get(file);
     await turn(session, false);
     await pumpUntil(session, clock, state, async () => (asked.get(file) ?? 0) >= second, `${file} ${fate} second`);
+    await waitQuiescent(session, clock, state, `${file} ${fate} second settled`);
     await clock.advance(rest);
     await frames(session, 5);
     check(`${file} ${fate === 'absent' ? 'is not there' : 'is refused for ever'}: asked for ${first} and, after a return, ${second} times in all`, before === first && asked.get(file) === second, `${before}, then ${asked.get(file)}`);
@@ -372,10 +427,14 @@ async function thirdTry(inner, wanted, empty) {
   const [text] = fontFiles;
   const { session, clock, state, asked, release, close } = await open(inner, (name, times) => (name !== text ? '' : times < 3 ? 'never' : 'held'), undefined, records);
   await until(session, async () => (asked.get(text) ?? 0) >= 1, 'font try 1');
+  await waitQuiescent(session, clock, state, 'font try 1 settled');
   await clock.advance(quietMs);
+  await waitQuiescent(session, clock, state, 'font try 1 aborted');
   await clock.advance(firstPauseMs);
   await until(session, async () => (asked.get(text) ?? 0) >= 2, 'font try 2');
+  await waitQuiescent(session, clock, state, 'font try 2 settled');
   await clock.advance(quietMs);
+  await waitQuiescent(session, clock, state, 'font try 2 aborted');
   await clock.advance(firstPauseMs * 2);
   await until(session, async () => (asked.get(text) ?? 0) >= 3, 'font try 3');
   check('a font at the third try: the page is drawn before', await becomes(session, async () => ![empty, wanted, ''].includes(await picture(session)), 'page drawn before font'), 'empty');
