@@ -503,7 +503,7 @@ jobs:
       - uses: ./.github/actions/llvm-tree
       - name: Every check of the gate job, as a local run does (.github/ci/gate_job.sh)
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           GATE_RECORD: ${{ vars.GATE_RECORD }}
         run: |
           start=$SECONDS
