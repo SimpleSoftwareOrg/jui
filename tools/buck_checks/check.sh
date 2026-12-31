@@ -61,7 +61,7 @@ for script in platform/linux/build.sh platform/linux/vulkan/build.sh platform/an
     ($script | split("/") | .[0:-1] | join("/")) as $here | {root: "", here: $here, vulkan: "platform/linux/vulkan"} as $bases
     | ([$text | scan("\"\\$(root|here|vulkan)/([A-Za-z0-9_/]+)/\"\\*\\.c") | (if $bases[.[0]] == "" then .[1] else $bases[.[0]] + "/" + .[1] end | norm)]
        + [$text | scan("(?m)^libraries=\\(([^)]*)\\)") | .[0] | scan("\\S+") | (. + "/src" | norm)])
-      | reduce .[] as $item ([]; if index($item) == null then . + [$item] else . end) as $folders
+      | (reduce .[] as $item ([]; if index($item) == null then . + [$item] else . end)) as $folders
     | {script: $script, folders: $folders, excepted: ([$text | scan("(?m)^# not in the target:[ \t]+(\\S+)") | .[0] | norm] | unique)}')"
   scripts_json="$(jq -c --argjson entry "$parsed" '. + [$entry]' <<< "$scripts_json")"
   while IFS= read -r folder; do
