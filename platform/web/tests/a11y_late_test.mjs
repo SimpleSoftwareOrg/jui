@@ -164,7 +164,10 @@ const makeRow = (id, y = id * 20) => ({
 });
 
 const canvas = makeNode('canvas');
-const jui = await startJui(canvas, { renderIn: 'worker', startLine: false });
+// What a host sees when it is told: how many of the rows stand.
+const seenByHost = [];
+const rowsUp = () => (hostRef ? hostRef.children.filter((child) => Number(child.dataset.id) >= 100).length : 0);
+const jui = await startJui(canvas, { renderIn: 'worker', startLine: false, onMessage: (source, { type }) => { if (type === 'a11y') seenByHost.push(rowsUp()); } });
 const renderWorker = workers.find((worker) => worker.started);
 assert.ok(renderWorker);
 
@@ -200,6 +203,7 @@ const findId = (id) => hostRef.children.find((child) => child.id === `jui-node-$
 assert.ok(findId(1), 'urgent dialog from queued update mounts immediately when a11y.js arrives');
 
 const mountedSync = hostRef.children.filter((child) => Number(child.dataset.id) >= 100).length;
+assert.equal(Math.max(...seenByHost), 0, 'no row stands yet');
 assert.equal(mountedSync, 0, `queued non-urgent updates must not drain synchronously in one microtask (mounted ${mountedSync})`);
 
 let maxTurnMs = 0;
@@ -212,6 +216,7 @@ for (let guard = 0; guard < 50 && zeroTimers.length; guard++) {
 assert.ok(maxTurnMs <= 4, `expected each drain turn <= 4 ms, saw ${maxTurnMs.toFixed(2)} ms`);
 assert.equal(hostRef.children.filter((child) => Number(child.dataset.id) >= 100).length, 10, 'all queued rows mount after drain');
 assert.equal(findId(50)?.style.top, '99px', 'queued updates coalesce in order');
+assert.equal(seenByHost.at(-1), 10, 'the host is told once more when everything that waited stands: it may show its page only then');
 
 jui.stop();
 performance.now = realNow;

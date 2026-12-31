@@ -110,7 +110,7 @@ async function absent(session, server) {
 async function late(session, server) {
   const letGo = await open(session, server, 'index.html');
   await filled(session);
-  check('without the package the picture comes', /^(drawn, )?(a11y, drawn|drawn, a11y)$/.test(await order(session)) && await shows(session, 'Press'), await order(session));
+  check('without the package the picture comes', /^(drawn, )?(a11y, drawn|drawn, a11y)(, a11y)?$/.test(await order(session)) && await shows(session, 'Press'), await order(session));
   letGo();
   check('the package comes later into the picture', await figure(session).then(() => true, () => false));
 }
