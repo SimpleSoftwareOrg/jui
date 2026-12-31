@@ -307,19 +307,21 @@ function clockSource(channelName, origin, initialNow, assignedId) {
       }
       return best;
     };
+    let streamBytes = 0;
     const channel = new BroadcastChannel(name);
     const isPage = Boolean(self.document);
     const workerId = isPage ? 0 : fixedId;
     const live = new Set();
     const pendingAcks = new Map();
-    const settleAck = (id, from, due) => {
+    const settleAck = (id, from, due, bytes) => {
       const waiting = pendingAcks.get(id);
       if (!waiting) return;
       if (due !== undefined && due !== null && (waiting.due === null || due < waiting.due)) waiting.due = due;
+      if (bytes !== undefined && bytes !== null) waiting.bytes += bytes;
       waiting.left.delete(from);
       if (!waiting.left.size) {
         pendingAcks.delete(id);
-        waiting.resolve(waiting.due);
+        waiting.resolve({ due: waiting.due, bytes: waiting.bytes });
       }
     };
     const dropWorker = (id) => {
@@ -327,10 +329,10 @@ function clockSource(channelName, origin, initialNow, assignedId) {
       for (const ackId of [...pendingAcks.keys()]) settleAck(ackId, id);
     };
     const sendToWorkers = (message) => {
-      if (!live.size) return Promise.resolve(null);
+      if (!live.size) return Promise.resolve({ due: null, bytes: 0 });
       const id = ++seq;
       return new Promise((resolve) => {
-        pendingAcks.set(id, { left: new Set(live), resolve, due: null });
+        pendingAcks.set(id, { left: new Set(live), resolve, due: null, bytes: 0 });
         channel.postMessage({ ...message, seq: id });
       });
     };
@@ -342,7 +344,7 @@ function clockSource(channelName, origin, initialNow, assignedId) {
             channel.postMessage({ type: 'set', seq: 0, to: now });
           }
         } else if (data.type === 'ack') {
-          settleAck(data.seq, data.from, data.due);
+          settleAck(data.seq, data.from, data.due, data.bytes);
         }
         return;
       }
@@ -352,10 +354,28 @@ function clockSource(channelName, origin, initialNow, assignedId) {
         channel.postMessage({ type: 'ack', seq: data.seq, from: workerId });
       } else if (data.type === 'due') {
         channel.postMessage({ type: 'ack', seq: data.seq, from: workerId, due: nextDue(data.minDelay ?? 0) });
+      } else if (data.type === 'streamBytes') {
+        channel.postMessage({ type: 'ack', seq: data.seq, from: workerId, bytes: streamBytes });
       }
     };
+    if (typeof self.WritableStream === 'function') {
+      const RealWritableStream = self.WritableStream;
+      self.WritableStream = class extends RealWritableStream {
+        constructor(underlyingSink, strategy) {
+          const write = underlyingSink?.write;
+          super(underlyingSink && write ? {
+            ...underlyingSink,
+            write(chunk, controller) {
+              const result = write.call(this, chunk, controller);
+              streamBytes += chunk?.byteLength || 0;
+              return result;
+            },
+          } : underlyingSink, strategy);
+        }
+      };
+    }
     Object.defineProperty(self.performance, 'timeOrigin', { configurable: true, get: () => baseOrigin });
-    Object.defineProperty(self.performance, 'now', { configurable: true, value: () => now });
+    Object.defineProperty(self.performance, 'now', { configurable: true, writable: true, value: () => now });
     if (typeof Event === 'function') Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => now });
     self.setTimeout = (fn, delay = 0, ...args) => schedule(fn, delay, args, null);
     self.setInterval = (fn, delay = 0, ...args) => schedule(fn, delay, args, Math.max(0, Number(delay) || 0));
@@ -383,7 +403,7 @@ function clockSource(channelName, origin, initialNow, assignedId) {
       },
       async nextDue(minDelay = 0) {
         const own = nextDue(minDelay);
-        const fromWorkers = await sendToWorkers({ type: 'due', minDelay });
+        const { due: fromWorkers } = await sendToWorkers({ type: 'due', minDelay });
         if (fromWorkers === null) return own;
         if (own === null) return fromWorkers;
         return Math.min(own, fromWorkers);
@@ -392,6 +412,10 @@ function clockSource(channelName, origin, initialNow, assignedId) {
         const due = await clockApi.nextDue(minDelay);
         if (due === null) return null;
         return clockApi.advanceTo(due);
+      },
+      async streamBytes() {
+        const { bytes } = await sendToWorkers({ type: 'streamBytes' });
+        return streamBytes + bytes;
       },
     };
     self.__juiClock = clockApi;
@@ -438,6 +462,7 @@ export async function installClock(session, { origin = 1766000000000, channel = 
     advanceTo: (target) => evaluate(session, `self.__juiClock.advanceTo(${Number(target)})`),
     nextDue: (minDelay = 0) => evaluate(session, `self.__juiClock.nextDue(${Number(minDelay)})`),
     advanceNext: (minDelay = 0) => evaluate(session, `self.__juiClock.advanceNext(${Number(minDelay)})`),
+    streamBytes: () => evaluate(session, 'self.__juiClock.streamBytes()'),
     workers: () => evaluate(session, 'self.__juiClock.workers()'),
   };
 }

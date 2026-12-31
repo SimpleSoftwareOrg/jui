@@ -114,6 +114,7 @@ function certificate(folder) {
 
 const scriptLoadedWithoutAlive = new Set(['render_host.js', 'transport.js', 'text_input.js', 'a11y.js']);
 const loadFetchedFiles = files.map(({ file }) => file).filter((file) => !scriptLoadedWithoutAlive.has(file));
+const loadFetchedSet = new Set(loadFetchedFiles);
 const askersOf = (name) => (name === 'render_host.js' ? 2 : files.find(({ file }) => file === name)?.askers ?? 1);
 let tlsInfo;
 
@@ -124,6 +125,8 @@ async function spoiler(inner, spoil, tls) {
   const state = {
     spoil,
     asked: new Map(),
+    retried: new Set(),
+    aliveBytes: 0,
     held: true,
     inFlight: 0,
     lateQueue: [],
@@ -136,6 +139,7 @@ async function spoiler(inner, spoil, tls) {
     const byPage = request.headers['sec-fetch-dest'] === 'script' && !request.headers.referer?.includes('blob:') && /(quick_)?(index|tile)\.html/.test(request.headers.referer ?? '');
     const times = (state.asked.get(name) ?? 0) + (byPage ? 0 : 1);
     state.asked.set(name, times);
+    if (!byPage && name === 'render_host.js' && /\?\d+$/.test(request.url)) state.retried.add(name);
     const fate = byPage ? '' : state.spoil(name, times);
     if (fate === 'never') return;
     if (fate === 'late') await state.park();
@@ -148,7 +152,9 @@ async function spoiler(inner, spoil, tls) {
       response.writeHead(reply.status, Object.fromEntries([...reply.headers].filter(([key]) => ['content-type', 'cache-control'].includes(key))));
       let bytes = Buffer.from(await reply.arrayBuffer());
       if (name === 'page.jsonl') bytes = Buffer.from(String(bytes).replace('ORIGIN', `https://${request.headers[':authority'] || request.headers.host}`));
+      const countAlive = reply.ok && loadFetchedSet.has(name);
       if (fate === 'held' && state.held && bytes.length > 1) {
+        if (countAlive) state.aliveBytes += 1;
         response.write(bytes.subarray(0, 1));
         bytes = bytes.subarray(1);
         state.inFlight--;
@@ -156,11 +162,14 @@ async function spoiler(inner, spoil, tls) {
         state.inFlight++;
       }
       for (let drop = 0; fate === 'drops' && drop < drops; drop++) {
-        response.write(bytes.subarray(Math.floor(bytes.length * drop / drops), Math.floor(bytes.length * (drop + 1) / drops)));
+        const chunk = bytes.subarray(Math.floor(bytes.length * drop / drops), Math.floor(bytes.length * (drop + 1) / drops));
+        if (countAlive) state.aliveBytes += chunk.length;
+        response.write(chunk);
         state.inFlight--;
         await state.park();
         state.inFlight++;
       }
+      if (fate !== 'drops' && countAlive) state.aliveBytes += bytes.length;
       response.end(fate === 'drops' ? '' : bytes);
     } finally {
       state.inFlight--;
@@ -235,13 +244,13 @@ async function pumpUntil(session, clock, state, holds, what, stepMs = null) {
         if (state.lateQueue.length === seen) break;
         seen = state.lateQueue.length;
       }
-      if (state.inFlight === 0) {
+      if (state.inFlight === 0 && (stepMs === null || await clock.streamBytes() >= state.aliveBytes)) {
         if (stepMs !== null) await clock.advance(stepMs);
         state.flushLate();
       }
     } else if (state.inFlight === 0) {
       await frames(session, 2);
-      if (state.inFlight === 0 && state.lateQueue.length === 0) {
+      if (state.inFlight === 0 && state.lateQueue.length === 0 && (stepMs === null || await clock.streamBytes() >= state.aliveBytes)) {
         await clock.advanceNext(firstPauseMs);
       }
     }
@@ -283,7 +292,7 @@ async function heals(inner, wanted, what, spoil, stepMs = null, checkedFiles = n
   const same = await pumpUntil(session, clock, state, async () => await picture(session) === wanted, what, stepMs);
   check(`${what}: the good picture in the end`, same, `asked ${JSON.stringify([...asked].filter(([name]) => spoiled(name)))}, told ${JSON.stringify(await told(session)).slice(0, 400)}`);
   if (checkedFiles) {
-    const retried = checkedFiles.filter((name) => (asked.get(name) ?? 0) > askersOf(name)).map((name) => [name, asked.get(name)]);
+    const retried = checkedFiles.filter((name) => state.retried.has(name) || (asked.get(name) ?? 0) > askersOf(name)).map((name) => [name, asked.get(name)]);
     check(`${what}: no checked file is retried`, retried.length === 0, JSON.stringify(retried));
   }
   close();
