@@ -5,7 +5,7 @@
 # left without its catalog; a small catalog gives the expected tables, Child-typed locations and hash; leaf $defs give
 # their bounds and member rows, and a constraint below a property's members stops gen.py. With A2UI_DIR, an
 # a2ui checkout (at the commit of conformance/a2ui.version), also the checked-in protocol/catalogs/basic.c is what gen.py makes of its
-# basic catalog, with that file's hash. catalogs/names.tsv is what names.py makes of the catalogs, and names_test.sh holds. Also runs tools/agent_index/tests/agent_index_test.py. PYTHON overrides python3. Exit 0: all hold; 1: one failed (printed); 2: usage.
+# basic catalog, with that file's hash. catalogs/names.tsv is what names.sh makes of the catalogs, and names_test.sh holds. Also runs tools/agent_index/tests/agent_index_test.py. PYTHON overrides python3. Exit 0: all hold; 1: one failed (printed); 2: usage.
 set -euo pipefail
 export LC_ALL=C
 [ $# -le 1 ] || { echo "usage: gen_test.sh [A2UI_DIR]" >&2; exit 2; }
@@ -71,9 +71,9 @@ if [ $# = 1 ]; then
   extensions_ok "$root/protocol/catalogs/basic.c" "$root/tools/catalog/basic_extensions.json" "$root/tools/catalog/basic_functions.json" ||
     fail "protocol/catalogs/basic.c does not list the Basic extensions of tools/catalog/basic_extensions.json and basic_functions.json"
 fi
-PYTHON="$python" "$here/names_test.sh" || fail "tools/catalog/names.py check does not find a break"
-"$python" -I "$root/tools/catalog/names.py" write "$work/names.tsv" ${1:+"$1/catalogs/basic/v1/catalog.json"} && cmp -s "$work/names.tsv" "$root/catalogs/names.tsv" ||
-  fail "catalogs/names.tsv is stale: run python3 -I tools/catalog/names.py write catalogs/names.tsv [A2UI_DIR/catalogs/basic/v1/catalog.json]"
+"$here/names_test.sh" || fail "tools/catalog/names.sh check does not find a break"
+"$root/tools/catalog/names.sh" write "$work/names.tsv" ${1:+"$1/catalogs/basic/v1/catalog.json"} && cmp -s "$work/names.tsv" "$root/catalogs/names.tsv" ||
+  fail "catalogs/names.tsv is stale: run tools/catalog/names.sh write catalogs/names.tsv [A2UI_DIR/catalogs/basic/v1/catalog.json]"
 
 cat > "$work/small.json" <<'JSON'
 {

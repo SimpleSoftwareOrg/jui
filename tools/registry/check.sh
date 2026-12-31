@@ -10,7 +10,7 @@
 #   icons/icons.h + icons/src/names.c        icon indexes, UTF-8 codepoints, icons_count
 #   tools/fonts/chunks/icons.tsv             must match icons/src/names.c when present
 #   catalogs/names.tsv                       no component, property, value or function goes away or changes its type unless catalogs/breaks.tsv says so
-#                                            (tools/catalog/names.py check), once BASE has the list
+#                                            (tools/catalog/names.sh check), once BASE has the list
 # Exit 0: valid; 1: a collision, meaning change, gap fill, reorder, or mismatch; 2: usage or parse error.
 set -euo pipefail
 export LC_ALL=C
@@ -113,7 +113,7 @@ awk -f "$here/verify.awk" side_file="base" "$work/base.tsv" side_file="head" "$w
 if [ -n "$base" ] && read_src "$base" catalogs/names.tsv "$work/names.base"; then
   read_src "$head_src" catalogs/names.tsv "$work/names.head" || { echo "registry: catalogs/names.tsv is missing" >&2; exit 1; }
   read_src "$head_src" catalogs/breaks.tsv "$work/breaks.head" || { echo "registry: catalogs/breaks.tsv is missing" >&2; exit 1; }
-  "${PYTHON:-python3}" -I "$root/tools/catalog/names.py" check "$work/names.base" "$work/names.head" "$work/breaks.head"
+  "$root/tools/catalog/names.sh" check "$work/names.base" "$work/names.head" "$work/breaks.head"
 fi
 groups="$(awk -F '\t' '!($1 in seen) { seen[$1] = 1; n++ } END { print n + 0 }' "$work/head.tsv")"
 entries="$(wc -l < "$work/head.tsv" | tr -d ' ')"
