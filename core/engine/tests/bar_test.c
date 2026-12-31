@@ -5,16 +5,9 @@
 #include "kit.h"
 
 enum {
-    slot_root,
-    slot_item,
-    slot_label,
-    item_total = 200,
-    bar_x = 395,
-    slack = 3,
-    start_time = 1000000,
-    step_time = 8000,
-    early_us = 200000,
-    late_us = 1400000
+    slot_root, slot_item, slot_label,
+    item_total = 200, bar_x = 395, touch_x = 370, slack = 3,
+    start_time = 1000000, step_time = 8000, early_us = 200000, late_us = 1900000
 };
 
 static JuiEngine engine;
@@ -50,7 +43,7 @@ static const JuiScroll *only_scroll(void) {
 static JuiThumb thumb_now(void) {
     JuiThumb thumb = {0, 0, 0, 0, 0};
     const JuiScroll *scroll = only_scroll();
-    bool shown = scroll != 0 && jui_scroll_thumb(scroll, &thumb);
+    bool shown = scroll != 0 && jui_scroll_thumb(&engine, scroll, &thumb);
     (void)shown;
     return thumb;
 }
@@ -219,7 +212,7 @@ static void ios_indicator_shows_only_while_scrolling(ctest_t *test) {
     for (uint32_t i = 0; i < 400 && (engine.drag.gliding || engine.drag.springing); i++) {
         tick(step_time);
     }
-    tick(950000);
+    tick(1450000);
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);
     tick(200000);
     uint32_t fading = jui_scroll_bar_shown(&engine, only_scroll(), engine.clock);
@@ -297,13 +290,20 @@ static void drag_from_end_pad(ctest_t *test, uint32_t from, uint32_t end) {
 static void touch_reach_and_thumb_ends(ctest_t *test) {
     show_ios_bar();
     JuiThumb shown = thumb_now();
-    pointer(records_pointer_down, 369, shown.start + 3);
-    CHECK(test, !engine.drag.bar_hold);
-    pointer(records_pointer_up, 369, shown.start + 3);
-    drag_from_end_pad(test, shown.start + shown.length + 9, shown.start + shown.length + 29);
+    CHECK_EQ_U64(test, shown.length, 44);
+    pointer(records_pointer_down, 355, shown.start + 3);
+    CHECK(test, !engine.drag.thumb && !engine.drag.bar_hold);
+    pointer(records_pointer_up, 355, shown.start + 3);
+    pointer(records_pointer_down, 356, shown.start + 3);
+    CHECK(test, engine.drag.thumb);
+    pointer(records_pointer_up, 356, shown.start + 3);
+    pointer(records_pointer_down, 358, shown.start + shown.length + 13);
+    CHECK(test, !engine.drag.thumb);
+    pointer(records_pointer_up, 358, shown.start + shown.length + 13);
+    drag_from_end_pad(test, shown.start + shown.length + 11, shown.start + shown.length + 31);
     JuiThumb moved = thumb_now();
-    CHECK(test, moved.start >= 11);
-    drag_from_end_pad(test, moved.start - 9, moved.start + 11);
+    CHECK(test, moved.start >= 13);
+    drag_from_end_pad(test, moved.start - 11, moved.start + 9);
 }
 
 static void hold_catches_a_bouncing_bar(ctest_t *test) {
@@ -346,24 +346,39 @@ static uint32_t target_top_on_bar(uint32_t left, uint32_t start, uint32_t length
 static void edge_flicks_and_tap(ctest_t *test, uint32_t profile) {
     show_bar(profile);
     uint32_t before = offset_now();
-    pointer(records_pointer_down, 369, thumb_now().start + 4);
-    pointer(records_pointer_move, 369, thumb_now().start + 24);
+    pointer(records_pointer_down, 355, thumb_now().start + 4);
+    pointer(records_pointer_move, 355, thumb_now().start + 24);
     tick(200000);
     CHECK(test, !engine.drag.thumb);
     CHECK(test, offset_now() < before);
-    pointer(records_pointer_up, 369, thumb_now().start + 24);
+    pointer(records_pointer_up, 355, thumb_now().start + 24);
     jui_engine_outbox_clear(&engine);
     JuiThumb shown = thumb_now();
-    uint32_t tap = target_top_on_bar(372, shown.start, shown.length);
-    pointer(records_pointer_down, 372, tap);
-    pointer(records_pointer_up, 372, tap);
+    uint32_t tap = target_top_on_bar(358, shown.start, shown.length);
+    pointer(records_pointer_down, 358, tap);
+    pointer(records_pointer_up, 358, tap);
     CHECK(test, !engine.drag.thumb);
     CHECK(test, jui_engine_outbox(&engine).length > 0);
+}
+
+static void tap_under_strip_at_all_distances(ctest_t *test, uint32_t profile) {
+    static const uint32_t widths[5] = {5, 15, 25, 35, 42};
+    for (uint32_t i = 0; i < 5; i++) {
+        show_bar(profile);
+        JuiThumb shown = thumb_now();
+        uint32_t left = 400 - widths[i];
+        uint32_t tap = target_top_on_bar(left, shown.start, shown.length);
+        pointer(records_pointer_down, left, tap);
+        pointer(records_pointer_up, left, tap);
+        CHECK(test, !engine.drag.thumb && jui_engine_outbox(&engine).length > 0);
+    }
 }
 
 static void edge_flicks_and_tap_keep_working(ctest_t *test) {
     edge_flicks_and_tap(test, records_scroll_ios);
     edge_flicks_and_tap(test, records_scroll_android);
+    tap_under_strip_at_all_distances(test, records_scroll_ios);
+    tap_under_strip_at_all_distances(test, records_scroll_android);
 }
 
 static void reduced_motion_widens_and_thins_at_once(ctest_t *test) {
@@ -406,15 +421,67 @@ static void ios_drag_from_the_indicator_scrolls_the_content(ctest_t *test) {
     tick(100000);
     JuiThumb shown = thumb_now();
     uint32_t before = offset_now();
-    pointer(records_pointer_down, bar_x - 8, shown.start + 20);
-    pointer(records_pointer_move, bar_x - 8, shown.start + 60);
+    pointer(records_pointer_down, bar_x - 8, shown.start + 40);
+    pointer(records_pointer_move, bar_x - 8, shown.start);
     tick(400000);
     CHECK(test, !engine.drag.thumb);
-    CHECK(test, offset_now() < before);
-    pointer(records_pointer_up, bar_x - 8, shown.start + 60);
+    CHECK(test, offset_now() > before);
+    pointer(records_pointer_up, bar_x - 8, shown.start);
+}
+
+static uint32_t widen_at(uint64_t start, uint32_t *reversed) {
+    show_bar(records_scroll_ios);
+    tick(start - engine.clock);
+    uint32_t top = thumb_now().start + 5;
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){touch_x, top, clock_now});
+    tick(0);
+    uint32_t first = engine.drag.bar_wide_share;
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){touch_x, top, clock_now});
+    tick(0);
+    *reversed = engine.drag.bar_wide_share;
+    return first;
+}
+
+static void show_desktop_bar(void) {
+    items_screen(records_scroll_desktop);
+    clock_now = 16384;
+    kit_tick(&engine, clock_now);
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){bar_x, 100, clock_now});
+    tick(0);
+}
+
+static void widen_steps_match_on_even_and_odd_clocks(ctest_t *test) {
+    uint32_t even_rev = 0, odd_rev = 0;
+    uint32_t even_first = widen_at(2000000, &even_rev);
+    uint32_t odd_first = widen_at(2000001, &odd_rev);
+    CHECK(test, even_first == jui_host_way(JUI_THEME_WAY_OPENS, 1) && odd_first == even_first);
+    CHECK(test, even_rev == jui_motion_full - jui_host_way(JUI_THEME_WAY_OPENS, 3) && odd_rev == even_rev);
+    show_desktop_bar();
+    CHECK(test, engine.drag.bar_wide_share == jui_host_way(JUI_THEME_WAY_OPENS, 1) && jui_engine_wake_at(&engine) == engine.clock);
+}
+
+static uint32_t turned_share(uint32_t frames) {
+    show_desktop_bar();
+    for (uint32_t i = 0; i < frames; i++) {
+        tick(96000 / frames);
+    }
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){100, 100, clock_now});
+    tick(0);
+    return engine.drag.bar_wide_share;
+}
+
+static void turned_width_does_not_depend_on_the_frames_drawn(ctest_t *test) {
+    uint32_t often = turned_share(6);
+    CHECK(test, often > 0 && often < jui_motion_full);
+    show_desktop_bar();
+    kit_pointer_at(&engine, records_pointer_move, (KitPlace){100, 100, clock_now + 96000});
+    tick(96000);
+    CHECK(test, engine.drag.bar_wide_share == often && turned_share(1) == often);
 }
 
 CTEST_SUITE("bar",
+           { "widen_steps_match_on_even_and_odd_clocks", widen_steps_match_on_even_and_odd_clocks },
+           { "turned_width_does_not_depend_on_the_frames_drawn", turned_width_does_not_depend_on_the_frames_drawn },
            { "thumb_geometry_follows_the_offset", thumb_geometry_follows_the_offset },
            { "desktop_thumb_drag_follows_one_to_one", desktop_thumb_drag_follows_one_to_one },
            { "thumb_stops_at_the_ends", thumb_stops_at_the_ends },

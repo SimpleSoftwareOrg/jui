@@ -23,7 +23,7 @@ static uint32_t thumb_drift(const JuiEngine *engine, const JuiScroll *scroll, co
 void rule_thumb(const Pass *pass) {
     const JuiScroll *scroll = pass->engine->drag.thumb ? dragged_scroll(pass->engine) : 0;
     JuiThumb thumb;
-    if (scroll == 0 || !jui_scroll_thumb(scroll, &thumb)) {
+    if (scroll == 0 || !jui_scroll_thumb(pass->engine, scroll, &thumb)) {
         return;
     }
     uint32_t drift = thumb_drift(pass->engine, scroll, &thumb);

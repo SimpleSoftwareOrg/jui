@@ -22,20 +22,25 @@ Two quick taps of two thumbs count as two only when the first has lifted before 
 
 ## The scroll bar
 
-On a phone the bar shows while a page scrolls and 1 s after it, then it fades in 0.3 s. While it shows, a finger that comes down within 28 px of the edge and 10 px
-of the thumb's ends means the thumb (#1887), up and down as well as sideways, in both touch profiles (#2213):
+On a phone (`ios` and `android` touch profiles) the bar shows while a page scrolls and 1,500 ms after it, then it fades in 300 ms. The shortest thumb is 44 px
+(desktop stays 24 px). While it shows, including during its fade, a finger that comes down within 44 px of the edge and at least 48 px round the thumb's middle
+(else the thumb and 12 px beyond each end) means the thumb (#1887, #2213), up and down as well as sideways:
 
-- **The page stands:** the finger has the bar at once. It gets thicker from the first frame after the press, and from 4 px along it on it follows,
-  without a jump over these 4 px; the page does not pan before. Nothing below looks pressed.
+- **The page stands:** the finger has the bar at once. It gets thicker from the first frame after the press (from 6 px to the theme's hover width), and from 4 px
+  along it on it follows 1:1 on the track, without a jump over these 4 px; the page does not pan before. Nothing below looks pressed.
 - **A tap:** a finger that lifts within 500 ms, before 4 px along the bar, presses what it came down on; the press goes out with the lift. When that has gone in
   the meantime, nothing is pressed.
 - **Across the bar:** a finger that goes more than 8 px across the bar, and further than along it, gives the bar back before it has moved it. The bar gets thin, and
   the swipe goes on as beside the bar, from where it began: a list that lies across scrolls, a slider moves, the page scrolls away from a lying bar.
-- **The page glides or springs back:** the touch stops it, and a flick at the edge goes on scrolling. A finger that rests for 150 ms catches the bar.
+- **The page glides or springs back:** the touch stops it, and the first move along the bar past 4 px decides at once without waiting for the hold. During a
+  glide, pulling against the flick's direction (toward where the thumb is travelling, or on a different bar) catches the bar at once with no jump; swiping in the
+  flick's direction (a repeated flick, even on the thumb) scrolls. During a spring, pulling away from the bounced end (into the track, the only direction the
+  thumb can move) catches the bar at once with no jump, while pulling toward the bounced end unwinds overscroll into the list. A finger that rests within 4 px
+  for 100 ms also catches the bar in either direction.
 - **Beside it:** a finger on the content leaves the bar as it looks (#1607), and one on something that lies over the page never catches the page's bar.
 
-A mouse catches only the bar itself. `swipe.mjs` holds every page that scrolls to the first and the third point, `bar_finger_test.mjs` a page in a browser with real
-touch events.
+A mouse and the desktop profile keep the old bar (24 px minimum thumb, desktop catches only the bar itself). `swipe.mjs` holds every page that scrolls to the
+first and the third point, `bar_finger_test.mjs` a page in a browser with real touch events.
 
 ## The columns
 
@@ -101,6 +106,10 @@ Read on 23 and 24 December 2026. After `@` stands the commit of the file.
 | S25 | HTML standard, 4.10.22.2 Implicit submission: with a default button Enter is a click on it; without one a form with a single text field is sent |
 | S26 | ant.design splitter SplitBar.tsx @94373cf55: onTouchStart, handleTouchMove |
 | S27 | @rc-component/tabs TabNavList @06bf34d45: no drag in index.tsx and TabNode.tsx; the way of a finger only scrolls the strip |
+| S28 | Android `widget/FastScroller.java` (read 31 December 2026): `fast_scroller_minimum_touch_target` 48 dp, catches at once when nothing takes the tap else after 100 ms tap timeout or slop move, stays 1,500 ms, fades 300 ms, thumb grows |
+| S29 | androidx `recyclerview/FastScroller.java` (read 31 December 2026): catches the thumb at `down` with no wait, also during a fling; stays 1,500 ms (1,200 ms after drag), fades 500 ms |
+| S30 | Flutter `widgets/scrollbar.dart` (read 31 December 2026): `_kMinInteractiveSize` 48 round thumb centre by touch; Material catches at once, Cupertino after 100 ms; iOS look stays 1,200 ms, fades 250 ms; 3 px thin, 8 px dragged, shortest 36 |
+| S31 | Apple, Human Interface Guidelines (read 31 December 2026): 44 pt minimum touch target |
 | J1 | [sdk.md](sdk.md), text editors |
 | J2 | [table.md](catalogs/table.md), [log.md](catalogs/log.md) |
 | J3 | [scenarios.md](scenarios.md), a press that lasts |

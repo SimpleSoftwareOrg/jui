@@ -1046,8 +1046,8 @@ function startProtocol(session, protocol) {
 // Out of sight none comes and no timer waits: the wait starts again when the page is shown. A frame that comes after all does nothing.
 function nextFrame(call, now) {
   let late;
-  const give = () => call?.(clearTimeout(late), call = null); // the function is read before it is cleared
-  const wait = (run) => call && (document.hidden ? whenBack(wait) : run ? give() : (late = setTimeout(wait, 40, 1), requestAnimationFrame(give)));
+  const give = (own) => call?.(own, clearTimeout(late), call = null); // the function is read before it is cleared
+  const wait = (run) => call && (document.hidden ? whenBack(wait) : run ? give(run) : (late = setTimeout(wait, 40, 1), requestAnimationFrame(() => give())));
   wait(now);
 }
 
