@@ -14,7 +14,9 @@
 // Timers on the page and in the workers run ten times as fast, and so do the 5 s. Not where the number of tries is counted: there a thread that got no
 // turn for 1 s would find the time for the answer over before it sees the answer that has come.
 // Usage: node start_files_test.mjs STAGE PROFILE ICD
-import { createServer } from 'node:http';
+import { execFileSync } from 'node:child_process';
+import { createHash, X509Certificate } from 'node:crypto';
+import { createSecureServer } from 'node:http2';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
@@ -101,10 +103,24 @@ function writePage() {
   writeFileSync(join(stage, 'quick_tile.html'), readFileSync(join(stage, 'quick_index.html'), 'utf8').replace('</style>', 'body{height:3000px}canvas{width:300px;height:300px}</style>'));
 }
 
-async function spoiler(inner, spoil) {
+function certificate(folder) {
+  mkdirSync(folder, { recursive: true });
+  const [key, cert] = [join(folder, 'key.pem'), join(folder, 'cert.pem')];
+  execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', key, '-out', cert], { stdio: 'ignore' });
+  const tls = { key: readFileSync(key), cert: readFileSync(cert) };
+  const spki = new X509Certificate(tls.cert).publicKey.export({ type: 'spki', format: 'der' });
+  return { tls, flag: `--ignore-certificate-errors-spki-list=${createHash('sha256').update(spki).digest('base64')}` };
+}
+
+const scriptLoadedWithoutAlive = new Set(['render_host.js', 'transport.js', 'text_input.js', 'a11y.js']);
+const loadFetchedFiles = files.map(({ file }) => file).filter((file) => !scriptLoadedWithoutAlive.has(file));
+const askersOf = (name) => (name === 'render_host.js' ? 2 : files.find(({ file }) => file === name)?.askers ?? 1);
+let tlsInfo;
+
+async function spoiler(inner, spoil, tls) {
   let releaseHeld;
   const heldPromise = new Promise((resolve) => { releaseHeld = resolve; });
-  const askWaiters = [];
+  const sessions = new Set();
   const state = {
     spoil,
     asked: new Map(),
@@ -114,24 +130,12 @@ async function spoiler(inner, spoil) {
     releaseHeld: () => { state.held = false; releaseHeld(); },
     flushLate: () => { for (const resume of state.lateQueue.splice(0)) resume(); },
     park: () => new Promise((resolve) => state.lateQueue.push(resolve)),
-    waitAsked: (name, count) => ((state.asked.get(name) ?? 0) >= count ? Promise.resolve()
-      : new Promise((resolve) => askWaiters.push({ name, count, resolve }))),
   };
-  const notifyAsked = (name, times) => {
-    for (let index = askWaiters.length - 1; index >= 0; index--) {
-      const waiter = askWaiters[index];
-      if (waiter.name === name && times >= waiter.count) {
-        askWaiters.splice(index, 1);
-        waiter.resolve();
-      }
-    }
-  };
-  const outer = createServer(async (request, response) => {
+  const outer = createSecureServer(tls, async (request, response) => {
     const name = basename(request.url.split('?')[0]);
     const byPage = request.headers['sec-fetch-dest'] === 'script' && !request.headers.referer?.includes('blob:') && /(quick_)?(index|tile)\.html/.test(request.headers.referer ?? '');
     const times = (state.asked.get(name) ?? 0) + (byPage ? 0 : 1);
     state.asked.set(name, times);
-    notifyAsked(name, times);
     const fate = byPage ? '' : state.spoil(name, times);
     if (fate === 'never') return;
     if (fate === 'late') await state.park();
@@ -143,7 +147,7 @@ async function spoiler(inner, spoil) {
       const reply = await get().catch(get);
       response.writeHead(reply.status, Object.fromEntries([...reply.headers].filter(([key]) => ['content-type', 'cache-control'].includes(key))));
       let bytes = Buffer.from(await reply.arrayBuffer());
-      if (name === 'page.jsonl') bytes = Buffer.from(String(bytes).replace('ORIGIN', `http://${request.headers.host}`));
+      if (name === 'page.jsonl') bytes = Buffer.from(String(bytes).replace('ORIGIN', `https://${request.headers[':authority'] || request.headers.host}`));
       if (fate === 'held' && state.held && bytes.length > 1) {
         response.write(bytes.subarray(0, 1));
         bytes = bytes.subarray(1);
@@ -162,8 +166,17 @@ async function spoiler(inner, spoil) {
       state.inFlight--;
     }
   });
+  outer.on('session', (http2Session) => {
+    sessions.add(http2Session);
+    http2Session.on('error', () => {});
+    http2Session.once('close', () => sessions.delete(http2Session));
+  });
+  const closeOuter = () => {
+    for (const http2Session of sessions) http2Session.destroy();
+    outer.close();
+  };
   await new Promise((resolve) => outer.listen(0, '127.0.0.1', resolve));
-  return { state, outer, port: outer.address().port };
+  return { state, closeOuter, port: outer.address().port };
 }
 
 const told = async (session) => JSON.parse(await evaluate(session, 'JSON.stringify((window.juiMessages ?? []).filter(({ type }) => ["error", "fonts", "package"].includes(type)))'));
@@ -178,12 +191,12 @@ const fontsInRing = async (session) => evaluate(session, `window.jui.uploadRepla
 let opened = 0;
 const records = '&replay=none'; // the page loads the core with the ring, and sends the ring nowhere
 async function open(inner, spoil, page = 'quick_index.html', more = '', stream = 'page') {
-  const { state, outer, port } = await spoiler(inner, spoil);
-  const { chrome, session } = await launch(`${profile}-${opened++}`, icd);
+  const { state, closeOuter, port } = await spoiler(inner, spoil, tlsInfo.tls);
+  const { chrome, session } = await launch(`${profile}-${opened++}`, icd, [tlsInfo.flag]);
   const clock = await installClock(session);
   await session.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 420, deviceScaleFactor: 1, mobile: false });
-  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/${page}?debug&protocol=protocol.wasm&stream=start/${stream}.jsonl&render=worker&adapter=swiftshader&line=off${more}` });
-  return { session, clock, state, asked: state.asked, release: state.releaseHeld, close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
+  await session.send('Page.navigate', { url: `https://127.0.0.1:${port}/plain/${page}?debug&protocol=protocol.wasm&stream=start/${stream}.jsonl&render=worker&adapter=swiftshader&line=off${more}` });
+  return { session, clock, state, asked: state.asked, release: state.releaseHeld, close: () => { chrome.kill('SIGKILL'); closeOuter(); } };
 }
 
 // The photo's red anywhere on the page: a picture that is still to come would make a wrong page the good one.
@@ -229,7 +242,7 @@ async function pumpUntil(session, clock, state, holds, what, stepMs = null) {
     } else if (state.inFlight === 0) {
       await frames(session, 2);
       if (state.inFlight === 0 && state.lateQueue.length === 0) {
-        await clock.advanceNext();
+        await clock.advanceNext(firstPauseMs);
       }
     }
     return holds();
@@ -265,10 +278,14 @@ async function noRecording(inner, empty) {
 
 const spoiled = (name) => files.some(({ file }) => file === name);
 
-async function heals(inner, wanted, what, spoil, stepMs = null) {
+async function heals(inner, wanted, what, spoil, stepMs = null, checkedFiles = null) {
   const { session, clock, state, asked, close } = await open(inner, (name, times) => (spoiled(name) ? spoil(times) : ''));
   const same = await pumpUntil(session, clock, state, async () => await picture(session) === wanted, what, stepMs);
   check(`${what}: the good picture in the end`, same, `asked ${JSON.stringify([...asked].filter(([name]) => spoiled(name)))}, told ${JSON.stringify(await told(session)).slice(0, 400)}`);
+  if (checkedFiles) {
+    const retried = checkedFiles.filter((name) => (asked.get(name) ?? 0) > askersOf(name)).map((name) => [name, asked.get(name)]);
+    check(`${what}: no checked file is retried`, retried.length === 0, JSON.stringify(retried));
+  }
   close();
 }
 
@@ -362,14 +379,15 @@ async function thirdTry(inner, wanted, empty) {
 
 async function main() {
   writePage();
+  tlsInfo = certificate(join(stage, 'start'));
   const inner = await serve(stage);
   const { picture: wanted, fonts: whole } = await good(inner);
   check('the ring of the good page names every font', whole === 7, `${whole} of 7`);
   const empty = await absent(inner);
   const pages = [
     () => heals(inner, wanted, 'every file refused the first time', (times) => (times === 1 ? 'refuse' : '')),
-    () => heals(inner, wanted, 'every file late', () => 'late', lateMs),
-    () => heals(inner, wanted, 'every file in drops', () => 'drops', dropMs),
+    () => heals(inner, wanted, 'every file late', () => 'late', lateMs, files.map(({ file }) => file)),
+    () => heals(inner, wanted, 'every file in drops', () => 'drops', dropMs, loadFetchedFiles),
     () => thirdTry(inner, wanted, empty),
     () => photoLater(inner, wanted),
     () => noRecording(inner, empty),

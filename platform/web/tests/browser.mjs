@@ -271,7 +271,7 @@ function clockSource(channelName, origin, initialNow, assignedId) {
     const schedule = (fn, delay, args, every) => {
       const wait = Math.max(0, Number(delay) || 0);
       const id = nextId++;
-      const entry = { due: now + wait, fn: typeof fn === 'function' ? fn : () => {}, args, every };
+      const entry = { due: now + wait, delay: wait, fn: typeof fn === 'function' ? fn : () => {}, args, every };
       timers.set(id, entry);
       if (every === null && wait === 0) {
         queued.push(id);
@@ -298,10 +298,11 @@ function clockSource(channelName, origin, initialNow, assignedId) {
       }
       now = stop;
     };
-    const nextDue = () => {
+    const nextDue = (minDelay = 0) => {
       let best = null;
       for (const [id, entry] of timers) {
         if (entry.every === null && entry.due === now && queued.includes(id)) continue;
+        if (entry.delay < minDelay) continue;
         if (best === null || entry.due < best) best = entry.due;
       }
       return best;
@@ -350,7 +351,7 @@ function clockSource(channelName, origin, initialNow, assignedId) {
         advanceTo(data.to);
         channel.postMessage({ type: 'ack', seq: data.seq, from: workerId });
       } else if (data.type === 'due') {
-        channel.postMessage({ type: 'ack', seq: data.seq, from: workerId, due: nextDue() });
+        channel.postMessage({ type: 'ack', seq: data.seq, from: workerId, due: nextDue(data.minDelay ?? 0) });
       }
     };
     Object.defineProperty(self.performance, 'timeOrigin', { configurable: true, get: () => baseOrigin });
@@ -380,15 +381,15 @@ function clockSource(channelName, origin, initialNow, assignedId) {
       async advance(ms) {
         return clockApi.advanceTo(now + Math.max(0, Number(ms) || 0));
       },
-      async nextDue() {
-        const own = nextDue();
-        const fromWorkers = await sendToWorkers({ type: 'due' });
+      async nextDue(minDelay = 0) {
+        const own = nextDue(minDelay);
+        const fromWorkers = await sendToWorkers({ type: 'due', minDelay });
         if (fromWorkers === null) return own;
         if (own === null) return fromWorkers;
         return Math.min(own, fromWorkers);
       },
-      async advanceNext() {
-        const due = await clockApi.nextDue();
+      async advanceNext(minDelay = 0) {
+        const due = await clockApi.nextDue(minDelay);
         if (due === null) return null;
         return clockApi.advanceTo(due);
       },
@@ -435,8 +436,8 @@ export async function installClock(session, { origin = 1766000000000, channel = 
     now: () => evaluate(session, 'self.__juiClock.now()'),
     advance: (ms) => evaluate(session, `self.__juiClock.advance(${Number(ms)})`),
     advanceTo: (target) => evaluate(session, `self.__juiClock.advanceTo(${Number(target)})`),
-    nextDue: () => evaluate(session, 'self.__juiClock.nextDue()'),
-    advanceNext: () => evaluate(session, 'self.__juiClock.advanceNext()'),
+    nextDue: (minDelay = 0) => evaluate(session, `self.__juiClock.nextDue(${Number(minDelay)})`),
+    advanceNext: (minDelay = 0) => evaluate(session, `self.__juiClock.advanceNext(${Number(minDelay)})`),
     workers: () => evaluate(session, 'self.__juiClock.workers()'),
   };
 }
