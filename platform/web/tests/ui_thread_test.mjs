@@ -25,14 +25,17 @@ const layoutLimitReason = 'packages/overlay/src/anchored.c overlay_context_paint
 const plantedIterations = 100000;
 const splitIterations = 60000;
 const trials = 3;
-const restBlockLimit = restFrames * 4 + 20;
+const maxScrollAttempts = 5;
 const workBlockLimit = 100000;
+const dragBlockLimit = 90000;
+const glideBlockLimit = 100000;
 const blockLimits = {
-  rest: restBlockLimit,
-  drag: workBlockLimit,
-  glide: workBlockLimit,
-  arrival: workBlockLimit,
-  tap: workBlockLimit,
+  rest: 50,
+  drag: dragBlockLimit,
+  glide: glideBlockLimit,
+  scroll: dragBlockLimit + glideBlockLimit,
+  arrival: 3400,
+  tap: 7600,
   planted: workBlockLimit,
   split: workBlockLimit,
   empty: workBlockLimit,
@@ -52,7 +55,34 @@ const plantedLoopBody = `
       window.__juiPlantTotal = (first + second) | 0;
     }`;
 const allowedScripts = new Set(['js/main.js', 'js/a11y.js']);
-const allowedInlineFunctions = new Set(['juiStepFrame', 'juiTestArrivalWait']);
+const allowedInlineFunctions = new Set(['juiStepFrame', 'juiTestArrivalWait', 'juiTestTimer']);
+const timerWatchScript = `(() => {
+  const pending = new Set();
+  const nativeFn = /^\\s*function\\s*\\(\\)\\s*\\{\\s*\\[native code\\]\\s*\\}\\s*$/;
+  for (const kind of ['setTimeout', 'setInterval']) {
+    const real = self[kind].bind(self);
+    self[kind] = function (callback, delay = 0, ...args) {
+      if (typeof callback !== 'function') return real(callback, delay, ...args);
+      if (kind === 'setTimeout' && Number(delay) === 10000 && nativeFn.test(Function.prototype.toString.call(callback))) {
+        return real(callback, delay, ...args);
+      }
+      const id = real(function juiTestTimer(...passed) {
+        if (kind === 'setTimeout') pending.delete(id);
+        return callback.apply(this, passed);
+      }, delay, ...args);
+      pending.add(id);
+      return id;
+    };
+  }
+  for (const kind of ['clearTimeout', 'clearInterval']) {
+    const real = self[kind].bind(self);
+    self[kind] = function (id) {
+      pending.delete(id);
+      return real(id);
+    };
+  }
+  self.__juiPendingTimers = () => pending.size;
+})();`;
 const traceCategories = 'devtools.timeline,disabled-by-default-devtools.timeline,blink.user_timing,v8.execute';
 const pageWorkNames = new Set([
   'FunctionCall', 'EvaluateScript', 'v8.compile', 'V8.Execute', 'EventDispatch',
@@ -240,6 +270,9 @@ function workProblems(report) {
     if (report.functionCalls >= rowCount) problems.push(`script calls=${report.functionCalls} >= rows=${rowCount}`);
     if (count('TimerFire') >= rowCount) problems.push(`TimerFire=${count('TimerFire')} >= rows=${rowCount}`);
   }
+  if (report.name === 'glide' && report.functionCalls < glideFrames) {
+    problems.push(`glide too short: script calls=${report.functionCalls} < ${glideFrames}`);
+  }
   if (report.name === 'arrival') {
     if (count('EventDispatch') > 0) problems.push(`EventDispatch=${count('EventDispatch')}`);
     if (count('UpdateLayoutTree') >= rowCount) problems.push(`UpdateLayoutTree=${count('UpdateLayoutTree')} >= rows=${rowCount}`);
@@ -300,10 +333,12 @@ const touch = (session, type, points) => session.send('Input.dispatchTouchEvent'
 
 async function waitRest(session) {
   const drawn = 'jui.debug({ command: "trace" }).then(({ frames }) => frames.length)';
+  const pending = 'self.__juiPendingTimers()';
   await until(session, async () => {
+    if (await evaluate(session, pending)) return false;
     if (await evaluate(session, drawn)) return false;
     await frames(session, 5);
-    return (await evaluate(session, drawn)) === 0;
+    return (await evaluate(session, pending)) === 0 && (await evaluate(session, drawn)) === 0;
   }, 'the page at rest');
 }
 
@@ -323,6 +358,7 @@ async function main() {
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     await session.send('Profiler.enable');
     await session.send('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
+    await session.send('Page.addScriptToEvaluateOnNewDocument', { source: timerWatchScript });
     await session.send('Page.navigate', { url: `${origin}/plain/index.html?debug${webgl ? '' : '&adapter=swiftshader'}&protocol=protocol.wasm&stream=ui_thread/rows.jsonl` });
     await until(session, 'window.juiReady ? "x" : null', 'page');
     await until(session, 'window.juiReady.then(() => true)', 'jui');
@@ -373,33 +409,41 @@ async function main() {
         requestAnimationFrame(juiStepFrame);
       })`), true));
 
-      const rowBefore = await evaluate(session, lowestRow);
-      await session.send('Profiler.takePreciseCoverage');
-      const scrollFrom = session.events.length;
-      await session.send('Tracing.start', { transferMode: 'ReportEvents', categories: traceCategories });
-      await evaluate(session, 'performance.mark("jui-start-scroll"); true');
-      await frames(session, 2);
-      await touch(session, 'touchStart', [[195, 700]]);
-      for (let step = 1; step <= dragSteps; step++) {
-        await touch(session, 'touchMove', [[195, 700 - step * 35]]);
-        await frames(session, 1);
+      let rowBefore;
+      let rowAfter;
+      let dragReport;
+      let glideReport;
+      for (let attempt = 1; attempt <= maxScrollAttempts; attempt++) {
+        rowBefore = await evaluate(session, lowestRow);
+        await session.send('Profiler.takePreciseCoverage');
+        const scrollFrom = session.events.length;
+        await session.send('Tracing.start', { transferMode: 'ReportEvents', categories: traceCategories });
+        await evaluate(session, 'performance.mark("jui-start-scroll"); true');
+        await frames(session, 2);
+        await touch(session, 'touchStart', [[195, 700]]);
+        for (let step = 1; step <= dragSteps; step++) {
+          await touch(session, 'touchMove', [[195, 700 - step * 35]]);
+          await frames(session, 1);
+        }
+        await evaluate(session, 'performance.mark("jui-split-glide"); true');
+        const dragCoverageReply = await session.send('Profiler.takePreciseCoverage');
+        await touch(session, 'touchEnd', []);
+        await frames(session, glideFrames);
+        await frames(session, 2);
+        await evaluate(session, 'performance.mark("jui-end-scroll"); true');
+        await session.send('Tracing.end');
+        await session.waitEvent('Tracing.tracingComplete', scrollFrom, 'tracing complete for scroll');
+        const glideCoverageReply = await session.send('Profiler.takePreciseCoverage');
+        const scrollEvents = session.events.splice(scrollFrom).filter((event) => event.method === 'Tracing.dataCollected').flatMap((event) => event.params.value || []);
+        await waitRest(session);
+        rowAfter = await evaluate(session, lowestRow);
+        dragReport = { ...analyzeTrace(scrollEvents, 'drag', 'jui-start-scroll', 'jui-split-glide'), coverage: summarizeCoverage(dragCoverageReply.result?.result || []) };
+        glideReport = { ...analyzeTrace(scrollEvents, 'glide', 'jui-split-glide', 'jui-end-scroll'), coverage: summarizeCoverage(glideCoverageReply.result?.result || []) };
+        if (glideReport.functionCalls >= glideFrames) break;
+        console.log(`trial ${trial} attempt ${attempt}/${maxScrollAttempts}: glide lost (script calls=${glideReport.functionCalls} < ${glideFrames}, totalBlock=${glideReport.coverage.totalBlockCount})`);
       }
-      await evaluate(session, 'performance.mark("jui-split-glide"); true');
-      const dragCoverageReply = await session.send('Profiler.takePreciseCoverage');
-      await touch(session, 'touchEnd', []);
-      await frames(session, glideFrames);
-      await frames(session, 2);
-      await evaluate(session, 'performance.mark("jui-end-scroll"); true');
-      await session.send('Tracing.end');
-      await session.waitEvent('Tracing.tracingComplete', scrollFrom, 'tracing complete for scroll');
-      const glideCoverageReply = await session.send('Profiler.takePreciseCoverage');
-      const scrollEvents = session.events.splice(scrollFrom).filter((event) => event.method === 'Tracing.dataCollected').flatMap((event) => event.params.value || []);
-      await waitRest(session);
-      const rowAfter = await evaluate(session, lowestRow);
       check(`trial ${trial}: drag and glide moved the rows`, rowAfter !== rowBefore, `${rowBefore} -> ${rowAfter}`);
       console.log(`rows: ${rowBefore} -> ${rowAfter}`);
-      const dragReport = { ...analyzeTrace(scrollEvents, 'drag', 'jui-start-scroll', 'jui-split-glide'), coverage: summarizeCoverage(dragCoverageReply.result?.result || []) };
-      const glideReport = { ...analyzeTrace(scrollEvents, 'glide', 'jui-split-glide', 'jui-end-scroll'), coverage: summarizeCoverage(glideCoverageReply.result?.result || []) };
       printReport(dragReport);
       printReport(glideReport);
       seen.drag.push(dragReport);
@@ -439,9 +483,30 @@ async function main() {
       console.log(`page thread, ${name}: ${detail}`);
       check(`${name}: page thread runs only allowed input/a11y work across ${trials} trials`, problems.length === 0, detail);
     }
-    const scrollTotals = seen.drag.map((report, index) => report.coverage.totalBlockCount + seen.glide[index].coverage.totalBlockCount);
+    const scrollReports = seen.drag.map((report, index) => ({
+      name: 'scroll',
+      counts: new Map(),
+      badCalls: [],
+      badEvaluates: [],
+      functionCalls: report.functionCalls + seen.glide[index].functionCalls,
+      coverage: {
+        totalBlockCount: report.coverage.totalBlockCount + seen.glide[index].coverage.totalBlockCount,
+        scriptBlockCount: report.coverage.scriptBlockCount + seen.glide[index].coverage.scriptBlockCount,
+        maxBlockCount: Math.max(report.coverage.maxBlockCount, seen.glide[index].coverage.maxBlockCount),
+        maxBlockLabel: report.coverage.maxBlockCount >= seen.glide[index].coverage.maxBlockCount
+          ? report.coverage.maxBlockLabel
+          : seen.glide[index].coverage.maxBlockLabel,
+      },
+    }));
+    const scrollProblems = scrollReports.flatMap((report, index) => workProblems(report).map((problem) => `trial ${index + 1}: ${problem}`));
+    const scrollTotals = scrollReports.map((report) => report.coverage.totalBlockCount);
     const scrollMax = Math.max(...scrollTotals);
-    console.log(`page thread, scroll: totalBlock=[${scrollTotals.join(', ')}] max=${scrollMax} suggestedLimit=${Math.min(workBlockLimit, Math.ceil(scrollMax * 1.5))}`);
+    const scrollSuggested = Math.ceil(scrollMax * 1.5);
+    const scrollDetail = scrollProblems.length
+      ? `${scrollProblems.join('; ')}; totalBlock=[${scrollTotals.join(', ')}] max=${scrollMax} limit=${blockLimits.scroll} suggestedLimit=${scrollSuggested}`
+      : `totalBlock=[${scrollTotals.join(', ')}] max=${scrollMax} limit=${blockLimits.scroll} suggestedLimit=${scrollSuggested}`;
+    console.log(`page thread, scroll: ${scrollDetail}`);
+    check(`scroll: page thread stays below the summed block budget across ${trials} trials`, scrollProblems.length === 0, scrollDetail);
 
     await session.send('Page.navigate', { url: `${origin}/planted/index.html?debug${webgl ? '' : '&adapter=swiftshader'}&protocol=protocol.wasm&stream=ui_thread/rows.jsonl` });
     await until(session, 'window.juiReady ? "x" : null', 'planted page');
@@ -485,6 +550,89 @@ async function main() {
       const caught = workProblems(simulated).some((problem) => problem.startsWith('block count='));
       check(`self-test: ${name} rejects the measured 100,000-round loop coverage from js/main.js`, caught, `${plantedReport.coverage.totalBlockCount}`);
     }
+    const scrollWithPlanted = {
+      name: 'scroll',
+      counts: new Map(),
+      badCalls: [],
+      badEvaluates: [],
+      functionCalls: 0,
+      coverage: { ...plantedReport.coverage, totalBlockCount: scrollMax + plantedReport.coverage.totalBlockCount },
+    };
+    check('self-test: scroll rejects the measured scroll plus the 100,000-round loop',
+      workProblems(scrollWithPlanted).some((problem) => problem.startsWith('block count=')),
+      `${scrollWithPlanted.coverage.totalBlockCount} >= ${blockLimits.scroll}`);
+    const limitSample = (name, totalBlockCount, functionCalls = name === 'glide' ? glideFrames : 0) => ({
+      name,
+      counts: new Map(),
+      badCalls: [],
+      badEvaluates: [],
+      functionCalls,
+      coverage: { totalBlockCount, scriptBlockCount: 0, maxBlockCount: totalBlockCount, maxBlockLabel: 'sample' },
+    });
+    const limitChecks = [
+      ['rest', 49, 55],
+      ['drag', 89999, 95000],
+      ['glide', 99999, 100000],
+      ['scroll', blockLimits.scroll - 1, blockLimits.scroll],
+      ['arrival', 3399, 50000],
+      ['tap', 7599, 50000],
+    ];
+    for (const [name, passCount, failCount] of limitChecks) {
+      const passProblems = workProblems(limitSample(name, passCount));
+      const failProblems = workProblems(limitSample(name, failCount));
+      check(`self-test: ${name} enforces block limit ${blockLimits[name]}`,
+        passProblems.length === 0 && failProblems.some((problem) => problem.startsWith('block count=')),
+        JSON.stringify({ passCount, passProblems, failCount, failProblems }));
+    }
+    const lostGlideProblems = workProblems(limitSample('glide', 4247, 6));
+    const fullGlideProblems = workProblems(limitSample('glide', 4247, glideFrames));
+    check('self-test: glide rejects fewer than 30 frames of work',
+      lostGlideProblems.some((problem) => problem.startsWith('glide too short:')) && fullGlideProblems.length === 0,
+      JSON.stringify({ lostGlideProblems, fullGlideProblems }));
+    const fakeTimers = new Map();
+    let nextFakeTimer = 1;
+    const timeoutKey = 'setTimeout';
+    const intervalKey = 'setInterval';
+    const clearTimeoutKey = 'clearTimeout';
+    const clearIntervalKey = 'clearInterval';
+    const fakeSelf = {
+      [timeoutKey](callback, delay, ...args) {
+        const id = nextFakeTimer++;
+        fakeTimers.set(id, { callback, delay, args });
+        return id;
+      },
+      [intervalKey](callback, delay, ...args) {
+        const id = nextFakeTimer++;
+        fakeTimers.set(id, { callback, delay, args, repeat: true });
+        return id;
+      },
+      [clearTimeoutKey](id) { fakeTimers.delete(id); },
+      [clearIntervalKey](id) { fakeTimers.delete(id); },
+    };
+    new Function('self', timerWatchScript)(fakeSelf);
+    const nativeResolve = Promise.resolve.bind();
+    const nativeId = fakeSelf[timeoutKey](nativeResolve, 10000, false);
+    const pendingAfterNative = fakeSelf.__juiPendingTimers();
+    let receivedArgs = '';
+    const jsTimeoutId = fakeSelf[timeoutKey]((first, second) => { receivedArgs = `${first}:${second}`; }, 501, 'a', 2);
+    const clearedTimeoutId = fakeSelf[timeoutKey](() => {}, 100);
+    const intervalId = fakeSelf[intervalKey](() => {}, 10000);
+    const pendingAll = fakeSelf.__juiPendingTimers();
+    fakeSelf[clearTimeoutKey](clearedTimeoutId);
+    const pendingAfterClear = fakeSelf.__juiPendingTimers();
+    const firedTimeout = fakeTimers.get(jsTimeoutId);
+    firedTimeout.callback(...firedTimeout.args);
+    const pendingAfterTimeoutFire = fakeSelf.__juiPendingTimers();
+    const firedInterval = fakeTimers.get(intervalId);
+    firedInterval.callback(...firedInterval.args);
+    const pendingAfterIntervalFire = fakeSelf.__juiPendingTimers();
+    fakeSelf[clearIntervalKey](intervalId);
+    const pendingAfterIntervalClear = fakeSelf.__juiPendingTimers();
+    check('self-test: timer watcher tracks page timers and ignores native 10s probe fallback',
+      fakeTimers.get(nativeId)?.callback === nativeResolve && receivedArgs === 'a:2' && pendingAfterNative === 0
+        && pendingAll === 3 && pendingAfterClear === 2 && pendingAfterTimeoutFire === 1
+        && pendingAfterIntervalFire === 1 && pendingAfterIntervalClear === 0,
+      JSON.stringify({ receivedArgs, pendingAfterNative, pendingAll, pendingAfterClear, pendingAfterTimeoutFire, pendingAfterIntervalFire, pendingAfterIntervalClear }));
     const evalEvents = (url) => [
       { name: 'jui-start-eval', pid: 1, tid: 1, ts: 0, dur: 1 },
       { name: 'RunTask', pid: 1, tid: 1, ph: 'X', ts: 10, dur: 10 },
