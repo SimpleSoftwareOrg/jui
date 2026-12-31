@@ -169,10 +169,9 @@ static void a_mouse_press_is_carried_too(ctest_t *test) {
     static const Page next = {"two", "Button", "shifts", "go_shifts", false};
     start();
     uint32_t top = button_top();
-    kit_pointer_at(&engine, records_pointer_down, (KitPlace){across, top, now + frame_us});
-    step(frame_us);
     replaced_by(&next);
-    kit_pointer_at(&engine, records_pointer_up, (KitPlace){across, top, now + tap_us});
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){across, top, now + frame_us});
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){across, top, now + frame_us + tap_us});
     step(tap_us);
     CHECK_EQ_U64(test, sent("go_shifts"), 1);
     quiet(test);
