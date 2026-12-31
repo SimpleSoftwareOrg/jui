@@ -890,7 +890,7 @@ function startProtocol(session, protocol) {
 function nextFrame(call, now) {
   let late;
   const give = (own) => call?.(own, clearTimeout(late), call = null); // the function is read before it is cleared
-  const wait = (run) => call && (document.hidden ? whenBack(wait) : run ? give(run) : (late = setTimeout(wait, 40, 1), requestAnimationFrame(() => give())));
+  const wait = (run) => call && (document.hidden ? whenBack(wait) : run ? give(wait) : (late = setTimeout(wait, 40, 1), requestAnimationFrame(give)));
   wait(now);
 }
 

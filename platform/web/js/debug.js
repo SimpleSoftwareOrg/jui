@@ -105,9 +105,8 @@ function setClock(state, { at, behind = 0, origin }) {
   state.clockShift = 0;
   performance.now = () => at ?? realNow() + shift - behind;
   if (!state.clockRaf) {
-    const raf = state.raf;
-    state.clockRaf = raf;
-    state.raf = (callback) => raf(() => callback());
+    const raf = state.clockRaf = state.raf;
+    state.raf = (callback) => raf((stamp) => callback(stamp > 0 ? 0 : stamp));
   }
 }
 

@@ -219,6 +219,32 @@ wake({
 });
 assert.deepEqual(stamped, [13000]);
 
+const { run: debugRun } = await import('../js/debug.js');
+
+// What the debug page puts around a frame hands on what the frame came with: the browser's stamp, or the message of a frame taken without it.
+const wrapped = async (wrap, given) => {
+  const got = [];
+  const state = { framesRun: 0, drawnCount: 0, scheduled: true, exports: {}, frameBatch: { frame: nothing }, raf: (callback) => callback(given) };
+  await wrap(state);
+  state.raf((stamp) => got.push(stamp));
+  if (state.still) await debugRun(state, { command: 'still', on: false });
+  return got;
+};
+const message = { type: 'raf' };
+const holdStill = (state) => {
+  const held = debugRun(state, { command: 'still', on: true });
+  state.raf(nothing);
+  return held;
+};
+for (const given of [12.5, message]) {
+  assert.deepEqual(await wrapped((state) => debugRun(state, { command: 'trace' }), given), [given], 'a traced frame');
+  assert.deepEqual(await wrapped(holdStill, given), [given], 'a frame that was held');
+}
+const { now: realNow } = performance;
+const pinned = (state) => debugRun(state, { command: 'clock', at: 7, origin: 0 });
+assert.deepEqual([await wrapped(pinned, 12.5), await wrapped(pinned, message)], [[0], [message]], 'a pinned clock takes the stamp away and leaves the message');
+performance.now = realNow;
+
 // The agent's text and a key that reach one frame: the agent's is read first, and the answer to the page says that the key was read.
 const readerOf = (bytes) => ({ arm: nothing, drain: (into) => { const length = bytes.length; into.set(bytes); bytes = new Uint8Array(0); return length; } });
 const [agent, person] = [new RecordBatch(4096), new RecordBatch(4096)];

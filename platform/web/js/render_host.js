@@ -532,7 +532,7 @@ function frame(state, stamp) {
   state.scheduled = false;
   if (state.holdsFrame) return;
   const tick = now();
-  state.frameBatch.frame(Math.round((stamp > 0 ? stamp : performance.now()) * 1000) + state.clockShift, Math.round(tick), ++state.framesRun);
+  state.frameBatch.frame(Math.round((stamp || performance.now()) * 1000) + state.clockShift, Math.round(tick), ++state.framesRun);
   put(state, state.frameBatch.take());
   collect(state);
   deliver(state);
@@ -577,14 +577,14 @@ export function wake(state) {
   clearTimeout(state.wakeTimer);
   if (state.scheduled) return;
   state.scheduled = true;
-  state.raf((stamp, late) => late ? drained(state).then(() => frame(state)) : frame(state, stamp));
+  state.raf((stamp) => !stamp || stamp > 0 ? frame(state, stamp) : drained(state).then(frame));
 }
 
 // The browser holds its animation frames back while the graphics chip is behind: a frame taken without it waits for those already handed over,
 // or they would pile up. Not for longer than 500 ms: the answer too can fail to come.
 const drained = (state) => new Promise((resolve) => {
-  const late = setTimeout(resolve, 500);
-  Promise.resolve(state.gpu.device?.queue.onSubmittedWorkDone()).then(() => resolve(clearTimeout(late)));
+  const late = setTimeout(resolve, 500, state);
+  Promise.resolve(state.gpu.device?.queue.onSubmittedWorkDone()).then(() => resolve(state, clearTimeout(late)));
 });
 
 // Theme (docs/web-driver.md): config.theme (ant, material, work) and config.density (touch, comfortable, compact), before the first record.
@@ -835,14 +835,11 @@ const fromPage = (type, now) => {
 // The browser can fail to give a worker the frame it asked for, and as `wake` asks for one at a time the page would stand still for good (#1700).
 // So the page answers at once once `frameOwed` ms have passed (seen on phones), and then on its own frames until the worker's come again. Out of sight neither comes.
 const frameOwed = 40;
-let owed = false;
+let owed;
 
 function nextFrame(call) {
-  const give = (stamp, page) => call?.(stamp, page, clearTimeout(late), call = null);
-  const late = owed ? (fromPage('raf').then((data) => give(data?.stamp, 1)), 0) : setTimeout(() => {
-    owed = true;
-    fromPage('raf', 1).then((data) => give(data?.stamp, 1));
-  }, frameOwed);
+  const give = (page) => call?.(page, clearTimeout(late), call = null); // a stamp, or the page's message
+  const late = owed ? fromPage('raf').then(give) : setTimeout(() => fromPage('raf', owed = true).then(give), frameOwed);
   requestAnimationFrame((stamp) => give(stamp, owed = false));
 }
 
