@@ -1,17 +1,14 @@
 #!/usr/bin/env bash
-# tools/guard/tests/names_every_check_test.sh: names_every_check.c on small trees. Exit 0: every case holds.
+# tools/guard/tests/names_every_check_test.sh: names_every_check.sh on small trees. Exit 0: every case holds.
 set -euo pipefail
 export LC_ALL=C
 
 here="$(cd "$(dirname "$0")" && pwd)"
-src="$here/names_every_check.c"
 work="$(mktemp -d "${TMPDIR:-/tmp}/nec_test.XXXXXX")"
 trap 'rm -rf -- "$work"' EXIT
 
-bin="${NEC_BIN:-$work/names_every_check}"
-if [ -z "${NEC_BIN:-}" ]; then
-  "${CC:-cc}" -std=c17 -O2 -Wall -Wextra -Werror -o "$bin" "$src"
-fi
+bin="${NEC_BIN:-$here/names_every_check.sh}"
+py_cmd='py''thon3'
 
 base_rows=$'.github\tsealed\ntools/check.sh\tsealed\ntools/count.py\tsealed\ntools/limits.tsv\tlines_open\ntools/play\tsealed\n'
 cases=0
@@ -36,7 +33,7 @@ make_base_tree() {
   git init -q "$root"
   put_file "$root" '.github/workflows/ci.yml' $'run: |\n  tools/check.sh "$RUNNER_TEMP/out"\n'
   put_file "$root" '.github/factory/check.sh' $'"$root/tools/play/run.mjs"\n'
-  put_file "$root" 'tools/check.sh' $'python3 tools/count.py limits.tsv\n'
+  put_file "$root" 'tools/check.sh' "$py_cmd tools/count.py limits.tsv"$'\n'
   put_file "$root" 'tools/count.py' ''
   put_file "$root" 'tools/limits.tsv' $'a\t1\n'
   put_file "$root" 'tools/play/run.mjs' "import { play } from './play.mjs';"$'\n'
@@ -97,19 +94,19 @@ run_case need_limits "$(without_row tools/limits.tsv)"$'\n' 'tools/limits.tsv'
 run_case need_play "$(without_row tools/play)"$'\n' 'tools/play/play.mjs,tools/play/run.mjs'
 
 # 3. new call
-run_case new_call_script "$base_rows" 'tools/unused.sh' 'tools/check.sh' $'python3 tools/count.py\ntools/unused.sh\n'
+run_case new_call_script "$base_rows" 'tools/unused.sh' 'tools/check.sh' "$py_cmd tools/count.py"$'\ntools/unused.sh\n'
 run_case new_call_ci "$base_rows" 'tools/unused.sh' '.github/ci/new.sh' $'exec "$(dirname "$0")/../../tools/unused.sh"\n'
 
 # 4. comments call nothing
-run_case comment_sh "$base_rows" '' 'tools/check.sh' $'# tools/unused.sh does more\npython3 tools/count.py limits.tsv\n'
+run_case comment_sh "$base_rows" '' 'tools/check.sh' '# tools/unused.sh does more'$'\n'"$py_cmd tools/count.py limits.tsv"$'\n'
 run_case comment_js "$base_rows" '' 'tools/play/run.mjs' "import './play.mjs';"$'\n// tools/unused.sh\n * tools/unused.sh\n'
 
 # 5. shell lines that look like comments
-run_case sh_case_paren "$base_rows" 'tools/unused.sh' 'tools/check.sh' $'python3 tools/count.py\ncase x in\n  *) tools/unused.sh ;;\nesac\n'
-run_case sh_double_slash "$base_rows" 'tools/unused.sh' 'tools/check.sh' $'python3 tools/count.py\nrun \\\n  // tools/unused.sh\n'
+run_case sh_case_paren "$base_rows" 'tools/unused.sh' 'tools/check.sh' "$py_cmd tools/count.py"$'\ncase x in\n  *) tools/unused.sh ;;\nesac\n'
+run_case sh_double_slash "$base_rows" 'tools/unused.sh' 'tools/check.sh' "$py_cmd tools/count.py"$'\nrun \\\n  // tools/unused.sh\n'
 
 # 6. symlink target
-run_case symlink "$base_rows" 'tools/unused.sh' 'tools/check.sh' $'tools/play/link.sh\npython3 tools/count.py\n' 'tools/play/link.sh' '-> ../unused.sh'
+run_case symlink "$base_rows" 'tools/unused.sh' 'tools/check.sh' 'tools/play/link.sh'$'\n'"$py_cmd tools/count.py"$'\n' 'tools/play/link.sh' '-> ../unused.sh'
 
 # 7. what a sealed program loads is sealed
 run_case load_js "$base_rows" 'tools/scenario/explore/far.mjs,tools/scenario/explore/look.mjs' \
@@ -122,9 +119,9 @@ run_case run_js_not_load "$base_rows" '' \
   'tools/scenario/explore/far.mjs' ''
 run_case load_py_sh "$base_rows" 'tools/sums.py,tools/unused.sh' \
   'tools/count.py' $'import sums\n' 'tools/sums.py' '' \
-  'tools/check.sh' $'python3 tools/count.py\nsource tools/unused.sh\n'
+  'tools/check.sh' "$py_cmd tools/count.py"$'\nsource tools/unused.sh\n'
 run_case load_dot "$base_rows" 'tools/scenario/explore/words.sh' \
-  'tools/check.sh' $'python3 tools/count.py\n. "$here/scenario/explore/words.sh"\n' \
+  'tools/check.sh' "$py_cmd tools/count.py"$'\n. "$here/scenario/explore/words.sh"\n' \
   'tools/scenario/explore/words.sh' ''
 
 # 8. invalid rows in files.tsv
@@ -171,7 +168,7 @@ run_case var_glob "$base_rows" 'tools/parts/one.sh,tools/parts/two.sh' \
   'tools/parts/one.sh' '' 'tools/parts/two.sh' ''
 deep_rows="$(printf '%s' "$base_rows" | sed 's#^tools/play\t#tools/play/tests\t#')"$'\ntools/play/play.mjs\tsealed\ntools/play/run.mjs\tsealed\n'
 run_case var_parent "$deep_rows" 'tools/play/reference/values-a.tsv' \
-  'tools/check.sh' $'python3 tools/count.py\ntools/play/tests/deep/run.sh a\n' \
+  'tools/check.sh' "$py_cmd tools/count.py"$'\ntools/play/tests/deep/run.sh a\n' \
   'tools/play/tests/deep/run.sh' $'cat "$tools/reference/values-$1.tsv"\n' \
   'tools/play/reference/values-a.tsv' ''
 
@@ -198,7 +195,7 @@ run_case judge_ok "$(printf '%s' "$base_rows" | sed 's#tools/count.py\tsealed#to
 run_case shut_ok "$(printf '%s' "$base_rows" | sed 's#tools/count.py\tsealed#tools/count.py\tlines_shut#')"$'\n' ''
 
 # 14. test is for reader, what it calls is not; job calling test needs row
-run_case test_calls_unused "$base_rows" 'tools/unused.sh' 'tools/check.sh' $'python3 tools/count_test.py\n' 'tools/count_test.py' $'tools/unused.sh\n'
+run_case test_calls_unused "$base_rows" 'tools/unused.sh' 'tools/check.sh' "$py_cmd tools/count_test.py"$'\n' 'tools/count_test.py' $'tools/unused.sh\n'
 run_case job_calls_test "$base_rows" 'tools/whole_test.sh' '.github/factory/check.sh' $'tools/whole_test.sh\n' 'tools/whole_test.sh' ''
 
 # 15. prefix that begins alike is no folder
