@@ -168,6 +168,7 @@ function load_all(    line, ok, idx, depth, base, dir, tab, src, dst, resolved) 
 }
 function load_pack(    line, ok, cur_name, is_c, held) {
   while ((ok = (getline line < (work "/pack.txt"))) > 0) {
+    if (line == "") continue
     if (substr(line, 1, 1) != " ") { cur_name = substr(line, 3); is_c = (cur_name ~ /\.c$/); held = ""; continue }
     line = substr(line, 2)
     if (!(cur_name in file_first)) { file_first[cur_name] = 1; if (substr(line, 1, 2) == "#!") has_shebang[cur_name] = 1 }

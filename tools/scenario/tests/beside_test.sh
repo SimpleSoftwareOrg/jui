@@ -66,7 +66,7 @@ int __wrap_kill(pid_t pid, int sig) {
     int out = open(log, O_WRONLY | O_CREAT | O_APPEND, 0644);
     if (out >= 0) {
       int len = snprintf(line, sizeof(line), "%ld %s %ld\n", (long)pid, parent, (long)getpid());
-      if (len > 0) (void)write(out, line, (size_t)len);
+      if (len <= 0 || write(out, line, (size_t)len) != len) abort();
       close(out);
     }
   }

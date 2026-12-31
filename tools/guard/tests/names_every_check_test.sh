@@ -236,4 +236,20 @@ run_case import_over_two_lines "$base_rows" 'tools/scenario/explore/look.mjs' \
 run_case from_over_a_comment "$base_rows" 'tools/scenario/explore/look.mjs' \
   'tools/play/run.mjs' $'export { x } from\n  // the looks\n  \'../scenario/explore/look.mjs\';\n' 'tools/scenario/explore/look.mjs' ''
 
+# 22. more files than one command takes, none with an end of its last line: each keeps its own words
+many_root="$work/many"
+make_base_tree "$many_root"
+mkdir -p "$many_root/tools/play/many" "$many_root/tools/gone"
+long_name="$(printf 'n%.0s' $(seq 200))"
+: > "$work/many.want"
+for ((idx = 1000; idx < 1800; idx++)); do
+  printf 'echo\ntools/gone/word%s.sh' "$idx" > "$many_root/tools/play/many/$long_name$idx.sh"
+  : > "$many_root/tools/gone/word$idx.sh"
+  ((idx % 2)) || { printf 'tools/play/many/%s%s.sh\n' "$long_name" "$idx" >> "$many_root/tools/check.sh"; printf 'tools/gone/word%s.sh\n' "$idx" >> "$work/many.want"; }
+done
+"$bin" "$many_root" > "$work/out" 2> "$work/err" && fail 'many_files: returned 0'
+[ ! -s "$work/err" ] || fail "many_files: unexpected stderr: $(cat "$work/err")"
+sed -n 's|^\(tools/gone/[^:]*\):.*|\1|p' "$work/out" | cmp -s - "$work/many.want" || fail 'many_files: a file got the words of another one'
+cases=$((cases + 1))
+
 echo "names_every_check_test: ok ($cases cases)"
