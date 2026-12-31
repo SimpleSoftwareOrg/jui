@@ -21,11 +21,13 @@ build() { # build PLATFORM PATTERN...
 }
 case "$target" in
   linux)
-    mapfile -t extra < <(python3 -I "$here/../../tools/facts_rules/check.py" --extra)
+    extra_text="$("$here/../../tools/facts_rules/check.sh" --extra)" || exit $?
+    [ -n "$extra_text" ] || { echo "build: no extra targets from facts_rules" >&2; exit 1; }
+    mapfile -t extra <<< "$extra_text"
     build linux_release //... "${extra[@]}"
     build linux_san //...
     if [ "$code" = 0 ]; then # both, so that a finding does not hide a failed test
-      python3 -I "$here/../../tools/facts_rules/check.py" "$out.linux_release.listing" "$out.facts_rules" || code=$?
+      "$here/../../tools/facts_rules/check.sh" "$out.linux_release.listing" "$out.facts_rules" || code=$?
       "$here/results.sh" "$out".linux_*.listing || { status=$?; [ "$code" != 0 ] || code=$status; }
     fi
     ;;
