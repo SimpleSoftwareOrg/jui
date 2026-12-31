@@ -1,4 +1,6 @@
+// The accessibility mirror's file comes after the first picture, and what waited for it goes in turns. The clock and the timers are the test's.
 import assert from 'node:assert/strict';
+import { ownTimers, time, turn } from './own_timers.mjs';
 
 const listeners = () => ({
   addEventListener() {},
@@ -10,14 +12,12 @@ let rectTop = 0;
 let textareaRef = null;
 const viewListeners = [];
 let hostRef = null;
-let fakeOffset = 0;
-let nodeCost = 0;
-let captureZeroTimers = false;
-const zeroTimers = [];
-const realNow = performance.now.bind(performance);
-const realSetTimeout = globalThis.setTimeout;
-const realClearTimeout = globalThis.clearTimeout;
-let nextTimerId = 1;
+let hostCame;
+const mirror = new Promise((resolve) => { hostCame = resolve; });
+let nodeCost = 0; // the time that one row takes
+let written = 0;
+const timers = ownTimers();
+timers.install();
 
 function makeNode(tag) {
   const attrs = new Map();
@@ -40,8 +40,8 @@ function makeNode(tag) {
     offsetWidth: 300,
     isContentEditable: false,
     setAttribute(name, value) {
-      if (name === 'data-jui-a11y') hostRef = node;
-      if (name === 'tabindex') fakeOffset += nodeCost;
+      if (name === 'data-jui-a11y') hostCame(hostRef = node);
+      if (name === 'tabindex') { written += 1; time.now += nodeCost; }
       attrs.set(name, String(value));
     },
     getAttribute(name) { return attrs.has(name) ? attrs.get(name) : null; },
@@ -141,21 +141,6 @@ Object.defineProperty(globalThis, 'navigator', {
   value: { onLine: true, userAgent: '', platform: 'Linux', maxTouchPoints: 5 },
 });
 
-performance.now = () => realNow() + fakeOffset;
-globalThis.setTimeout = (fn, delay = 0, ...args) => {
-  if (captureZeroTimers && delay === 0) {
-    const id = nextTimerId++;
-    zeroTimers.push({ id, fn: () => fn(...args) });
-    return id;
-  }
-  return realSetTimeout(fn, delay, ...args);
-};
-globalThis.clearTimeout = (id) => {
-  const idx = zeroTimers.findIndex((entry) => entry.id === id);
-  if (idx >= 0) zeroTimers.splice(idx, 1);
-  else realClearTimeout(id);
-};
-
 const { flag, roles, startJui } = await import('../js/main.js');
 const buttonRole = roles.indexOf('button');
 const dialogRole = roles.indexOf('dialog');
@@ -189,15 +174,16 @@ viewListeners.forEach((fn) => fn());
 assert.equal(rectReads, 1, 'empty Uint8Array before a11y.js loads resets box cache and re-places editor');
 assert.equal(textareaRef.style.top, '70px', 'editor moves to updated canvas box before a11y.js loads');
 
-await new Promise((resolve) => realSetTimeout(resolve, 60));
+// Whoever asked for the file before has it when the test has it, by either name (query in main.js).
+timers.run(60);
+await Promise.all([import('../js/a11y.js'), import('../js/a11y.js?1')]);
+await turn();
 assert.equal(Boolean(hostRef), false, 'a11y.js must not load before the first drawn message');
 
-captureZeroTimers = true;
 nodeCost = 1.5;
 renderWorker.onmessage({ data: { type: 'drawn' } });
-for (let tries = 0; tries < 50 && !hostRef; tries++) await new Promise((resolve) => realSetTimeout(resolve, 10));
-await new Promise((resolve) => realSetTimeout(resolve, 10));
-assert.ok(hostRef, 'a11y.js loads after drawn');
+await mirror;
+await turn();
 
 const findId = (id) => hostRef.children.find((child) => child.id === `jui-node-${id}`);
 assert.ok(findId(1), 'urgent dialog from queued update mounts immediately when a11y.js arrives');
@@ -206,21 +192,14 @@ const mountedSync = hostRef.children.filter((child) => Number(child.dataset.id) 
 assert.equal(Math.max(...seenByHost), 0, 'no row stands yet');
 assert.equal(mountedSync, 0, `queued non-urgent updates must not drain synchronously in one microtask (mounted ${mountedSync})`);
 
-let maxTurnMs = 0;
-for (let guard = 0; guard < 50 && zeroTimers.length; guard++) {
-  const due = zeroTimers.splice(0);
-  const start = fakeOffset;
-  due.forEach(({ fn }) => fn());
-  maxTurnMs = Math.max(maxTurnMs, fakeOffset - start);
-}
-assert.ok(maxTurnMs <= 4, `expected each drain turn <= 4 ms, saw ${maxTurnMs.toFixed(2)} ms`);
+let most = 0;
+for (let before = written; timers.next(); before = written) most = Math.max(most, written - before);
+assert.ok(most > 0 && most <= 2, `2 rows are the 2 ms of a turn: one drained ${most}`);
 assert.equal(hostRef.children.filter((child) => Number(child.dataset.id) >= 100).length, 10, 'all queued rows mount after drain');
 assert.equal(findId(50)?.style.top, '99px', 'queued updates coalesce in order');
 assert.equal(seenByHost.at(-1), 10, 'the host is told once more when everything that waited stands: it may show its page only then');
 
 jui.stop();
-performance.now = realNow;
-globalThis.setTimeout = realSetTimeout;
-globalThis.clearTimeout = realClearTimeout;
-console.log('ok   a11y.js loads only after drawn and drains queued updates in <= 4 ms turns');
+timers.restore();
+console.log('ok   a11y.js loads only after drawn and drains queued updates in turns of at most 2 rows');
 process.exit(0);

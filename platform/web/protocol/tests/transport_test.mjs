@@ -1,16 +1,22 @@
 // node --experimental-websocket platform/web/protocol/tests/transport_test.mjs PROTOCOL_WASM [TRANSPORT_JS]: transport.js (or TRANSPORT_JS,
 // e.g. its minified form) against the protocol wasm (//platform/web/protocol:protocol) and local servers on 127.0.0.1: HTTP JSONL and a
-// minimal RFC 6455 server. Exit 0: every check holds.
+// minimal RFC 6455 server. The transport's timers go by the test's time (own_timers.mjs), the connections are real. Exit 0: every check holds.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { layoutHash } from '../../js/records_layout.js';
+import { ownTimers, time, turn } from '../../tests/own_timers.mjs';
 import { pathToFileURL } from 'node:url';
 
 const wasm = new WebAssembly.Module(readFileSync(process.argv[2]));
 const { openTransport, numberPresses, startProtocol } = await import(process.argv[3] ? pathToFileURL(process.argv[3]).href : '../transport.js');
 const encoder = new TextEncoder();
-const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+const mostTries = 2000;
+const longestPause = 1000; // of those the tests give the transport; a server has longer to answer
+const answerWithin = 3000; // not the transport's own 5000
+const timers = ownTimers();
+timers.install();
+const { fetch: ask } = globalThis;
 const restart = Symbol('restart');
 const kinds = { hello: 1, commit: 2, catalog: 3, create: 4, delete: 5, component: 6, action: 11, error: 12, agentCall: 23, functionResult: 21, answered: 27 };
 let failed = 0;
@@ -151,14 +157,18 @@ const hit = (path) => { hits.set(path, (hits.get(path) || 0) + 1); return hits.g
 const jsonl = { 'content-type': 'application/jsonl' };
 
 async function writeSlowly(response, bytes, pieces) {
-  for (let offset = 0, turn = 0; offset < bytes.length; turn++) {
-    const size = pieces[turn % pieces.length];
+  for (let offset = 0, each = 0; offset < bytes.length; each++) {
+    const size = pieces[each % pieces.length];
     response.write(bytes.subarray(offset, offset + size));
     offset += size;
-    await pause(1);
+    await turn();
   }
 }
 
+// The run that was started last, for a server that cuts it off once it has come so far.
+let latest;
+const cutOnce = async (socket, holds) => { while (!holds()) await turn(); socket.destroy(); };
+const isOpen = () => latest.state() === 'open';
 const held = [];
 const pages = [];
 const requests = [];
@@ -175,13 +185,13 @@ const routes = {
   '/drop.jsonl': (request, response) => {
     response.writeHead(200, jsonl);
     response.flushHeaders();
-    pause(5).then(() => response.socket.destroy());
+    cutOnce(response.socket, isOpen);
   },
   '/drop-then-open.jsonl': (request, response, count) => {
     response.writeHead(200, jsonl);
     if (count < 3) {
       response.flushHeaders();
-      return pause(5).then(() => response.socket.destroy());
+      return cutOnce(response.socket, isOpen);
     }
     response.write(screen);
     pages.push(response);
@@ -189,7 +199,7 @@ const routes = {
   '/drop-then-quiet.jsonl': (request, response, count) => {
     response.writeHead(200, jsonl);
     response.flushHeaders();
-    if (count === 1) return pause(5).then(() => response.socket.destroy());
+    if (count === 1) return cutOnce(response.socket, isOpen);
     pages.push(response);
   },
   '/hang.jsonl': () => {},
@@ -197,7 +207,7 @@ const routes = {
     if (count > 1) return response.writeHead(200, jsonl).end(screen);
     response.writeHead(200, jsonl);
     response.write(cut);
-    return pause(30).then(() => response.socket.destroy());
+    return cutOnce(response.socket, () => !latest.exports.proto_idle());
   },
   '/lost.jsonl': (request, response, count) => {
     response.writeHead(200, jsonl);
@@ -205,12 +215,12 @@ const routes = {
     held.push(response.socket);
     return response.write(screen);
   },
-  '/lost/actions': () => pause(30).then(() => { for (const socket of held.splice(0)) socket.destroy(); }),
+  '/lost/actions': () => { for (const socket of held.splice(0)) socket.destroy(); },
   '/refused/actions': (request, response) => response.writeHead(500).end(),
   '/own.jsonl': (request, response) => {
     response.writeHead(200, jsonl);
     response.write(screen + late.slice(0, 50));
-    pause(300).then(() => response.end(late.slice(50)));
+    pages.push(response);
   },
   '/own/actions': (request, response) => request.on('data', () => {}).on('end', () => response.writeHead(200, jsonl).end(answer)),
   '/act/actions': (request, response) => {
@@ -315,7 +325,7 @@ const sockets = {
     }
     socket.write(frame(1, surface));
     socket.write(frame(1, components.slice(0, 90), false));
-    pause(30).then(() => socket.destroy());
+    cutOnce(socket, () => latest.bytes().length === reference(surface).length);
   },
 };
 
@@ -335,6 +345,7 @@ function upgrade(request, socket) {
 }
 
 const server = createServer((request, response) => {
+  if (request.url === '/trip') return response.end();
   const { pathname: path, searchParams } = new URL(request.url, 'http://localhost');
   const count = hit(path);
   const entry = { method: request.method, url: request.url, path, stream: searchParams.get('stream'), headers: request.headers, body: '' };
@@ -347,11 +358,26 @@ server.on('upgrade', upgrade);
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const origin = `127.0.0.1:${server.address().port}`;
 
-async function until(predicate, milliseconds = 10000) {
-  const deadline = Date.now() + milliseconds;
-  while (Date.now() < deadline) {
-    if (predicate()) return true;
-    await pause(5);
+// All that was on its way over the connections has come, and what was sent back for it: the server and the page are in this one program.
+async function trips(count = 3) {
+  for (let trip = 0; trip < count; trip++) await (await ask(`http://${origin}/trip`)).text();
+}
+
+// So much of the test's time, with what it sets going.
+async function rest(milliseconds) {
+  const end = time.now + milliseconds;
+  do await trips(); while (timers.next(end));
+  time.now = end;
+}
+
+// A pause of the transport goes by when the page waits for nothing else, all of them together in `within` ms of the test's time; the time a server
+// has to answer goes by in `rest` alone.
+async function until(holds, within = 10000) {
+  const end = time.now + within;
+  for (let tries = 0; tries < mostTries; tries++) {
+    if (holds()) return true;
+    await trips(1);
+    if (!holds()) timers.next(Math.min(end, time.now + longestPause));
   }
   return false;
 }
@@ -360,19 +386,20 @@ function start(url, options = {}) {
   const exports = engine();
   const chunks = [];
   const probe = { refusals: 0, blocked: false, feedsWhileBlocked: 0 };
-  const born = Date.now();
   const watched = { ...exports, proto_feed: (length) => { probe.feedsWhileBlocked += probe.blocked ? 1 : 0; return exports.proto_feed(length); }, ...options.wrap?.(exports) };
   const states = [];
   const events = [];
   const send = (bytes) => {
-    probe.blocked = Date.now() - born < (options.refuse || 0);
+    probe.blocked = probe.refusals < (options.refuse || 0);
     probe.refusals += probe.blocked ? 1 : 0;
     if (!probe.blocked) chunks.push(bytes.slice());
     return !probe.blocked;
   };
-  const transport = openTransport({ stream: url, actions: options.actions, exports: watched, send, retryFirst: 20, retryCap: 80,
+  const run = { exports, probe, states, events, chunks, bytes: () => join(chunks), state: () => run.transport.status().state };
+  latest = run;
+  run.transport = openTransport({ stream: url, actions: options.actions, exports: watched, send, retryFirst: 20, retryCap: 80,
     onStatus: (event) => (event.type === 'state' ? states : events).push(event), ...options.config });
-  return { transport, exports, probe, states, events, chunks, bytes: () => join(chunks), state: () => transport.status().state };
+  return run;
 }
 
 const same = (left, right) => left.length === right.length && left.every((byte, i) => byte === right[i]);
@@ -384,7 +411,7 @@ async function oddChunks() {
   check('http: odd chunks give the records of a one-shot feed', same(run.bytes(), reference(screen)));
   const status = run.transport.status();
   check('http: one session, no failure', status.sessions === 1 && status.failures === 0, JSON.stringify(status));
-  await pause(100);
+  await rest(100);
   check('http: no reconnect after a clean end', hits.get('/odd.jsonl') === 1);
   run.transport.close();
 }
@@ -407,9 +434,10 @@ async function errorLines() {
 }
 
 async function backpressure() {
-  const run = start(`http://${origin}/big.jsonl`, { refuse: 400, config: { sendLimit: 8192 } });
-  check('backpressure: a 1.5 MB stream ends while send refuses for 400 ms', await until(() => run.state() === 'ended', 30000));
-  check('backpressure: send was refused', run.probe.refusals > 0, `${run.probe.refusals}`);
+  const refusals = 100;
+  const run = start(`http://${origin}/big.jsonl`, { refuse: refusals, config: { sendLimit: 8192 } });
+  check(`backpressure: a 1.5 MB stream ends after send has refused ${refusals} times`, await until(() => run.state() === 'ended', 30000));
+  check('backpressure: send was refused', run.probe.refusals === refusals, `${run.probe.refusals}`);
   const whole = run.chunks.every((chunk) => chunk.length <= 8192 && records(chunk).reduce((sum, { length }) => sum + length, 0) === chunk.length);
   check('backpressure: each send is whole records within sendLimit', whole && run.chunks.length > 100, `${run.chunks.length} sends`);
   check('backpressure: nothing is fed while records wait for send', run.probe.feedsWhileBlocked === 0, `${run.probe.feedsWhileBlocked}`);
@@ -436,7 +464,11 @@ async function oneSourceAtATime() {
   const run = start(`http://${origin}/own.jsonl`, { actions: `http://${origin}/own/actions` });
   await until(() => same(run.bytes(), reference(screen)));
   run.transport.sendActions(actionRecords(componentSlot(run.bytes(), 'go'), 1));
-  check('two sources: the answer waits for the message the stream left half-read', await until(() => run.state() === 'ended'
+  await until(() => hits.get('/own/actions') === 1);
+  await settled();
+  const alone = same(run.bytes(), reference(screen));
+  pages.pop().end(late.slice(50));
+  check('two sources: the answer waits for the message the stream left half-read', alone && await until(() => run.state() === 'ended'
     && run.transport.status().actionsSent === 1) && same(run.bytes(), reference(screen, late, answer)));
   run.transport.close();
 }
@@ -445,7 +477,7 @@ async function socketStream() {
   const run = start(`ws://${origin}/ws/odd`);
   check('websocket: close 1000 is a clean end', await until(() => run.state() === 'ended'));
   check('websocket: fragments around a ping give the records of a one-shot feed', same(run.bytes(), reference(screen)));
-  await pause(100);
+  await rest(100);
   check('websocket: no reconnect after a clean end', hits.get('/ws/odd') === 1);
   run.transport.close();
 }
@@ -520,7 +552,7 @@ async function actionsAfterTheEnd() {
   const mute = start(`http://${origin}/act.jsonl`);
   await until(() => mute.state() === 'ended');
   mute.transport.sendActions(actionRecords(slot, 1));
-  await pause(50);
+  await rest(50);
   check('http without an action URL: the page takes the actions, none is lost', mute.transport.status().actionsLost === 0 && lostRecords(mute) === 0);
   mute.transport.close();
 }
@@ -533,7 +565,7 @@ async function backoff() {
   check('backoff: doubles and is capped', delays().slice(0, 5).join(' ') === '10 20 40 40 40', delays().join(' '));
   check('backoff: the error names the status', run.states.some((state) => state.error === 'status 503'));
   const count = hits.get('/fail.jsonl');
-  await pause(150);
+  await rest(150);
   check('close: no connection after close', hits.get('/fail.jsonl') === count && run.state() === 'closed');
 }
 
@@ -571,10 +603,10 @@ async function firstBytesResetBackoff(url, label) {
 }
 
 async function quietStreamStaysOpen(url, label) {
-  const run = start(url, { config: { openTimeout: 50, retryFirst: 10, retryCap: 40 } });
+  const run = start(url, { config: { openTimeout: answerWithin, retryFirst: 10, retryCap: 40 } });
   const waiting = () => run.states.filter((state) => state.state === 'waiting');
   await until(() => run.transport.status().sessions === 2 && run.state() === 'open');
-  await pause(150);
+  await rest(3 * answerWithin);
   const status = run.transport.status();
   check(`${label}: quiet stream stays open without disconnect`, status.state === 'open' && status.error === null && status.retryIn === 0
     && status.failures === 1 && waiting().length === 1, JSON.stringify(status));
@@ -586,8 +618,11 @@ async function quietStreamStaysOpen(url, label) {
 }
 
 async function openTimeout() {
-  const run = start(`http://${origin}/hang.jsonl`, { config: { openTimeout: 50, retryFirst: 1000 } });
-  check('open timeout: a server that never answers is a failure', await until(() => run.state() === 'waiting'));
+  const run = start(`http://${origin}/hang.jsonl`, { config: { openTimeout: answerWithin } });
+  await rest(answerWithin - 1);
+  const before = run.state();
+  await rest(1);
+  check('open timeout: a server that never answers is a failure', before === 'connecting' && run.state() === 'waiting', before);
   check('open timeout: named', run.transport.status().error === 'timeout', run.transport.status().error);
   run.transport.close();
 }
@@ -599,7 +634,7 @@ const press = (run, count = 1, seen = seenIn(run)) => run.transport.sendActions(
 const pagesBuilt = (run) => kindList(run.bytes()).filter((kind) => kind === kinds.create).length;
 const stateNames = (run) => run.states.map(({ state }) => state).filter((state, i, all) => state !== all[i - 1]).join(' ');
 const cutPage = () => pages.pop().socket.destroy();
-const settled = () => pause(150);
+const settled = () => rest(150);
 
 async function every_action_names_the_stream_it_belongs_to() {
   const name = 'every_action_names_the_stream_it_belongs_to';
@@ -650,7 +685,7 @@ async function a_press_on_a_page_that_is_gone_never_reaches_the_new_one(config, 
   const first = requests.length;
   cutPage();
   await until(() => run.state() === 'waiting' && run.transport.status().failures === 1);
-  await pause(20);
+  await rest(20);
   press(run, 1, old);
   check(`${name}: before the new page, the core is told at once`, lostRecords(run) === 1 && pagesBuilt(run) === 1);
   await until(() => pagesBuilt(run) === 2);
@@ -673,10 +708,10 @@ async function a_press_from_before_again_is_told_after_the_message() {
   await until(() => run.state() === 'ended');
   run.transport.again();
   await until(() => pagesBuilt(run) === 2);
-  await pause(20);
+  await rest(20);
   const first = requests.length;
   press(run, 1, old);
-  await pause(20);
+  await rest(20);
   check(`${name}: not inside it`, lostRecords(run) === 0);
   pages.pop().write(late.slice(50));
   check(`${name}: when it ends`, await until(() => lostRecords(run) === 1, 1000));
@@ -693,7 +728,7 @@ async function a_call_from_before_again_takes_no_press_with_it(where) {
   await until(() => run.state() === 'ended');
   run.transport.again();
   await until(() => pagesBuilt(run) === 2);
-  await pause(20);
+  await rest(20);
   if (where === 'between messages') {
     pages.pop().write(late.slice(50));
     await until(() => run.exports.proto_idle() === 1);
@@ -702,7 +737,7 @@ async function a_call_from_before_again_takes_no_press_with_it(where) {
   const failed = run.exports.proto_failures();
   const pressed = actionRecords(componentSlot(reference(screen), 'go'), 1, seenIn(run));
   run.transport.sendActions(join([pressed.slice(0, 32), agentCallRecord(old), pressed.slice(32)]));
-  await pause(20);
+  await rest(20);
   if (where === 'inside a message') pages.pop().write(late.slice(50));
   if (where === 'inside a message that never ends') pages.pop().end(openHalf.slice(50));
   const sent = () => requests.slice(first).map(({ body }) => body).filter((body) => body.includes('"action":') || body.includes('callAgentFunction'));
@@ -796,9 +831,9 @@ async function an_action_without_a_stream_is_not_sent() {
   const first = requests.length;
   cutPage();
   await until(() => run.state() === 'waiting');
-  await pause(20);
+  await rest(20);
   press(run);
-  await pause(50);
+  await rest(50);
   check(`${name}: no request while the page waits`, run.state() === 'waiting' && requests.length === first);
   await until(() => run.state() === 'open');
   await settled();
@@ -889,7 +924,7 @@ async function a_204_with_a_body_as_chrome_gives_it() {
   await until(() => before.state() === 'ended');
   press(before);
   await until(() => before.transport.status().actionsSent + before.transport.status().actionsLost === 1);
-  await pause(50);
+  await rest(50);
   check('a_204_with_a_body_as_chrome_gives_it: without live it is taken like 200, as before', before.transport.status().actionsSent === 1
     && before.transport.status().actionsLost === 0 && lostRecords(before) === 0, JSON.stringify(before.transport.status()));
   before.transport.close();
@@ -918,7 +953,7 @@ async function empty_lines_change_nothing() {
   const run = live('/blank.jsonl', '/live/actions');
   const waiting = pages.length;
   await until(() => pages.length > waiting);
-  await pause(50);
+  await rest(50);
   check(`${name}: no record`, same(run.bytes(), reference(screen)));
   check(`${name}: no error line, still open`, run.events.length === 0 && run.state() === 'open' && run.transport.status().linesDropped === 0);
   press(run);

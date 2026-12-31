@@ -7,34 +7,7 @@ import { actionForKey, again, decodeUpdate, flag, setAway } from '../js/main.js'
 import { glNotices, withoutWorkerPreloads } from './browser.mjs';
 import { fontGapFailures } from './font_gap.mjs';
 import { coreFault, coreOf } from './live/core_file.mjs';
-
-// The clock and the timers of the test, in the place of the page's own while `owned` runs: the time goes on by `run` alone, to each timer that is due.
-const time = { origin: 1766000000000, now: 1000 };
-function ownTimers() {
-  let [waiting, numbers] = [[], 0];
-  const { setTimeout: nodeSet, clearTimeout: nodeClear, performance: nodeClock } = globalThis;
-  const clock = { timeOrigin: time.origin, now: () => time.now };
-  const after = (delay, call) => { waiting.push({ number: ++numbers, due: time.now + delay, call }); return numbers; };
-  const install = () => {
-    globalThis.setTimeout = (call, delay = 0, ...given) => after(delay, () => call(...given));
-    globalThis.clearTimeout = (cleared) => { waiting = waiting.filter(({ number }) => number !== cleared); };
-    globalThis.performance = clock;
-  };
-  const restore = () => { Object.assign(globalThis, { setTimeout: nodeSet, clearTimeout: nodeClear, performance: nodeClock }); };
-  // The first timer due until `end`: whether there was one.
-  const next = (end = Infinity) => {
-    const [first] = waiting.filter(({ due }) => due <= end).sort((one, other) => one.due - other.due || one.number - other.number);
-    if (!first) return false;
-    waiting = waiting.filter((each) => each !== first);
-    time.now = Math.max(time.now, first.due);
-    first.call();
-    return true;
-  };
-  const run = (milliseconds) => { const end = time.now + milliseconds; while (next(end)); time.now = end; };
-  return { install, restore, after, next, run };
-}
-// Whatever a promise has set going is done.
-const turn = () => new Promise((done) => { setImmediate(done); });
+import { ownTimers, time, turn } from './own_timers.mjs';
 
 const batch = new RecordBatch(1024);
 batch.pointer(5, 1, 2, -3, 4, 0, 0, 1, 8);

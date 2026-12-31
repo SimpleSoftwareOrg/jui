@@ -4,19 +4,17 @@
 // (CDP Fetch on the page, which also pauses a dedicated worker's requests) until the page has seen the canvas grow, so the worker cannot be
 // ready first however loaded the machine is (#391). Then the device pixel ratio alone changes, as when a window moves to another
 // screen: the canvas must follow, and the picture must equal that of a page loaded at that ratio (#1137).
+// The clock, the timers and the frames are the test's (stepped.mjs): a picture is read when the page has come to rest.
 // Usage: node resize_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createAgent } from '../../../demo/agent/agent.mjs';
-import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
+import { consoleLines, evaluate, installClock, launch, serve, until } from './browser.mjs';
+import { arrives, during, observed, settle } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const window = [240, 200];
 const grown = [360, 400];
-const steadyReads = 5;
-const readGap = 100;
-const settleLimit = 15000;
-const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const grow = `(() => { const canvas = document.getElementById('screen'); canvas.style.width = '${grown[0]}px'; canvas.style.height = '${grown[1]}px'; return true; })()`;
 const ratios = [1, 2, 1.25];
 const growAtStart = `(() => {
@@ -38,50 +36,33 @@ function writePlan() {
     core: '../jui.wasm', layout: '../catalogs/manifest.json', packages: '../catalogs/manifest.json' }));
 }
 
-async function steadyCanvas(session) {
-  const deadline = Date.now() + settleLimit;
-  let last = null;
-  let same = 0;
-  while (Date.now() < deadline && same < steadyReads) {
-    await sleep(readGap);
-    const canvas = await evaluate(session, 'window.jui.debug({ command: "canvas" }).then((reply) => reply.canvas)');
-    same = last && canvas.hash === last.hash ? same + 1 : 0;
-    last = canvas;
-  }
-  return last;
+async function canvasAtRest(session, clock) {
+  await settle(clock);
+  return during(clock, evaluate(session, 'window.jui.debug({ command: "canvas" }).then((reply) => reply.canvas)'));
 }
 
-async function nextEvent(session, method, from) {
-  const deadline = Date.now() + settleLimit;
-  for (;;) {
-    const found = session.events.slice(from).find((event) => event.method === method);
-    if (found) return found;
-    if (Date.now() > deadline) throw new Error(`timeout waiting for ${method}`);
-    await sleep(10);
-  }
-}
-
+// The canvas has grown while the core, and with it window.runner, is still held back.
 async function releaseAfterGrow(session, from) {
-  const paused = await nextEvent(session, 'Fetch.requestPaused', from);
-  // The first look makes it grow, so a second one is needed while the core, and with it window.runner, is still held back.
-  await until(session, 'window.grewBeforeReady === true ? "x" : (window.growNow(), null)', settleLimit, 'the grow while the core is held');
+  const paused = await session.waitEvent('Fetch.requestPaused', from, 'the request for the core');
+  await observed(session, 'window.growNow()');
   await session.send('Fetch.continueRequest', { requestId: paused.params.requestId });
   await session.send('Fetch.disable');
 }
 
-async function draw(session, port, early) {
+async function draw(session, clock, port, early) {
   const hook = early ? (await session.send('Page.addScriptToEvaluateOnNewDocument', { source: growAtStart })).result.identifier : null;
   if (early) await session.send('Fetch.enable', { patterns: [{ urlPattern: '*jui.wasm*', requestStage: 'Request' }] });
   const from = session.events.length;
   await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/scenario.html?plan=resize/plan.json` });
   if (early) await releaseAfterGrow(session, from);
-  await until(session, 'window.renderReady ? "x" : null', 20000, 'the page');
+  await until(session, 'window.runner ? "x" : null', 'the page');
   if (hook) await session.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: hook });
-  const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
+  const opened = await during(clock, evaluate(session, 'window.runner.then((runner) => runner.error || "")'));
   if (opened) throw new Error(opened);
-  if (!early) await evaluate(session, grow);
-  await evaluate(session, 'window.runner.then((runner) => runner.messages("rows.jsonl"))');
-  return { before: await evaluate(session, 'window.grewBeforeReady === true'), canvas: await steadyCanvas(session), errors: await evaluate(session, 'window.runner.then((runner) => runner.errors())') };
+  if (!early) await observed(session, grow);
+  await during(clock, evaluate(session, 'window.runner.then((runner) => runner.messages("rows.jsonl"))'));
+  await arrives(session, clock, `Boolean(document.querySelector('[id^="jui-node-"]'))`);
+  return { before: await evaluate(session, 'window.grewBeforeReady === true'), canvas: await canvasAtRest(session, clock), errors: await evaluate(session, 'window.runner.then((runner) => runner.errors())') };
 }
 
 const measure = (session, ratio, mobile = false) =>
@@ -94,19 +75,19 @@ const mirrorBoxes = (session) => evaluate(session, `JSON.stringify([...document.
   return [node.id, ...[box.left, box.top, box.width, box.height].map(Math.round)];
 }))`);
 
-async function ratioChanges(session, port, check) {
+async function ratioChanges(session, clock, port, check) {
   const followed = [];
   const boxes = [];
   for (const ratio of ratios.slice(1)) {
     await measure(session, ratio);
     // headless Chrome tells a media query of the new ratio only when it renders; a screenshot makes it
     await session.send('Page.captureScreenshot', { format: 'png' });
-    followed.push(await steadyCanvas(session));
+    followed.push(await canvasAtRest(session, clock));
     boxes.push(await mirrorBoxes(session));
   }
   for (const [index, ratio] of ratios.slice(1).entries()) {
     await measure(session, ratio);
-    const loaded = (await draw(session, port, false)).canvas;
+    const loaded = (await draw(session, clock, port, false)).canvas;
     const canvas = followed[index];
     check(`the canvas follows a change of the pixel ratio alone to ${ratio}`, sizedAt(canvas, ratio), JSON.stringify(canvas));
     const there = await mirrorBoxes(session);
@@ -125,17 +106,18 @@ async function main() {
     failures += ok ? 0 : 1;
   };
   try {
+    const clock = await installClock(session, { ownFrames: true });
     await measure(session, ratios[0]);
     const port = server.address().port;
-    const late = await draw(session, port, false);
-    const early = await draw(session, port, true);
+    const late = await draw(session, clock, port, false);
+    const early = await draw(session, clock, port, true);
     const sized = ({ canvas }) => canvas && canvas.width === grown[0] && canvas.height === grown[1];
     check('the canvas grew while the render worker was starting', early.before === true);
     check(`the worker canvas is ${grown.join('x')} after a resize once ready`, sized(late), JSON.stringify(late.canvas));
     check(`the worker canvas is ${grown.join('x')} after a resize while starting`, sized(early), JSON.stringify(early.canvas));
     check('both pictures are equal', late.canvas && early.canvas && late.canvas.hash === early.canvas.hash, `${late.canvas?.hash} ${early.canvas?.hash}`);
     check('the driver reports no error', late.errors.length === 0 && early.errors.length === 0, JSON.stringify([...late.errors, ...early.errors]));
-    await ratioChanges(session, port, check);
+    await ratioChanges(session, clock, port, check);
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     check('no console warning or error', lines.length === 0, lines.join(' | '));
   } finally {

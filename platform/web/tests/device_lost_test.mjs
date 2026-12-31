@@ -9,18 +9,14 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { deflateSync, crc32 } from 'node:zlib';
 import { evaluate, installClock, launch, serve, webgl } from './browser.mjs';
-import { during, goOn, open as openPage, pass, settle, step, touch } from './stepped.mjs';
+import { comesTo, drawn, during, goOn, open as openPage, pass, picture, realFrame, soon, steady, step, touch } from './stepped.mjs';
 
 const [root, stage, profile, icd] = process.argv.slice(2);
 const { catalogId } = await import(join(root, 'demo/agent/till.mjs'));
 const label = webgl ? 'WebGL2' : 'WebGPU';
-const backFrames = 600; // the pause before a try grows with each loss
-const realEvery = 20; // so many frames of the test have one of the browser's own beside them: new graphics take it time
-const readsMost = 40;
 const gapMs = 150;
 const drawsBeside = 20;
 const awayFor = 1500;
-const barMs = 3000; // the scroll bar goes some time after the last turn of the wheel
 const pausesMs = [0, 1000, 2000, 4000, 8000]; // before each try for new graphics
 const lastedMs = 61000; // a device that lasted this long gives the next loss all the tries
 const mostTries = 30; // a page that asks so often would ask for good
@@ -56,46 +52,6 @@ const content = [
     { id: 'picture', component: 'Image', url: `data:image/png;base64,${red.toString('base64')}`, description: 'Red', variant: 'smallFeature' },
     { id: 'list', component: 'List', children: rows.map((row) => row.id), weight: 1 }, ...rows] } },
 ];
-
-const realFrame = (session) => evaluate(session, 'new Promise((resolve) => { const { realRaf } = self.__juiClock; realRaf(() => realRaf(() => resolve(true))); })');
-
-// The browser puts a frame of the worker on the screen in a frame of its own.
-async function picture(session) {
-  await realFrame(session);
-  return (await session.send('Page.captureScreenshot', { format: 'png' })).result.data;
-}
-
-async function steady(session, clock) {
-  await settle(clock, { quiet: barMs });
-  let last = null;
-  for (let reads = 0; reads < readsMost; reads++) {
-    const next = await picture(session);
-    if (next === last) return next;
-    last = next;
-  }
-  throw new Error(`no two equal pictures in ${readsMost} of a page at rest`);
-}
-
-// The browser may go on showing the last picture of a device that is gone: only a frame drawn after `seen` says that the page is back.
-const drawn = (session) => evaluate(session, 'window.juiMessages.filter((message) => message.type === "frame").length');
-
-async function soon(session, clock, happened) {
-  for (let frames = 0; frames < backFrames; frames++) {
-    if (await happened()) return true;
-    if (frames % realEvery === realEvery - 1) await realFrame(session);
-    await clock.frame();
-  }
-  return happened();
-}
-
-async function comesTo(session, clock, wanted, seen) {
-  if (!await soon(session, clock, async () => await drawn(session) > seen)) return false;
-  for (let reads = 0; reads < readsMost; reads++) {
-    if (await steady(session, clock) === wanted) return true;
-    await clock.frame();
-  }
-  return false;
-}
 
 const open = (session, clock, server, render) => openPage(session, clock, `http://127.0.0.1:${server.address().port}/plain/index.html?debug&adapter=swiftshader&protocol=protocol.wasm&stream=lost.jsonl&render=${render}`);
 

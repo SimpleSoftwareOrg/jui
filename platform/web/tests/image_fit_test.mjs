@@ -1,22 +1,21 @@
 // Image.fit means what CSS object-fit means (#1155): a red circle in a portrait and in a landscape source, one Image per fit, in boxes of
 // another shape. The circle's size on the screen is measured: it is a circle, or cut, for every fit but fill, which stretches it.
 // And ten different pictures in one row at scale 2 are all there (#1156).
+// The clock, the timers and the frames are the test's (stepped.mjs).
 // JUI_WEBGL=1 runs the WebGL2 driver. JUI_FIT_SHOTS=DIR keeps the two pictures there.
 // Usage: node image_fit_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { deflateSync, crc32 } from 'node:zlib';
-import { consoleLines, evaluate, launch, serve, until, webgl } from './browser.mjs';
+import { consoleLines, evaluate, installClock, launch, serve, webgl } from './browser.mjs';
+import { openPlan, soon, steady } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const fits = ['contain', 'cover', 'fill', 'none', 'scaleDown'];
 const radius = 30;
 const guests = 10;
 const sources = { portrait: [100, 200], landscape: [200, 100] };
-const settleLimit = 20000;
-const steadyReads = 8;
 const slack = 2;
-const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 function chunk(type, data) {
   const body = Buffer.concat([Buffer.from(type), data]);
@@ -44,34 +43,23 @@ function circle([width, height]) {
 
 const create = { version: '1.0', createSurface: { surfaceId: 'main', catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json' } };
 
-function writePages() {
-  const folder = join(stage, 'fit');
+function writePage(name, messages) {
+  const folder = join(stage, 'fit', name);
   mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'group-0.jsonl'), `${messages.map((message) => JSON.stringify(message)).join('\n')}\n`);
+  writeFileSync(join(folder, 'plan.json'), JSON.stringify({ protocol: '../../protocol.wasm', fonts: '../../fonts/fonts.json', shader: '../../quad.wgsl',
+    core: '../../jui.wasm', layout: '../../catalogs/manifest.json', packages: '../../catalogs/manifest.json' }));
+}
+
+function writePages() {
   for (const [shape, size] of Object.entries(sources)) {
     const url = circle(size);
     const images = fits.map((fit) => ({ id: fit, component: 'Image', url, description: fit, fit, variant: 'smallFeature' }));
-    const messages = [create,
-      { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Row', align: 'start', children: fits }, ...images] } }];
-    writeFileSync(join(folder, `${shape}.jsonl`), `${messages.map((message) => JSON.stringify(message)).join('\n')}\n`);
+    writePage(shape, [create,
+      { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Row', align: 'start', children: fits }, ...images] } }]);
   }
   const faces = Array.from({ length: guests }, (_, index) => ({ id: `face${index}`, component: 'Image', url: circle([radius * 2 + index, radius * 2 + index]), description: `Guest ${index}`, variant: 'avatar' }));
-  const page = [create, { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Row', align: 'start', children: faces.map(({ id }) => id) }, ...faces] } }];
-  writeFileSync(join(folder, 'guests.jsonl'), `${page.map((message) => JSON.stringify(message)).join('\n')}\n`);
-  writeFileSync(join(folder, 'plan.json'), JSON.stringify({ protocol: '../protocol.wasm', fonts: '../fonts/fonts.json', shader: '../quad.wgsl',
-    core: '../jui.wasm', layout: '../catalogs/manifest.json', packages: '../catalogs/manifest.json' }));
-}
-
-async function steadyScreen(session) {
-  const deadline = Date.now() + settleLimit;
-  let last = '';
-  let same = 0;
-  while (Date.now() < deadline && same < steadyReads) {
-    await sleep(100);
-    const shot = (await session.send('Page.captureScreenshot', { format: 'png' })).result.data;
-    same = shot === last ? same + 1 : 0;
-    last = shot;
-  }
-  return last;
+  writePage('guests', [create, { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Row', align: 'start', children: faces.map(({ id }) => id) }, ...faces] } }]);
 }
 
 // The red shapes of a screenshot from left to right: columns with red pixels that touch make one shape.
@@ -95,15 +83,17 @@ const shapesOf = (shot) => `(async () => {
   return shapes.map((shape) => [shape.right - shape.left + 1, shape.bottom - shape.top + 1]);
 })()`;
 
-async function measure(session, port, shape) {
-  await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/scenario.html?plan=fit/plan.json` });
-  await until(session, 'window.renderReady ? "x" : null', settleLimit, 'the page');
-  const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
-  if (opened) throw new Error(opened);
-  await evaluate(session, `window.runner.then((runner) => runner.messages("${shape}.jsonl"))`);
-  const shot = await steadyScreen(session);
+// The browser decodes a picture beside the page: the frames go on until all `count` are there.
+async function measure(session, clock, server, shape, count) {
+  await openPlan(session, clock, `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=fit/${shape}/plan.json`, `document.querySelectorAll('[data-jui-a11y] [role=img]').length === ${count}`);
+  let [shot, shapes] = ['', []];
+  await soon(session, clock, async () => {
+    const next = await steady(session, clock);
+    if (next !== shot) [shot, shapes] = [next, await evaluate(session, shapesOf(next))];
+    return shapes.length === count;
+  });
   if (process.env.JUI_FIT_SHOTS) writeFileSync(join(process.env.JUI_FIT_SHOTS, `${shape}${webgl ? '-webgl2' : ''}.png`), Buffer.from(shot, 'base64'));
-  return { shapes: await evaluate(session, shapesOf(shot)), errors: await evaluate(session, 'window.runner.then((runner) => runner.errors())') };
+  return { shapes, errors: await evaluate(session, 'window.runner.then((runner) => runner.errors())') };
 }
 
 // What fill draws gives both scales of the box, so no box size is written down here.
@@ -126,8 +116,9 @@ async function main() {
   };
   try {
     await session.send('Emulation.setDeviceMetricsOverride', { width: 500, height: 200, deviceScaleFactor: 1, mobile: false });
+    const clock = await installClock(session, { ownFrames: true });
     for (const shape of Object.keys(sources)) {
-      const { shapes, errors } = await measure(session, server.address().port, shape);
+      const { shapes, errors } = await measure(session, clock, server, shape, fits.length);
       check(`a ${shape} source shows five circles`, shapes.length === fits.length, JSON.stringify(shapes));
       const wanted = expected(shape, shapes[fits.indexOf('fill')] ?? [0, 0]);
       for (const [index, fit] of fits.entries()) {
@@ -138,7 +129,7 @@ async function main() {
       check(`${shape}: the driver reports no error`, errors.length === 0, JSON.stringify(errors));
     }
     await session.send('Emulation.setDeviceMetricsOverride', { width: 500, height: 200, deviceScaleFactor: 2, mobile: false });
-    const { shapes, errors } = await measure(session, server.address().port, 'guests');
+    const { shapes, errors } = await measure(session, clock, server, 'guests', guests);
     check(`${guests} pictures in a row at scale 2 are all there`, shapes.length === guests && errors.length === 0, JSON.stringify([shapes, errors]));
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     check('no console warning or error', lines.length === 0, lines.join(' | '));

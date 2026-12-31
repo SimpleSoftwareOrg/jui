@@ -1,4 +1,6 @@
+// A page that a finger drags reads and writes nothing of the DOM in its frames. The clock and the timers are the test's.
 import assert from 'node:assert/strict';
+import { ownTimers, time, turn } from './own_timers.mjs';
 
 let counts = null;
 const bump = (name) => { if (counts) counts[name] = (counts[name] || 0) + 1; };
@@ -47,20 +49,17 @@ function makeListeners(store = new Map()) {
   };
 }
 
+const timers = ownTimers();
+timers.install();
 let hostRef = null;
+let hostCame;
+const mirror = new Promise((resolve) => { hostCame = resolve; });
 let textareaRef = null;
 let activeEl = null;
 let canvasY = 0;
 let created = 0;
-let timers = [];
-let captureTimers = false;
-let nextTimerId = 1;
 let renderWorker = null;
 const sentActions = [];
-const realSetTimeout = globalThis.setTimeout;
-const realClearTimeout = globalThis.clearTimeout;
-const realNow = performance.now.bind(performance);
-let fakeNow = 0;
 
 function makeNode(tag) {
   const attrs = new Map();
@@ -94,7 +93,7 @@ function makeNode(tag) {
     set inputMode(value) { bump('write:inputMode'); inputModeVal = String(value); },
     setAttribute(name, value) {
       bump(`write:attr:${name}`);
-      if (name === 'data-jui-a11y') hostRef = node;
+      if (name === 'data-jui-a11y') hostCame(hostRef = node);
       attrs.set(name, String(value));
     },
     getAttribute(name) { return attrs.has(name) ? attrs.get(name) : null; },
@@ -242,21 +241,6 @@ Object.defineProperty(globalThis, 'navigator', {
   value: { onLine: true, userAgent: '', platform: 'Linux', maxTouchPoints: 5 },
 });
 
-performance.now = () => fakeNow;
-globalThis.setTimeout = (fn, delay = 0, ...args) => {
-  if (captureTimers) {
-    const id = nextTimerId++;
-    timers.push({ id, delay, fn: () => fn(...args) });
-    return id;
-  }
-  return realSetTimeout(fn, delay, ...args);
-};
-globalThis.clearTimeout = (id) => {
-  const idx = timers.findIndex((entry) => entry.id === id);
-  if (idx >= 0) timers.splice(idx, 1);
-  else realClearTimeout(id);
-};
-
 const { flag, kind, recordLength, roles, startJui } = await import('../js/main.js');
 const buttonRole = roles.indexOf('button');
 const dialogRole = roles.indexOf('dialog');
@@ -269,27 +253,25 @@ const findId = (id) => hostRef.children.find((child) => child.id === `jui-node-$
 const canvas = makeNode('canvas');
 const jui = await startJui(canvas, { renderIn: 'worker', startLine: false });
 renderWorker.onmessage({ data: { type: 'drawn' } });
-for (let tries = 0; tries < 50 && !hostRef; tries++) await new Promise((resolve) => realSetTimeout(resolve, 10));
-assert.ok(hostRef, 'a11y host mounted after drawn');
+await mirror;
+await turn();
 assert.match(hostRef.style.cssText, /contain:strict/, 'a11y host uses contain:strict');
 
 // Initial visible rows mounted at rest.
 renderWorker.onmessage({ data: { type: 'a11y', nodes: Array.from({ length: 20 }, (_, idx) => makeRow(idx + 1, idx * 40)), focused: 0, covered: false } });
-await new Promise((resolve) => realSetTimeout(resolve, 30));
+timers.run(30);
 const row1 = findId(1);
 assert.ok(row1, 'initial row 1 mounted');
 
-// Drain any remaining initial setup, then switch to deterministic timer capture.
-captureTimers = true;
-timers = [];
-
 // Start touch drag (pointerdown refreshes box once; count strictly during the 60 drag frames).
-canvas.dispatch('pointerdown', { pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0, buttons: 1, clientX: 195, clientY: 600, timeStamp: 100, offsetX: 195 });
+canvas.dispatch('pointerdown', { pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0, buttons: 1, clientX: 195, clientY: 600, timeStamp: time.now, offsetX: 195 });
 const createdAtDragStart = created;
 counts = {};
 
+const frameMs = 16;
 for (let frame = 1; frame <= 60; frame++) {
   const shift = frame * 20;
+  timers.run(frameMs);
   canvas.dispatch('pointermove', {
     pointerType: 'touch',
     pointerId: 1,
@@ -297,10 +279,10 @@ for (let frame = 1; frame <= 60; frame++) {
     buttons: 1,
     clientX: 195,
     clientY: 600 - (frame % 40) * 5,
-    timeStamp: 100 + frame * 16,
+    timeStamp: time.now,
     getCoalescedEvents: () => [
-      { clientX: 195, clientY: 600 - (frame % 40) * 5 - 1, timeStamp: 100 + frame * 16 - 4 },
-      { clientX: 195, clientY: 600 - (frame % 40) * 5, timeStamp: 100 + frame * 16 },
+      { clientX: 195, clientY: 600 - (frame % 40) * 5 - 1, timeStamp: time.now - 4 },
+      { clientX: 195, clientY: 600 - (frame % 40) * 5, timeStamp: time.now },
     ],
   });
   renderWorker.onmessage({ data: { type: 'selection', text: '' } });
@@ -321,21 +303,24 @@ assert.equal(created, createdAtDragStart, 'no DOM elements created during 60 dra
 // Logically removed row 1 ignores screen reader activation while dragging.
 const beforeClick = sentActions.length;
 row1.dispatch('click', { target: row1 });
-await new Promise((resolve) => realSetTimeout(resolve, 10));
-const hasA11yAction = (chunks) => chunks.some((chunk) => {
-  for (let at = 0; at < chunk.length; at += recordLength(chunk, at)) {
-    if (new DataView(chunk.buffer, chunk.byteOffset + at).getUint32(4, true) === kind.a11y_action) return true;
-  }
-  return false;
-});
-assert.equal(hasA11yAction(sentActions.slice(beforeClick)), false, 'removed row sends no a11y action while dragging');
+// A key after it: what the click had sent would come before.
+canvas.dispatch('keyup', { target: canvas, key: 'F9', timeStamp: time.now });
+const kindsOf = (chunk) => {
+  const kinds = [];
+  for (let at = 0; at < chunk.length; at += recordLength(chunk, at)) kinds.push(new DataView(chunk.buffer, chunk.byteOffset + at).getUint32(4, true));
+  return kinds;
+};
+const sentAfter = () => sentActions.slice(beforeClick).flatMap(kindsOf);
+while (!sentAfter().includes(kind.key)) await turn();
+assert.equal(sentAfter().includes(kind.a11y_action), false, 'removed row sends no a11y action while dragging');
 
 // Touch release schedules delayed drain; worker reporting gliding (256) cancels it with 0 DOM ops.
 counts = {};
-canvas.dispatch('pointerup', { pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0, buttons: 0, clientX: 195, clientY: 500, timeStamp: 1100 });
-assert.ok(timers.some((entry) => entry.delay === 64), 'pointerup waits 64 ms before draining so gliding can cancel');
+canvas.dispatch('pointerup', { pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0, buttons: 0, clientX: 195, clientY: 500, timeStamp: time.now });
+assert.ok(timers.left().includes(64), 'pointerup waits 64 ms before draining so gliding can cancel');
 renderWorker.onmessage({ data: { type: 'cursor', code: 256 } });
-assert.equal(timers.some((entry) => entry.delay === 64), false, 'cursor gliding cancels pending drain timer');
+assert.equal(timers.left().includes(64), false, 'cursor gliding cancels pending drain timer');
+timers.run(64);
 const glideTransitionOps = counts;
 counts = null;
 assert.equal(totalOps(glideTransitionOps), 0, `expected 0 DOM reads/writes on touchEnd->glide transition, saw ${JSON.stringify(glideTransitionOps)}`);
@@ -356,10 +341,7 @@ assert.equal(textareaRef.style.top, '124px', 'editing ime places textarea top im
 
 // Glide ends -> deferred additions, moves and removals drain cleanly.
 renderWorker.onmessage({ data: { type: 'cursor', code: 0 } });
-for (let guard = 0; guard < 100 && timers.length; guard++) {
-  const due = timers.splice(0);
-  due.forEach(({ fn }) => fn());
-}
+while (timers.next());
 assert.equal(findId(1), undefined, 'deferred removed row leaves DOM after glide ends');
 assert.ok(findId(160), 'deferred added row mounts after glide ends');
 
@@ -382,8 +364,6 @@ renderWorker.onmessage({ data: { type: 'a11y', nodes: [
 assert.equal(hostRef.style.top, '120px', 'window resize realigns a11y host on urgent update');
 
 jui.stop();
-performance.now = realNow;
-globalThis.setTimeout = realSetTimeout;
-globalThis.clearTimeout = realClearTimeout;
+timers.restore();
 console.log('ok   60-frame drag performs 0 DOM reads/writes apart from focus/dialog/keyboard exceptions');
 process.exit(0);

@@ -12,12 +12,12 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { evaluate, installClock, launch, serve, webgl } from './browser.mjs';
-import { answers, behind, framesUntil } from './stepped.mjs';
+import { answers, behind, requests } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 process.setMaxListeners(0);
 const beside = 3;
-const pictureFrames = 600; // for the picture once the late file is there
+const pictureMs = 10000; // for the picture once the late file is there
 const silentMs = 21000; // two times the line would have come
 const secret = 'a/secret';
 const chart = JSON.parse(readFileSync(join(stage, 'catalogs/manifest.json'), 'utf8')).packages.chart;
@@ -56,7 +56,7 @@ async function open(inner, file, spoil, more = '', stream = 'page.jsonl', gone =
     const reply = await fetch(`http://127.0.0.1:${inner.address().port}${request.url}`);
     const [type, bytes] = [reply.headers.get('content-type') ?? '', Buffer.from(await reply.arrayBuffer())];
     if (name === file) state.asked++;
-    if (name === file && spoil === 'late' && !state.go) await server.until(new Promise((resolve) => { state.held.push(resolve); }));
+    if (name === file && spoil === 'late' && !state.go) await server.until(new Promise((resolve) => { state.held.push(resolve); }), response);
     if (name === file && spoils[spoil]) spoils[spoil](response, type, bytes);
     else { response.writeHead(reply.status, { 'content-type': type }); response.end(bytes); }
   };
@@ -66,9 +66,10 @@ async function open(inner, file, spoil, more = '', stream = 'page.jsonl', gone =
   await session.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 420, deviceScaleFactor: 1, mobile: false });
   await session.send('Page.addScriptToEvaluateOnNewDocument', { source: watch });
   const clock = await installClock(session, { ownFrames: true, lateFiles });
+  const sent = await requests(session);
   const query = ['core=jui.wasm', 'protocol=protocol.wasm', 'packages=catalogs/manifest.json', 'recording=jui.recording.wasm', 'shader=quad.wgsl'].map((each) => (each.includes(file) ? `${each}?token=${secret}` : each));
   await session.send('Page.navigate', { url: `http://127.0.0.1:${outer.address().port}/plain/index.html?${query.join('&')}&stream=${stream}${more}` });
-  return { session, clock, state, ...behind(clock, server), close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
+  return { session, clock, state, ...behind(clock, server, sent), close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
 }
 
 const lines = async (session) => JSON.parse(await evaluate(session, 'JSON.stringify(window.lines ?? [])'));
@@ -109,7 +110,7 @@ async function fails(inner, file, spoil, more) {
 
 async function colours(inner) {
   const it = await open(inner, 'jui.wasm', 'absent');
-  const { session, state, becomes, close } = it;
+  const { session, state, close } = it;
   const shown = await refused(it, 'jui.wasm');
   check('the line whose colours are judged is there', shown, JSON.stringify(await lines(session)));
   if (!shown) { close(); return; }
@@ -122,8 +123,11 @@ async function colours(inner) {
     check(`the line reads in ${features.length ? 'forced colours' : scheme}`, seen.contrast >= 7, `${seen.contrast}`);
   }
   check('the line is light on a light page and dark on a dark one', backs[0] !== backs[1], JSON.stringify(backs));
+  // Between the page that goes and the one that comes there is no clock to ask.
+  const from = session.events.length;
   await evaluate(session, 'document.querySelector("[role=alert] button").click()');
-  check('the button loads the page again', await becomes(() => state.pages === 2), `${state.pages} pages`);
+  await session.waitEvent('Runtime.executionContextCreated', from).catch(() => {});
+  check('the button loads the page again', state.pages === 2, `${state.pages} pages`);
   close();
 }
 
@@ -136,11 +140,11 @@ async function bare(inner) {
 }
 
 async function late(inner, file) {
-  const { session, clock, state, becomes, close } = await open(inner, file, 'late');
+  const { session, state, becomes, close } = await open(inner, file, 'late');
   check(`${file} late: the page says that it is still loading`, await becomes(async () => (await lines(session)).at(-1)?.startsWith(loading)), JSON.stringify(await lines(session)));
   state.go = true;
   state.held.forEach((go) => go());
-  check(`${file} late: the line is gone when the picture comes`, await framesUntil(session, clock, `${drawn} && window.lines.at(-1) === ''`, pictureFrames) !== null, JSON.stringify(await lines(session)));
+  check(`${file} late: the line is gone when the picture comes`, await becomes(() => evaluate(session, `${drawn} && window.lines.at(-1) === ''`), 1, pictureMs), JSON.stringify(await lines(session)));
   close();
 }
 

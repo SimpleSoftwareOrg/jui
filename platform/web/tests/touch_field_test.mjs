@@ -3,17 +3,18 @@
 // textarea must lie over that field: as wide as the field, on its text line, the element under the finger, and with the field's text in it.
 // A slow tap lifts when the textarea is already under the finger, so the browser gives its mouse events to the textarea: it must take the focus
 // then too. Then a finger that comes down on the text line must reach the textarea and not the canvas. In Chrome, or with JUI_WEBKIT in Playwright's
-// WebKit (webkit.sh). What neither can show is the edit menu itself: it belongs to Safari on iOS.
+// WebKit (webkit.sh), where a tap has no length. What neither can show is the edit menu itself: it belongs to Safari on iOS.
+// The clock, the timers and the frames are the test's (stepped.mjs).
 // Usage: node touch_field_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { evaluate, launch, serve, until } from './browser.mjs';
-import { launchWebkit } from './webkit.mjs';
+import { evaluate, installClock, launch, serve } from './browser.mjs';
+import { framesUntil, openPlan, tap } from './stepped.mjs';
+import { installWebkitClock, launchWebkit, tapWebkit } from './webkit.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const webkit = Boolean(process.env.JUI_WEBKIT);
-const wait = 10000;
+const answerFrames = 60;
 const quick = 20;
 const slow = 200;
 const values = ['two cups of tea', 'one coffee'];
@@ -41,20 +42,9 @@ const wrong = ([x, y, width, height], value) => `(() => {
   return under === textarea ? '' : 'a finger on the text finds ' + under?.tagName;
 })()`;
 
-async function touch(session, x, y, heldMs) {
-  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
-  await sleep(heldMs);
-  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-}
-
-async function lies(session, box, value) {
-  const deadline = Date.now() + wait;
-  let said = await evaluate(session, wrong(box, value));
-  while (said && Date.now() < deadline) {
-    await sleep(25);
-    said = await evaluate(session, wrong(box, value));
-  }
-  return said;
+async function lies(session, clock, box, value) {
+  await framesUntil(session, clock, `!${wrong(box, value)}`, answerFrames);
+  return evaluate(session, wrong(box, value));
 }
 
 async function main() {
@@ -74,21 +64,19 @@ async function main() {
   try {
     await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 600, deviceScaleFactor: 2, mobile: true, screenWidth: 390, screenHeight: 844 });
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-    await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=live/touch_field/plan.json` });
-    await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
-    const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
-    if (opened) throw new Error(opened);
-    await evaluate(session, 'window.runner.then((runner) => runner.messages("group-0.jsonl"))');
-    const fields = JSON.parse(await until(session, boxes, wait, 'both fields'));
+    const clock = await (webkit ? installWebkitClock : installClock)(session, { ownFrames: true });
+    const finger = webkit ? tapWebkit : tap;
+    await openPlan(session, clock, `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=live/touch_field/plan.json`, `Boolean(${boxes})`);
+    const fields = JSON.parse(await evaluate(session, boxes));
     await evaluate(session, `window.touched = []; document.addEventListener('pointerdown', ({ target }) => window.touched.push(target.tagName), true)`);
     for (const [name, index, heldMs] of [['the first field', 0, quick], ['the second field', 1, slow], ['the first field again', 0, slow]]) {
       const [x, y, width, height] = fields[index];
-      await touch(session, x + width / 2, y + height * 0.65, heldMs);
-      check(`a tap into ${name} lays the textarea over it`, await lies(session, fields[index], values[index]));
+      await finger(session, clock, x + width / 2, y + height * 0.65, heldMs);
+      check(`a tap into ${name} lays the textarea over it`, await lies(session, clock, fields[index], values[index]));
       await evaluate(session, 'window.touched.length = 0');
       const line = await evaluate(session, `(({ top, height }) => top + height / 2)(document.querySelector('textarea').getBoundingClientRect())`);
-      await touch(session, x + width / 2, line, quick);
-      const touched = await until(session, 'window.touched.length ? window.touched.join() : null', wait, 'the touch');
+      await finger(session, clock, x + width / 2, line, quick);
+      const touched = await evaluate(session, 'window.touched.join()');
       check(`the next touch on ${name} reaches the textarea`, touched === 'TEXTAREA' ? '' : `it reaches ${touched}`);
     }
   } finally {

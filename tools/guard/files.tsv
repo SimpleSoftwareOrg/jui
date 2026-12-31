@@ -53,6 +53,7 @@ platform/web/tests/browser.mjs	sealed
 platform/web/tests/font_gap.mjs	sealed
 platform/web/tests/live	sealed
 platform/web/tests/parts_test.sh	sealed
+platform/web/tests/own_timers.mjs	sealed
 platform/web/tests/rest.mjs	sealed
 platform/web/tests/run.sh	sealed
 platform/web/tests/scenario_live.mjs	sealed

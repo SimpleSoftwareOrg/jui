@@ -5,16 +5,19 @@
 // the textarea and a Text that shows the same value of the data model must hold what the keyboard left (`play` says when), and the textarea
 // must never be written while the keys come. `person` stands for a mouse and a hardware keyboard: the browser does the change (`end` says what
 // must come out). `answers` inside a group hands over the answers that were held, between what the browser did and the event that tells of it.
+// The clock, the timers and the frames are the test's (stepped.mjs).
 // Usage: node same_text_test.mjs STAGE PROFILE ICD   (LISTS=words: only the lists with these words in the name)
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
+import { consoleLines, evaluate, installClock, launch, serve } from './browser.mjs';
+import { during, framesUntil, observed, openPlan, pass } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const keyboards = join(dirname(fileURLToPath(import.meta.url)), 'keyboards');
-const wait = 5000;
+const answerFrames = 90;
+const betweenMs = 60;
+const afterMs = 100;
 const lateMs = 500;
 const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const messages = ({ text, field, second }) => [
@@ -92,7 +95,7 @@ const player = `(() => {
 
 // The core's answers reach the page `window.lateBy` ms late, in their order, or, while `window.holding`, only at `window.release()`.
 const lateScript = `(() => {
-  const Native = window.Worker;
+  const { Worker: Native, setTimeout: byTheClock } = window; // the timers are those of installClock
   const held = [];
   window.lateBy = 0;
   window.holding = false;
@@ -105,7 +108,7 @@ const lateScript = `(() => {
     worker.addEventListener('message', (event) => {
       const pass = () => handler?.(event);
       if (window.holding) held.push(Object.assign(pass, { data: event.data }));
-      else if (window.lateBy) setTimeout(pass, window.lateBy);
+      else if (window.lateBy) byTheClock.call(window, pass, window.lateBy);
       else pass();
     });
     Object.defineProperty(worker, 'onmessage', { get: () => handler, set: (next) => { handler = next; } });
@@ -114,42 +117,44 @@ const lateScript = `(() => {
   window.Worker.prototype = Native.prototype;
 })()`;
 
+let clock;
+
+async function comes(session, expression, what) {
+  if (await framesUntil(session, clock, expression, answerFrames) === null) throw new Error(`no ${what} in ${answerFrames} frames`);
+}
+
 async function settles(session, holds) {
-  const deadline = Date.now() + wait;
   let held = JSON.parse(await evaluate(session, 'window.heldText()'));
-  while (!holds(held) && Date.now() < deadline) {
-    await sleep(25);
+  for (let frames = 0; !holds(held) && frames < answerFrames; frames++) {
+    await clock.frame();
     held = JSON.parse(await evaluate(session, 'window.heldText()'));
   }
   return held;
 }
 
 const base = join(stage, 'live', 'same_text');
+const write = (file, lines) => writeFileSync(join(base, file), `${lines.map((message) => JSON.stringify(message)).join('\n')}\n`);
 let files = 0;
 async function send(session, lines, held = false) {
-  const file = `group-${files++}.jsonl`;
-  writeFileSync(join(base, file), `${lines.map((message) => JSON.stringify(message)).join('\n')}\n`);
+  const file = `group-${++files}.jsonl`;
+  write(file, lines);
   const sent = `window.runner.then((runner) => runner.messages('${file}'))`;
-  await evaluate(session, held ? `void ${sent}.catch(() => {})` : sent);
+  await during(clock, evaluate(session, held ? `void ${sent}.catch(() => {})` : sent));
 }
 
 async function open(session, origin, list) {
   const { text, caret } = list;
   await session.send('Page.navigate', { url: 'about:blank' });
-  await session.send('Page.navigate', { url: `${origin}/plain/scenario.html?plan=live/same_text/plan.json` });
-  await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
-  const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
-  if (opened) throw new Error(opened);
-  await send(session, messages(list));
-  await until(session, 'document.querySelector("[role=textbox]") ? "x" : null', wait, 'the field');
+  write('group-0.jsonl', messages(list));
+  await openPlan(session, clock, `${origin}/plain/scenario.html?plan=live/same_text/plan.json`, 'Boolean(document.querySelector("[role=textbox]"))');
   await evaluate(session, `${player}; document.getElementById('screen').focus()`);
   await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
   await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
-  await until(session, 'document.activeElement.matches(".jui-input") ? "x" : null', wait, 'the field to edit');
+  await comes(session, 'document.activeElement.matches(".jui-input")', 'field to edit');
   if (!list.field) await session.send('Input.insertText', { text });
   await settles(session, (held) => held.shown === text && (list.field?.variant === 'obscured' || held.textarea === text));
-  await evaluate(session, `document.activeElement.setSelectionRange(${caret}, ${caret})`);
-  await sleep(100);
+  await observed(session, `document.activeElement.setSelectionRange(${caret}, ${caret})`);
+  await pass(clock, afterMs);
 }
 
 // A key of the browser's own, with what the browser does after it unless the page takes it over.
@@ -186,10 +191,10 @@ async function step(session, group, held) {
   if (Array.isArray(group)) {
     // Records of the agent and of the keyboard that reach one frame are read the agent's first, so the agent waits for the answer to the keys.
     const before = await evaluate(session, `(() => { const before = window.answers(); window.playGroup(${JSON.stringify(group)}); return before; })()`);
-    return held && group.some(([type]) => type === 'input') && until(session, `!window.holding || window.answers() > ${before} ? "x" : null`, wait, 'the answer to the keys');
+    return held && group.some(([type]) => type === 'input') && comes(session, `!window.holding || window.answers() > ${before}`, 'answer to the keys');
   }
   await send(session, group.field ? agentChanges(group.field) : agentWrites(group.agent), held);
-  return held && until(session, `window.answered(${JSON.stringify(group.field ? group.answer : group.agent)}) ? "x" : null`, wait, 'the answer to what the agent did');
+  return held && comes(session, `window.answered(${JSON.stringify(group.field ? group.answer : group.agent)})`, 'answer to what the agent did');
 }
 
 async function same(session, list, index) {
@@ -204,13 +209,13 @@ async function play(session, list, mode) {
   await evaluate(session, `window.lateBy = ${mode === 'late' ? lateMs : 0}; window.holding = ${mode === 'held'}`);
   for (const [index, group] of list.groups.entries()) {
     await step(session, group, mode === 'held');
-    if (mode === 'late') await sleep(60);
+    if (mode === 'late') await pass(clock, betweenMs);
     const said = mode === 'prompt' && list.end === undefined ? await same(session, list, index) : '';
     if (said) return said;
   }
   if (mode === 'held') await evaluate(session, 'window.release()');
   await settles(session, (held) => !wrong(list, held));
-  await sleep(100 + (mode === 'late' ? lateMs : 0));
+  await pass(clock, afterMs + (mode === 'late' ? lateMs : 0));
   const said = wrong(list, JSON.parse(await evaluate(session, 'window.heldText()'))) || await evaluate(session, 'window.lost()');
   return said || list.undo === undefined ? said : undo(session, list.undo);
 }
@@ -223,6 +228,7 @@ async function main() {
   const { chrome, session } = await launch(profile, icd);
   let [judged, failed] = [0, 0];
   try {
+    clock = await installClock(session, { ownFrames: true });
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: lateScript });
     await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 400, deviceScaleFactor: 1, mobile: false });
     for (const file of readdirSync(keyboards).sort()) {

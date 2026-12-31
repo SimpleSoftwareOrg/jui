@@ -3,16 +3,18 @@
 // input holds nothing after each key; left, it holds nothing in its value, its selection or its own undo step, nor when the page goes into the
 // background; and what is put into it while nobody edits it does not reach the data. In Chrome, or with JUI_WEBKIT in Playwright's WebKit.
 // What neither can show is the keyboard itself: that is seen on the emulator and on a phone.
+// The clock, the timers and the frames are the test's (stepped.mjs).
 // Usage: node password_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
-import { launchWebkit } from './webkit.mjs';
+import { consoleLines, evaluate, installClock, launch, serve } from './browser.mjs';
+import { openPlan, pass, tap } from './stepped.mjs';
+import { installWebkitClock, launchWebkit, tapWebkit } from './webkit.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const webkit = Boolean(process.env.JUI_WEBKIT);
-const wait = 10000;
+const answerFrames = 60;
+const afterMs = 100;
 const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const names = ['before', 'secret', 'after'];
 const messages = [
@@ -44,17 +46,17 @@ async function main() {
   const server = await serve(stage);
   const { chrome, session, version } = webkit ? await launchWebkit() : await launch(profile, icd);
   let failed = 0;
+  let clock;
   // Each check names the part of the page's state that must come true, and that must still hold a moment later.
   const check = async (what, wanted) => {
-    const deadline = Date.now() + wait;
     const holds = (now) => Object.entries(wanted).every(([key, value]) => JSON.stringify(now[key]) === JSON.stringify(value));
     let now = JSON.parse(await evaluate(session, state));
-    while (!holds(now) && Date.now() < deadline) {
-      await sleep(25);
+    for (let frames = 0; !holds(now) && frames < answerFrames; frames++) {
+      await clock.frame();
       now = JSON.parse(await evaluate(session, state));
     }
     if (holds(now)) {
-      await sleep(100);
+      await pass(clock, afterMs);
       now = JSON.parse(await evaluate(session, state));
     }
     if (!holds(now)) failed++;
@@ -62,11 +64,9 @@ async function main() {
   };
   const tab = async (modifiers = 0) => {
     for (const type of ['rawKeyDown', 'keyUp']) await session.send('Input.dispatchKeyEvent', { type, key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, modifiers });
+    await clock.idle();
   };
-  const tap = async ([x, y]) => {
-    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
-    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  };
+  const press = ([x, y]) => (webkit ? tapWebkit : tap)(session, clock, x, y, 0);
   const type = (text) => session.send('Input.insertText', { text });
   // What a browser does when it fills a field: the value, then an input event without a type.
   const put = (value) => evaluate(session, `(() => { const input = document.querySelector('input.jui-input'); input.value = ${JSON.stringify(value)}; input.dispatchEvent(new Event('input', { bubbles: true })); })()`);
@@ -74,15 +74,12 @@ async function main() {
   try {
     await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 600, deviceScaleFactor: 2, mobile: true, screenWidth: 390, screenHeight: 844 });
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-    await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=live/password/plan.json` });
-    await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
-    const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
-    if (opened) throw new Error(opened);
-    await evaluate(session, 'window.runner.then((runner) => runner.messages("group-0.jsonl"))');
-    const [before, secret, after] = JSON.parse(await until(session, boxes, wait, 'the fields'));
-    await tap(before);
+    clock = await (webkit ? installWebkitClock : installClock)(session, { ownFrames: true });
+    await openPlan(session, clock, `http://127.0.0.1:${server.address().port}/plain/scenario.html?plan=live/password/plan.json`, `Boolean(${boxes})`);
+    const [before, secret, after] = JSON.parse(await evaluate(session, boxes));
+    await press(before);
     await check('a tap into a plain field gives the textarea the keys', { takes: plain });
-    await tap(secret);
+    await press(secret);
     await check('a tap into the obscured field gives them to the password input', { takes: password, holds: '' });
     await type('ab');
     await check('typed letters reach the data and do not stay in the password input', { takes: password, holds: '', shown: 'ab' });
@@ -98,7 +95,7 @@ async function main() {
     await check('nothing stays in it when the page goes into the background', { takes: password, holds: '', shown: 'ab' });
     await type('c');
     await check('and the next letter still reaches the field, in the place of what Tab had selected', { holds: '', shown: 'c' });
-    await tap(after);
+    await press(after);
     await check('a tap into a plain field gives the textarea the keys again', { takes: plain, left: nothing });
     const stopped = await evaluate(session, `(() => {
       const input = document.querySelector('input.jui-input');

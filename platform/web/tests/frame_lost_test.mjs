@@ -1,4 +1,9 @@
 import assert from 'node:assert/strict';
+import { turn } from './own_timers.mjs';
+
+// In ms of the test's own time: when a page takes a frame that the browser owes it, and how long it waits for the graphics chip.
+const owedAfter = 40;
+const chipWait = 500;
 
 const virtual = {
   now: 0,
@@ -35,21 +40,18 @@ const flushMicrotasks = async () => {
   for (let index = 0; index < 8; index++) await Promise.resolve();
 };
 
-const realSetTimeout = globalThis.setTimeout;
-const realClearTimeout = globalThis.clearTimeout;
-const realPerformance = globalThis.performance;
-
 const fakePerformance = {
   timeOrigin: 1000,
   now: () => virtual.now,
 };
 Object.defineProperty(globalThis, 'performance', { value: fakePerformance, configurable: true, writable: true });
 
-globalThis.setTimeout = (callback, delay = 0, ...args) => {
+const after = (delay, callback, args = []) => {
   const id = virtual.nextId++;
   virtual.timers.set(id, { id, at: virtual.now + Math.max(0, Number(delay) || 0), actor: virtual.actor, callback, args });
   return id;
 };
+globalThis.setTimeout = (callback, delay = 0, ...args) => after(delay, callback, args);
 globalThis.clearTimeout = (id) => {
   virtual.timers.delete(id);
 };
@@ -377,8 +379,8 @@ async function advanceTo(limit) {
   }
 }
 
-async function realTick() {
-  await new Promise((resolve) => realSetTimeout(resolve, 10));
+async function settled() {
+  await turn();
   await drainQueues();
 }
 
@@ -413,12 +415,11 @@ async function startSession(renderIn) {
     },
   });
   begun.then((one) => { jui = one; });
-  for (let turn = 0; turn < 200 && !jui; turn++) await realTick();
-  assert.ok(jui, 'the page starts');
+  while (!jui) await settled();
   await drainQueues();
   await ready;
   await advanceTo(50);
-  await realTick();
+  await settled();
   await advanceTo(100);
   virtual.resetLogs();
   return { jui, canvas, mode: renderIn };
@@ -430,7 +431,7 @@ async function sendPointer(session, phase, y = 20) {
   session.jui.inject((batch) => batch.pointer(Math.round(sentAt * 1000), phase, 0, 20 * 64, y * 64, 0, 0, phase === pointerPhase.up ? 0 : 1, 0));
   await drainQueues();
   virtual.actor = session.mode === 'worker' ? 'worker' : 'page';
-  await realTick();
+  await settled();
   await drainQueues();
   return sentAt;
 }
@@ -448,9 +449,9 @@ await advanceTo(upAt + 1200);
 const upDelay = virtual.actions[0]?.at - upAt;
 const upDrawnDelay = virtual.drawn[1] - upAt;
 console.log(`worker both-lost tap (owed=false then true): down drawn after ${downDelay} ms, up action after ${upDelay} ms, up drawn after ${upDrawnDelay} ms`);
-assert.ok(downDelay <= 50, `worker down picture took ${downDelay} ms (> 50 ms)`);
-assert.ok(upDelay <= 50, `worker up action took ${upDelay} ms (> 50 ms)`);
-assert.ok(upDrawnDelay <= 50, `worker up picture took ${upDrawnDelay} ms (> 50 ms)`);
+assert.ok(downDelay <= owedAfter, `worker down picture took ${downDelay} ms`);
+assert.ok(upDelay <= owedAfter, `worker up action took ${upDelay} ms`);
+assert.ok(upDrawnDelay <= owedAfter, `worker up picture took ${upDrawnDelay} ms`);
 assert.equal(pendingTimers().length, 0, 'no timer left at rest after lost tap');
 
 // 1b. Down gets its worker rAF (owed resets to false), then up loses both worker and page rAF.
@@ -465,8 +466,8 @@ const lostUpAt = await sendPointer(workerSession, pointerPhase.up);
 await advanceTo(lostUpAt + 1200);
 const lostUpDelay = virtual.actions[0]?.at - lostUpAt;
 console.log(`worker down-ok/up-both-lost tap: down drawn after ${okDownDelay} ms, up action after ${lostUpDelay} ms`);
-assert.ok(okDownDelay <= 30, `worker down drew in ${okDownDelay} ms`);
-assert.ok(lostUpDelay <= 50, `worker up action after ok down took ${lostUpDelay} ms (> 50 ms)`);
+assert.ok(okDownDelay <= virtual.rafDelay.worker, `worker down drew in ${okDownDelay} ms`);
+assert.ok(lostUpDelay <= owedAfter, `worker up action after ok down took ${lostUpDelay} ms`);
 assert.equal(pendingTimers().length, 0, 'no timer left at rest after down-ok/up-lost tap');
 
 // 1c. With owed=true, worker's own rAF fires before fromPage('raf') resolves: late resolution does nothing.
@@ -506,7 +507,7 @@ virtual.rafDelay = { worker: 60, page: 16 };
 const slowStart = await sendPointer(workerSession, pointerPhase.down);
 await advanceTo(slowStart + 100);
 assert.equal(virtual.drawn.length, 1, 'late worker rAF did not draw a second time');
-assert.ok(virtual.drawn[0] - slowStart <= 50, `first draw after ${virtual.drawn[0] - slowStart} ms`);
+assert.ok(virtual.drawn[0] - slowStart <= owedAfter, `first draw after ${virtual.drawn[0] - slowStart} ms`);
 virtual.resetLogs();
 virtual.rafDelay = { worker: 16, page: 16 };
 const pageBeforeRecovered = virtual.rafAsked.page;
@@ -522,9 +523,9 @@ virtual.coreMode.againFrames = 4;
 const glideStart = await sendPointer(workerSession, pointerPhase.down);
 await advanceTo(glideStart + 200);
 assert.equal(virtual.drawn.length, 5, 'all glide frames drew');
-assert.ok(virtual.drawn[0] - glideStart <= 50, `first frame ${virtual.drawn[0] - glideStart} ms`);
+assert.ok(virtual.drawn[0] - glideStart <= owedAfter, `first frame ${virtual.drawn[0] - glideStart} ms`);
 for (let index = 2; index < virtual.drawn.length; index++) {
-  assert.ok(virtual.drawn[index] - virtual.drawn[index - 1] <= 20, `glide paced by page rAF: ${virtual.drawn}`);
+  assert.ok(virtual.drawn[index] - virtual.drawn[index - 1] <= virtual.rafDelay.page, `glide paced by page rAF: ${virtual.drawn}`);
 }
 
 // 4b. The browser holds its frames back because the graphics chip is behind: a frame taken without it waits for those before, none pile up.
@@ -537,7 +538,7 @@ const chipBehind = async (session, frameCost) => {
   virtual.chip = () => {
     for (; counted < virtual.drawn.length; counted++) freeAt = Math.max(freeAt, virtual.drawn[counted]) + frameCost;
     mostWaiting = Math.max(mostWaiting, Math.ceil((freeAt - virtual.now) / frameCost));
-    return new Promise((resolve) => { globalThis.setTimeout(resolve, Math.max(0, freeAt - virtual.now)); });
+    return new Promise((resolve) => { after(freeAt - virtual.now, resolve); });
   };
   virtual.coreMode.againFrames = 8;
   const from = await sendPointer(session, pointerPhase.down);
@@ -554,7 +555,7 @@ const chipBehind = async (session, frameCost) => {
   for (let index = 1; index < drawn.length; index++) assert.ok(drawn[index] - drawn[index - 1] >= 120, `a frame went to a chip still busy with the last: ${drawn}`);
   assert.ok(mostWaiting <= 1, `${mostWaiting} frames waited for the chip`);
   const stuck = await chipBehind(workerSession, 1e6);
-  assert.ok(stuck.drawn.length >= 8 && stuck.drawn[1] - stuck.drawn[0] <= 550, `a chip that never answers holds the page for 500 ms at most: ${stuck.drawn}`);
+  assert.ok(stuck.drawn.length >= 8 && stuck.drawn[1] - stuck.drawn[0] <= chipWait + owedAfter, `a chip that never answers holds the page for 500 ms at most: ${stuck.drawn}`);
 }
 
 // 4c. A frame of the browser has the time at which the browser began it, a frame taken without the browser the time it is taken at.
@@ -600,11 +601,11 @@ const shownAt = virtual.now;
 doc.hidden = false;
 win.emit('visibilitychange');
 await advanceTo(shownAt + 200);
-assert.ok(virtual.drawn[0] - shownAt <= 25, `shown worker page waited ${virtual.drawn[0] - shownAt} ms instead of using page rAF`);
+assert.ok(virtual.drawn[0] - shownAt <= virtual.rafDelay.page, `shown worker page waited ${virtual.drawn[0] - shownAt} ms instead of using page rAF`);
 assert.equal(virtual.drawn.length, 3, 'shown worker page resumes and draws all frames');
 assert.equal(pendingTimers().length, 0, 'no timer left at rest after resuming');
 
-// 6. Frame lost mid-glide and mid-drag: <= 50 ms and monotonic frame clock without jump back.
+// 6. Frame lost mid-glide and mid-drag: taken in time and monotonic frame clock without jump back.
 virtual.resetLogs();
 virtual.autoRaf = { worker: false, page: false };
 virtual.coreMode.againFrames = 3;
@@ -613,12 +614,12 @@ await advanceTo(dragStart + 250);
 assert.equal(virtual.drawn.length, 4, 'drag and glide frames drew with no browser frames');
 for (let index = 1; index < virtual.frameClocks.length; index++) {
   const step = virtual.frameClocks[index].at - virtual.frameClocks[index - 1].at;
-  assert.ok(step <= 50, `mid-glide frame gap ${step} ms (> 50 ms)`);
+  assert.ok(step <= owedAfter, `mid-glide frame gap ${step} ms`);
   assert.ok(virtual.frameClocks[index].wall >= virtual.frameClocks[index - 1].wall, 'glide wall clock never jumps back');
   assert.ok(virtual.frameClocks[index].time >= virtual.frameClocks[index - 1].time, 'glide frame clock never jumps back');
 }
 
-// 7. After device loss in worker, frames come from the page's rAF when alive, and fall back within 50 ms when lost.
+// 7. After device loss in worker, frames come from the page's rAF when alive, and are taken in time when lost.
 virtual.resetLogs();
 virtual.autoRaf = { worker: false, page: true };
 virtual.rafDelay = { worker: 16, page: 16 };
@@ -636,7 +637,7 @@ virtual.resetLogs();
 virtual.autoRaf = { worker: false, page: false };
 const afterLossNoRaf = await sendPointer(workerSession, pointerPhase.up);
 await advanceTo(afterLossNoRaf + 1200);
-assert.ok(virtual.actions[0]?.at - afterLossNoRaf <= 50, `after device loss with no rAF, action took ${virtual.actions[0]?.at - afterLossNoRaf} ms`);
+assert.ok(virtual.actions[0]?.at - afterLossNoRaf <= owedAfter, `after device loss with no rAF, action took ${virtual.actions[0]?.at - afterLossNoRaf} ms`);
 
 // 7b. The page's frames after a device loss still wait for the chip, and have the time they are taken at.
 {
@@ -645,7 +646,7 @@ assert.ok(virtual.actions[0]?.at - afterLossNoRaf <= 50, `after device loss with
   assert.equal((await clocksOf(workerSession, true)).at(-1), 0, 'after device loss a frame of the page has the clock of the worker');
 }
 
-// 8. Main-thread mode: no frame from browser at all, <= 50 ms, late page rAF does nothing, hidden pauses without timers.
+// 8. Main-thread mode: no frame from browser at all: taken in time, late page rAF does nothing, hidden pauses without timers.
 workerSession.jui.stop();
 const mainSession = await startSession('main');
 virtual.autoRaf = { worker: false, page: false };
@@ -663,8 +664,8 @@ await advanceTo(mainUp + 1200);
 const mainDownDelay = virtual.drawn[0] - mainDown;
 const mainUpDelay = virtual.actions[0]?.at - mainUp;
 console.log(`main both-lost tap: down drawn after ${mainDownDelay} ms, up action after ${mainUpDelay} ms`);
-assert.ok(mainDownDelay <= 50, `main down took ${mainDownDelay} ms (> 50 ms)`);
-assert.ok(mainUpDelay <= 50, `main up action took ${mainUpDelay} ms (> 50 ms)`);
+assert.ok(mainDownDelay <= owedAfter, `main down took ${mainDownDelay} ms`);
+assert.ok(mainUpDelay <= owedAfter, `main up action took ${mainUpDelay} ms`);
 assert.equal(pendingTimers('page').length, 0, 'main leaves no timer at rest');
 
 virtual.resetLogs();
