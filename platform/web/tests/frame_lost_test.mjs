@@ -17,6 +17,7 @@ const virtual = {
   drawn: [],
   actions: [],
   frameClocks: [],
+  stampBehind: 0, // how long ago the browser began the frame it gives now
   coreMode: { againFrames: 0, draw: true, sendActionOnUp: false, sendActionOnDown: false, acceptLog: [] },
   memory: new WebAssembly.Memory({ initial: 2 }),
   loseDevice: null,
@@ -369,7 +370,7 @@ async function advanceTo(limit) {
     } else {
       virtual.rafs[next.item.actor] = virtual.rafs[next.item.actor].filter((entry) => entry.id !== next.item.id);
       virtual.currentRafId = next.item.id;
-      next.item.callback(virtual.now);
+      next.item.callback(virtual.now - virtual.stampBehind);
       virtual.currentRafId = 0;
     }
     await drainQueues();
@@ -556,6 +557,24 @@ const chipBehind = async (session, frameCost) => {
   assert.ok(stuck.drawn.length >= 8 && stuck.drawn[1] - stuck.drawn[0] <= 550, `a chip that never answers holds the page for 500 ms at most: ${stuck.drawn}`);
 }
 
+// 4c. A frame of the browser has the time at which the browser began it, a frame taken without the browser the time it is taken at.
+const clocksOf = async (session, own) => {
+  virtual.resetLogs();
+  virtual.autoRaf = { worker: own, page: own };
+  virtual.rafDelay = { worker: 16, page: 16 };
+  virtual.stampBehind = 5;
+  const from = await sendPointer(session, pointerPhase.move, own ? 30 : 31);
+  await advanceTo(from + 100);
+  virtual.stampBehind = 0;
+  assert.ok(virtual.frameClocks.length > 0, 'a frame ran');
+  return virtual.frameClocks.map(({ at, time }) => at * 1000 - time);
+};
+const clockChecks = async (session) => {
+  const behind = [...await clocksOf(session, true), ...await clocksOf(session, false)];
+  assert.deepEqual([behind[0], behind.at(-1)], [5000, 0], `${session.mode}: how far the clock of a frame is behind, given and taken`);
+};
+await clockChecks(workerSession);
+
 // 5. Hidden page in worker mode (with owed reset to false, so `now: 1` arrives while hidden):
 // draws nothing and asks no page rAF while hidden, leaves zero timers, answers on page rAF when shown.
 virtual.resetLogs();
@@ -619,6 +638,13 @@ const afterLossNoRaf = await sendPointer(workerSession, pointerPhase.up);
 await advanceTo(afterLossNoRaf + 1200);
 assert.ok(virtual.actions[0]?.at - afterLossNoRaf <= 50, `after device loss with no rAF, action took ${virtual.actions[0]?.at - afterLossNoRaf} ms`);
 
+// 7b. The page's frames after a device loss still wait for the chip, and have the time they are taken at.
+{
+  const { drawn, mostWaiting } = await chipBehind(workerSession, 120);
+  assert.ok(drawn.length === 9 && mostWaiting <= 1, `after device loss ${mostWaiting} frames waited for the chip: ${drawn}`);
+  assert.equal((await clocksOf(workerSession, true)).at(-1), 0, 'after device loss a frame of the page has the clock of the worker');
+}
+
 // 8. Main-thread mode: no frame from browser at all, <= 50 ms, late page rAF does nothing, hidden pauses without timers.
 workerSession.jui.stop();
 const mainSession = await startSession('main');
@@ -652,6 +678,13 @@ doc.hidden = false;
 win.emit('visibilitychange');
 await advanceTo(mainHidden + 100 + 1200);
 assert.equal(virtual.drawn.length, 1, 'shown main page draws after wait restarts');
+
+virtual.coreMode.againFrames = 0;
+await clockChecks(mainSession);
+{
+  const { drawn, mostWaiting } = await chipBehind(mainSession, 120);
+  assert.ok(drawn.length === 9 && mostWaiting <= 1, `on the main thread ${mostWaiting} frames waited for the chip: ${drawn}`);
+}
 
 mainSession.jui.stop();
 console.log('ok   frame_lost_test');

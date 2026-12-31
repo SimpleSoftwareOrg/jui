@@ -16,13 +16,17 @@ typedef struct {
 
 static JuiVelocity velocity;
 
+static void place_at(uint64_t time, uint32_t place) {
+    jui_velocity_add(&velocity, time, place * jui_velocity_sub);
+}
+
 static uint64_t steady_drag(int32_t speed, uint32_t moves) {
     jui_velocity_clear(&velocity);
     uint64_t time = start_time;
     for (uint32_t i = 0; i <= moves; i++) {
         time = start_time + (uint64_t)i * move_time;
         int64_t travelled = (int64_t)speed * (int64_t)(i * move_time) / 1000000;
-        jui_velocity_add(&velocity, time, (uint32_t)(start_place + travelled));
+        place_at(time, (uint32_t)(start_place + travelled));
     }
     return time;
 }
@@ -52,7 +56,7 @@ static void two_samples_give_their_slope(ctest_t *test) {
 static void an_accelerating_drag_reads_the_latest_speed(ctest_t *test) {
     jui_velocity_clear(&velocity);
     for (uint32_t i = 0; i <= 10; i++) {
-        jui_velocity_add(&velocity, start_time + (uint64_t)i * move_time, 1000 - i * i * 2);
+        place_at(start_time + (uint64_t)i * move_time, 1000 - i * i * 2);
     }
     CHECK(test, near(jui_velocity_estimate(&velocity, start_time + 10 * move_time), -5000, 50));
 }
@@ -60,7 +64,7 @@ static void an_accelerating_drag_reads_the_latest_speed(ctest_t *test) {
 static void a_pause_before_the_release_stops_the_fling(ctest_t *test) {
     uint64_t now = steady_drag(-2000, 12);
     CHECK_EQ_I64(test, jui_velocity_estimate(&velocity, now + jui_velocity_stopped_us + 1), 0);
-    jui_velocity_add(&velocity, now + jui_velocity_stopped_us + 1, 400);
+    place_at(now + jui_velocity_stopped_us + 1, 400);
     CHECK_EQ_I64(test, jui_velocity_estimate(&velocity, now + jui_velocity_stopped_us + 1), 0);
 }
 
@@ -68,7 +72,7 @@ static void old_samples_fall_out_of_the_window(ctest_t *test) {
     jui_velocity_clear(&velocity);
     for (uint32_t i = 0; i < 40; i++) {
         uint32_t place = i < 20 ? 1000 - i * 40 : 1000 - 19 * 40 - (i - 19) * 8;
-        jui_velocity_add(&velocity, start_time + (uint64_t)i * move_time, place);
+        place_at(start_time + (uint64_t)i * move_time, place);
     }
     CHECK_EQ_I64(test, jui_velocity_estimate(&velocity, start_time + 39 * move_time), -1000);
 }
@@ -80,19 +84,19 @@ static const Told flick[] = {{0, 600}, {8000, 589}, {16000, 569}, {24000, 543}, 
 
 static int64_t told(const Told *path, uint32_t count, uint32_t parts, uint32_t rest) {
     jui_velocity_clear(&velocity);
-    jui_velocity_add(&velocity, start_time, path[0].place);
+    place_at(start_time, path[0].place);
     for (uint32_t i = 1; i < count; i++) {
         for (uint32_t part = 1; part <= parts; part++) {
             uint32_t time = path[i - 1].time + (path[i].time - path[i - 1].time) * part / parts;
             uint32_t place = (path[i - 1].place * (parts - part) + path[i].place * part) / parts;
-            jui_velocity_add(&velocity, start_time + time, place);
+            place_at(start_time + time, place);
         }
     }
     return jui_velocity_estimate(&velocity, start_time + path[count - 1].time + rest);
 }
 
 static int64_t then_at(uint32_t time, uint32_t place) {
-    jui_velocity_add(&velocity, start_time + time, place);
+    place_at(start_time + time, place);
     return jui_velocity_estimate(&velocity, start_time + time);
 }
 
@@ -146,6 +150,14 @@ static void no_speed_no_fling(ctest_t *test) {
     CHECK_EQ_U64(test, jui_fling_travel(fling, 1000), 0);
 }
 
+static void a_finger_slower_than_a_pixel_a_sample_has_its_speed(ctest_t *test) {
+    jui_velocity_clear(&velocity);
+    for (uint32_t i = 0; i <= 6; i++) {
+        jui_velocity_add(&velocity, start_time + (uint64_t)i * 16000, 16000 - i * 8);
+    }
+    CHECK(test, near(jui_velocity_estimate(&velocity, start_time + 96000), -31, 1));
+}
+
 static void the_travel_only_grows(ctest_t *test) {
     JuiFling fling = jui_fling_spline(4000);
     uint64_t before = 0;
@@ -170,4 +182,5 @@ CTEST_SUITE("scroll",
            { "a_slowing_finger_and_a_flick_keep_their_speed", a_slowing_finger_and_a_flick_keep_their_speed },
            { "the_android_spline_matches_overscroller", the_android_spline_matches_overscroller },
            { "no_speed_no_fling", no_speed_no_fling },
+           { "a_finger_slower_than_a_pixel_a_sample_has_its_speed", a_finger_slower_than_a_pixel_a_sample_has_its_speed },
            { "the_travel_only_grows", the_travel_only_grows })

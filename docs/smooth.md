@@ -70,6 +70,8 @@ It waits until what fades in with the page is there. It plays with full motion, 
 that only moves its points, a page whose packages come late, the host's own scroll bars, and where a person looks. It plays the Ant look, light, at
 the comfortable density.
 
+Fine steps of the Android spline glide remain open; the Android glide steps in whole CSS pixels.
+
 ## Sources
 
 Read in full or in the parts that matter: 5, 7, 8, 11. Only the abstract: 1, 2, 3, 4, 9, 10. Through another source: 6.

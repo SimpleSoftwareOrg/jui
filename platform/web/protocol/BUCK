@@ -31,7 +31,7 @@ c_wasm(
         "proto_capabilities",
     ],
     stack_bytes = 65536,
-    memory_pages = 16,
+    memory_pages = 17,
     visibility = ["PUBLIC"],
 )
 

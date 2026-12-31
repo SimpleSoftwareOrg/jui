@@ -49,7 +49,7 @@ enum {
     records_cap_component_row = 512,
     records_cap_data_node = 2047,
     records_cap_data_bytes = 32768,
-    records_cap_property_bytes = 61440,
+    records_cap_property_bytes = 81920,
     records_cap_component_bytes = 16384,
     records_role_protocol = 1,
     records_role_render = 2,

@@ -161,12 +161,96 @@ static void the_page_is_told(ctest_t *test) {
     CHECK(test, strstr(text, over) == NULL);
 }
 
+static bool every_record_valid(const Capture *source) {
+    const uint8_t *bytes = harness_records(source);
+    uint32_t offset = 0;
+    while (offset < source->records_used) {
+        uint32_t length = records_check(bytes + offset, source->records_used - offset);
+        if (length == 0) {
+            return false;
+        }
+        offset += length;
+    }
+    return offset == source->records_used;
+}
+
+static uint32_t write_digits(char *out, uint32_t value) {
+    char reversed[12];
+    uint32_t count = 0;
+    do {
+        reversed[count++] = "0123456789"[value % 10];
+        value /= 10;
+    } while (value > 0);
+    for (uint32_t i = 0; i < count; i++) {
+        out[i] = reversed[count - 1 - i];
+    }
+    return count;
+}
+
+static bool every_item_present(const char *text, uint32_t count) {
+    static const char prefix[] = "write 0 '/rows_of_a_list_with_a_long_name_that_each_record_repeats/";
+    static const char suffix[] = "/abcdefgh' 1\n";
+    char needle[128];
+    uint32_t head = sizeof prefix - 1;
+    uint32_t tail = sizeof suffix - 1;
+    memcpy(needle, prefix, head);
+    const char *cursor = text;
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t digits = write_digits(needle + head, i);
+        memcpy(needle + head + digits, suffix, tail + 1);
+        cursor = strstr(cursor, needle);
+        if (cursor == NULL) {
+            return false;
+        }
+        cursor += head + digits + tail;
+    }
+    return true;
+}
+
+static void a_message_over_the_old_outbox_limit_arrives_whole(ctest_t *test) {
+    open_page();
+    put_list("/rows_of_a_list_with_a_long_name_that_each_record_repeats", "{\"abcdefgh\":1}", 700);
+    CHECK_EQ_U64(test, errors_of(), 0);
+    CHECK(test, capture.records_used > 147456 && capture.records_used <= 212992);
+    CHECK(test, every_record_valid(&capture));
+    const char *text = harness_describe(&capture);
+    CHECK(test, strstr(text, "invalid\n") == NULL);
+    CHECK(test, every_item_present(text, 700));
+    CHECK(test, strstr(text, "commit 1\n") != NULL);
+}
+
 static void a_message_too_long_is_told(ctest_t *test) {
     open_page();
     put_list("/rows_of_a_list_with_a_long_name_that_each_record_repeats", "{\"abcdefgh\":1}", 900);
     CHECK_EQ_U64(test, errors_of(), 1);
-    CHECK(test, capture_has(&capture, "\"path\":\"/value\",\"message\":\"One message becomes at most 147456 bytes of records"));
+    CHECK(test, capture_has(&capture, "\"path\":\"/value\",\"message\":\"One message becomes at most 212992 bytes of records"));
     CHECK(test, strstr(harness_describe(&capture), "commit 0\nerror 0 1\n") != NULL);
+}
+
+static void put_exact_property_bytes(uint32_t extra) {
+    enum { full_count = 10, full_length = 8000, root_bytes = 36, row_head = 28 };
+    open_page();
+    input_put("{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":\"x\"}");
+    for (uint32_t i = 0; i < full_count; i++) {
+        input_put(",{\"id\":\"c");
+        input_number(i);
+        input_put("\",\"component\":\"Text\",\"text\":\"");
+        input_repeat("x", full_length);
+        input_put("\"}");
+    }
+    uint32_t used = root_bytes + full_count * (row_head + full_length);
+    uint32_t last_length = records_cap_property_bytes - used - row_head + extra;
+    input_put(",{\"id\":\"last\",\"component\":\"Text\",\"text\":\"");
+    input_repeat("x", last_length);
+    input_put("\"}]}}\n");
+}
+
+static void one_byte_over_property_bytes_is_refused(ctest_t *test) {
+    put_exact_property_bytes(0);
+    CHECK_EQ_U64(test, errors_of(), 0);
+    put_exact_property_bytes(1);
+    CHECK_EQ_U64(test, errors_of(), 1);
+    CHECK(test, capture_has(&capture, "\"path\":\"/components\",\"message\":\"All surfaces together hold at most 81920 bytes of component properties"));
 }
 
 static void put_components(uint32_t count, bool late) {
@@ -232,7 +316,9 @@ CTEST_SUITE("room",
             {"numbers_take_no_bytes", numbers_take_no_bytes},
             {"a_text_needs_room_beside_the_old_one", a_text_needs_room_beside_the_old_one},
             {"the_page_is_told", the_page_is_told},
+            {"a_message_over_the_old_outbox_limit_arrives_whole", a_message_over_the_old_outbox_limit_arrives_whole},
             {"a_message_too_long_is_told", a_message_too_long_is_told},
+            {"one_byte_over_property_bytes_is_refused", one_byte_over_property_bytes_is_refused},
             {"components_sent_again_count_once", components_sent_again_count_once},
             {"a_deleted_page_forgets", a_deleted_page_forgets},
             {"nothing_left_counts_nothing", nothing_left_counts_nothing})

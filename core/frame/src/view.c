@@ -18,9 +18,9 @@ static void span_cut(const JuiSpan *span, const JuiSpan *bounds, JuiSpan *out) {
     *out = (JuiSpan){start, end};
 }
 
-void jui_view_of_raw(SdkPoint point, SdkSize size, JuiShift shift, JuiView *view) {
-    span_of(sdk_left(point), sdk_width(size), shift.across, &view->across);
-    span_of(sdk_top(point), sdk_height(size), shift.down, &view->down);
+void jui_view_of(const JuiRect *rect, JuiShift shift, uint32_t unit, JuiView *view) {
+    span_of(sdk_left(rect->point) * unit, sdk_width(rect->size) * unit, shift.across, &view->across);
+    span_of(sdk_top(rect->point) * unit, sdk_height(rect->size) * unit, shift.down, &view->down);
 }
 
 __attribute__((noinline)) void jui_view_cut(const JuiView *view, const JuiView *bounds, JuiView *out) {
@@ -42,15 +42,16 @@ static uint32_t around(const JuiFrame *frame, uint32_t node) {
     return jui_frame_overlay_of(frame, node) == jui_overlay_cap ? frame->parent[node] : jui_frame_node_cap;
 }
 
-void jui_frame_view(const JuiFrame *frame, uint32_t node, uint32_t clip, JuiView *view) {
-    *view = (JuiView){{-INT32_MAX, INT32_MAX}, {-INT32_MAX, INT32_MAX}};
+JuiView jui_frame_view(const JuiFrame *frame, uint32_t node, uint32_t clip, uint32_t unit) {
+    JuiView view = (JuiView){{-INT32_MAX, INT32_MAX}, {-INT32_MAX, INT32_MAX}};
     for (uint32_t level = 0; level < jui_frame_level_cap && node < frame->nodes && clips(frame, clip); level++) {
         if (frame->inner[node] == clip && frame->clip[node] != clip) {
             JuiView own;
-            jui_view_of(frame->clips[clip - 1], jui_frame_outer_shift(frame, node), &own);
-            jui_view_cut(view, &own, view);
+            jui_view_of(&frame->clips[clip - 1], jui_frame_shift(frame, node, false, (int32_t)unit), unit, &own);
+            jui_view_cut(&view, &own, &view);
             clip = frame->clip[node];
         }
         node = around(frame, node);
     }
+    return view;
 }

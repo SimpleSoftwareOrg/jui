@@ -104,6 +104,10 @@ function setClock(state, { at, behind = 0, origin }) {
   const shift = performance.timeOrigin - origin;
   state.clockShift = 0;
   performance.now = () => at ?? realNow() + shift - behind;
+  if (!state.clockRaf) {
+    const raf = state.clockRaf = state.raf;
+    state.raf = (callback) => raf((stamp) => callback(stamp > 0 ? 0 : stamp));
+  }
 }
 
 // A frame tick of the scenario ({"frame": wall}): the core draws one frame now, at the clock the runner holds, as the native runner

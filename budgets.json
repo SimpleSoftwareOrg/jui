@@ -112,15 +112,22 @@
     },
     "jui_linux": {
       "measured_by": "platform/linux/budget.sh in the vulkan job, on jui-linux from platform/linux/build.sh: the render side",
+      "buys": {
+        "owned_ram_bytes": "the Linux render side holds 81920 bytes of component properties for one long page",
+        "cpu_fallback_owned_ram_bytes": "the Linux render side with its CPU atlas holds 81920 bytes of component properties for one long page"
+      },
       "budgets": {
-        "owned_ram_bytes": 1056768,
-        "cpu_fallback_owned_ram_bytes": 2105344
+        "owned_ram_bytes": 1077248,
+        "cpu_fallback_owned_ram_bytes": 2125824
       }
     },
     "jui_linux_protocol": {
       "measured_by": "platform/linux/budget.sh in the vulkan job, on jui-linux from platform/linux/build.sh: the protocol side",
+      "buys": {
+        "owned_ram_bytes": "the Linux protocol side holds a 229376 byte record outbox so one message carries up to 212992 bytes of records"
+      },
       "budgets": {
-        "owned_ram_bytes": 1048576
+        "owned_ram_bytes": 1064960
       }
     },
     "jui_linux_desktop": {
@@ -131,8 +138,11 @@
     },
     "jui_linux_desktop_protocol": {
       "measured_by": "platform/linux/budget.sh in the desktop_log job, on JUI_PROFILE=desktop platform/linux/build.sh: the protocol side",
+      "buys": {
+        "owned_ram_bytes": "the desktop Linux protocol side holds a 229376 byte record outbox so one message carries up to 212992 bytes of records"
+      },
       "budgets": {
-        "owned_ram_bytes": 1048576
+        "owned_ram_bytes": 1064960
       }
     },
     "fonts": {
@@ -152,9 +162,12 @@
       "ram_from": ["//platform/web/protocol:glue", "//protocol:protocol", "//protocol/catalogs:catalogs", "//protocol/catalogs:known", "//protocol/catalogs:nav", "//protocol/catalogs:overlay", "//protocol/catalogs:table", "//protocol/catalogs:form", "//protocol/catalogs:display", "//protocol/catalogs:pos", "//protocol/catalogs:chart", "//protocol/catalogs:edit", "//protocol/catalogs:log", "//protocol/catalogs:dock", "//protocol/catalogs:work", "//protocol/catalogs:code", "//protocol/catalogs:track", "//protocol/catalogs:mark", "//protocol/json:json", "//records:records"],
       "ships_dir": "platform/web/protocol",
       "ships_minified": true,
+      "buys": {
+        "linear_memory_bytes": "protocol.wasm holds a 229376 byte record outbox beside its 64 KiB stack so one message carries up to 212992 bytes of records"
+      },
       "budgets": {
         "owned_ram_bytes": 1048576,
-        "linear_memory_bytes": 1048576,
+        "linear_memory_bytes": 1114112,
         "gz_bytes": 61440,
         "js_gz_bytes": 3072
       }
