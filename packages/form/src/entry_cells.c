@@ -45,20 +45,43 @@ static void place_line(SdkNode entry, const FormDayCell *cell, SdkPoint point, S
     sdk_place(entry, point, size);
 }
 
-static void draw_wide_cell(SdkNode node, const FormDayCell *cell, uint32_t total, const FormEntriesMetrics *metrics) {
+static uint32_t wide_entry_lines(SdkNode entry, uint32_t inner, uint32_t free, const FormEntriesMetrics *metrics) {
+    uint32_t is_main = sdk_state(entry) & form_entry_main_bit;
+    uint32_t shift = (is_main ? form_entry_sign_width(entry, metrics) : metrics->sign) + metrics->sign_gap;
+    uint32_t room = inner > shift ? inner - shift : 0;
+    uint32_t style = sdk_style_caption | (is_main ? sdk_text_strong : 0);
+    uint32_t whole = sdk_height(sdk_text_size(entry, form_calendar_entry_text, style, room));
+    uint32_t lines = (whole + metrics->line_caption - 1) / metrics->line_caption;
+    return form_less(lines, free);
+}
+
+static uint32_t place_wide_entries(SdkNode node, const FormDayCell *cell, const FormEntriesMetrics *metrics, uint32_t total) {
     uint32_t show = total > max_shown ? keep_more : total;
+    uint32_t top = sdk_top(cell->point) + metrics->gap / form_halves + form_entries_number(metrics->column) + metrics->sign_gap;
     uint32_t inner = form_entries_inner(metrics->column, metrics->gap);
     uint32_t line_step = form_entries_line(metrics);
     uint32_t left = sdk_left(cell->point) + metrics->gap;
-    uint32_t top = sdk_top(cell->point) + metrics->gap / form_halves + form_entries_number(metrics->column) + metrics->sign_gap;
+    uint32_t spare = total < max_shown ? max_shown - total : 0;
+    uint32_t cap = form_halves + (total == 1);
     for (uint32_t i = 0, prev = sdk_node_none; i < show; i++) {
         prev = form_entry_next(node, cell->serial, prev, false);
-        place_line(sdk_child(node, prev), cell, sdk_point(left, top), sdk_size(inner, line_step));
-        top += line_step;
+        SdkNode entry = sdk_child(node, prev);
+        uint32_t lines = wide_entry_lines(entry, inner, form_less(cap, spare + 1), metrics);
+        spare -= lines - 1;
+        place_line(entry, cell, sdk_point(left, top), sdk_size(inner, lines * line_step));
+        top += lines * line_step;
     }
-    if (total > show) {
+    return top;
+}
+
+static void draw_wide_cell(SdkNode node, const FormDayCell *cell, uint32_t total, const FormEntriesMetrics *metrics) {
+    uint32_t top = place_wide_entries(node, cell, metrics, total);
+    if (total > max_shown) {
+        uint32_t inner = form_entries_inner(metrics->column, metrics->gap);
+        uint32_t line_step = form_entries_line(metrics);
+        uint32_t left = sdk_left(cell->point) + metrics->gap;
         sdk_scratch_clear();
-        form_entry_put_more(total - show);
+        form_entry_put_more(total - keep_more);
         uint32_t style = sdk_style_caption | sdk_tone_quiet << sdk_text_tone_shift | sdk_text_one_line;
         SdkPoint where = sdk_point(left, top + form_centered(line_step, metrics->line_caption));
         sdk_text_draw_width(node, sdk_ref_scratch, where, style | inner << sdk_text_width_shift);
