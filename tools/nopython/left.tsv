@@ -12,7 +12,6 @@ calls	prototypes/vksc/run.sh	1
 calls	tools/catalog/tests/gen_test.sh	2
 calls	tools/fonts/cut.sh	1
 calls	tools/frame_cost/measure.sh	3
-lines	.github/ci/gate-record	725
 lines	conformance/tools/gen_cases.py	2079
 lines	platform/linux/atspi/tests/live.py	65
 lines	platform/linux/atspi/tests/live_covered.py	100

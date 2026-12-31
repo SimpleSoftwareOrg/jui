@@ -38,6 +38,7 @@ check "Main reuses only a green merge group run (tools/ci/tests)" 'tools/ci/test
 check "ci green is green only when every job succeeded (tools/ci/tests)" 'tools/ci/tests/green_test.sh'
 check "A results file that is cut short and a fuzz target that nobody read are red (tools/ci/tests)" 'tools/ci/tests/results_test.sh'
 check "The factory's own checks name what is red (tools/ci/tests)" 'tools/ci/tests/factory_check_test.sh'
+check "The recorder of a run keeps what was left behind, and masks it (.github/ci)" '.github/ci/gate-record-test.sh'
 check "A stalled apt-get is retried and ends (tools/ci/tests)" 'tools/ci/tests/apt_test.sh'
 check "What the night keeps is what the jobs read, and a wrong wasm-opt is thrown away (tools/ci/tests)" 'tools/ci/tests/kept_test.sh'
 check "A failed nightly job opens one issue (tools/ci/tests)" 'tools/ci/tests/nightly_issue_test.sh'
