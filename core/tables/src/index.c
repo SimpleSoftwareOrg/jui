@@ -7,7 +7,6 @@
 enum {
     bit_word_shift = 5,
     bit_word_mask = 31,
-    bind_mask = jui_bind_entry_cap - 1,
     update_passes = 2
 };
 
@@ -32,10 +31,15 @@ static uint16_t as_entry(uint32_t value) {
     return out;
 }
 
+static uint32_t next_slot(uint32_t slot) {
+    slot++;
+    return slot < jui_bind_entry_cap ? slot : 0;
+}
+
 static bool insert_entry(JuiBindIndex *bind, uint32_t key, uint32_t row) {
     uint32_t entry = row + 1;
+    uint32_t slot = bind_slot(key);
     for (uint32_t step = 0; step < jui_bind_entry_cap - 1; step++) {
-        uint32_t slot = (key + step) & bind_mask;
         if (bind->row[slot] == 0) {
             bind->hash[slot] = key;
             bind->row[slot] = as_entry(entry);
@@ -44,6 +48,7 @@ static bool insert_entry(JuiBindIndex *bind, uint32_t key, uint32_t row) {
         if (bind->hash[slot] == key && bind->row[slot] == entry) {
             return true;
         }
+        slot = next_slot(slot);
     }
     return false;
 }
@@ -188,14 +193,15 @@ static void mark_row(MarkState *state, uint32_t row) {
 
 static void visit_bucket(MarkState *state, uint32_t key) {
     const JuiBindIndex *bind = &state->tables->bind;
+    uint32_t slot = bind_slot(key);
     for (uint32_t step = 0; step < jui_bind_entry_cap; step++) {
-        uint32_t slot = (key + step) & bind_mask;
         if (bind->row[slot] == 0) {
             break;
         }
         if (bind->hash[slot] == key) {
             mark_row(state, (uint32_t)bind->row[slot] - 1);
         }
+        slot = next_slot(slot);
     }
 }
 

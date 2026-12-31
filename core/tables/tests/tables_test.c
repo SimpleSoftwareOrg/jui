@@ -366,7 +366,7 @@ static void index_overflow_falls_back_to_full_scan(ctest_t *test) {
     char path_buf[32];
     fresh();
     jui_surface_create(&tables, 1, jui_catalog_basic);
-    for (uint32_t slot = 0; slot < 520; slot++) {
+    for (uint32_t slot = 0; slot < 400; slot++) {
         uint32_t row = define(0, slot, 0);
         CHECK(test, row != jui_row_none);
         path_buf[0] = '/';

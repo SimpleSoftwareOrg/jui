@@ -25,7 +25,7 @@ enum {
     jui_row_cap = JUI_ROW_CAP,
     jui_row_arena_capacity = JUI_ROW_ARENA_CAPACITY,
     jui_row_block_cap = 16384,
-    jui_bind_entry_cap = 2048,
+    jui_bind_entry_cap = 1536,
     jui_bind_words = jui_row_cap / 32,
     jui_surface_cap = records_cap_surface,
     jui_kept_cap = 4,

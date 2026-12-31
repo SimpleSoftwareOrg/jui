@@ -4,8 +4,7 @@
 
 enum {
     bind_word_shift = 5,
-    bind_word_mask = 31,
-    bind_mask = jui_bind_entry_cap - 1
+    bind_word_mask = 31
 };
 
 static const uint32_t hash_prime = 16777619u;
@@ -16,19 +15,29 @@ static void keep_row_of(JuiTables *tables, uint32_t slot, uint32_t row) {
     tables->row_of[slot] = row & jui_row_short_none;
 }
 
+__attribute__((noinline, minsize)) uint32_t bind_slot(uint32_t value) {
+    return value % jui_bind_entry_cap;
+}
+
+static uint32_t next_slot(uint32_t slot) {
+    slot++;
+    return slot < jui_bind_entry_cap ? slot : 0;
+}
+
 static void drop_slot(JuiBindIndex *bind, uint32_t slot) {
     uint32_t empty = slot;
+    uint32_t cur = next_slot(slot);
     for (uint32_t step = 1; step < jui_bind_entry_cap; step++) {
-        uint32_t cur = (slot + step) & bind_mask;
         if (bind->row[cur] == 0) {
             break;
         }
-        uint32_t home = bind->hash[cur] & bind_mask;
-        if (((cur - home) & bind_mask) >= ((cur - empty) & bind_mask)) {
+        uint32_t home = bind_slot(bind->hash[cur]);
+        if (bind_slot(cur + jui_bind_entry_cap - home) >= bind_slot(cur + jui_bind_entry_cap - empty)) {
             bind->hash[empty] = bind->hash[cur];
             bind->row[empty] = bind->row[cur];
             empty = cur;
         }
+        cur = next_slot(cur);
     }
     bind->row[empty] = 0;
 }

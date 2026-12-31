@@ -17,7 +17,7 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 | Row slots by component number | `records_cap_component` | 4,096 (a 2-byte row number each; `jui_row_cap` must stay below 65,535) | 8,192 | |
 | Row property bytes (an address packs into 17 bits, `core/src/web.c`) | `jui_row_arena_capacity` | 96 KiB | 98,304 | 14,160 (gallery) |
 | One row's block while it is rebuilt | `jui_row_block_cap` | 16 KiB | 16,384 | |
-| Binding index (`JuiBindIndex` in `JuiTables`) | `core/tables/tables.h` `jui_bind_entry_cap` | 2,048 open-addressed entries (an insert probes at most 2,047 slots) | 12,384 (doubled from 1,024 entries when `jui_row_cap` rose from 512 to 640) | |
+| Binding index (`JuiBindIndex` in `JuiTables`) | `core/tables/tables.h` `jui_bind_entry_cap` | 1,536 open-addressed entries (an insert probes at most 1,535 slots) | 9,312 (raised from 1,024 entries when `jui_row_cap` rose from 512 to 640) | |
 | Data-model nodes | `core/data/data.h` `jui_data_node_cap` | 2,048 | 81,920 (six 4-byte columns, a 16-byte number) | 402 (`basic/list`, 100 items) |
 | Data-model handles | `jui_data_handle_cap` | 4,096 | 16,384 | |
 | Data-model strings and keys | `jui_data_arena_capacity` | 32 KiB | 32,768 | 5,616 (`basic/list`) |
@@ -382,7 +382,7 @@ before another shrinks needs the room of both.
 
 | Size | Constant | What happens at the edge |
 |---|---|---|
-| 2,048 entries (an insert probes at most 2,047 slots, 12,384 bytes) | `jui_bind_entry_cap` | open-addressed linear-probing table with backward-shift deletion; an overflowing row is removed from the table, marked unindexed (`overflows` incremented), and `jui_tables_mark` falls back to scanning all rows (`fallbacks` incremented) until every unindexed row is deleted or re-indexed |
+| 1,536 entries (an insert probes at most 1,535 slots, 9,312 bytes) | `jui_bind_entry_cap` | open-addressed linear-probing table with backward-shift deletion; an overflowing row is removed from the table, marked unindexed (`overflows` incremented), and `jui_tables_mark` falls back to scanning all rows (`fallbacks` incremented) until every unindexed row is deleted or re-indexed |
 | 256 bytes | `protocol_error_path_cap` | the path in an error line is cut there; the error itself is unchanged |
 | 4,096 bytes | `protocol_error_line_bytes` | room kept for one error line: the next message waits until the JSON outbox has it, but in the answer to an action ([transport.md](transport.md), Backpressure) |
 | 49,152 bytes | `protocol_json_outbox_bytes` | room for the largest action of the core (16 KiB) with every letter written as two, a line end for example (#1319). JSON going back to the agent waits until the host drains it (backpressure); a line that does not fit an empty outbox (an action or a `callAgentFunction` with a large renderer data model attached, [records.md](records.md#renderer-data-model-on-renderer-to-agent-messages)) is refused |
