@@ -98,18 +98,16 @@ def function_rows($name; $schema; $doc):
     + [ $arg_rows[] as $row | [ ($name + "(" + $row[0] + ")"), $row[1], (if $row[3] then "required" else "-" end), (($row[2] // []) | sort | join(",")) ] ];
 
 def extend($doc; $ext; $funcs):
-  (reduce ($ext | to_entries)[] as $entry ($doc;
-    ($entry.key) as $cname
-    | ($entry.value) as $newprops
-    | (.components[$cname] // null) as $comp
-    | if ($comp | type) != "object" then .
-      elif ($comp | has("allOf")) then
-        ($comp.allOf | to_entries | map(select(.value | has("properties") and (.value.properties | has("component")))) | .[0].key) as $idx
-        | if $idx != null then .components[$cname].allOf[$idx].properties += $newprops else . end
-      else .components[$cname].properties += $newprops
-      end))
-  | (.functions += $funcs)
-  | .["$defs"].anyFunction.oneOf += [ $funcs | to_entries[] | {"$ref": ("#/functions/" + .key)} ];
+  reduce ($ext | to_entries)[] as $entry ($doc;
+    (.components[$entry.key] // error("basic_extensions.json: the Basic catalog has no component \($entry.key)")) as $component
+    | (if $component | has("allOf") then ["allOf", ($component.allOf | to_entries[] | select(.value | (.properties // {}) | has("component")) | .key)][:2]
+       elif ($component.properties // {}) | has("component") then [] else [null] end) as $part
+    | if $part == ["allOf"] or $part == [null] then error("basic_extensions.json: \($entry.key) has no part with the property component") else . end
+    | (["components", $entry.key] + $part + ["properties"]) as $place | setpath($place; getpath($place) + $entry.value))
+  | (($funcs | keys) - (($funcs | keys) - (.functions | keys))) as $twice
+  | if $twice != [] then error("basic_functions.json: \($twice | join(", ")) is one of the Basic catalog now") else . end
+  | .functions += $funcs
+  | .["$defs"].anyFunction.oneOf += [$funcs | keys_unsorted[] | {"$ref": "#/functions/\(.)"}];
 
 . as $doc0
 | (if ($basic == "1") then extend($doc0; ($ext[0] // {}); ($funcs[0] // {})) else $doc0 end) as $doc
