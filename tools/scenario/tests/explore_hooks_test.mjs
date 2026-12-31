@@ -169,23 +169,81 @@ exec '${quotedRunner}' "$@"
 `);
 chmodSync(slowWrapper, 0o755);
 
+const readCalls = (file) => (existsSync(file) ? Number(readFileSync(file, 'utf8').trim()) || 0 : 0);
+const useBudgetClock = (start, callsFile, afterFirstMs, afterSecondMs) => {
+  let stage = 0;
+  Date.now = () => {
+    if (stage === 0 && readCalls(callsFile) >= 1) {
+      stage = 1;
+      fakeNow = start + afterFirstMs;
+    } else if (stage === 1) {
+      stage = 2;
+      fakeNow = start + afterSecondMs;
+    }
+    return fakeNow;
+  };
+};
+
+const slowStart = fakeNow;
 const slowExplorer = new Explorer({ table, runner, ids, out: join(out, 'slow-report') }, {
   ...baseOptions,
   start: quietStartPath,
-  until: fakeNow + 5000,
+  until: slowStart + 5000,
   out: join(out, 'slow-found'),
   trace: null,
 });
 slowExplorer.context = { table, runner: slowWrapper, ids, out: join(out, 'slow-report') };
-await slowExplorer.report(
-  { rule: 'accessible_name', type: 'Button', component: 'close', detail: 2 },
-  plantedWithNoise,
-);
+useBudgetClock(slowStart, slowCalls, 4000, 5000);
+try {
+  await slowExplorer.report(
+    { rule: 'accessible_name', type: 'Button', component: 'close', detail: 2 },
+    plantedWithNoise,
+  );
+} finally {
+  Date.now = () => fakeNow;
+}
+const slowCallCount = readCalls(slowCalls);
 const slowFinished = existsSync(slowDone) ? readFileSync(slowDone, 'utf8').trim().split('\n').filter(Boolean).length : 0;
+assert.equal(slowCallCount, 2, 'the_end_holds_during_the_shortening: filled must not invoke a third play once budget is spent');
 assert.equal(slowFinished, 1, 'the_end_holds_during_the_shortening: second slow play must be killed by timeout');
 assert.equal(slowExplorer.found[0].notFullyShortened, true, 'slow report must set notFullyShortened when timed out');
 const slowSaved = JSON.parse(readFileSync(slowExplorer.found[0].path, 'utf8').split('\n')[0]);
 assert.match(slowSaved.scenario.title, /not fully shortened/, 'slow report title must mark not fully shortened');
+
+const exhaustedCalls = join(out, 'exhausted-calls');
+const exhaustedWrapper = join(out, 'exhausted-runner.sh');
+const quotedExhaustedCalls = exhaustedCalls.replaceAll("'", "'\\''");
+writeFileSync(exhaustedWrapper, `#!/usr/bin/env bash
+count=0
+[ -f '${quotedExhaustedCalls}' ] && count="$(cat '${quotedExhaustedCalls}')"
+count=$((count + 1))
+echo "$count" > '${quotedExhaustedCalls}'
+exec '${quotedRunner}' "$@"
+`);
+chmodSync(exhaustedWrapper, 0o755);
+
+const exhaustedStart = fakeNow;
+const exhaustedExplorer = new Explorer({ table, runner, ids, out: join(out, 'exhausted-report') }, {
+  ...baseOptions,
+  start: quietStartPath,
+  until: exhaustedStart + 5000,
+  out: join(out, 'exhausted-found'),
+  trace: null,
+});
+exhaustedExplorer.context = { table, runner: exhaustedWrapper, ids, out: join(out, 'exhausted-report') };
+useBudgetClock(exhaustedStart, exhaustedCalls, 5000, 5000);
+try {
+  await exhaustedExplorer.report(
+    { rule: 'accessible_name', type: 'Button', component: 'close', detail: 2 },
+    plantedWithNoise,
+  );
+} finally {
+  Date.now = () => fakeNow;
+}
+assert.equal(readCalls(exhaustedCalls), 1, 'the_end_holds_during_the_shortening: report must not reset budget after the first play');
+assert.equal(exhaustedExplorer.found[0].notFullyShortened, true, 'exhausted budget must set notFullyShortened');
+const exhaustedSaved = JSON.parse(readFileSync(exhaustedExplorer.found[0].path, 'utf8').split('\n')[0]);
+assert.match(exhaustedSaved.scenario.title, /not fully shortened/, 'exhausted budget title must mark not fully shortened');
 
 const stoppedCalls = join(out, 'stopped-calls');
 const stoppedWrapper = join(out, 'stopped-runner.sh');
@@ -201,18 +259,25 @@ exec '${quotedRunner}' "$@"
 `);
 chmodSync(stoppedWrapper, 0o755);
 
+const stoppedStart = fakeNow;
 const stoppedExplorer = new Explorer({ table, runner, ids, out: join(out, 'stopped-report') }, {
   ...baseOptions,
   start: quietStartPath,
-  until: fakeNow + 5000,
+  until: stoppedStart + 5000,
   out: join(out, 'stopped-found'),
   trace: null,
 });
 stoppedExplorer.context = { table, runner: stoppedWrapper, ids, out: join(out, 'stopped-report') };
-await stoppedExplorer.report(
-  { rule: 'runner_stopped', type: null, component: null, stderr: 'timed out' },
-  plantedWithNoise,
-);
+useBudgetClock(stoppedStart, stoppedCalls, 4000, 5000);
+try {
+  await stoppedExplorer.report(
+    { rule: 'runner_stopped', type: null, component: null, stderr: 'timed out' },
+    plantedWithNoise,
+  );
+} finally {
+  Date.now = () => fakeNow;
+}
+assert.equal(readCalls(stoppedCalls), 2, 'runner_stopped timeout must not invoke a third play once budget is spent');
 assert.equal(stoppedExplorer.found[0].notFullyShortened, true, 'runner_stopped timeout must set notFullyShortened');
 assert.equal(stoppedExplorer.found[0].lines, plantedWithNoise.length, 'timed out play must not match runner_stopped');
 
