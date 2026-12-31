@@ -26,6 +26,15 @@ export async function during(clock, asked) {
 // that gives none for 40 ms is one that lost it, and JUI goes on without (render_host.js).
 export const pass = (clock, milliseconds) => step(clock, Math.ceil(milliseconds / frameMs));
 
+// That time too, with a frame only where one is asked for: from timer to timer. What would happen in it happens as well, for fewer steps.
+export async function goOn(clock, milliseconds) {
+  const end = await clock.now() + milliseconds;
+  for (let state = await clock.idle(); state.now < end; state = await clock.idle()) {
+    if (state.pendingRaf) await clock.frame();
+    else await clock.advanceTo(Math.min(end, ...state.timers.map(({ due }) => due)));
+  }
+}
+
 // Until no animation frame is asked for and no timer is due within `quiet` ms. The time jumps to the next timer, frames are given one by one.
 export async function settle(clock, { quiet = quietMs } = {}) {
   for (let steps = 0; steps < settleSteps; steps++) {
