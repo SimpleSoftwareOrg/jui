@@ -19,6 +19,17 @@ const tapFrames = 10;
 const dragSteps = 12;
 const plantedIterations = 1000000;
 const trials = 3;
+const inlineRestLimit = restFrames + 20;
+const blockLimits = {
+  rest: inlineRestLimit,
+  scroll: 200000,
+  drag: 100000,
+  glide: 150000,
+  arrival: 250000,
+  tap: 100000,
+  planted: 100000,
+  empty: 100000,
+};
 const allowedScripts = new Set(['js/main.js', 'js/a11y.js']);
 const allowedInlineFunctions = new Set(['juiStepFrame', 'juiTestArrivalWait']);
 const traceCategories = 'devtools.timeline,disabled-by-default-devtools.timeline,blink.user_timing,v8.execute';
@@ -120,15 +131,44 @@ function analyzeTrace(events, name, startMark = `jui-start-${name}`, endMark = `
   };
 }
 
+function summarizeCoverage(scripts) {
+  let maxBlockCount = 0;
+  let maxBlockLabel = '';
+  let scriptBlockCount = 0;
+  for (const script of scripts) {
+    const place = shortUrl(script.url || '');
+    const inAllowed = allowedScripts.has(place);
+    for (const fn of script.functions || []) {
+      for (const range of fn.ranges || []) {
+        if (inAllowed && range.count > scriptBlockCount) scriptBlockCount = range.count;
+        if (range.count > maxBlockCount) {
+          maxBlockCount = range.count;
+          maxBlockLabel = `${fn.functionName || '(anonymous)'} (${place || 'inline'})`;
+        }
+      }
+    }
+  }
+  return { maxBlockCount, maxBlockLabel, scriptBlockCount };
+}
+
 function workProblems(report) {
   const count = (eventName) => report.counts.get(eventName) ?? 0;
   const problems = [];
   if (report.badCalls.length) problems.push(`disallowed calls: ${report.badCalls.join(', ')}`);
-  for (const forbidden of ['ParseHTML', 'v8.compile', 'MajorGC']) {
+  for (const forbidden of ['ParseHTML', 'v8.compile', 'MajorGC', 'EvaluateScript']) {
     if (count(forbidden) > 0) problems.push(`${forbidden}=${count(forbidden)}`);
   }
+  if (report.coverage) {
+    const limit = blockLimits[report.name] ?? blockLimits.drag;
+    if (report.name === 'rest' && report.coverage.scriptBlockCount > 0) {
+      problems.push(`script block count=${report.coverage.scriptBlockCount}`);
+    }
+    if (report.coverage.maxBlockCount > limit) {
+      problems.push(`block count=${report.coverage.maxBlockCount} > ${limit} (${report.coverage.maxBlockLabel})`);
+    }
+  }
   if (report.name === 'rest') {
-    for (const forbidden of ['EventDispatch', 'TimerFire', 'UpdateLayoutTree', 'Layout', 'EvaluateScript', 'MinorGC']) {
+    for (const forbidden of ['EventDispatch', 'TimerFire', 'UpdateLayoutTree', 'Layout', 'MinorGC']) {
       if (count(forbidden) > 0) problems.push(`${forbidden}=${count(forbidden)}`);
     }
     if (report.functionCalls > 0) problems.push(`script calls=${report.functionCalls}`);
@@ -138,19 +178,36 @@ function workProblems(report) {
       if (count(forbidden) > 0) problems.push(`${forbidden}=${count(forbidden)}`);
     }
     if (report.functionCalls >= rowCount) problems.push(`script calls=${report.functionCalls} >= rows=${rowCount}`);
+    if (count('TimerFire') >= rowCount) problems.push(`TimerFire=${count('TimerFire')} >= rows=${rowCount}`);
+  }
+  if (report.name === 'arrival') {
+    if (count('EventDispatch') > 0) problems.push(`EventDispatch=${count('EventDispatch')}`);
+    if (count('UpdateLayoutTree') >= rowCount) problems.push(`UpdateLayoutTree=${count('UpdateLayoutTree')} >= rows=${rowCount}`);
+    if (count('Layout') >= rowCount) problems.push(`Layout=${count('Layout')} >= rows=${rowCount}`);
+    if (report.functionCalls >= rowCount * 12) problems.push(`script calls=${report.functionCalls} >= ${rowCount * 12}`);
+    if (count('TimerFire') >= rowCount * 12) problems.push(`TimerFire=${count('TimerFire')} >= ${rowCount * 12}`);
+  }
+  if (report.name === 'tap') {
+    if (count('EventDispatch') > 20) problems.push(`EventDispatch=${count('EventDispatch')} > 20`);
+    if (count('TimerFire') >= 50) problems.push(`TimerFire=${count('TimerFire')} >= 50`);
+    if (count('UpdateLayoutTree') > 20) problems.push(`UpdateLayoutTree=${count('UpdateLayoutTree')} > 20`);
+    if (count('Layout') > 20) problems.push(`Layout=${count('Layout')} > 20`);
+    if (report.functionCalls >= rowCount) problems.push(`script calls=${report.functionCalls} >= rows=${rowCount}`);
   }
   return problems;
 }
 
 function printReport(report) {
   const summary = [...report.counts.entries()].map(([name, total]) => `${name}=${total}`).join(' ');
-  console.log(`phase ${report.name}: page tasks ${report.pageTasks.length}, script calls ${report.functionCalls}, browser-only ${report.browserTasks.length}${summary ? `, ${summary}` : ''}`);
+  const blocks = report.coverage ? `, maxBlock=${report.coverage.maxBlockCount} (${report.coverage.maxBlockLabel})` : '';
+  console.log(`phase ${report.name}: page tasks ${report.pageTasks.length}, script calls ${report.functionCalls}, browser-only ${report.browserTasks.length}${blocks}${summary ? `, ${summary}` : ''}`);
   for (const [label, total] of report.pieces.slice(0, 20)) {
     console.log(`  ${label}: count=${total}`);
   }
 }
 
 async function traceRaw(session, name, action, markInside = false) {
+  await session.send('Profiler.takePreciseCoverage');
   const from = session.events.length;
   await session.send('Tracing.start', { transferMode: 'ReportEvents', categories: traceCategories });
   if (!markInside) await evaluate(session, `performance.mark(${JSON.stringify(`jui-start-${name}`)}); true`);
@@ -160,13 +217,17 @@ async function traceRaw(session, name, action, markInside = false) {
   if (!markInside) await evaluate(session, `performance.mark(${JSON.stringify(`jui-end-${name}`)}); true`);
   await session.send('Tracing.end');
   await session.waitEvent('Tracing.tracingComplete', from, `tracing complete for ${name}`);
+  const coverageReply = await session.send('Profiler.takePreciseCoverage');
   const chunkEvents = session.events.splice(from);
-  return chunkEvents.filter((event) => event.method === 'Tracing.dataCollected').flatMap((event) => event.params.value || []);
+  return {
+    events: chunkEvents.filter((event) => event.method === 'Tracing.dataCollected').flatMap((event) => event.params.value || []),
+    coverage: summarizeCoverage(coverageReply.result?.result || []),
+  };
 }
 
 async function tracePhase(session, name, action, markInside = false) {
-  const collected = await traceRaw(session, name, action, markInside);
-  const report = analyzeTrace(collected, name);
+  const { events: collected, coverage } = await traceRaw(session, name, action, markInside);
+  const report = { ...analyzeTrace(collected, name), coverage };
   printReport(report);
   return report;
 }
@@ -196,6 +257,8 @@ async function main() {
   try {
     await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true, screenWidth: 390, screenHeight: 844 });
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await session.send('Profiler.enable');
+    await session.send('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
     await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/index.html?debug${webgl ? '' : '&adapter=swiftshader'}&protocol=protocol.wasm&stream=ui_thread/rows.jsonl` });
     await until(session, 'window.juiReady ? "x" : null', 'page');
     await until(session, 'window.juiReady.then(() => true)', 'jui');
@@ -205,7 +268,7 @@ async function main() {
     check('renders in a worker', inWorker === true, String(inWorker));
     console.log(`${version} (${webgl ? 'WebGL2' : 'WebGPU'}, inWorker=${inWorker})`);
 
-    const seen = { rest: [], drag: [], glide: [], arrival: [], tap: [] };
+    const seen = { rest: [], drag: [], glide: [], scroll: [], arrival: [], tap: [] };
     const lowestRow = `(() => {
       const rows = [...document.querySelectorAll(${JSON.stringify(rowsSelector)})].map((row) => [row.getBoundingClientRect().bottom, row.getAttribute('aria-label') || row.textContent]);
       return rows.sort(([first], [second]) => second - first)[0]?.[1] ?? 'no row';
@@ -247,7 +310,7 @@ async function main() {
       })`), true));
 
       const rowBefore = await evaluate(session, lowestRow);
-      const scrollEvents = await traceRaw(session, 'scroll', async () => {
+      const { events: scrollEvents, coverage: scrollCoverage } = await traceRaw(session, 'scroll', async () => {
         await touch(session, 'touchStart', [[195, 700]]);
         for (let step = 1; step <= dragSteps; step++) {
           await touch(session, 'touchMove', [[195, 700 - step * 35]]);
@@ -265,8 +328,10 @@ async function main() {
       const glideReport = analyzeTrace(scrollEvents, 'glide', 'jui-split-glide', 'jui-end-scroll');
       printReport(dragReport);
       printReport(glideReport);
+      console.log(`phase scroll coverage: maxBlock=${scrollCoverage.maxBlockCount} (${scrollCoverage.maxBlockLabel}), scriptBlock=${scrollCoverage.scriptBlockCount}`);
       seen.drag.push(dragReport);
       seen.glide.push(glideReport);
+      seen.scroll.push({ name: 'scroll', counts: new Map(), badCalls: [], functionCalls: 0, coverage: scrollCoverage });
 
       await waitRest(session);
       await waitForPrefix(`Next${trial} `);
@@ -276,6 +341,7 @@ async function main() {
       await evaluate(session, 'delete window.juiArrival; true');
       seen.arrival.push(arrivalReport);
 
+      await waitRest(session);
       const point = await evaluate(session, firstRowBox);
       const tapReport = await tracePhase(session, 'tap', async () => {
         await touch(session, 'touchStart', [point]);
@@ -286,9 +352,9 @@ async function main() {
       seen.tap.push(tapReport);
     }
 
-    for (const name of ['rest', 'drag', 'glide', 'arrival', 'tap']) {
+    for (const name of ['rest', 'drag', 'glide', 'scroll', 'arrival', 'tap']) {
       const problems = seen[name].flatMap((report, index) => workProblems(report).map((problem) => `trial ${index + 1}: ${problem}`));
-      const detail = problems.join('; ') || `${seen[name].map((report) => `${report.functionCalls} script calls`).join(', ')}`;
+      const detail = problems.join('; ') || `${seen[name].map((report) => (name === 'scroll' ? `maxBlock=${report.coverage.maxBlockCount}` : `${report.functionCalls} script calls`)).join(', ')}`;
       console.log(`page thread, ${name}: ${detail}`);
       check(`${name}: page thread runs only allowed input/a11y work across ${trials} trials`, problems.length === 0, detail);
     }
@@ -297,14 +363,38 @@ async function main() {
       await evaluate(session, `new Promise((resolve) => {
         function plantedBusy() {
           let total = 0;
-          for (let step = 0; step < ${plantedIterations}; step++) total += step;
+          for (let step = 0; step < ${plantedIterations}; step++) { total += step; }
           resolve(total);
         }
+        window.juiPlantedBusy = plantedBusy;
         requestAnimationFrame(plantedBusy);
       })`);
     });
+    const emptyReport = await tracePhase(session, 'empty', async () => {
+      await evaluate(session, `new Promise((resolve) => {
+        function plantedEmpty() { resolve(0); }
+        window.juiPlantedEmpty = plantedEmpty;
+        requestAnimationFrame(plantedEmpty);
+      })`);
+    });
+    await evaluate(session, 'delete window.juiPlantedBusy; delete window.juiPlantedEmpty; true');
     const plantedProblems = workProblems(plantedReport);
-    check('self-test: planted function turns the work judge red', plantedProblems.length > 0, plantedProblems.join('; ') || 'no problem found');
+    const emptyProblems = workProblems(emptyReport);
+    const plantedBlockRed = plantedProblems.some((problem) => problem.startsWith('block count='));
+    const emptyBlockClean = !emptyProblems.some((problem) => problem.startsWith('block count='));
+    check('self-test: planted busy loop exceeds the block-count budget', plantedBlockRed, plantedProblems.join('; ') || 'no problem found');
+    check('self-test: empty planted function stays under the block-count budget', emptyBlockClean, emptyProblems.join('; ') || 'clean');
+    for (const name of ['rest', 'drag', 'glide', 'scroll', 'arrival', 'tap']) {
+      const simulated = {
+        name,
+        counts: new Map(),
+        badCalls: [],
+        functionCalls: 0,
+        coverage: { maxBlockCount: plantedReport.coverage.maxBlockCount, maxBlockLabel: 'busy (js/main.js)', scriptBlockCount: plantedReport.coverage.maxBlockCount },
+      };
+      const caught = workProblems(simulated).some((problem) => problem.startsWith('block count='));
+      check(`self-test: ${name} rejects a planted busy loop inside an allowed script`, caught, `${plantedReport.coverage.maxBlockCount}`);
+    }
 
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter((message) => message.type === "error" || message.type === "rejected"))');
     check('no error or rejected record', errors === '[]', errors);
