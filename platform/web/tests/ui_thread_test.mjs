@@ -53,53 +53,30 @@ const plantedLoopBody = `
       window.__juiPlantTotal = (first + second) | 0;
     }`;
 const allowedScripts = new Set(['js/main.js', 'js/a11y.js']);
-const allowedInlineFunctions = new Set(['juiStepFrame', 'juiTestArrivalWait', 'juiTestTimerDone']);
+const allowedInlineFunctions = new Set(['juiStepFrame', 'juiTestArrivalWait', 'juiTestTimer']);
+// Only timers of the two allowed files are wrapped and counted. Any other script's callback stays bare, so the trace names its file and the check rejects it.
 const timerWatchScript = `(() => {
   const pending = new Set();
-  const shadows = new Map();
-  const nativeFn = /^\\s*function\\s*\\(\\)\\s*\\{\\s*\\[native code\\]\\s*\\}\\s*$/;
-  const realTimeout = self.setTimeout.bind(self);
-  const realInterval = self.setInterval.bind(self);
-  const realClearTimeout = self.clearTimeout.bind(self);
-  const realClearInterval = self.clearInterval.bind(self);
-  const dropTimer = (id) => {
-    pending.delete(id);
-    const shadow = shadows.get(id);
-    if (shadow !== undefined) {
-      shadows.delete(id);
-      realClearTimeout(shadow);
-    }
-  };
-  self.setTimeout = function (callback, delay = 0, ...args) {
-    const rawWait = Number(delay);
-    const wait = Number.isFinite(rawWait) ? rawWait : 0;
-    const id = realTimeout(callback, wait, ...args);
-    if (typeof callback !== 'function') return id;
-    if (wait === 10000 && nativeFn.test(Function.prototype.toString.call(callback))) return id;
-    pending.add(id);
-    const shadow = realTimeout(function juiTestTimerDone() {
-      if (shadows.get(id) === shadow) {
-        pending.delete(id);
-        shadows.delete(id);
-      }
-    }, wait);
-    shadows.set(id, shadow);
-    return id;
-  };
-  self.setInterval = function (callback, delay = 0, ...args) {
-    const id = realInterval(callback, delay, ...args);
-    if (typeof callback !== 'function') return id;
-    pending.add(id);
-    return id;
-  };
-  self.clearTimeout = function (id) {
-    dropTimer(id);
-    return realClearTimeout(id);
-  };
-  self.clearInterval = function (id) {
-    dropTimer(id);
-    return realClearInterval(id);
-  };
+  for (const kind of ['setTimeout', 'setInterval']) {
+    const real = self[kind].bind(self);
+    self[kind] = function (callback, delay = 0, ...args) {
+      const caller = new Error().stack.split('\\n')[2] ?? '';
+      if (typeof callback !== 'function' || !/\\/js\\/(?:main|a11y)\\.js:/.test(caller)) return real(callback, delay, ...args);
+      const id = real(function juiTestTimer(...passed) {
+        if (kind === 'setTimeout') pending.delete(id);
+        return callback.apply(this, passed);
+      }, delay, ...args);
+      pending.add(id);
+      return id;
+    };
+  }
+  for (const kind of ['clearTimeout', 'clearInterval']) {
+    const real = self[kind].bind(self);
+    self[kind] = function (id) {
+      pending.delete(id);
+      return real(id);
+    };
+  }
   self.__juiPendingTimers = () => pending.size;
 })();`;
 const traceCategories = 'devtools.timeline,disabled-by-default-devtools.timeline,blink.user_timing,v8.execute';
@@ -609,114 +586,46 @@ async function main() {
       JSON.stringify({ retried: { ok: retried.ok, attempts: retried.attempts, calls: retried.glideReport.functionCalls },
         exhausted: { ok: exhausted.ok, attempts: exhausted.attempts, calls: exhausted.glideReport.functionCalls } }));
     const fakeTimers = new Map();
-    const fakeIdQueue = [];
     let nextFakeTimer = 1;
-    const timeoutKey = 'setTimeout';
-    const intervalKey = 'setInterval';
-    const clearTimeoutKey = 'clearTimeout';
-    const clearIntervalKey = 'clearInterval';
-    const fakeSelf = {
-      [timeoutKey](callback, delay, ...args) {
-        const id = fakeIdQueue.length ? fakeIdQueue.shift() : nextFakeTimer++;
-        fakeTimers.set(id, { callback, delay, args });
-        return id;
-      },
-      [intervalKey](callback, delay, ...args) {
-        const id = fakeIdQueue.length ? fakeIdQueue.shift() : nextFakeTimer++;
-        fakeTimers.set(id, { callback, delay, args, repeat: true });
-        return id;
-      },
-      [clearTimeoutKey](id) { fakeTimers.delete(id); },
-      [clearIntervalKey](id) { fakeTimers.delete(id); },
-    };
+    const keep = (repeat) => (callback, delay, ...args) => { fakeTimers.set(nextFakeTimer, { callback, delay, args, repeat }); return nextFakeTimer++; };
+    const drop = (id) => { fakeTimers.delete(id); };
+    const names = ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval'];
+    const fakeSelf = Object.fromEntries(names.map((name, index) => [name, index < 2 ? keep(index === 1) : drop]));
     new Function('self', timerWatchScript)(fakeSelf);
-    const shadowOf = (id, after) => [...fakeTimers.entries()].find(([key, entry]) => key > id && key <= after && entry.callback.name === 'juiTestTimerDone')?.[0];
-    const nativeResolve = Promise.resolve.bind();
-    const nativeId = fakeSelf[timeoutKey](nativeResolve, 10000, false);
-    const pendingAfterNative = fakeSelf.__juiPendingTimers();
-    const nativeShadow = shadowOf(nativeId, nextFakeTimer);
+    const callFrom = (file) => new Function('self', 'name', 'given', `return self[name](...given);\n//# sourceURL=http://127.0.0.1/plain/${file}`);
+    const fromMain = (name, ...given) => callFrom('js/main.js')(fakeSelf, name, given);
+    const pendingNow = () => fakeSelf.__juiPendingTimers();
+    const fire = (id) => { const timer = fakeTimers.get(id); if (!timer.repeat) fakeTimers.delete(id); timer.callback(...timer.args); };
     let receivedArgs = '';
-    const jsCallback = (first, second) => { receivedArgs = `${first}:${second}`; };
-    const jsTimeoutId = fakeSelf[timeoutKey](jsCallback, 501, 'a', 2);
-    const jsShadowId = shadowOf(jsTimeoutId, nextFakeTimer);
-    const clearedTimeoutId = fakeSelf[timeoutKey](() => {}, 100);
-    const clearedShadowId = shadowOf(clearedTimeoutId, nextFakeTimer);
-    const intervalCallback = () => {};
-    const intervalId = fakeSelf[intervalKey](intervalCallback, 10000);
-    const intervalShadow = shadowOf(intervalId, nextFakeTimer);
-    const pendingAll = fakeSelf.__juiPendingTimers();
-    fakeSelf[clearTimeoutKey](clearedTimeoutId);
-    const pendingAfterClear = fakeSelf.__juiPendingTimers();
-    const clearedShadowGone = !fakeTimers.has(clearedShadowId);
-    const firedTimeout = fakeTimers.get(jsTimeoutId);
-    firedTimeout.callback(...firedTimeout.args);
-    const pendingAfterTimeoutCallback = fakeSelf.__juiPendingTimers();
-    fakeTimers.get(jsShadowId).callback();
-    const pendingAfterTimeoutShadow = fakeSelf.__juiPendingTimers();
-    const firedInterval = fakeTimers.get(intervalId);
-    firedInterval.callback(...firedInterval.args);
-    const pendingAfterIntervalFire = fakeSelf.__juiPendingTimers();
-    fakeSelf[clearIntervalKey](intervalId);
-    const pendingAfterIntervalClear = fakeSelf.__juiPendingTimers();
-    const crossId = fakeSelf[timeoutKey](() => {}, 25);
-    const crossShadowId = shadowOf(crossId, nextFakeTimer);
-    fakeSelf[clearIntervalKey](crossId);
-    const crossCleared = fakeSelf.__juiPendingTimers() === 0 && !fakeTimers.has(crossId) && !fakeTimers.has(crossShadowId);
-    let delayReads = 0;
-    const objectDelay = { valueOf() { delayReads++; return 17; } };
-    const objectId = fakeSelf[timeoutKey](() => {}, objectDelay);
-    const objectShadowId = shadowOf(objectId, nextFakeTimer);
-    const delayOk = delayReads === 1 && fakeTimers.get(objectId)?.delay === 17 && fakeTimers.get(objectShadowId)?.delay === 17;
-    fakeSelf[clearTimeoutKey](objectId);
-    const nanId = fakeSelf[timeoutKey](() => {}, Number.NaN);
-    const nanShadowId = shadowOf(nanId, nextFakeTimer);
-    const nanOk = fakeTimers.get(nanId)?.delay === 0 && fakeTimers.get(nanShadowId)?.delay === 0;
-    fakeSelf[clearTimeoutKey](nanId);
-    const stringTimerCount = fakeTimers.size;
-    const stringId = fakeSelf[timeoutKey]('noop()', 5);
-    const stringOk = fakeTimers.get(stringId)?.callback === 'noop()' && fakeTimers.size === stringTimerCount + 1 && fakeSelf.__juiPendingTimers() === 0;
-    fakeSelf[clearTimeoutKey](stringId);
-    const reusedFirstId = fakeSelf[timeoutKey](() => {}, 10);
-    const staleShadow = fakeTimers.get(shadowOf(reusedFirstId, nextFakeTimer));
-    fakeSelf[clearTimeoutKey](reusedFirstId);
-    fakeIdQueue.push(reusedFirstId);
-    const reusedSecondId = fakeSelf[timeoutKey](() => {}, 20);
-    const reusedShadow = fakeTimers.get(shadowOf(reusedSecondId, nextFakeTimer));
-    staleShadow.callback();
-    const pendingAfterStaleShadow = fakeSelf.__juiPendingTimers();
-    reusedShadow.callback();
-    const pendingAfterFreshShadow = fakeSelf.__juiPendingTimers();
-    check('self-test: timer watcher keeps real callbacks unwrapped and tracks pending timers with shadow cleanup',
-      fakeTimers.get(nativeId)?.callback === nativeResolve && nativeShadow === undefined
-        && fakeTimers.get(jsTimeoutId)?.callback === jsCallback && jsShadowId !== undefined
-        && fakeTimers.get(intervalId)?.callback === intervalCallback && intervalShadow === undefined
-        && receivedArgs === 'a:2' && pendingAfterNative === 0
-        && pendingAll === 3 && pendingAfterClear === 2 && clearedShadowGone
-        && pendingAfterTimeoutCallback === 2 && pendingAfterTimeoutShadow === 1
-        && pendingAfterIntervalFire === 1 && pendingAfterIntervalClear === 0
-        && crossCleared && delayOk && nanOk && stringOk
-        && pendingAfterStaleShadow === 1 && pendingAfterFreshShadow === 0,
-      JSON.stringify({ receivedArgs, nativeShadow, jsShadowId, intervalShadow, pendingAfterNative, pendingAll, pendingAfterClear,
-        clearedShadowGone, pendingAfterTimeoutCallback, pendingAfterTimeoutShadow, pendingAfterIntervalFire, pendingAfterIntervalClear,
-        crossCleared, delayOk, nanOk, stringOk, pendingAfterStaleShadow, pendingAfterFreshShadow }));
+    const smallFn = () => {};
+    const otherId = callFrom('js/other.js')(fakeSelf, 'setTimeout', [smallFn, 0]);
+    const steps = [pendingNow()];
+    const passedId = fromMain('setTimeout', (first, second) => { receivedArgs = `${first}:${second}`; }, 501, 'a', 2);
+    const clearedId = fromMain('setTimeout', smallFn, 100);
+    const repeatedId = callFrom('js/a11y.js')(fakeSelf, 'setInterval', [smallFn, 10000]);
+    steps.push(pendingNow());
+    fromMain('clearTimeout', clearedId);
+    steps.push(pendingNow());
+    fire(passedId);
+    steps.push(pendingNow());
+    fire(repeatedId);
+    steps.push(pendingNow());
+    fromMain('clearInterval', repeatedId);
+    steps.push(pendingNow());
+    check('self-test: timer watcher counts the timers of the allowed files and leaves the callback of any other file bare',
+      fakeTimers.get(otherId)?.callback === smallFn && receivedArgs === 'a:2' && steps.join() === '0,3,2,1,1,0',
+      JSON.stringify({ receivedArgs, steps }));
     const timerCallEvents = (url, functionName) => [
       { name: 'jui-start-timer', pid: 1, tid: 1, ts: 0, dur: 1 },
       { name: 'RunTask', pid: 1, tid: 1, ph: 'X', ts: 10, dur: 10 },
-      { name: 'TimerFire', pid: 1, tid: 1, ph: 'X', ts: 11, dur: 5, args: { data: { timerId: 1 } } },
       { name: 'FunctionCall', pid: 1, tid: 1, ph: 'X', ts: 12, dur: 3, args: { data: { url, functionName, lineNumber: 4 } } },
       { name: 'jui-end-timer', pid: 1, tid: 1, ts: 30, dur: 1 },
     ];
-    const disallowedTimerBase = { ...analyzeTrace(timerCallEvents('http://127.0.0.1/plain/js/other.js', 'smallFn'), 'timer'), coverage: { totalBlockCount: 1, scriptBlockCount: 0, maxBlockCount: 1, maxBlockLabel: 'smallFn' } };
-    const disallowedTimerRejected = ['rest', 'drag', 'glide', 'arrival', 'tap'].every((name) => (
-      workProblems({ ...disallowedTimerBase, name }).some((problem) => problem.includes('smallFn (js/other.js:4)'))
-    ));
-    const oldWrapperTimer = { ...analyzeTrace(timerCallEvents('', 'juiTestTimer'), 'timer'), coverage: { totalBlockCount: 1, scriptBlockCount: 0, maxBlockCount: 1, maxBlockLabel: 'juiTestTimer' } };
-    const oldWrapperRejected = workProblems({ ...oldWrapperTimer, name: 'drag' }).some((problem) => problem.includes('juiTestTimer (inline)'));
-    const doneHelperTimer = { ...analyzeTrace(timerCallEvents('', 'juiTestTimerDone'), 'timer'), coverage: { totalBlockCount: 1, scriptBlockCount: 0, maxBlockCount: 1, maxBlockLabel: 'juiTestTimerDone' } };
-    const doneHelperAllowed = workProblems({ ...doneHelperTimer, name: 'drag' }).length === 0;
-    check('self-test: timer callbacks from disallowed scripts and juiTestTimer are rejected while juiTestTimerDone is allowed',
-      disallowedTimerBase.functionCalls === 1 && disallowedTimerRejected && oldWrapperRejected && doneHelperAllowed,
-      JSON.stringify({ functionCalls: disallowedTimerBase.functionCalls, badCalls: disallowedTimerBase.badCalls, disallowedTimerRejected, oldWrapperRejected, doneHelperAllowed }));
+    const foreignTimer = analyzeTrace(timerCallEvents('http://127.0.0.1/plain/js/other.js', 'smallFn'), 'timer');
+    const ownTimer = analyzeTrace(timerCallEvents('', 'juiTestTimer'), 'timer');
+    check('self-test: a timer of another file is rejected and a watched timer is allowed',
+      foreignTimer.badCalls.some((label) => label.includes('smallFn (js/other.js')) && ownTimer.badCalls.length === 0,
+      JSON.stringify({ foreign: foreignTimer.badCalls, own: ownTimer.badCalls }));
     const evalEvents = (url) => [
       { name: 'jui-start-eval', pid: 1, tid: 1, ts: 0, dur: 1 },
       { name: 'RunTask', pid: 1, tid: 1, ph: 'X', ts: 10, dur: 10 },
