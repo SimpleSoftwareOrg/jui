@@ -420,7 +420,7 @@ typedef struct {
     uint32_t open_sequence;
     uint32_t builds;
     bool overlay_evicted;
-    JuiHold holds[jui_hold_cap];
+    JuiHolds holds;
     JuiScope scopes[jui_scope_cap];
     uint32_t scope_count;
     JuiPress press;
