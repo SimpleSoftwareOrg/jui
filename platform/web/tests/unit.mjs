@@ -208,16 +208,19 @@ wake({
 assert.deepEqual(sent, [[7, 9]]);
 
 const stamped = [];
-wake({
+const stampedAt = performance.now() - 5;
+for (const given of [stampedAt, stampedAt + 4000, 0]) wake({
   memory,
   scheduled: false, clockShift: 500, framesRun: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), recordSources: silent(),
   frameBatch: { frame: (time) => stamped.push(time), take: () => new Uint8Array(0) },
   exports: { jui_web_inbox: () => 128, jui_web_frame: () => 0, jui_web_commands_take: () => 0, jui_web_outbox_take: () => 0 },
-  raf: (callback) => callback(12.5),
+  raf: (callback) => callback(given),
   recordsReader: { arm: nothing },
   inputReader: { arm: nothing },
 });
-assert.deepEqual(stamped, [13000]);
+assert.equal(stamped[0], Math.round(stampedAt * 1000) + 500, 'a frame goes by the time the browser gives it');
+const soon = (time) => time >= stamped[0] && time < stamped[0] + 3e6;
+assert.ok(soon(stamped[1]) && soon(stamped[2]), 'a time far off, or none, gives way to the clock');
 
 const { run: debugRun } = await import('../js/debug.js');
 

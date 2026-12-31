@@ -532,7 +532,8 @@ function frame(state, stamp) {
   state.scheduled = false;
   if (state.holdsFrame) return;
   const tick = now();
-  state.frameBatch.frame(Math.round((stamp || performance.now()) * 1000) + state.clockShift, Math.round(tick), ++state.framesRun);
+  const clock = performance.now();
+  state.frameBatch.frame(Math.round((stamp && Math.abs(stamp - clock) < 100 ? stamp : clock) * 1000) + state.clockShift, Math.round(tick), ++state.framesRun);
   put(state, state.frameBatch.take());
   collect(state);
   deliver(state);
