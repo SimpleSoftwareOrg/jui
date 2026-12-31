@@ -354,6 +354,16 @@ static void one_component_holds_what_the_agent_is_told(ctest_t *test) {
     CHECK_EQ_U64(test, core_refused, 0);
 }
 
+static bool image_drawn(const char *url) {
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        if (draw->kind == jui_draw_image && kit_text_is(jui_engine_draw_text(&engine, draw), url)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void a_page_with_properties_above_64k_draws_a_picture(ctest_t *test) {
     enum { fillers = 9, filler_length = 8000 };
     start();
@@ -377,12 +387,7 @@ static void a_page_with_properties_above_64k_draws_a_picture(ctest_t *test) {
     uint32_t row = jui_component_row(&engine.tables, 1);
     CHECK(test, row != jui_row_none && engine.tables.offsets[row] > UINT16_MAX);
     CHECK(test, !line_shown());
-    bool drawn = false;
-    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
-        const JuiDraw *draw = &engine.frame.draws[i];
-        drawn = drawn || (draw->kind == jui_draw_image && kit_text_is(jui_engine_draw_text(&engine, draw), "https://example.org/above.png"));
-    }
-    CHECK(test, drawn);
+    CHECK(test, image_drawn("https://example.org/above.png"));
 }
 
 CTEST_SUITE("told_limits",

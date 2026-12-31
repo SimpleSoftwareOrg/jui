@@ -161,12 +161,61 @@ static void the_page_is_told(ctest_t *test) {
     CHECK(test, strstr(text, over) == NULL);
 }
 
+static bool every_record_valid(const Capture *source) {
+    const uint8_t *bytes = harness_records(source);
+    uint32_t offset = 0;
+    while (offset < source->records_used) {
+        uint32_t length = records_check(bytes + offset, source->records_used - offset);
+        if (length == 0) {
+            return false;
+        }
+        offset += length;
+    }
+    return offset == source->records_used;
+}
+
+static uint32_t write_digits(char *out, uint32_t value) {
+    char reversed[12];
+    uint32_t count = 0;
+    do {
+        reversed[count++] = "0123456789"[value % 10];
+        value /= 10;
+    } while (value > 0);
+    for (uint32_t i = 0; i < count; i++) {
+        out[i] = reversed[count - 1 - i];
+    }
+    return count;
+}
+
+static bool every_item_present(const char *text, uint32_t count) {
+    static const char prefix[] = "write 0 '/rows_of_a_list_with_a_long_name_that_each_record_repeats/";
+    static const char suffix[] = "/abcdefgh' 1\n";
+    char needle[128];
+    uint32_t head = sizeof prefix - 1;
+    uint32_t tail = sizeof suffix - 1;
+    memcpy(needle, prefix, head);
+    const char *cursor = text;
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t digits = write_digits(needle + head, i);
+        memcpy(needle + head + digits, suffix, tail + 1);
+        cursor = strstr(cursor, needle);
+        if (cursor == NULL) {
+            return false;
+        }
+        cursor += head + digits + tail;
+    }
+    return true;
+}
+
 static void a_message_over_the_old_outbox_limit_arrives_whole(ctest_t *test) {
     open_page();
     put_list("/rows_of_a_list_with_a_long_name_that_each_record_repeats", "{\"abcdefgh\":1}", 700);
     CHECK_EQ_U64(test, errors_of(), 0);
     CHECK(test, capture.records_used > 147456 && capture.records_used <= 212992);
+    CHECK(test, every_record_valid(&capture));
     const char *text = harness_describe(&capture);
+    CHECK(test, strstr(text, "invalid\n") == NULL);
+    CHECK(test, every_item_present(text, 700));
     CHECK(test, strstr(text, "commit 1\n") != NULL);
 }
 

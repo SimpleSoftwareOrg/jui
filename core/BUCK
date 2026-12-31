@@ -71,6 +71,7 @@ c_test(
         "//core/sdk:sdk",
         "//platform/web/host:host",
         "//records:records",
+        "//render:render",
     ],
 )
 
