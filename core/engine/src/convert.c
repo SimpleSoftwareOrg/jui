@@ -280,74 +280,31 @@ static JuiApplyStatus frame_arrived(JuiEngine *engine, const RecordsFrame *tick)
     return jui_apply_ok;
 }
 
-static JuiSent *sent_before(JuiEngine *engine, uint32_t back) {
-    return &engine->sent[(engine->sent_next - back) % jui_sent_cap];
-}
-
-static bool twice(const JuiSent *sent, const JuiSent *before) {
-    bool soon = sent->time < before->time + jui_meant_again_us;
-    return soon && sent->name == before->name && sent->item == before->item && sent->slot == before->slot && sent->payload == before->payload;
-}
-
-static uint32_t lost_last(JuiEngine *engine, JuiSent *lost) {
-    uint32_t count = 0;
-    while (count < jui_sent_cap && sent_before(engine, count + 1)->lost) {
-        count++;
-    }
-    uint32_t kept = 0;
-    for (uint32_t back = count; back > 0; back--) {
-        JuiSent *sent = sent_before(engine, back);
-        const JuiSent *before = sent_before(engine, back + 1);
-        if (back == jui_sent_cap || !twice(sent, before)) {
-            lost[kept] = *sent;
-            kept++;
-        }
-        sent->lost = false;
-        sent->sequence = 0;
-    }
-    return kept;
-}
-
-static uint32_t target_named(const JuiEngine *engine, const JuiSent *sent) {
-    const JuiTables *tables = &engine->tables;
+static uint32_t sent_from(JuiEngine *engine, const JuiSent *sent) {
     const JuiFrame *frame = &engine->frame;
-    uint32_t row = engine->surface != jui_row_none ? jui_component_named(tables, engine->surface, sent->name) : jui_row_none;
-    if (row == jui_row_none || jui_component_kind(tables, row) != sent->kind || jui_component_catalog(tables, row) != sent->catalog) {
-        return jui_row_none;
-    }
+    uint32_t row = jui_row_named(&engine->tables, engine->surface, sent->control);
+    uint32_t target = row != jui_row_none ? parts_target_of(frame, row, sent->item) : jui_row_none;
     uint32_t floor = frame->modal_first <= frame->target_count ? frame->modal_first : 0;
-    uint32_t target = parts_target_of(frame, row, sent->item);
-    return target >= floor ? target : jui_row_none;
-}
-
-static void press_again(JuiEngine *engine, const JuiSent *sent) {
-    frame_now(engine);
-    engine->input_unsettled = true;
-    uint32_t target = target_named(engine, sent);
-    if (target == jui_row_none || !jui_frame_sends(engine, engine->frame.targets[target].node, sent)) {
-        return;
-    }
-    uint32_t cause = engine->input_cause;
-    JuiMeant meant = engine->meant;
-    engine->meant = (JuiMeant){.place = parts_nowhere, .told = parts_nowhere};
-    engine->input_cause = sent->input;
-    uint32_t used = parts_event(engine, engine->frame.targets[target].node, sdk_event_key, sdk_key_enter);
-    (void)used;
-    engine->input_cause = cause;
-    engine->meant = meant;
+    bool free = target != jui_row_none && target >= floor && jui_act_hash(engine, frame->targets[target].node) == sent->act;
+    return free ? frame->targets[target].node : jui_row_none;
 }
 
 static void act_lost(JuiEngine *engine, uint32_t sequence) {
-    for (uint32_t i = 0; i < jui_sent_cap; i++) {
-        engine->sent[i].lost = engine->sent[i].lost || engine->sent[i].sequence == sequence;
-    }
-    if (sent_before(engine, 1)->sequence != sequence) {
+    engine->sent.twin = engine->sent.twin != sequence ? engine->sent.twin : 0;
+    JuiSent sent = engine->sent;
+    if (sent.sequence != sequence || sent.twin != 0) {
         return;
     }
-    JuiSent lost[jui_sent_cap];
-    uint32_t count = lost_last(engine, lost);
-    for (uint32_t i = 0; i < count; i++) {
-        press_again(engine, &lost[i]);
+    engine->sent.sequence = 0;
+    frame_now(engine);
+    engine->input_unsettled = true;
+    uint32_t node = sent_from(engine, &sent);
+    if (node != jui_row_none) {
+        JuiMeant meant = engine->meant;
+        engine->input_cause = sent.input;
+        uint32_t used = parts_event(engine, node, sdk_event_key, sdk_key_enter);
+        (void)used;
+        engine->meant = meant;
     }
 }
 

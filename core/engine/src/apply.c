@@ -101,8 +101,7 @@ static void clear_pointer(JuiEngine *engine) {
     engine->acted = engine->press;
     engine->effect = (JuiPressEffect){.place = parts_nowhere};
     memset(&engine->shown, 0, sizeof engine->shown);
-    memset(engine->sent, 0, sizeof engine->sent);
-    engine->sent_next = 0;
+    engine->sent = (JuiSent){0};
     engine->meant = (JuiMeant){.place = parts_nowhere, .told = parts_nowhere};
     engine->history_mode = 0;
     engine->history_dropped = 0;

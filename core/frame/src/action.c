@@ -75,44 +75,39 @@ static uint32_t unsent_for(const JuiEngine *engine) {
     return engine->writer.used > jui_outbox_bytes / halves ? jui_said_waiting : jui_said_too_long;
 }
 
-static uint32_t payload_hash(JuiEngine *engine, uint32_t length) {
-    return jui_bytes_hash((JuiBytes){jui_frame_payload(engine).bytes, length});
+JuiNamed jui_row_name(const JuiTables *tables, uint32_t row) {
+    enum { catalog_shift = 16 };
+    return (JuiNamed){tables->id_hash[row], jui_component_kind(tables, row) | jui_component_catalog(tables, row) << catalog_shift};
 }
 
-static void note_sent(JuiEngine *engine, uint32_t node, uint32_t slot, uint32_t payload) {
-    const JuiTables *tables = &engine->tables;
-    uint32_t row = engine->frame.row[node];
-    engine->sent[engine->sent_next % jui_sent_cap] = (JuiSent){
-        .time = engine->clock,
-        .sequence = engine->writer.sequence - 1,
-        .input = engine->input_cause,
-        .name = tables->id_hash[row],
-        .item = engine->frame.item[node],
-        .slot = slot,
-        .payload = payload,
-        .kind = jui_component_kind(tables, row) & UINT16_MAX,
-        .catalog = jui_component_catalog(tables, row) & UINT16_MAX,
-    };
-    engine->sent_next++;
+uint32_t jui_row_named(const JuiTables *tables, uint32_t surface, JuiNamed control) {
+    uint32_t row = surface != jui_row_none ? jui_component_named(tables, surface, control.name) : jui_row_none;
+    return row != jui_row_none && jui_row_name(tables, row).type == control.type ? row : jui_row_none;
 }
 
-static void send_counted(JuiEngine *engine, uint32_t node, uint32_t slot, uint32_t length) {
+static void note_sent(JuiEngine *engine, uint32_t node) {
+    JuiSent last = engine->sent;
+    JuiSent *sent = &engine->sent;
+    *sent = (JuiSent){engine->clock, engine->writer.sequence - 1, engine->input_cause, engine->frame.item[node],
+                      jui_row_name(&engine->tables, engine->frame.row[node]), 0, jui_act_hash(engine, node)};
+    bool same = last.control.name == sent->control.name && last.item == sent->item && last.act == sent->act;
+    sent->twin = same && sent->time < last.time + jui_meant_again_us ? last.sequence : 0;
+}
+
+static void send_counted(JuiEngine *engine, uint32_t node, uint32_t length, bool dispatched) {
     uint32_t row = engine->frame.row[node];
-    uint32_t payload = payload_hash(engine, length);
     bool sent = jui_frame_send(engine, row, length);
     if (sent) {
-        note_sent(engine, node, slot, payload);
+        note_sent(engine, node);
         context_judge_anew(engine);
     }
     jui_frame_typed_end(engine, node);
     engine->awaits.sent_node = sent ? node + 1 : 0;
     engine->frame.refused += sent ? 0 : 1;
-}
-
-static void say_sent(JuiEngine *engine, uint32_t node) {
-    bool sent = engine->awaits.sent_node != 0;
-    engine->lost_acts += sent ? 0 : 1;
-    jui_frame_say(engine, engine->frame.row[node], sent ? jui_said_nothing : unsent_for(engine));
+    if (dispatched) {
+        engine->lost_acts += sent ? 0 : 1;
+        jui_frame_say(engine, row, sent ? jui_said_nothing : unsent_for(engine));
+    }
 }
 
 uint32_t sdk_action(SdkNode node, uint32_t slot) {
@@ -130,18 +125,9 @@ uint32_t sdk_action(SdkNode node, uint32_t slot) {
     bool dispatched = false;
     uint32_t length = payload_of(engine, node, slot, &dispatched);
     if (dispatched || jui_eval_route_open_state(&engine->routing) == jui_open_none) {
-        send_counted(engine, node, slot, length);
-    }
-    if (dispatched) {
-        say_sent(engine, node);
+        send_counted(engine, node, length, dispatched);
     }
     return 1;
-}
-
-bool jui_frame_sends(JuiEngine *engine, uint32_t node, const JuiSent *sent) {
-    bool dispatched = false;
-    uint32_t length = payload_of(engine, node, sent->slot, &dispatched);
-    return dispatched && payload_hash(engine, length) == sent->payload;
 }
 
 uint32_t sdk_acts(SdkNode node, uint32_t slot, uint32_t rows) {

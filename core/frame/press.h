@@ -37,19 +37,19 @@ typedef struct {
     bool turned;
 } JuiPress;
 
-enum { jui_sent_cap = 8 };
+typedef struct {
+    uint32_t name;
+    uint32_t type;
+} JuiNamed;
 
 typedef struct {
     uint64_t time;
     uint32_t sequence;
     uint32_t input;
-    uint32_t name;
     uint32_t item;
-    uint32_t slot;
-    uint32_t payload;
-    uint16_t kind;
-    uint16_t catalog;
-    bool lost;
+    JuiNamed control;
+    uint32_t twin;
+    uint16_t act;
 } JuiSent;
 
 #endif
