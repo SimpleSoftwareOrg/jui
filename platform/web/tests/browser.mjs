@@ -563,6 +563,7 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
     const channel = new BroadcastChannel(name);
     const workerId = isPage ? 0 : fixedId;
     const live = new Set();
+    const loadedWorkers = new Set();
     const pendingAcks = new Map();
     const workerDone = new Map();
     const settleAck = (id, from, due, bytes, net) => {
@@ -579,6 +580,7 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
     };
     const dropWorker = (id) => {
       live.delete(id);
+      loadedWorkers.delete(id);
       for (const ackId of [...pendingAcks.keys()]) settleAck(ackId, id);
     };
     const sendToWorkers = (message) => {
@@ -610,6 +612,7 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
             channel.postMessage({ type: 'set', seq: 0, to: now });
           }
         } else if (data.type === 'workerLoaded') {
+          loadedWorkers.add(data.from);
           workerDone.get(data.from)?.(true);
         } else if (data.type === 'ack') {
           settleAck(data.seq, data.from, data.due, data.bytes, data.net);
@@ -707,9 +710,11 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
         let pendingWorkerMessages = 0;
         let pendingPageMessages = 0;
         for (const id of live) {
-          const sentCount = workerSent.get(id) ?? 0;
-          const handledCount = total.handledByWorker[id] ?? 0;
-          if (sentCount > handledCount) pendingWorkerMessages += sentCount - handledCount;
+          if (loadedWorkers.has(id)) {
+            const sentCount = workerSent.get(id) ?? 0;
+            const handledCount = total.handledByWorker[id] ?? 0;
+            if (sentCount > handledCount) pendingWorkerMessages += sentCount - handledCount;
+          }
           const replySent = total.pageSentByWorker[id] ?? 0;
           const replyHandled = pageHandled.get(id) ?? 0;
           if (replySent > replyHandled) pendingPageMessages += replySent - replyHandled;
@@ -772,7 +777,7 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
       const deadIds = new Set();
       const realOnHello = channel.onmessage;
       channel.onmessage = (event) => {
-        if (event.data.type === 'hello' && deadIds.has(event.data.from)) return;
+        if ((event.data.type === 'hello' || event.data.type === 'workerLoaded') && deadIds.has(event.data.from)) return;
         realOnHello(event);
       };
       self.Worker = class extends RealWorker {

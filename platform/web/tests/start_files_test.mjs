@@ -56,7 +56,7 @@ const font = (part) => ({ file: fonts.files[fontFile(part)], told: (all) => all.
 const fontFiles = ['regular-latin', 'semibold-latin', 'icons'].map((part) => fonts.files[fontFile(part)]);
 const files = [
   // Without a worker there is nobody to tell it but startJui itself.
-  { file: 'render_host.js', told: (all, refused) => refused.includes('render_host.js') },
+  { file: 'render_host.js', told: (all, refused) => refused.includes('render_host.js'), askers: 2 },
   ...['transport.js', 'jui.wasm', 'protocol.wasm', 'quad.wgsl'].map((file) => ({ file, told: named(file) })),
   { file: 'manifest.json', told: named('manifest.json'), askers: 2 },
   { file: 'fonts.json', told: named('fonts.json'), drawn: true },
@@ -325,7 +325,7 @@ function wrapDynamicImports(source) {
 const scriptLoadedWithoutAlive = new Set(['render_host.js', 'transport.js', 'text_input.js', 'a11y.js']);
 const loadFetchedFiles = files.map(({ file }) => file).filter((file) => !scriptLoadedWithoutAlive.has(file));
 const loadFetchedSet = new Set(loadFetchedFiles);
-const askersOf = (name) => (name === 'render_host.js' ? 2 : files.find(({ file }) => file === name)?.askers ?? 1);
+const askersOf = (name) => files.find(({ file }) => file === name)?.askers ?? 1;
 let tlsInfo;
 
 async function spoiler(inner, spoil, tls) {
@@ -773,6 +773,11 @@ async function checkQuiescenceSelfTest() {
   check('self-test: isQuiescent tracks worker replies, async work, and dynamic import lifecycle',
     !pageMsgWait && !asyncWorkWait && !importInTransit && importParked && !importResolving && importSettled,
     JSON.stringify({ pageMsgWait, asyncWorkWait, importInTransit, importParked, importResolving, importSettled }));
+
+  const renderEntry = files.find(({ file }) => file === 'render_host.js');
+  check('self-test: render_host.js allows two concurrent askers',
+    renderEntry?.askers === 2 && askersOf('render_host.js') === 2 && (renderEntry?.askers ?? 1) * tries === 10,
+    JSON.stringify({ entry: renderEntry?.askers, askersOf: askersOf('render_host.js') }));
 }
 
 async function main() {
