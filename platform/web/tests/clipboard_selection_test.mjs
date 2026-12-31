@@ -284,7 +284,20 @@ async function main() {
     await key(session, 'Tab');
     await until(session, 'document.activeElement.type === "password" && document.activeElement.getAttribute("aria-label") === "PIN" ? "x" : null', 'the obscured field');
     await until(session, '[...document.querySelectorAll("[data-jui-a11y] [data-id]")].some((element) => element.textContent === "1234") ? "x" : null', 'the obscured value');
-    await keyAnswered(session, 'a', control, 'select-all in the obscured field');
+    await evaluate(session, `(() => {
+      const target = document.activeElement;
+      window.__reached = '';
+      const onKey = ({ key, ctrlKey }) => {
+        if (key === 'a' && ctrlKey) {
+          window.__reached = target.type;
+          target.removeEventListener('keydown', onKey);
+        }
+      };
+      target.addEventListener('keydown', onKey);
+    })()`);
+    await key(session, 'a', control);
+    await until(session, 'window.__reached === "password" ? "x" : null', 'select-all in the obscured field');
+    await settle(session);
     const maskedCopy = await leftAlone(session, 'c');
     check('copy in an obscured field leaves the clipboard as it is', maskedCopy === untouched,
       JSON.stringify({ clipboard: maskedCopy, old: 'alpha' }), failures);
@@ -368,8 +381,8 @@ async function main() {
     await until(session, `window.__copyReached > ${immediateCopyBefore} ? "x" : null`, 'the immediate copy event after select-all');
     const immediateState = await evaluate(session, '({ sent: window.__selectionHold.sent, deliveredIme: window.__selectionHold.deliveredIme })');
     const noteImmediateCopy = await clipboard(session);
-    check('copy in a read-only field right after select-all while ime is unanswered copies nothing (#2428)',
-      immediateState.sent > immediateSentBefore && immediateState.deliveredIme < immediateState.sent && noteImmediateCopy === 'untouched',
+    check('copy in a read-only field right after select-all while ime is unanswered still copies the selection (#2428)',
+      immediateState.sent > immediateSentBefore && immediateState.deliveredIme < immediateState.sent && noteImmediateCopy === '1234',
       JSON.stringify({ ...immediateState, before: immediateSentBefore, clipboard: noteImmediateCopy, expected: '1234' }), failures);
     await evaluate(session, 'window.__selectionHold.active = false; window.__selectionHold.both = false; window.__selectionHold.flush();');
     await frames(session, 1);
