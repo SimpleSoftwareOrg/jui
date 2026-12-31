@@ -43,6 +43,7 @@ platform/linux/skeleton.sh	sealed
 platform/linux/smoke.sh	sealed
 platform/linux/vulkan/build.sh	sealed
 platform/linux/vulkan/tests	sealed
+platform/linux/wayland/tools	sealed
 platform/linux/xvfb.sh	sealed
 platform/web/gl/budget.sh	sealed
 platform/web/gl/build.sh	sealed
@@ -65,14 +66,16 @@ theme/matrix.json	sealed
 tools/buck_checks/check.sh	sealed
 tools/buck_checks/tests	sealed
 tools/budget	sealed
+tools/catalog/check.jq	sealed
 tools/catalog/gen.py	sealed
-tools/catalog/names.py	sealed
+tools/catalog/names.sh	sealed
+tools/catalog/write.jq	sealed
 tools/catalog/tests	sealed
 tools/check_local.sh	sealed
 tools/ci	sealed
 tools/facts_rules	sealed
 tools/fonts/BUCK	sealed
-tools/fonts/breaks.py	sealed
+tools/fonts/breaks.sh	sealed
 tools/fonts/cut.py	sealed
 tools/fonts/cut.sh	sealed
 tools/fonts/fetch.sh	sealed

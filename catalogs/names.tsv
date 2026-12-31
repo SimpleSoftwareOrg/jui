@@ -1,4 +1,4 @@
-# Every name a screen document may use, made by tools/catalog/names.py write. A name stays: see catalogs/breaks.tsv.
+# Every name a screen document may use, made by tools/catalog/names.sh write. A name stays: see catalogs/breaks.tsv.
 basic	Text	component	-	
 basic	Text.text	dynamic_string	required	
 basic	Text.variant	enum	-	body,caption
