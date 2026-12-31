@@ -7,7 +7,7 @@
 # step_NAME was played, its result was read whole, and it is green.
 # Each run has a folder of its own, run.XXXXXX in the $work that self_test.sh names, and holds a lock on it as long as anything of the run lives.
 # A green run removes it; that of a red or killed one stays to be looked at, and the next run removes those that nobody holds any more.
-# keep.py plays a step. When the step has ended, or self_test.sh has, by whatever signal, it ends all that the step started, also what took a
+# keep.c plays a step. When the step has ended, or self_test.sh has, by whatever signal, it ends all that the step started, also what took a
 # group or a session of its own. No signal is sent from this file.
 stop() { echo "self_test: RED: $*" >&2; exit 1; }
 processors() { # how many this process may use; `nproc` says how many the machine has
@@ -32,7 +32,7 @@ lane() { # lane STEP...: plays the next step that no other lane has taken, until
   for name; do
     (set -C && : > "$state/taken.$name") 2> /dev/null || continue # the shell's own way to make a file that nobody else has made
     code=0
-    python3 -I "$root/tools/scenario/tests/keep.py" "$within" "$end" "$state/code.$name" bash "$self" --step "$name" "$work" \
+    "$state/keep" "$within" "$end" "$state/code.$name" bash "$self" --step "$name" "$work" \
       < /dev/null > "$work/$name.said" 2>&1 || code=$?
     [ "$code" != 75 ] || return 0 # self_test.sh is gone
   done
@@ -122,6 +122,7 @@ beside() {
   own
   state="$work/.beside"
   mkdir "$state"
+  "${CC:-cc}" -std=c17 -O2 -Wall -Wextra -Werror -o "$state/keep" "$root/tools/scenario/tests/keep.c" || stop "cannot build keep.c"
   mkfifo "$state/alive"
   exec {alive}<> "$state/alive" {end}< "$state/alive"
   trap ended EXIT

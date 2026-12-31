@@ -201,7 +201,8 @@ const roles = { start: 'renderer', protocol: 'protocol' };
 if (!self.document) {
   const [name, from] = self.name.split(' ');
   const channel = new BroadcastChannel(name);
-  channel.onmessage = ({ data }) => { if (data.round) channel.postMessage({ from, round: data.round, seen: told() }); };
+  // the other workers hear an answer too: only a question is answered, or two of them would answer each other for good
+  channel.onmessage = ({ data }) => { if (data.round && !data.seen) channel.postMessage({ from, round: data.round, seen: told() }); };
   self.addEventListener('message', ({ data }) => { seen.thread = roles[data?.type] ?? seen.thread; });
   watch();
 }

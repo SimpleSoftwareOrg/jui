@@ -1,6 +1,4 @@
 # kind	file	count
-calls	.github/ci/build.sh	2
-calls	.github/ci/gate_job.sh	3
 calls	.github/workflows/ci.yml	2
 calls	conformance/run.sh	1
 calls	platform/android/tests/keyboard.sh	2
@@ -17,8 +15,6 @@ calls	tools/catalog/tests/names_test.sh	1
 calls	tools/fonts/cut.sh	1
 calls	tools/frame_cost/measure.sh	3
 calls	tools/registry/check.sh	1
-calls	tools/scenario/tests/beside.sh	1
-calls	tools/scenario/tests/beside_test.sh	1
 lines	.github/ci/gate-record	725
 lines	conformance/tools/gen_cases.py	2079
 lines	platform/linux/atspi/tests/live.py	65
@@ -33,11 +29,6 @@ lines	tools/agent_index/tests/agent_index_test.py	239
 lines	tools/catalog/gen.py	801
 lines	tools/catalog/names.py	121
 lines	tools/catalog/tests/slots.py	44
-lines	tools/facts_rules/check.py	215
-lines	tools/facts_rules/tests/check_test.py	146
 lines	tools/fonts/breaks.py	120
 lines	tools/fonts/cut.py	342
 lines	tools/fonts/marks.py	62
-lines	tools/guard/tests/names_every_check.py	255
-lines	tools/guard/tests/names_every_check_test.py	144
-lines	tools/scenario/tests/keep.py	109

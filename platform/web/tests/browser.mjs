@@ -256,8 +256,10 @@ export async function until(session, expression, third, fourth, fifth = outerWai
     : `timeout waiting for ${what} after ${Date.now() - started} ms: ${state}, last console error: ${error}`);
 }
 
-function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11yStep = 0) {
-  function bootClock(name, baseOrigin, startNow, fixedId, stepFrames, a11yNowStep = 0) {
+function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11yStep = 0, workerOrigins = false) {
+  function bootClock(name, baseOrigin, startNow, fixedId, stepFrames, a11yNowStep = 0, ownOrigins = false) {
+    // A worker counts from its own start when `ownOrigins` says so: `born` is that moment on the page's clock, which `now` is everywhere.
+    const born = ownOrigins && !self.document ? startNow : 0;
     let now = startNow;
     let frameBase = startNow;
     let frameIndex = 0;
@@ -387,7 +389,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
           }
         }
         if (!next) break;
-        now = next.due;
+        now = Math.max(now, next.due);
         if (next.every !== null) next.due = now + Math.max(1, next.every);
         else timers.delete(nextKey);
         timerFires += 1;
@@ -399,7 +401,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       const batch = [...rafCallbacks.values()];
       rafCallbacks.clear();
       for (const entry of batch) {
-        if (entry.active) entry.fn(stamp);
+        if (entry.active) entry.fn(stamp - born);
       }
     };
     const listTimers = () => [...timers.values()].map((entry) => ({ from: workerId, due: entry.due, delay: entry.delay, repeat: entry.every !== null }));
@@ -586,7 +588,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         channel.postMessage({ type: 'state', seq: data.seq, ...localState() });
       }
     };
-    Object.defineProperty(self.performance, 'timeOrigin', { configurable: true, get: () => baseOrigin });
+    Object.defineProperty(self.performance, 'timeOrigin', { configurable: true, get: () => baseOrigin + born });
     Object.defineProperty(self.performance, 'now', {
       configurable: true,
       writable: true,
@@ -599,10 +601,10 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
             return stamp;
           }
         }
-        return now;
+        return now - born;
       },
     });
-    if (typeof Event === 'function') Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => now });
+    if (typeof Event === 'function') Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => now - born });
     const stampEvents = (items, stamp) => Array.from(items || [], (item) => {
       if (item && typeof item === 'object') {
         Object.defineProperty(item, 'timeStamp', { configurable: true, get: () => stamp });
@@ -794,6 +796,14 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       now: () => now,
       ...(stepFrames ? {
         realRaf,
+        // The page hangs, called from within one of its listeners: its clock goes on with none of its timers and frames run, while the workers have
+        // theirs. What came due on the page meanwhile runs with the next step, late.
+        stall(ms) {
+          const end = now + ms;
+          for (let at = frameBase + ((frameIndex += 1) * 1000) / 60; at < end; at = frameBase + ((frameIndex += 1) * 1000) / 60) channel.postMessage({ type: 'frame', seq: 0, to: at });
+          frameBase = now = end;
+          frameIndex = 0;
+        },
         idle: () => waitIdle(),
         events: () => ({ ...eventCounts }),
         waitEvents(targets, rejectIf = null) {
@@ -812,6 +822,11 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
           await waitIdle();
           frameIndex += 1;
           const dest = frameBase + (frameIndex * 1000) / 60;
+          // what a timer of the page sends is with the workers before they have their frame, or which of the two comes first is chance
+          if ([...timers.values()].some(({ due }) => due <= dest)) {
+            advanceTo(dest);
+            await waitIdle();
+          }
           const workersPromise = sendToWorkers({ type: 'frame', to: dest });
           inRaf += 1;
           try {
@@ -861,7 +876,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       self.Worker = class extends RealWorker {
         constructor(url, options) {
           const id = nextWorker++;
-          const boot = `(${bootClock.toString()})(${JSON.stringify(name)}, ${JSON.stringify(baseOrigin)}, ${now}, ${id}, ${stepFrames}, 0);`;
+          const boot = `(${bootClock.toString()})(${JSON.stringify(name)}, ${JSON.stringify(baseOrigin)}, ${now}, ${id}, ${stepFrames}, 0, ${ownOrigins});`;
           const bootUrl = URL.createObjectURL(new Blob([boot], { type: 'text/javascript' }));
           const entry = `import ${JSON.stringify(bootUrl)};\nimport ${JSON.stringify(String(url))};\n`;
           const entryUrl = URL.createObjectURL(new Blob([entry], { type: 'text/javascript' }));
@@ -894,14 +909,18 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       channel.postMessage({ type: 'hello', from: workerId });
     }
   }
-  return `(${bootClock.toString()})(${JSON.stringify(channelName)}, ${JSON.stringify(origin)}, ${Number(initialNow)}, ${Number(assignedId)}, ${Boolean(ownFrames)}, ${Number(a11yStep)});\n//# sourceURL=jui-test-clock`;
+  return `(${bootClock.toString()})(${JSON.stringify(channelName)}, ${JSON.stringify(origin)}, ${Number(initialNow)}, ${Number(assignedId)}, ${Boolean(ownFrames)}, ${Number(a11yStep)}, ${Boolean(workerOrigins)});\n//# sourceURL=jui-test-clock`;
 }
 
-export async function installClock(session, { origin = 1766000000000, channel = 'jui-test-clock', ownFrames = false, a11yStep = ownFrames ? 0.25 : 0 } = {}) {
-  const source = clockSource(channel, origin, 0, 0, ownFrames, a11yStep);
-  await session.send('Page.addScriptToEvaluateOnNewDocument', { source });
+// `startedAt`: the page's scripts run that many ms after its document began, as on a slow line. `workerOrigins`: a worker's times count from its
+// own start, as a browser has it; without it they are the page's.
+export async function installClock(session, { origin = 1766000000000, channel = 'jui-test-clock', ownFrames = false, a11yStep = ownFrames ? 0.25 : 0, startedAt = 0, workerOrigins = false } = {}) {
+  const source = clockSource(channel, origin, startedAt, 0, ownFrames, a11yStep, workerOrigins);
+  const added = await session.send('Page.addScriptToEvaluateOnNewDocument', { source });
   const tag = ownFrames ? '\n//# sourceURL=jui-test-clock' : '';
   return {
+    // the pages opened from here on have the browser's clock again
+    uninstall: () => session.send('Page.removeScriptToEvaluateOnNewDocument', { identifier: added.result.identifier }),
     now: () => evaluate(session, `self.__juiClock.now()${tag}`),
     advance: (ms) => evaluate(session, `self.__juiClock.advance(${Number(ms)})${tag}`),
     advanceTo: (target) => evaluate(session, `self.__juiClock.advanceTo(${Number(target)})${tag}`),

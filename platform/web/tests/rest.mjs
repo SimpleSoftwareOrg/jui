@@ -3,13 +3,12 @@
 // memory woken, no resize or scroll event. What is outstanding is read, not waited for; only a round without a timer needs the second look.
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { evaluate } from './browser.mjs';
 
 const counts = { drawn: 'frames drawn', asked: 'animation frames asked for', timers: 'timers run', posted: 'messages sent', woken: 'waits woken',
   resized: 'resize events', scrolled: 'scroll events' };
-const settleMs = 15000;
-const pollMs = 50;
+const settleFrames = 900;
+const framesPerSecond = 60;
 const looksMost = 4;
 // One timer each that runs once and ends: what it is for.
 const meant = [
@@ -32,13 +31,15 @@ export function watchedPage(root, stage, page) {
   const name = `watched_${page}`;
   place(join(stage, name), text.replace(tag, (whole, source) => `<script type="module">
 import { watchPage } from './watch.js';
+const frame = requestAnimationFrame.bind(window);
+window.uncounted = () => new Promise((resolve) => frame(() => resolve(true)));
 window.look = watchPage();
 await import('./${source}');
 </script>`));
   return name;
 }
 
-// A thread that is still starting on a busy machine answers late; one that hangs never does.
+// A thread that is still starting on a busy machine answers late; one that hangs never does. The page counts this time, a test with a clock of its own moves it.
 const patience = 10000;
 export const look = (session) => evaluate(session, `window.look(${patience})`);
 
@@ -58,29 +59,33 @@ export function moved(before, after) {
     .map(([key, name]) => `${each.thread}: ${name} ${before[index]?.[key]} then ${each[key]}${key === 'posted' ? ` (${each.sent.slice(before[index]?.posted - each.posted).join(', ')})` : ''}`));
 }
 
-// Waits until nothing is outstanding. The first look, or what keeps the page busy.
-export async function comeToRest(session, { limit = settleMs, ...state } = {}) {
-  const deadline = Date.now() + limit;
-  for (;;) {
+// What a page goes on by between two looks: a frame of the browser, which the count does not see. A test whose clock and frames are its own
+// (stepped.mjs) gives its own step.
+export const browserFrame = (session) => () => evaluate(session, 'window.uncounted()');
+
+// Goes on until nothing is outstanding, `limit` frames at most. The first look, or what keeps the page busy.
+export async function comeToRest(session, { limit = settleFrames, step = browserFrame(session), ...state } = {}) {
+  for (let frames = 0; ; frames++) {
     const threads = await look(session);
     const left = outstanding(threads, state);
-    if (!left.length) return { threads, at: Date.now(), problems: [] };
-    if (Date.now() > deadline) return { threads, at: Date.now(), problems: [`does not come to rest in ${limit / 1000} s: ${left.join(', ')}`] };
-    await sleep(pollMs);
+    if (!left.length) return { threads, problems: [] };
+    if (frames === limit) return { threads, problems: [`does not come to rest in ${limit} frames: ${left.join(', ')}`] };
+    await step();
   }
 }
 
-// The look after `least` ms must find what the first one found. What was under way may still arrive once (an image that failed to load, the
-// scroll event of a field), so a look that finds a change is followed by another one; what goes round changes the counts at every look.
-export async function stayAtRest(session, first, { least, ...state }) {
-  let { threads, at, problems } = first;
+// The look `least` ms later, told in frames, must find what the first one found. What was under way may still arrive once (an image that failed
+// to load, the scroll event of a field), so a look that finds a change is followed by another one; what goes round changes the counts at every look.
+export async function stayAtRest(session, first, { least, step = browserFrame(session), ...state }) {
+  let { threads, problems } = first;
   if (problems.length) return problems;
+  const between = Math.ceil(least * framesPerSecond / 1000);
   for (let looks = 0; looks < looksMost; looks++) {
-    await sleep(Math.max(0, at + least - Date.now()));
+    for (let frames = 0; frames < between; frames++) await step();
     const after = await look(session);
     problems = [...outstanding(after, state), ...(state.wakes ? [] : moved(threads, after))];
     if (!problems.length) return [];
-    [threads, at] = [after, Date.now()];
+    threads = after;
   }
-  return [`runs on at rest, ${Date.now() - first.at} ms later: ${problems.join(', ')}`];
+  return [`runs on at rest, ${looksMost * between} frames later: ${problems.join(', ')}`];
 }

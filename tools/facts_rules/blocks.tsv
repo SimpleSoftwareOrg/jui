@@ -1,5 +1,5 @@
-# The rules of the gate that block a change, by name; every other rule of the two stages is counted and does not block (check.py).
-# stage, tab, rule, tab, the planted target that it must name (below //tools/facts_rules/plants, BUCK and MADE in check.py), tab, what it finds
+# The rules of the gate that block a change, by name; every other rule of the two stages is counted and does not block (check.sh).
+# stage, tab, rule, tab, the planted target that it must name (below //tools/facts_rules/plants, BUCK and made in check.sh), tab, what it finds
 semantic-suppressions	block-scope-include	faults	an #include inside a function
 semantic-suppressions	forbidden-attribute	faults	an attribute that the gate knows no use for, as weak or used
 semantic-suppressions	goto	faults	goto
