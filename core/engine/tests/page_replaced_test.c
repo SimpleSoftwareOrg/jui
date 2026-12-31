@@ -165,6 +165,41 @@ static void a_finger_that_rests_while_the_page_is_replaced_still_counts(ctest_t 
     quiet(test);
 }
 
+static void a_lift_between_the_new_page_and_the_end_of_the_old_one_counts(ctest_t *test) {
+    static const Page next = {"two", "Button", "shifts", "go_shifts", true};
+    for (uint32_t drawn = 0; drawn < halves; drawn++) {
+        start();
+        uint32_t top = button_top();
+        kit_touch_at(&engine, records_pointer_down, (KitPlace){across, top, now + frame_us});
+        step(frame_us);
+        put_page(&next);
+        arrives();
+        step(drawn * frame_us);
+        kit_touch_at(&engine, records_pointer_up, (KitPlace){across, top, now + tap_us});
+        CHECK_EQ_U64(test, sent("go_shifts"), 1);
+        put_gone(first.surface);
+        arrives();
+        step(tap_us);
+        CHECK_EQ_U64(test, sent("go_shifts"), 1);
+        quiet(test);
+    }
+}
+
+static void a_tap_that_begins_between_the_two_pages_counts(ctest_t *test) {
+    static const Page next = {"two", "Button", "shifts", "go_shifts", true};
+    start();
+    uint32_t top = button_top();
+    put_page(&next);
+    arrives();
+    kit_touch_at(&engine, records_pointer_down, (KitPlace){across, top, now + frame_us});
+    put_gone(first.surface);
+    arrives();
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){across, top, now + frame_us + tap_us});
+    step(tap_us);
+    CHECK_EQ_U64(test, sent("go_shifts"), 1);
+    quiet(test);
+}
+
 static void a_mouse_press_is_carried_too(ctest_t *test) {
     static const Page next = {"two", "Button", "shifts", "go_shifts", false};
     start();
@@ -222,6 +257,8 @@ static void a_button_that_went_with_its_page_says_nothing(ctest_t *test) {
 CTEST_SUITE("page_replaced",
             {"the_same_button_of_the_next_page_takes_the_tap", the_same_button_of_the_next_page_takes_the_tap},
             {"a_finger_that_rests_while_the_page_is_replaced_still_counts", a_finger_that_rests_while_the_page_is_replaced_still_counts},
+            {"a_lift_between_the_new_page_and_the_end_of_the_old_one_counts", a_lift_between_the_new_page_and_the_end_of_the_old_one_counts},
+            {"a_tap_that_begins_between_the_two_pages_counts", a_tap_that_begins_between_the_two_pages_counts},
             {"a_mouse_press_is_carried_too", a_mouse_press_is_carried_too},
             {"two_quick_taps_on_one_button_count_twice", two_quick_taps_on_one_button_count_twice},
             {"another_button_never_takes_the_tap", another_button_never_takes_the_tap},

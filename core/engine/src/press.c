@@ -205,6 +205,7 @@ void press_begin(JuiEngine *engine, const PointerInput *pointer) {
     if (engine->frame.nodes == 0) {
         return;
     }
+    shown_replaced(engine, jui_row_none);
     const JuiTarget *target = target_at(engine, pointer->point);
     JuiShownTarget seen = seen_of(engine, target, pointer->point);
     engine->drag.told = 0;
@@ -247,6 +248,7 @@ static void press_held(JuiEngine *engine, uint64_t time) {
 }
 
 void press_lifted(JuiEngine *engine, const PointerInput *pointer) {
+    shown_replaced(engine, jui_row_none);
     if (!select_near(engine->press.point, pointer->point) && part_at(engine, target_at(engine, pointer->point), pointer->point) != engine->press.part) {
         engine->press.armed = false;
         parts_cancel_press(engine);

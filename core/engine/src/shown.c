@@ -144,18 +144,23 @@ static uint32_t row_after(const JuiTables *tables, uint32_t row, uint32_t surfac
     return same ? next : jui_row_none;
 }
 
-static bool of_surface(const JuiTables *tables, uint32_t row, uint32_t surface) {
-    return row < jui_row_cap && jui_component_surface(tables, row) == surface;
+static uint32_t row_now(const JuiEngine *engine, uint32_t row, uint32_t gone) {
+    const JuiTables *tables = &engine->tables;
+    uint32_t surface = row < jui_row_cap ? jui_component_surface(tables, row) : engine->surface;
+    if (surface == engine->surface) {
+        return row;
+    }
+    uint32_t next = row_after(tables, row, engine->surface);
+    return next != jui_row_none || surface == gone ? next : row;
 }
 
 __attribute__((noinline, minsize)) static void press_follows(JuiEngine *engine, uint32_t gone) {
     JuiPlace *places[] = {&engine->press.place, &engine->acted.place, &engine->meant.place, &engine->meant.told, &engine->effect.place};
+    bool stood = engine->press.place.row != jui_row_none;
     for (uint32_t i = 0; i < sizeof places / sizeof places[0]; i++) {
-        if (of_surface(&engine->tables, places[i]->row, gone)) {
-            places[i]->row = row_after(&engine->tables, places[i]->row, engine->surface);
-            engine->press.armed = engine->press.armed && (i != 0 || places[i]->row != jui_row_none);
-        }
+        places[i]->row = row_now(engine, places[i]->row, gone);
     }
+    engine->press.armed = engine->press.armed && (!stood || engine->press.place.row != jui_row_none);
 }
 
 void shown_replaced(JuiEngine *engine, uint32_t gone) {
@@ -166,11 +171,9 @@ void shown_replaced(JuiEngine *engine, uint32_t gone) {
     JuiShown *shown = &engine->shown;
     for (uint32_t i = 0; i < shown->used; i++) {
         JuiShownTarget *target = &shown->targets[i];
-        if (of_surface(&engine->tables, target->row, gone)) {
-            uint32_t next = row_after(&engine->tables, target->row, engine->surface);
-            target->item = next != jui_row_none ? target->item : shown_deleted;
-            target->row = next & jui_shown_ground;
-        }
+        uint32_t next = target->row != jui_shown_ground ? row_now(engine, target->row, gone) : jui_shown_ground;
+        target->item = next != jui_row_none ? target->item : shown_deleted;
+        target->row = next & jui_shown_ground;
     }
 }
 
