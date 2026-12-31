@@ -6,11 +6,11 @@ import { a11yMismatch, flagNames, flagsMismatch, roles, rowPositions } from './i
 
 const none = 4294967295;
 const unknownSigns = 'Signs no font has: ';
-const notes = { notShown: 'Some content is not shown', notSent: 'Not sent: too much text', pageChanged: 'Not sent: the page has just changed' };
+const notes = { notShown: 'Some content is not shown', notSent: 'Not sent: too much text' };
 export const keyboards = ['none', 'text', 'number'];
 export const cursors = ['default', 'pointer', 'text', 'column_resize'];
 export const saysNote = (result, key) => result.draws.some((draw) => drawText(draw).endsWith(` ${JSON.stringify(notes[key])}`));
-export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'opened', 'told', 'golden', 'sameLook', ...Object.keys(notes)];
+export const expectKeys = ['actions', 'data', 'refused', 'digest', 'caret', 'edit', 'a11y', 'a11yRows', 'focus', 'cursor', 'keyboard', 'saved', 'opened', 'told', 'golden', 'sameLook', ...Object.keys(notes), 'pageChanged'];
 export const rowsKeys = ['count', 'entries'];
 export const rowKeys = ['row', 'column', 'level', 'role', 'name', 'position', 'active', 'flags'];
 const rowActive = 2 ** flagNames.indexOf('active');
@@ -44,6 +44,7 @@ export function parseResult(text) {
     if (word === 'digest') result.digest = rest[0];
     else if (word === 'applied') result.applied = { count: Number(rest[0]), refused: Number(rest[2]), first: Number(rest[4]), status: Number(rest[6]) };
     else if (word === 'frame') result.frameRefused = Number(rest[1]);
+    else if (word === 'changed') result.pageChanged = rest[0] === '1';
     else if (word === 'action') result.actions.push(Buffer.from(rest[0], 'hex'));
     else if (word === 'record') result.records.push(Buffer.from(rest[0], 'hex'));
     else if (word === 'data') result.data[rest[0]] = { kind: rest[1], value: rest[2] };
@@ -196,6 +197,8 @@ export class Checker {
     }
     if (check.expect.notShown === undefined && result.frameRefused !== 0) this.fail(check, `the frame refused ${result.frameRefused} items (a cap was hit)`);
     for (const [key, words] of Object.entries(notes)) this.checkNote(check, result, key, words);
+    const refused = check.expect.pageChanged ?? false;
+    if (Boolean(result.pageChanged) !== refused) this.fail(check, `pageChanged: a press on what had just changed was ${refused ? 'not ' : ''}refused`);
   }
 
   // The line that tells the person that something is missing or was not sent: only where the scenario says so.

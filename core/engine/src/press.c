@@ -201,25 +201,31 @@ static void press_finger(JuiEngine *engine, const JuiShownTarget *seen, const Po
     effect_finger(engine);
 }
 
+static void press_judged(JuiEngine *engine, const JuiShownTarget *seen, const PointerInput *pointer) {
+    if (engine->press.finger) {
+        press_finger(engine, seen, pointer);
+    } else if (engine->press.armed) {
+        press_mouse(engine, seen, pointer);
+    } else {
+        shown_expect(engine, engine->press.place.row, engine->press.place.item, pointer->time);
+    }
+}
+
 void press_begin(JuiEngine *engine, const PointerInput *pointer) {
     if (engine->frame.nodes == 0) {
         return;
     }
+    shown_replaced(engine, jui_row_none);
     const JuiTarget *target = target_at(engine, pointer->point);
     JuiShownTarget seen = seen_of(engine, target, pointer->point);
     engine->drag.told = 0;
     bool other = strikes_another(engine, target, pointer);
     shown_find(engine, pointer->point, pointer->time, &seen);
     engine->press = press_of(pointer);
-    engine->press.armed = !engine->drag.thumb && (!other || target != 0);
-    engine->meant.unseen = other || (seen.row == jui_shown_ground && (target != 0 || seen.item == shown_deleted));
-    if (engine->press.finger) {
-        press_finger(engine, &seen, pointer);
-    } else if (engine->press.armed) {
-        press_mouse(engine, &seen, pointer);
-    } else {
-        shown_expect(engine, engine->press.place.row, engine->press.place.item, pointer->time);
-    }
+    bool replaced = seen.row == jui_shown_ground && seen.item == shown_deleted;
+    engine->press.armed = !engine->drag.thumb && !replaced && (!other || target != 0);
+    engine->meant.unseen = other || (seen.row == jui_shown_ground && (target != 0 || replaced));
+    press_judged(engine, &seen, pointer);
 }
 
 static void act_held(JuiEngine *engine, const JuiTarget *target, uint32_t panel, const PointerInput *pointer) {
@@ -246,6 +252,7 @@ static void press_held(JuiEngine *engine, uint64_t time) {
 }
 
 void press_lifted(JuiEngine *engine, const PointerInput *pointer) {
+    shown_replaced(engine, jui_row_none);
     if (!select_near(engine->press.point, pointer->point) && part_at(engine, target_at(engine, pointer->point), pointer->point) != engine->press.part) {
         engine->press.armed = false;
         parts_cancel_press(engine);

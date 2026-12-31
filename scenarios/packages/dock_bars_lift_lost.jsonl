@@ -1,4 +1,4 @@
-{"scenario": {"title": "The lift of a finger that drags a bar of a Dock never comes: the next lone finger, on a tab of the same Dock, ends that drag and the bar goes back, nothing is sent and the page says so; the tap after it opens the tab, and the next drag is sent (#1873)", "matrix": ["ant-light-touch"], "pointer": "touch", "notLive": {"mouse,touch,webgl,webkit": "#1873 a browser gives every finger a lift or a cancel: the raw records stand for a driver that lost one"}}}
+{"scenario": {"title": "The lift of a finger that drags a bar of a Dock never comes: the next lone finger, on a tab of the same Dock, ends that drag and the bar goes back, nothing is sent; the tap after it opens the tab, and the next drag is sent (#1873)", "matrix": ["ant-light-touch"], "pointer": "touch", "notLive": {"mouse,touch,webgl,webkit": "#1873 a browser gives every finger a lift or a cancel: the raw records stand for a driver that lost one"}}}
 {"viewport": [1000, 360]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dock": {"change": "", "plan": {"layout": "row(500:tabs(runs,alarms),500:tabs(cost,queue))", "revision": 7}}}}}
@@ -14,7 +14,7 @@
 {"record": "pointer", "values": {"phase": 1, "pointer": 0, "pos_x": 39680, "pos_y": 1536, "buttons": 256}, "time": 1800000}
 {"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 494, 312]}}}}
 {"record": "pointer", "values": {"phase": 2, "pointer": 0, "pos_x": 39680, "pos_y": 1536, "buttons": 256}, "time": 1900000}
-{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 494, 282]}}, "pageChanged": true}}
+{"expect": {"actions": [], "a11y": {"runsC": {"box": [0, 48, 494, 312]}}, "pageChanged": true}}
 {"frame": 1786000008900, "time": 8900000}
 {"expect": {"actions": [], "pageChanged": true}}
 {"record": "pointer", "values": {"phase": 1, "pointer": 0, "pos_x": 39680, "pos_y": 1536, "buttons": 256}, "time": 9000000}

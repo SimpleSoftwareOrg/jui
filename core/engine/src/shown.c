@@ -134,6 +134,44 @@ void shown_gone(JuiEngine *engine) {
     }
 }
 
+static bool acted_just_now(const JuiEngine *engine, const JuiPlace *place) {
+    const JuiPress *last = &engine->acted;
+    bool same = place->row == last->place.row && place->item == last->place.item;
+    return same && place != &last->place && last->active && engine->clock < last->down + jui_meant_again_us;
+}
+
+static void follow(const JuiEngine *engine, JuiPlace *place, uint32_t gone) {
+    const JuiTables *tables = &engine->tables;
+    uint32_t surface = place->row < jui_row_cap ? jui_component_surface(tables, place->row) : engine->surface;
+    if (surface == engine->surface || surface == jui_row_none) {
+        return;
+    }
+    bool acts = jui_component_event(tables, place->row) != 0 && !acted_just_now(engine, place);
+    uint32_t next = acts ? jui_row_named(tables, engine->surface, jui_row_name(tables, place->row)) : jui_row_none;
+    place->row = next != jui_row_none || surface == gone ? next : place->row;
+}
+
+void shown_replaced(JuiEngine *engine, uint32_t gone) {
+    if (engine->surface == gone) {
+        return;
+    }
+    JuiShown *shown = &engine->shown;
+    for (uint32_t i = 0; i < shown->used; i++) {
+        JuiShownTarget *target = &shown->targets[i];
+        JuiPlace place = {target->row, target->item};
+        follow(engine, &place, gone);
+        target->item = place.row != jui_row_none ? target->item : shown_deleted;
+        target->row = place.row & jui_shown_ground;
+    }
+    JuiPress *press = &engine->press;
+    bool stood = press->place.row != jui_row_none;
+    JuiPlace *places[] = {&press->place, &engine->meant.place, &engine->meant.told, &engine->acted.place, &engine->effect.place};
+    for (uint32_t i = 0; i < sizeof places / sizeof places[0]; i++) {
+        follow(engine, places[i], gone);
+    }
+    press->armed = press->armed && (!stood || press->place.row != jui_row_none);
+}
+
 void shown_handed(JuiEngine *engine) {
     JuiShown *shown = &engine->shown;
     if (shown->acted) {

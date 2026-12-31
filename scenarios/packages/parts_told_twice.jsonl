@@ -1,4 +1,4 @@
-{"scenario": {"title": "A Calendar and a DataPager whose month and page never rest: the first press is refused, so is the second of a double click, and a press after the line was read counts (#1654)", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
+{"scenario": {"title": "A Calendar and a DataPager whose month and page never rest: the first press is refused, so is the second of a double click, and a press after a second counts (#1654)", "matrix": ["ant-light-comfortable"], "pointer": "touch"}}
 {"viewport": [390, 600]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"frame": 1766000018000, "time": 18000000}

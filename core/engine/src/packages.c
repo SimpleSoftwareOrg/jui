@@ -218,6 +218,32 @@ static uint32_t judged_event(JuiEngine *engine, uint32_t node, uint32_t kind, ui
     return used;
 }
 
+static void note_sent(JuiEngine *engine, uint32_t node, uint32_t sequence) {
+    const JuiTables *tables = &engine->tables;
+    uint32_t row = engine->frame.row[node];
+    const JuiSentNow *now = &engine->sent_now;
+    bool own = now->sequence == sequence && now->node == node && jui_component_event(tables, row) == now->slot + 1;
+    if (!own || engine->writer.sequence != sequence + 1) {
+        return;
+    }
+    JuiSent last = engine->sent;
+    JuiSent *sent = &engine->sent;
+    *sent = (JuiSent){engine->clock, sequence, engine->input_cause, engine->frame.item[node], jui_row_name(tables, row), 0, jui_act_hash(engine, node)};
+    bool same = last.control.name == sent->control.name && last.item == sent->item && last.act == sent->act;
+    uint32_t twin = last.twin != 0 ? last.twin : last.sequence;
+    sent->twin = same && sent->time < last.time + jui_meant_again_us ? twin : 0;
+}
+
+static uint32_t noted_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
+    bool whole = engine->activating && kind == sdk_event_release && engine->press.part == 0 && parts_word(engine, node, false) == 0;
+    uint32_t sequence = engine->writer.sequence;
+    uint32_t used = judged_event(engine, node, kind, argument);
+    if (whole) {
+        note_sent(engine, node, sequence);
+    }
+    return used;
+}
+
 uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument) {
     const SdkComponent *part = part_of(engine, node);
     if (part == 0 || part->event == 0) {
@@ -230,7 +256,7 @@ uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t a
     }
     bool before = engine->activating;
     engine->activating = activates(kind, argument) && !engine->key_repeated;
-    uint32_t used = judged_event(engine, node, kind, argument);
+    uint32_t used = noted_event(engine, node, kind, argument);
     engine->activating = before;
     jui_frame_call_close(outer);
     return used;

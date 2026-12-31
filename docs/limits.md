@@ -118,7 +118,7 @@ An action that is larger than the outbox (#1319) is told in the same way, with o
 than half full of actions that wait (#1819), the person reads "Not sent: too many steps waiting" and the agent "At most 16384 bytes of waiting
 actions; the last is not sent".
 
-It also says "Not sent: the page has just changed" when the data of an action changed just before the press or during it, or when the control became another kind during the press
+A press whose action changed just before it or during it, or whose control became another kind meanwhile, sends nothing and the page shows no line for it
 ([sdk.md](sdk.md#package-entry)); the agent gets `INVALID_ACTION`. That check does not see:
 - a control past the 200 that the kept pictures hold, or one that no kept picture shows: it is held to the data at the press, so only a
   change during the press stops it;

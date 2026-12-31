@@ -72,6 +72,7 @@ static JuiApplyStatus surface_delete(JuiEngine *engine, const RecordsSurfaceDele
     if (!jui_surface_live(&engine->tables, record->surface)) {
         return jui_apply_integrity;
     }
+    shown_replaced(engine, record->surface);
     jui_frame_item_states_forget(engine, record->surface);
     jui_frame_local_texts_forget(engine, record->surface);
     jui_frame_awaits_forget(engine, record->surface, jui_row_none);

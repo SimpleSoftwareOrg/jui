@@ -1,5 +1,6 @@
 #include "shown.h"
 
+#include "core/frame/acts.h"
 #include "core/host/host.h"
 #include "text/layout/layout.h"
 
@@ -279,12 +280,54 @@ static JuiApplyStatus frame_arrived(JuiEngine *engine, const RecordsFrame *tick)
     return jui_apply_ok;
 }
 
+static uint32_t sent_from(JuiEngine *engine, const JuiSent *sent) {
+    const JuiFrame *frame = &engine->frame;
+    uint32_t row = jui_row_named(&engine->tables, engine->surface, sent->control);
+    uint32_t target = row != jui_row_none ? parts_target_of(frame, row, sent->item) : jui_row_none;
+    uint32_t floor = frame->modal_first <= frame->target_count ? frame->modal_first : 0;
+    bool free = target != jui_row_none && target >= floor && jui_act_hash(engine, frame->targets[target].node) == sent->act;
+    return free ? frame->targets[target].node : jui_row_none;
+}
+
+static void press_again(JuiEngine *engine, const JuiSent *sent) {
+    uint32_t node = sent_from(engine, sent);
+    if (node == jui_row_none) {
+        return;
+    }
+    JuiMeant meant = engine->meant;
+    JuiTried tried = engine->tried;
+    uint32_t cause = engine->input_cause;
+    engine->input_cause = sent->input;
+    uint32_t used = parts_event(engine, node, sdk_event_key, sdk_key_enter);
+    (void)used;
+    engine->input_cause = cause;
+    engine->meant = meant;
+    engine->tried = tried;
+}
+
+static void act_lost(JuiEngine *engine, uint32_t sequence) {
+    engine->sent.twin = engine->sent.twin != sequence ? engine->sent.twin : 0;
+    JuiSent sent = engine->sent;
+    bool newest = sent.sequence == sequence && engine->sent_now.sequence == sequence;
+    if (!newest || sent.twin != 0 || engine->clock >= sent.time + jui_sent_again_us) {
+        return;
+    }
+    engine->sent_now.sequence = 0;
+    frame_now(engine);
+    engine->input_unsettled = true;
+    press_again(engine, &sent);
+}
+
 static JuiApplyStatus told(JuiEngine *engine, const RecordsError *record, uint32_t kind) {
     if (kind != records_kind_error) {
         return jui_apply_unknown_kind;
     }
     if (record->code != records_code_act_lost) {
         return notice_refused(engine, record);
+    }
+    if (record->header.cause != 0) {
+        act_lost(engine, record->header.cause);
+        return jui_apply_ok;
     }
     engine->say_next = jui_said_lost;
     return jui_apply_ok;

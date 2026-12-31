@@ -37,7 +37,7 @@ import { fileURLToPath } from 'node:url';
 import { Press, sweep } from './press.mjs';
 import { pool, sdkEnums } from './reach.mjs';
 import { argumentsOf, everyOpening, middle, viewport } from './swipe.mjs';
-import { dataValue, drawText, saysNote } from '../js/check.mjs';
+import { dataValue, drawText } from '../js/check.mjs';
 import { flagNames } from '../js/invariants.mjs';
 import { contextOf } from './twins.mjs';
 import { wallOf } from './stepper.mjs';
@@ -403,7 +403,7 @@ export class Both extends Press {
     const sent = ({ lifts, last }) => JSON.stringify([lifts.map((each) => this.facts(each).action), last.data]);
     for (const [how, each] of [['alone', null], ['answered', answers]]) {
       const fast = await this.clicks(control, pointer, page, quickMicroseconds, each);
-      if (sent(fast) !== wanted) this.note(control, `leaves or sends something else than ${count} slow ones${saysNote(fast.last, 'pageChanged') ? ', and one was refused' : ''}`, `quick, ${pointers[pointer]}, ${how}: five clicks`);
+      if (sent(fast) !== wanted) this.note(control, `leaves or sends something else than ${count} slow ones${fast.last.pageChanged ? ', and one was refused' : ''}`, `quick, ${pointers[pointer]}, ${how}: five clicks`);
     }
   }
 
@@ -441,17 +441,17 @@ export class Both extends Press {
     if (what === 'turn') return this.judgedTurn(control, pointer, when, quiet, busy);
     // What the action carries was changed under the press: nothing is sent, and the page says so (#1334). Where nothing is sent anyway, nothing is refused.
     const [silent, unsent] = [quiet, busy].map(({ lifted }) => this.facts(lifted).action === '[]');
-    if (['rows', 'other'].includes(what) && !silent && unsent && saysNote(busy.lifted, 'pageChanged')) return;
+    if (['rows', 'other'].includes(what) && !silent && unsent && busy.lifted.pageChanged) return;
     const words = this.differing(quiet.lifted, busy.lifted).filter((word) => what !== 'other' || word === 'action');
     // `other` writes the data itself.
     const nothing = unsent && (what === 'other' || this.differing(quiet.rest, busy.lifted).length === 0);
     // The new row is one too many for the grid to sort itself, and the grid answers the press with that line (#1148).
     if (what === 'rows' && nothing && saysUnsorted(busy.lifted)) return;
     const slipped = [[quiet.down, busy.down], [busy.down, busy.lifted]].every(([one, other]) => this.differing(one, other).length === 0);
-    const told = pointer === 'mouse' && (nothing || slipped) && saysNote(busy.lifted, 'pageChanged');
+    const told = pointer === 'mouse' && (nothing || slipped) && busy.lifted.pageChanged;
     if (words.length === 0 || told || (nothing && what === 'anew')) return;
     // The page must say so (#1440).
-    if (nothing && this.clipped(control, busy) && saysNote(busy.lifted, 'pageChanged')) {
+    if (nothing && this.clipped(control, busy) && busy.lifted.pageChanged) {
       this.excused += 1;
       return;
     }
@@ -466,7 +466,7 @@ export class Both extends Press {
     const kept = [...new Set([...wanted.keys(), ...got.keys()])].every((path) => got.get(path) === wanted.get(path)
       || (rest.get(path) === wanted.get(path) && got.get(path) === agent.get(path)));
     const same = kept && this.facts(quiet.lifted).action === this.facts(busy.lifted).action;
-    if (same || saysNote(busy.lifted, 'pageChanged')) return;
+    if (same || busy.lifted.pageChanged) return;
     this.note(control, 'takes another part than the one that was seen', `press, ${pointers[pointer]}, turn ${when}:`);
   }
 

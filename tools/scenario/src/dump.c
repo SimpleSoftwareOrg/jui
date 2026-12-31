@@ -262,6 +262,8 @@ bool runner_dump(FILE *file, JuiEngine *engine, const Applied *applied, JuiBytes
     done = done && fprintf(file, "applied %u refused %u first %u status %u\n", applied->applied, applied->refused, applied->first_refused,
                            applied->first_status) > 0;
     done = done && fprintf(file, "frame refused %u\n", engine->frame.refused) > 0;
+    bool changed = engine->surface < jui_surface_cap && engine->notices[engine->surface].said == jui_said_changed;
+    done = done && fprintf(file, "changed %u\n", changed ? 1 : 0) > 0;
     done = done && dump_caret(file, engine) && dump_focus(file, engine);
     done = done && dump_outbox(file, engine) && dump_paths(file, engine, paths) && dump_a11y(file, engine) && dump_rows(file, engine);
     done = done && dump_targets(file, engine) && dump_draws(file, engine) && dump_cuts(file, engine) && runner_nodes(file, engine);

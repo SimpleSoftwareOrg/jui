@@ -80,13 +80,14 @@ static bool finished(ProtocolOutbox *outbox, bool written) {
     return true;
 }
 
-static bool write_lost(ProtocolOutbox *outbox) {
+static bool write_lost(ProtocolOutbox *outbox, uint32_t action) {
     uint32_t commit = outbox->sequence + 1;
     RecordsError *record = outbox_start(outbox, records_kind_error);
     if (record == NULL) {
         return false;
     }
     record->header.sequence = outbox->sequence;
+    record->header.cause = action;
     record->code = records_code_act_lost;
     record->surface = RECORDS_NONE;
     record->component = RECORDS_NONE;
@@ -97,9 +98,13 @@ static bool write_lost(ProtocolOutbox *outbox) {
     return true;
 }
 
-bool protocol_act_lost(Protocol *protocol) {
+bool press_unsent(Protocol *protocol, uint32_t action) {
     ProtocolOutbox *outbox = &protocol->outbox;
-    return protocol_idle(protocol) && started(outbox) && finished(outbox, write_lost(outbox));
+    return protocol_idle(protocol) && started(outbox) && finished(outbox, write_lost(outbox, action));
+}
+
+bool protocol_act_lost(Protocol *protocol) {
+    return press_unsent(protocol, 0);
 }
 
 __attribute__((minsize)) bool protocol_close_surfaces(Protocol *protocol) {

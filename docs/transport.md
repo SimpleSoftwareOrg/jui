@@ -239,7 +239,7 @@ Without `live` a page asks for its stream and sends its actions as above, and no
 - **A press on the old page that arrives late.** A drawing that stalls over a cut or `again()` takes the person's waiting pointer input
   before the agent's records, so its action, or its call of an agent function, can reach the transport after the old page was deleted. It is
   never sent, neither before the new page is built nor as an act on the page that now has that slot, and the core is told `ACT_LOST`
-  ([records.md](records.md#an-action-of-a-page-that-is-gone)). `actionsLost` does not count it. The same holds without `live` and on every host.
+  with the number of the action ([records.md](records.md#an-action-of-a-page-that-is-gone)); it sends the press again if the page that stands has the same control with the same action. `actionsLost` does not count it. The same holds without `live` and on every host.
 - **A record that has to wait.** The protocol cannot refuse a call while a message is half read, so it does not take that record, nor those
   behind it. They stay in the protocol's record inbox (32 KB) in their order and are offered again when a piece of the stream ends
   between two messages, when the stream ends, or with the next records of the core. What finds no room there is not kept, and the core is

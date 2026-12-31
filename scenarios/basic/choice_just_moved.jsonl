@@ -1,4 +1,4 @@
-{"scenario": {"title": "ChoicePicker: a mouse on an option that has just moved presses nothing and says so (#1654)", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "ChoicePicker: a mouse on an option that has just moved presses nothing (#1654)", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [400, 300]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/milk", "value": ["oat"]}}

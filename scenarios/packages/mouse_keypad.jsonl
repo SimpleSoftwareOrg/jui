@@ -1,4 +1,4 @@
-{"scenario": {"pointer": "mouse", "title": "Keypad: never another digit than the one the mouse stood on, when a text above moves the page (#1440): the click is refused and said, the next one counts", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"pointer": "mouse", "title": "Keypad: never another digit than the one the mouse stood on, when a text above moves the page (#1440): the click is refused, the next one counts", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [360, 480]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"note": "", "sum": 0}}}

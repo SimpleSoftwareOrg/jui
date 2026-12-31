@@ -75,6 +75,16 @@ static uint32_t unsent_for(const JuiEngine *engine) {
     return engine->writer.used > jui_outbox_bytes / halves ? jui_said_waiting : jui_said_too_long;
 }
 
+JuiNamed jui_row_name(const JuiTables *tables, uint32_t row) {
+    enum { catalog_shift = 16 };
+    return (JuiNamed){tables->id_hash[row], jui_component_kind(tables, row) | jui_component_catalog(tables, row) << catalog_shift};
+}
+
+uint32_t jui_row_named(const JuiTables *tables, uint32_t surface, JuiNamed control) {
+    uint32_t row = surface != jui_row_none ? jui_component_named(tables, surface, control.name) : jui_row_none;
+    return row != jui_row_none && jui_row_name(tables, row).type == control.type ? row : jui_row_none;
+}
+
 static void send_counted(JuiEngine *engine, uint32_t node, uint32_t length, bool dispatched) {
     uint32_t row = engine->frame.row[node];
     bool sent = jui_frame_send(engine, row, length);
@@ -105,6 +115,7 @@ uint32_t sdk_action(SdkNode node, uint32_t slot) {
     bool dispatched = false;
     uint32_t length = payload_of(engine, node, slot, &dispatched);
     if (dispatched || jui_eval_route_open_state(&engine->routing) == jui_open_none) {
+        engine->sent_now = (JuiSentNow){engine->writer.sequence, node, slot};
         send_counted(engine, node, length, dispatched);
     }
     return 1;

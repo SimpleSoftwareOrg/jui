@@ -38,6 +38,9 @@ static void note_input(JuiEngine *engine, const RecordsHeader *header) {
     if (user) {
         engine->input_unsettled = true;
     }
+    if (header->kind == records_kind_key || header->kind == records_kind_text) {
+        engine->sent_now.sequence = 0;
+    }
     shown_record(engine, header);
 }
 
@@ -101,6 +104,8 @@ static void clear_pointer(JuiEngine *engine) {
     engine->acted = engine->press;
     engine->effect = (JuiPressEffect){.place = parts_nowhere};
     memset(&engine->shown, 0, sizeof engine->shown);
+    engine->sent = (JuiSent){0};
+    engine->sent_now = (JuiSentNow){0};
     engine->meant = (JuiMeant){.place = parts_nowhere, .told = parts_nowhere};
     engine->history_mode = 0;
     engine->history_dropped = 0;

@@ -37,4 +37,25 @@ typedef struct {
     bool turned;
 } JuiPress;
 
+typedef struct {
+    uint32_t name;
+    uint32_t type;
+} JuiNamed;
+
+typedef struct {
+    uint64_t time;
+    uint32_t sequence;
+    uint32_t input;
+    uint32_t item;
+    JuiNamed control;
+    uint32_t twin;
+    uint16_t act;
+} JuiSent;
+
+typedef struct {
+    uint32_t sequence;
+    uint32_t node;
+    uint32_t slot;
+} JuiSentNow;
+
 #endif

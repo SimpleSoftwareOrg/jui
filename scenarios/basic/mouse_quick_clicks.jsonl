@@ -1,4 +1,4 @@
-{"scenario": {"pointer": "mouse", "title": "A second quick click counts when the number beside the button grows and the button moves a little (#1440); when the page takes the button away under the held mouse, the lift does nothing and says so; who moves the mouse away hears nothing", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"pointer": "mouse", "title": "A second quick click counts when the number beside the button grows and the button moves a little (#1440); when the page takes the button away under the held mouse, the lift does nothing", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [360, 320]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"n": "9", "note": ""}}}

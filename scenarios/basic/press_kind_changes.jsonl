@@ -1,4 +1,4 @@
-{"scenario": {"title": "A finger resting on a Button that becomes a CheckBox with the same id does not tick it, sends no action, and says the page has just changed", "pointer": "touch"}}
+{"scenario": {"title": "A finger resting on a Button that becomes a CheckBox with the same id does not tick it and sends no action", "pointer": "touch"}}
 {"viewport": [400, 300]}
 {"frame": 1766000000000, "time": 0}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}

@@ -35,9 +35,13 @@ static bool page_behind(const JuiEngine *engine, const RecordsHeader *header) {
     return (header->kind != records_kind_pointer || selects) && (engine->tree_unsettled || new_words);
 }
 
+static bool page_replaced(const JuiEngine *engine) {
+    return engine->frame.nodes != 0 && jui_component_surface(&engine->tables, engine->frame.row[0]) != engine->surface;
+}
+
 bool settle_first(const JuiEngine *engine, const RecordsHeader *header) {
     uint32_t phase = phase_of(header);
     bool judged_as_shown = phase == records_pointer_down && engine->data_unsettled;
-    bool picks_an_item = phase == records_pointer_up && engine->data_unsettled;
+    bool picks_an_item = phase == records_pointer_up && (engine->data_unsettled || page_replaced(engine));
     return settle_user_input(header->kind) && !judged_as_shown && (engine->input_unsettled || picks_an_item || page_behind(engine, header));
 }

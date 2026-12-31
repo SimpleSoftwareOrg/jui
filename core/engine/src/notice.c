@@ -121,8 +121,12 @@ __attribute__((noinline)) JuiBytes notice_words(uint32_t said) {
     return (JuiBytes){words[said], length};
 }
 
+static uint32_t line_of(const JuiNotice *notice) {
+    return notice->said != jui_said_changed ? notice->said : jui_said_nothing;
+}
+
 static JuiBytes words_of(const JuiEngine *engine) {
-    return notice_words(engine->notices[engine->surface].said);
+    return notice_words(line_of(&engine->notices[engine->surface]));
 }
 
 static SdkSize words_size(const JuiEngine *engine) {
@@ -230,7 +234,7 @@ bool notice_turns(JuiEngine *engine) {
     if (engine->drag.held) {
         return false;
     }
-    bool missing = notice->incomplete || notice->refused || notice->said != jui_said_nothing || (engine->frame.losses & shown_limits) != 0;
+    bool missing = notice->incomplete || notice->refused || line_of(notice) != jui_said_nothing || (engine->frame.losses & shown_limits) != 0;
     bool turns = missing ? lost(engine, notice) : fits(engine, notice);
     if (turns) {
         place(engine, !notice->trying);
