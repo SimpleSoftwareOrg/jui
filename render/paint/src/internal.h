@@ -31,7 +31,7 @@ void paint_check_mark(struct paint_target *target, uint32_t box, const struct re
 void paint_shape(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw);
 void paint_picture(struct paint_target *target, const JuiDraw *draw, uint32_t index);
 void paint_scrim(struct paint_target *target);
-struct render_area paint_moved(struct render_area area, JuiShift shift, int32_t scale);
+struct render_area paint_moved(struct render_area area, JuiShift shift);
 struct render_area paint_clip_of(const struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw);
 uint32_t paint_text(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw);
 

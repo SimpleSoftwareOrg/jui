@@ -20,23 +20,17 @@ struct bar_line {
     int32_t thickness;
 };
 
-__attribute__((noinline)) static int32_t scaled_shift(int32_t shift, int32_t scale) {
-    int32_t scaled = paint_scaled(jui_unsigned_part(shift < 0 ? -(int64_t)shift : shift), scale);
-    return shift < 0 ? -scaled : scaled;
-}
-
-struct render_area paint_moved(struct render_area area, JuiShift shift, int32_t scale) {
-    area.left -= scaled_shift(shift.across, scale);
-    area.top -= scaled_shift(shift.down, scale);
+struct render_area paint_moved(struct render_area area, JuiShift shift) {
+    area.left -= shift.across / jui_shift_fine;
+    area.top -= shift.down / jui_shift_fine;
     return area;
 }
 
 struct render_area paint_clip_of(const struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
-    JuiView view;
-    jui_frame_view(frame, draw->node, draw->clip, &view);
-    int32_t left = scaled_shift(view.across.start, target->scale);
-    int32_t top = scaled_shift(view.down.start, target->scale);
-    struct render_area area = {left, top, scaled_shift(view.across.end, target->scale) - left, scaled_shift(view.down.end, target->scale) - top};
+    JuiView view = jui_frame_view(frame, draw->node, draw->clip, paint_unit(target->scale));
+    int32_t left = view.across.start / jui_shift_fine;
+    int32_t top = view.down.start / jui_shift_fine;
+    struct render_area area = {left, top, view.across.end / jui_shift_fine - left, view.down.end / jui_shift_fine - top};
     return area;
 }
 
@@ -128,7 +122,7 @@ bool paint_scrollbar(struct paint_target *target, const struct paint_scroll *scr
     if (scroll->content <= extent || scroll->shown == 0) {
         return false;
     }
-    struct render_area view = paint_moved(paint_area(&scroll->viewport, target->scale), scroll->shift, target->scale);
+    struct render_area view = paint_moved(paint_area(&scroll->viewport, target->scale), scroll->shift);
     struct bar_line line = bar_line_of(scroll, view, target->scale, vertical);
     struct render_area area = placed(line, vertical);
     struct render_box_style style = bar_style(thumb_colour(scroll->variants), line.thickness, scroll->shown);

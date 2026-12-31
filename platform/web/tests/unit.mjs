@@ -207,6 +207,62 @@ wake({
 });
 assert.deepEqual(sent, [[7, 9]]);
 
+// Frames of one page, each a moment after the one before by a clock of the test's own: what the browser gives with a frame, as milliseconds from the clock at that moment.
+const stamped = [];
+const clocked = [];
+const walls = [];
+const stampPage = {
+  memory,
+  scheduled: false, clockShift: 500, framesRun: 0, framedAt: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), recordSources: silent(),
+  frameBatch: { frame: (time, wall) => { stamped.push((time - 500) / 1000); walls.push(wall - performance.timeOrigin); }, take: () => new Uint8Array(0) },
+  exports: { jui_web_inbox: () => 128, jui_web_frame: () => 0, jui_web_commands_take: () => 0, jui_web_outbox_take: () => 0 },
+  recordsReader: { arm: nothing },
+  inputReader: { arm: nothing },
+};
+const none = Infinity; // a frame taken without the browser's
+const { now: clockNow } = performance;
+let moment = clockNow.call(performance);
+performance.now = () => moment;
+for (const off of [-5, none, -4, 4000, -300, -2]) {
+  moment += off === -300 ? 400 : 4; // a time that is old, yet after the last frame
+  stampPage.raf = (callback) => { clocked.push(performance.now()); callback(off === none ? 0 : clocked.at(-1) + off); };
+  wake(stampPage);
+}
+performance.now = clockNow;
+const byClock = (at) => Math.abs(stamped[at] - clocked[at]) < 0.01;
+assert.ok(Math.abs(stamped[0] - clocked[0] + 5) < 0.01, 'a frame goes by the time the browser gives it');
+assert.ok(byClock(1), 'a frame without a time goes by the clock');
+assert.ok(byClock(2), 'a time from before the last frame gives way to the clock (the picture would be the last one again)');
+assert.ok(byClock(3) && byClock(4), 'a time far off gives way to the clock');
+assert.ok(Math.abs(stamped[5] - clocked[5] + 2) < 0.01, 'the next good time is taken again');
+assert.ok(walls.every((wall, at) => Math.abs(wall - stamped[at]) < 1), 'the wall time of a frame and its clock are of one moment');
+
+const { run: debugRun } = await import('../js/debug.js');
+
+// What the debug page puts around a frame hands on what the frame came with: the browser's stamp, or the message of a frame taken without it.
+const wrapped = async (wrap, given) => {
+  const got = [];
+  const state = { framesRun: 0, drawnCount: 0, scheduled: true, exports: {}, frameBatch: { frame: nothing }, raf: (callback) => callback(given) };
+  await wrap(state);
+  state.raf((stamp) => got.push(stamp));
+  if (state.still) await debugRun(state, { command: 'still', on: false });
+  return got;
+};
+const message = { type: 'raf' };
+const holdStill = (state) => {
+  const held = debugRun(state, { command: 'still', on: true });
+  state.raf(nothing);
+  return held;
+};
+for (const given of [12.5, message]) {
+  assert.deepEqual(await wrapped((state) => debugRun(state, { command: 'trace' }), given), [given], 'a traced frame');
+  assert.deepEqual(await wrapped(holdStill, given), [given], 'a frame that was held');
+}
+const { now: realNow } = performance;
+const pinned = (state) => debugRun(state, { command: 'clock', at: 7, origin: 0 });
+assert.deepEqual([await wrapped(pinned, 12.5), await wrapped(pinned, message)], [[0], [message]], 'a pinned clock takes the stamp away and leaves the message');
+performance.now = realNow;
+
 // The agent's text and a key that reach one frame: the agent's is read first, and the answer to the page says that the key was read.
 const readerOf = (bytes) => ({ arm: nothing, drain: (into) => { const length = bytes.length; into.set(bytes); bytes = new Uint8Array(0); return length; } });
 const [agent, person] = [new RecordBatch(4096), new RecordBatch(4096)];

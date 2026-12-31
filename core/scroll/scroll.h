@@ -7,7 +7,8 @@
 enum {
     jui_velocity_samples = 20,
     jui_velocity_horizon_us = 100000,
-    jui_velocity_stopped_us = 40000
+    jui_velocity_stopped_us = 40000,
+    jui_velocity_sub = 16
 };
 
 typedef struct {
