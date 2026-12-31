@@ -207,7 +207,7 @@ wake({
 });
 assert.deepEqual(sent, [[7, 9]]);
 
-// Frames of one page, each a moment after the one before: what the browser gives with a frame, as milliseconds from the clock at that moment.
+// Frames of one page, each a moment after the one before by a clock of the test's own: what the browser gives with a frame, as milliseconds from the clock at that moment.
 const stamped = [];
 const clocked = [];
 const walls = [];
@@ -220,12 +220,16 @@ const stampPage = {
   inputReader: { arm: nothing },
 };
 const none = Infinity; // a frame taken without the browser's
+const { now: clockNow } = performance;
+let moment = clockNow.call(performance);
+performance.now = () => moment;
 for (const off of [-5, none, -4, 4000, -300, -2]) {
-  for (const until = performance.now() + 3; performance.now() < until;);
+  moment += off === -300 ? 400 : 4; // a time that is old, yet after the last frame
   stampPage.raf = (callback) => { clocked.push(performance.now()); callback(off === none ? 0 : clocked.at(-1) + off); };
   wake(stampPage);
 }
-const byClock = (at) => stamped[at] > clocked[at] - 0.01 && stamped[at] < clocked[at] + 3000;
+performance.now = clockNow;
+const byClock = (at) => Math.abs(stamped[at] - clocked[at]) < 0.01;
 assert.ok(Math.abs(stamped[0] - clocked[0] + 5) < 0.01, 'a frame goes by the time the browser gives it');
 assert.ok(byClock(1), 'a frame without a time goes by the clock');
 assert.ok(byClock(2), 'a time from before the last frame gives way to the clock (the picture would be the last one again)');
