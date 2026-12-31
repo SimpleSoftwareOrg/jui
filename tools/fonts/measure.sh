@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
-# tools/fonts/measure.sh CHUNKS OUTPUT: budget numbers of the shipped fonts (brotli -q 11 bytes of Latin + Cyrillic per family and weight,
-# and of the icon font), measured on the files in CHUNKS. Family and weight of each chunk come from CHUNKS/faces.tsv.
+# tools/fonts/measure.sh CHUNKS OUTPUT: budget numbers of the shipped fonts, measured on the files in CHUNKS: brotli bytes (quality 11,
+# window of 22 bits) of Latin + Cyrillic per family and weight, and of the icon font. Family and weight come from CHUNKS/faces.tsv.
 set -eu
 export LC_ALL=C
 
@@ -22,7 +22,7 @@ printf '{"target":"fonts"}\n' > "$work/numbers.json"
 awk -F '\t' 'NR > 1 { sub(/\r$/, ""); if ($4 == "latin" || $4 == "cyrillic") printf "%s\t%s\t%s\n", $1, $2, $3 }' "$faces" \
   | while IFS="$(printf '\t')" read -r chunk family weight; do
       key="$(printf '%s_%s_latin_cyrillic_br_bytes' "$family" "$weight" | tr '-' '_')"
-      size="$(brotli -q 11 -c "$chunks/$chunk" | wc -c | tr -d ' ')"
+      size="$(brotli -q 11 --lgwin=22 -c "$chunks/$chunk" | wc -c | tr -d ' ')"
       jq --arg key "$key" --argjson size "$size" '.[$key] = ((.[$key] // 0) + $size)' "$work/numbers.json" > "$work/next.json"
       mv "$work/next.json" "$work/numbers.json"
     done
@@ -39,6 +39,6 @@ if [ "$icon_count" -ne 1 ]; then
   exit 1
 fi
 
-icon_size="$(brotli -q 11 -c "$icon_file" | wc -c | tr -d ' ')"
+icon_size="$(brotli -q 11 --lgwin=22 -c "$icon_file" | wc -c | tr -d ' ')"
 jq -S --argjson size "$icon_size" '.icons_br_bytes = $size' "$work/numbers.json" > "$output"
 jq -rS 'to_entries | map("\(.key | tojson): \(.value | tojson)") | "{" + join(", ") + "}"' "$output"
