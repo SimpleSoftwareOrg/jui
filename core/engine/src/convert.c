@@ -241,7 +241,11 @@ static JuiApplyStatus viewport(JuiEngine *engine, const RecordsViewport *record)
     engine->viewport_record = *record;
     jui_host_phone((record->device & records_device_phone) != 0);
     uint32_t scale = record->scale > 0 ? record->scale : jui_scale_unit;
-    engine->drag.pressed = engine->drag.pressed && scale == engine->scale;
+    if (scale != engine->scale) {
+        engine->drag.fine = 0;
+        engine->drag.pressed = false;
+        engine->drag.dragging = false;
+    }
     engine->scale = scale;
     SdkSize viewport = sdk_size(device(record->width, engine->scale), device(record->height, engine->scale));
     if (sdk_width(viewport) != sdk_width(engine->viewport)) {

@@ -1,7 +1,7 @@
 #include "core/frame/motion.h"
 #include "core/frame/panels.h"
 #include "core/host/host.h"
-#include "parts.h"
+#include "glide.h"
 
 enum {
     touch_reach = 42,
@@ -99,6 +99,7 @@ __attribute__((minsize)) static uint32_t bar_at(const JuiEngine *engine, const P
 static void start_thumb(JuiEngine *engine, const JuiScroll *scroll) {
     JuiDrag *drag = &engine->drag;
     drag->thumb = true;
+    glide_rest(engine);
     drag->pressed = false;
     drag->undecided = false;
     drag->dragging = false;

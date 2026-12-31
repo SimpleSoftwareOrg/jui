@@ -34,8 +34,10 @@ double smooth_card(double previous, bool has_prev);
 bool smooth_bar(double *top_out, double *height_out);
 int32_t smooth_fine(void);
 uint64_t smooth_begin(uint64_t origin, int32_t start_dev, int32_t lead_dev);
-uint64_t smooth_go_down(void);
+uint64_t smooth_go_down(uint32_t wheels);
 uint64_t smooth_flick(uint64_t origin, uint32_t scale);
 uint64_t smooth_show(uint64_t time);
+uint64_t smooth_fine_glide(uint32_t scale, uint32_t ticks);
+bool smooth_press_bar(uint64_t time);
 
 #endif

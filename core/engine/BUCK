@@ -1465,3 +1465,21 @@ c_test(
         "//theme:theme",
     ],
 )
+
+c_test(
+    name = "smooth_rest_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/smooth.c",
+        "tests/smooth_rest_test.c",
+    ],
+    deps = [
+        ":engine",
+        ":smooth_kit",
+        "//core/components/basic:basic",
+        "//core/draw:draw",
+        "//core/host:host",
+        "//core/host:text",
+        "//theme:theme",
+    ],
+)

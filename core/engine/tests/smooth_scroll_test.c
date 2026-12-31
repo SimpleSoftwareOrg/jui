@@ -207,7 +207,7 @@ static void a_flick_back_steps_evenly(ctest_t *test) {
         Metrics whole = {.card_top = -1.0, .bar_top = -1.0};
         Metrics tail = {.card_top = -1.0, .bar_top = -1.0};
         smooth_page(scale);
-        sample_flick(smooth_go_down(), true, &whole, &tail);
+        sample_flick(smooth_go_down(40), true, &whole, &tail);
         check_metrics(test, &whole);
         check_metrics(test, &tail);
     }
@@ -219,7 +219,7 @@ static void a_slow_drag_steps_evenly_at_scale_2(ctest_t *test) {
         Metrics forth = run_slow_drag(speeds[i], 2, 1, i == 1);
         check_metrics(test, &forth);
         smooth_page(2 + i % 2);
-        Metrics back = slow_drag(speeds[i], 1, i == 1, smooth_go_down());
+        Metrics back = slow_drag(speeds[i], 1, i == 1, smooth_go_down(40));
         check_metrics(test, &back);
     }
 }

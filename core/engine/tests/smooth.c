@@ -202,9 +202,9 @@ uint64_t smooth_begin(uint64_t origin, int32_t start_dev, int32_t lead_dev) {
     return step_time;
 }
 
-uint64_t smooth_go_down(void) {
+uint64_t smooth_go_down(uint32_t wheels) {
     uint64_t now = start_time;
-    for (uint32_t i = 0; i < 40; i++) {
+    for (uint32_t i = 0; i < wheels; i++) {
         kit_scroll(&smooth_engine, view_css_width / 2 * smooth_scale, view_css_height / 2 * smooth_scale, (int32_t)(100 * smooth_scale));
         now = smooth_time(start_time, i + 1);
         kit_tick(&smooth_engine, now);
@@ -235,4 +235,27 @@ uint64_t smooth_show(uint64_t time) {
     kit_tick(&smooth_engine, time);
     smooth_draw();
     return time + us_per_sec / frame_hz;
+}
+
+uint64_t smooth_fine_glide(uint32_t scale, uint32_t ticks) {
+    smooth_page(scale);
+    uint64_t release = smooth_flick(start_time, scale);
+    uint64_t now = release;
+    for (uint32_t i = 1; i < 40 && (i <= ticks || smooth_fine() == 0); i++) {
+        now = release + (uint64_t)i * 15900u;
+        kit_tick(&smooth_engine, now);
+        smooth_draw();
+    }
+    return now;
+}
+
+bool smooth_press_bar(uint64_t time) {
+    double top = 0.0;
+    double height = 0.0;
+    bool found = smooth_bar(&top, &height);
+    RecordsPointer src = {.phase = records_pointer_down, .pos_x = (int32_t)(view_css_width * smooth_scale - 10) * jui_pointer_unit,
+                          .pos_y = (int32_t)(top + height / 2.0) * jui_pointer_unit,
+                          .buttons = (uint32_t)records_button_touch | 1u, .time = time};
+    smooth_pointer(&src);
+    return found;
 }

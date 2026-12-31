@@ -92,7 +92,7 @@ JuiScroll *jui_frame_scroll_add(JuiFrame *frame, uint32_t node, JuiRect rect, ui
     return scroll;
 }
 
-static int32_t whole_pixels(int32_t fine) {
+int32_t jui_frame_drawn(int32_t fine) {
     return (fine + jui_pointer_unit / halves) & -jui_pointer_unit;
 }
 
@@ -104,7 +104,7 @@ void jui_frame_scroll_clamp(JuiEngine *engine, JuiScroll *scroll) {
     bool same = jui_frame_stands(frame, scroll->node, engine->drag.place);
     scroll->over = same ? engine->drag.over : 0;
     bool free = engine->drag.fine < 0 ? scroll->offset > 0 : scroll->offset < jui_scroll_limit(scroll);
-    scroll->fine = same && free ? whole_pixels(engine->drag.fine) : 0;
+    scroll->fine = same && free ? jui_frame_drawn(engine->drag.fine) : 0;
     jui_frame_scroll_to(engine, scroll->node, scroll->offset);
 }
 

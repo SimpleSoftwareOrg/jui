@@ -6,31 +6,9 @@
 
 enum { new_rows = 40, past_all = INT32_MAX };
 
-static void send_thumb_down(ctest_t *test, uint64_t time) {
-    double bar_top = 0.0;
-    double bar_height = 0.0;
-    CHECK(test, smooth_bar(&bar_top, &bar_height));
-    RecordsPointer src = {.phase = records_pointer_down, .pos_x = (int32_t)(view_css_width * smooth_scale - 10) * jui_pointer_unit,
-                          .pos_y = (int32_t)(bar_top + bar_height / 2.0) * jui_pointer_unit,
-                          .buttons = (uint32_t)records_button_touch | 1u, .time = time};
-    smooth_pointer(&src);
-}
-
-static uint64_t fine_glide(uint32_t scale) {
-    smooth_page(scale);
-    uint64_t release = smooth_flick(start_time, scale);
-    uint64_t now = release;
-    for (uint32_t i = 1; i < 40 && smooth_fine() == 0; i++) {
-        now = release + (uint64_t)i * 15900u;
-        kit_tick(&smooth_engine, now);
-        smooth_draw();
-    }
-    return now;
-}
-
 static void a_finger_that_catches_a_glide_holds_the_picture(ctest_t *test) {
     for (uint32_t scale = 2; scale <= scale_three; scale++) {
-        uint64_t now = fine_glide(scale);
+        uint64_t now = smooth_fine_glide(scale, 0);
         CHECK(test, smooth_fine() != 0);
         double caught = smooth_card(0.0, false);
         int32_t place = 500 * (int32_t)scale * jui_pointer_unit + 41;
@@ -47,10 +25,10 @@ static void a_finger_that_catches_a_glide_holds_the_picture(ctest_t *test) {
 }
 
 static void a_finger_on_the_bar_of_a_glide_holds_the_picture(ctest_t *test) {
-    uint64_t now = fine_glide(scale_three);
+    uint64_t now = smooth_fine_glide(scale_three, 0);
     CHECK(test, smooth_fine() != 0);
     double caught = smooth_card(0.0, false);
-    send_thumb_down(test, now);
+    CHECK(test, smooth_press_bar(now));
     for (uint32_t i = 0; i < 4; i++) {
         now = smooth_show(now);
         CHECK(test, smooth_card(caught, true) == caught);
@@ -134,12 +112,12 @@ static void check_whole(ctest_t *test, uint64_t time) {
 }
 
 static void what_ends_a_glide_leaves_whole_pixels(ctest_t *test) {
-    uint64_t now = fine_glide(scale_three);
+    uint64_t now = smooth_fine_glide(scale_three, 0);
     CHECK(test, smooth_fine() != 0);
     smooth_viewport(1);
     check_whole(test, now);
-    now = fine_glide(scale_three);
-    send_thumb_down(test, now + 16000);
+    now = smooth_fine_glide(scale_three, 0);
+    CHECK(test, smooth_press_bar(now + 16000));
     now = smooth_show(now + 16000 + jui_scroll_bar_hold_us);
     CHECK(test, smooth_engine.drag.thumb);
     check_whole(test, now);
