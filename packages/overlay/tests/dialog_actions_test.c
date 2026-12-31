@@ -453,6 +453,25 @@ static void low_window_scrolls_body_and_keeps_buttons(ctest_t *test) {
     CHECK(test, buttons_inside_window());
 }
 
+static void long_first_part_gives_way_to_the_parts_below(ctest_t *test) {
+    uint32_t body_kids[12];
+    uint32_t kids[] = {test_body_slot, test_more_text, test_first_button, test_second_button};
+    start_page(test_phone, 300, 100);
+    add_dialog(test_dialog_slot, "Pay", kids, 4);
+    add_long_body(body_kids);
+    add_column(test_body_slot, body_kids, 12);
+    add_text(test_more_text, "Change");
+    add_button(test_first_button, test_label_first, "Keep", "keep");
+    add_button(test_second_button, test_label_second, "Close", "close");
+    jui_engine_frame(&engine);
+    const JuiScroll *body = jui_frame_scroll_of(&engine.frame, node_of(test_body_slot));
+    CHECK(test, body != 0 && jui_scroll_limit(body) > 0);
+    uint32_t seen_to = body == 0 ? 0 : sdk_top(body->rect.point) + sdk_height(body->rect.size);
+    CHECK_EQ_U64(test, seen_to + sdk_token(sdk_token_gap), sdk_top(point_of(test_more_text)));
+    CHECK(test, bottom_of(test_more_text) <= sdk_top(point_of(test_first_button)));
+    CHECK(test, buttons_inside_window());
+}
+
 static void sheet_actions_follow_the_same_rule(ctest_t *test) {
     uint32_t kids[] = {test_body_text, test_more_text, test_first_button, test_second_button};
     start_page(test_wide, test_tall, 100);
@@ -489,5 +508,6 @@ CTEST_SUITE("dialog_actions",
             { "narrow_large_text_stacks_long_buttons", narrow_large_text_stacks_long_buttons },
             { "tab_order_follows_children_before_and_after", tab_order_follows_children_before_and_after },
             { "low_window_scrolls_body_and_keeps_buttons", low_window_scrolls_body_and_keeps_buttons },
+            { "long_first_part_gives_way_to_the_parts_below", long_first_part_gives_way_to_the_parts_below },
             { "sheet_actions_follow_the_same_rule", sheet_actions_follow_the_same_rule },
             { "sheet_of_buttons_alone_is_a_list", sheet_of_buttons_alone_is_a_list })

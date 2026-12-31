@@ -136,18 +136,20 @@ static void place_actions(SdkNode node, Area inner, uint32_t body, uint32_t firs
     }
 }
 
-static void place_body(SdkNode node, SdkPoint point, SdkSize size, uint32_t first) {
-    uint32_t gap = sdk_token(sdk_token_gap);
-    uint32_t width = sdk_width(size), room = sdk_height(size);
-    uint32_t top = sdk_top(point);
+static uint32_t first_height(SdkNode node, uint32_t first) {
+    return first > 0 && !hidden_child(sdk_child(node, 0)) ? sdk_height(sdk_child_size(sdk_child(node, 0))) : 0;
+}
+
+static void place_body(SdkNode node, Area inner, uint32_t first, uint32_t given) {
+    uint32_t top = sdk_top(inner.point);
     for (uint32_t i = 0; i < first; i++) {
         SdkNode child = sdk_child(node, i);
         if (hidden_child(child)) {
             continue;
         }
-        uint32_t height = overlay_less(sdk_height(sdk_child_size(child)), room);
-        sdk_place(child, sdk_point(sdk_left(point), top), sdk_size(width, height));
-        top += height + gap;
+        uint32_t height = sdk_height(sdk_child_size(child)) - (i == 0 ? given : 0);
+        sdk_place(child, sdk_point(sdk_left(inner.point), top), sdk_size(sdk_width(inner.size), height));
+        top += height + sdk_token(sdk_token_gap);
     }
 }
 
@@ -170,19 +172,19 @@ static void scroll_panel(SdkNode node, Area inner) {
 
 static void layout_panel(SdkNode node, Area inner) {
     uint32_t first = first_action(node);
-    uint32_t width = sdk_width(inner.size);
-    uint32_t footer = footer_height(node, width, first);
     uint32_t body = body_height(node, first);
+    uint32_t wanted = body + footer_height(node, sdk_width(inner.size), first);
     uint32_t room = sdk_height(inner.size);
-    if (first > 1 && body + footer > room) {
+    uint32_t height = first_height(node, first);
+    uint32_t given = wanted > room ? wanted - room : 0;
+    bool low = given > height - overlay_less(height, sdk_token(sdk_token_control_height));
+    if (low && first > 1) {
         sdk_stack_place(node, inner.point, inner.size, overlay_column());
-        scroll_panel(node, inner);
-        return;
+    } else {
+        given = low ? height - overlay_less(height, room) : given;
+        place_body(node, inner, first, given);
+        place_actions(node, inner, body - given, first);
     }
-    bool low = room < footer + overlay_less(body, sdk_token(sdk_token_control_height));
-    uint32_t clipped = overlay_less(body, low ? room : room - footer);
-    place_body(node, inner.point, sdk_size(width, clipped), first);
-    place_actions(node, inner, clipped, first);
     scroll_panel(node, inner);
 }
 
