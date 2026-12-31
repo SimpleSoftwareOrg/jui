@@ -9,7 +9,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { consoleLines, evaluate, installClock, launch, serve, webgl, withoutWorkerPreloads } from './browser.mjs';
 import { framesUntil, open, pass, settle, touch } from './stepped.mjs';
-import { launchWebkit } from './webkit.mjs';
+import { installWebkitClock, launchWebkit } from './webkit.mjs';
 
 const [root, stage, profile, icd] = process.argv.slice(2);
 const webkit = Boolean(process.env.JUI_WEBKIT);
@@ -108,9 +108,7 @@ async function main() {
   try {
     await session.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 400, deviceScaleFactor: 1, mobile: false });
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true });
-    // WebKit's session takes scripts for a page from Playwright's context only
-    const clocked = webkit ? { send: (method, params) => (method === 'Page.addScriptToEvaluateOnNewDocument' ? session.context.addInitScript(params.source) : session.send(method, params)) } : session;
-    const clock = await installClock(clocked, { ownFrames: true, origin });
+    const clock = await (webkit ? installWebkitClock : installClock)(session, { ownFrames: true, origin });
     const adapter = webkit || webgl ? '' : '&adapter=swiftshader';
     await open(session, clock, `http://127.0.0.1:${server.address().port}/plain/index.html?debug${adapter}&protocol=protocol.wasm&stream=busy/menu.jsonl`);
     const button = '[...document.querySelectorAll("[data-jui-a11y] [role=button]")].find((element) => (element.getAttribute("aria-label") || element.textContent) === "Table 7")';

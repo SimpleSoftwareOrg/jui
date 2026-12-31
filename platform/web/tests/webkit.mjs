@@ -15,6 +15,8 @@
 // runner injects a `scroll` line as the wheel record the driver would have sent.
 // Nothing off this machine is fetched: a scenario's placeholder image (example.org) is aborted before it leaves. Answered by the real
 // site it fails WebKit's CORS check, and that console error names only the page's own origin, so the runner cannot tell it apart (#569).
+import { installClock } from './browser.mjs';
+
 const touchTypes = new Set(['touchStart', 'touchMove', 'touchEnd', 'touchCancel']);
 const modifierKeys = [[1, 'Alt'], [2, 'Control'], [4, 'Meta'], [8, 'Shift']];
 const mouseButtons = { left: 'left', right: 'right', none: 'left' };
@@ -140,6 +142,20 @@ class WebkitSession {
     if (method === 'Input.imeSetComposition') throw new Unsupported('IME composition');
     return {};
   }
+}
+
+// The test's clock (browser.mjs): Playwright's context takes the scripts of a page, and this session none.
+export function installWebkitClock(session, options) {
+  const scripts = { send: (method, params) => (method === 'Page.addScriptToEvaluateOnNewDocument' ? session.context.addInitScript(params.source) : session.send(method, params)) };
+  return installClock(scripts, options);
+}
+
+// WebKit's own tap: over when the page has heard its click.
+export async function tapWebkit(session, clock, x, y) {
+  const { click = 0 } = await clock.events();
+  await session.page.touchscreen.tap(x, y);
+  await clock.waitEvents({ click: click + 1 });
+  await clock.idle();
 }
 
 export async function launchWebkit() {
