@@ -324,9 +324,28 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
     const started = new Map();
     const awaiting = new Map();
     const settled = new Map();
+    const aborted = new Map();
+    const resourceSettled = new Map();
+    const importStarted = new Map();
+    const importDone = new Map();
     const responses = new WeakMap();
     const workerSent = new Map();
+    const pageHandled = new Map();
     let handledMessages = 0;
+    let pageSent = 0;
+    let pendingWork = 0;
+    const trackWork = (promise) => {
+      if (!promise || typeof promise.then !== 'function') return promise;
+      pendingWork++;
+      let doneOnce = false;
+      const done = () => {
+        if (doneOnce) return;
+        doneOnce = true;
+        macrotask(() => { pendingWork--; });
+      };
+      promise.then(done, done);
+      return promise;
+    };
     const bump = (map, key, delta) => {
       const next = (map.get(key) ?? 0) + delta;
       if (next > 0) map.set(key, next);
@@ -347,7 +366,7 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
       if (entry.initiatorType === 'fetch') return;
       const key = keyOf(entry.name);
       if (!key || (workerKey && key === workerKey)) return;
-      macrotask(() => bump(settled, key, 1));
+      macrotask(() => bump(resourceSettled, key, 1));
     };
     let observer = null;
     if (typeof PerformanceObserver === 'function') {
@@ -374,19 +393,50 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
       }
     }
     if (typeof WebAssembly === 'object') {
-      for (const method of ['compileStreaming', 'instantiateStreaming']) {
+      for (const method of ['compile', 'instantiate', 'compileStreaming', 'instantiateStreaming']) {
         const real = WebAssembly[method];
         if (typeof real === 'function') {
+          const streaming = method.endsWith('Streaming');
           WebAssembly[method] = (source, ...args) => {
-            const promise = real.call(WebAssembly, source, ...args);
-            if (typeof Response === 'function' && source instanceof Response) return trackRead(source, promise);
-            if (source && typeof source.then === 'function') {
-              source.then((res) => trackRead(res, promise), () => {});
+            const promise = trackWork(real.call(WebAssembly, source, ...args));
+            if (streaming) {
+              if (typeof Response === 'function' && source instanceof Response) return trackRead(source, promise);
+              if (source && typeof source.then === 'function') {
+                source.then((res) => trackRead(res, promise), () => {});
+              }
             }
             return promise;
           };
         }
       }
+    }
+    if (typeof self.crypto === 'object' && self.crypto?.subtle && typeof self.crypto.subtle.digest === 'function') {
+      const realDigest = self.crypto.subtle.digest.bind(self.crypto.subtle);
+      self.crypto.subtle.digest = (...args) => trackWork(realDigest(...args));
+    }
+    if (typeof self.createImageBitmap === 'function') {
+      const realCreateImageBitmap = self.createImageBitmap.bind(self);
+      self.createImageBitmap = (...args) => trackWork(realCreateImageBitmap(...args));
+    }
+    const wrapDevice = (device) => {
+      if (device && typeof device.popErrorScope === 'function' && !device.__juiClockWrapped) {
+        const realPopErrorScope = device.popErrorScope.bind(device);
+        Object.defineProperty(device, '__juiClockWrapped', { value: true });
+        device.popErrorScope = (...args) => trackWork(realPopErrorScope(...args));
+      }
+      return device;
+    };
+    const wrapAdapter = (adapter) => {
+      if (adapter && typeof adapter.requestDevice === 'function' && !adapter.__juiClockWrapped) {
+        const realRequestDevice = adapter.requestDevice.bind(adapter);
+        Object.defineProperty(adapter, '__juiClockWrapped', { value: true });
+        adapter.requestDevice = (...args) => trackWork(realRequestDevice(...args).then(wrapDevice));
+      }
+      return adapter;
+    };
+    if (typeof self.navigator === 'object' && self.navigator?.gpu && typeof self.navigator.gpu.requestAdapter === 'function') {
+      const realRequestAdapter = self.navigator.gpu.requestAdapter.bind(self.navigator.gpu);
+      self.navigator.gpu.requestAdapter = (...args) => trackWork(realRequestAdapter(...args).then(wrapAdapter));
     }
     if (typeof self.fetch === 'function') {
       const realFetch = self.fetch.bind(self);
@@ -394,7 +444,7 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
         const raw = input && typeof input === 'object' && 'url' in input ? input.url : String(input);
         const key = keyOf(raw);
         const signal = init?.signal ?? (input && typeof input === 'object' && 'signal' in input ? input.signal : null);
-        if (!key) return realFetch(input, init);
+        if (!key || signal?.aborted) return realFetch(input, init);
         bump(started, key, 1);
         bump(awaiting, key, 1);
         let finished = false;
@@ -403,14 +453,11 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
           finished = true;
           macrotask(() => {
             bump(awaiting, key, -1);
-            if (didSettle) bump(settled, key, 1);
+            bump(didSettle ? settled : aborted, key, 1);
           });
         };
         const onAbort = () => finish(false);
-        if (signal) {
-          if (signal.aborted) { finish(false); return realFetch(input, init); }
-          signal.addEventListener('abort', onAbort, { once: true });
-        }
+        if (signal) signal.addEventListener('abort', onAbort, { once: true });
         let response;
         try {
           response = await realFetch(input, init);
@@ -455,7 +502,13 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
       addCounts(into.started, part.started);
       addCounts(into.awaiting, part.awaiting);
       addCounts(into.settled, part.settled);
+      addCounts(into.aborted, part.aborted);
+      addCounts(into.resourceSettled, part.resourceSettled);
+      addCounts(into.importStarted, part.importStarted);
+      addCounts(into.importDone, part.importDone);
       addCounts(into.handledByWorker, part.handledByWorker);
+      addCounts(into.pageSentByWorker, part.pageSentByWorker);
+      into.pendingWork += part.pendingWork || 0;
       into.streamBytes += part.streamBytes || 0;
     };
     const readNet = async () => {
@@ -465,11 +518,24 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
         started: Object.fromEntries(started),
         awaiting: Object.fromEntries(awaiting),
         settled: Object.fromEntries(settled),
+        aborted: Object.fromEntries(aborted),
+        resourceSettled: Object.fromEntries(resourceSettled),
+        importStarted: Object.fromEntries(importStarted),
+        importDone: Object.fromEntries(importDone),
         handledByWorker: isPage ? {} : { [workerId]: handledMessages },
+        pageSentByWorker: isPage ? {} : { [workerId]: pageSent },
+        pendingWork,
         streamBytes,
       };
     };
     if (!isPage) {
+      if (typeof self.postMessage === 'function') {
+        const realPostMessage = self.postMessage.bind(self);
+        self.postMessage = (...args) => {
+          pageSent++;
+          return realPostMessage(...args);
+        };
+      }
       let userOnMessage = null;
       let proto = self;
       let descriptor = null;
@@ -516,7 +582,19 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
       for (const ackId of [...pendingAcks.keys()]) settleAck(ackId, id);
     };
     const sendToWorkers = (message) => {
-      const emptyNet = { started: {}, awaiting: {}, settled: {}, handledByWorker: {}, streamBytes: 0 };
+      const emptyNet = {
+        started: {},
+        awaiting: {},
+        settled: {},
+        aborted: {},
+        resourceSettled: {},
+        importStarted: {},
+        importDone: {},
+        handledByWorker: {},
+        pageSentByWorker: {},
+        pendingWork: 0,
+        streamBytes: 0,
+      };
       if (!live.size) return Promise.resolve({ due: null, bytes: 0, net: emptyNet });
       const id = ++seq;
       return new Promise((resolve) => {
@@ -610,27 +688,78 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
         return streamBytes + bytes;
       },
       async netState() {
-        const total = { started: {}, awaiting: {}, settled: {}, handledByWorker: {}, streamBytes: 0 };
+        const total = {
+          started: {},
+          awaiting: {},
+          settled: {},
+          aborted: {},
+          resourceSettled: {},
+          importStarted: {},
+          importDone: {},
+          handledByWorker: {},
+          pageSentByWorker: {},
+          pendingWork: 0,
+          streamBytes: 0,
+        };
         const { net: fromWorkers } = await sendToWorkers({ type: 'netState' });
         mergeNet(total, fromWorkers);
         mergeNet(total, await readNet());
         let pendingWorkerMessages = 0;
+        let pendingPageMessages = 0;
         for (const id of live) {
           const sentCount = workerSent.get(id) ?? 0;
           const handledCount = total.handledByWorker[id] ?? 0;
           if (sentCount > handledCount) pendingWorkerMessages += sentCount - handledCount;
+          const replySent = total.pageSentByWorker[id] ?? 0;
+          const replyHandled = pageHandled.get(id) ?? 0;
+          if (replySent > replyHandled) pendingPageMessages += replySent - replyHandled;
         }
         return {
           started: total.started,
           awaiting: total.awaiting,
           settled: total.settled,
+          aborted: total.aborted,
+          resourceSettled: total.resourceSettled,
+          importStarted: total.importStarted,
+          importDone: total.importDone,
           streamBytes: total.streamBytes,
           pendingWorkerMessages,
+          pendingPageMessages,
+          pendingWork: total.pendingWork,
           totalStarted: sumCounts(total.started),
           totalAwaiting: sumCounts(total.awaiting),
           totalSettled: sumCounts(total.settled),
+          totalAborted: sumCounts(total.aborted),
+          totalResourceSettled: sumCounts(total.resourceSettled),
+          totalImportStarted: sumCounts(total.importStarted),
+          totalImportDone: sumCounts(total.importDone),
           workers: live.size,
         };
+      },
+      trackImport(url, load) {
+        const key = keyOf(url);
+        if (!key) return load();
+        bump(started, key, 1);
+        bump(awaiting, key, 1);
+        bump(importStarted, key, 1);
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          macrotask(() => {
+            bump(awaiting, key, -1);
+            bump(importDone, key, 1);
+          });
+        };
+        let promise;
+        try {
+          promise = load();
+        } catch (error) {
+          finish();
+          throw error;
+        }
+        promise.then(finish, finish);
+        return promise;
       },
       noteLoaded() {
         if (!isPage) channel.postMessage({ type: 'workerLoaded', from: workerId });
@@ -639,6 +768,7 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
     self.__juiClock = clockApi;
     if (isPage) {
       const RealWorker = self.Worker;
+      const msgDescriptor = Object.getOwnPropertyDescriptor(RealWorker.prototype, 'onmessage');
       const deadIds = new Set();
       const realOnHello = channel.onmessage;
       channel.onmessage = (event) => {
@@ -661,7 +791,7 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
             if (wKey) {
               macrotask(() => {
                 bump(awaiting, wKey, -1);
-                if (didSettle) bump(settled, wKey, 1);
+                bump(didSettle ? settled : aborted, wKey, 1);
               });
             }
           };
@@ -674,7 +804,25 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
           this.__clockWorkerId = id;
           this.__clockUrls = [bootUrl, entryUrl];
           this.__finishWorker = finishWorker;
-          this.addEventListener('error', () => { deadIds.add(id); dropWorker(id); finishWorker(true); }, { once: true });
+          if (msgDescriptor?.set) {
+            let userOnMessage = null;
+            Object.defineProperty(this, 'onmessage', {
+              configurable: true,
+              get: () => userOnMessage,
+              set: (fn) => {
+                userOnMessage = fn;
+                const wrapped = typeof fn === 'function' ? (event) => {
+                  try {
+                    return fn.call(this, event);
+                  } finally {
+                    if (!deadIds.has(id)) pageHandled.set(id, (pageHandled.get(id) ?? 0) + 1);
+                  }
+                } : fn;
+                msgDescriptor.set.call(this, wrapped);
+              },
+            });
+          }
+          this.addEventListener('error', () => { deadIds.add(id); dropWorker(id); workerSent.delete(id); pageHandled.delete(id); finishWorker(true); }, { once: true });
         }
         postMessage(message, transfer) {
           workerSent.set(this.__clockWorkerId, (workerSent.get(this.__clockWorkerId) ?? 0) + 1);
@@ -685,6 +833,7 @@ function clockSource(channelName, origin, initialNow, assignedId, siteOrigin = '
           deadIds.add(this.__clockWorkerId);
           dropWorker(this.__clockWorkerId);
           workerSent.delete(this.__clockWorkerId);
+          pageHandled.delete(this.__clockWorkerId);
           this.__finishWorker(false);
           for (const blobUrl of this.__clockUrls) URL.revokeObjectURL(blobUrl);
           super.terminate();

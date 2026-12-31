@@ -37,8 +37,8 @@ const blockLimits = {
   split: workBlockLimit,
   empty: workBlockLimit,
 };
-const pointerDownHook = "target.addEventListener('pointerdown', (event) => {";
-const plantedLoopSource = `${pointerDownHook}
+const pointerDownHook = /\.addEventListener\((['"])pointerdown\1,\s*(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>\s*\{/;
+const plantedLoopBody = `
     if (window.__juiPlantLoop) {
       let planted = 0;
       for (let step = 0; step < ${plantedIterations}; step++) { planted = (planted + step) | 0; }
@@ -163,6 +163,12 @@ function loopChecksum(iterations) {
   return total;
 }
 
+function injectPlantedLoop(source) {
+  const matches = source.match(new RegExp(pointerDownHook.source, 'g')) ?? [];
+  if (matches.length !== 1) throw new Error(`expected 1 pointerdown hook in js/main.js, found ${matches.length}`);
+  return source.replace(pointerDownHook, (match) => `${match}${plantedLoopBody}`);
+}
+
 function serveWithPlanted(inner) {
   const proxy = createServer(async (request, response) => {
     const pathname = request.url.split('?')[0];
@@ -171,8 +177,7 @@ function serveWithPlanted(inner) {
     response.writeHead(reply.status, Object.fromEntries([...reply.headers].filter(([key]) => ['content-type', 'cache-control'].includes(key))));
     if (pathname === '/planted/js/main.js') {
       const source = await reply.text();
-      if (!source.includes(pointerDownHook)) throw new Error('missing pointerdown hook in js/main.js');
-      response.end(source.replace(pointerDownHook, plantedLoopSource));
+      response.end(injectPlantedLoop(source));
       return;
     }
     response.end(Buffer.from(await reply.arrayBuffer()));
@@ -491,6 +496,20 @@ async function main() {
     check('self-test: EvaluateScript without url is ignored while EvaluateScript with url is rejected',
       workProblems(emptyEval).length === 0 && workProblems(urlEval).some((problem) => problem.startsWith('EvaluateScript=1 (js/other.js)')),
       JSON.stringify({ empty: workProblems(emptyEval), url: workProblems(urlEval) }));
+
+    const hookForms = [
+      ["target.addEventListener('pointerdown', (event) => {run();});", 'raw'],
+      ['target.addEventListener("pointerdown", (event) => {run();});', 'readable'],
+      ['e.addEventListener("pointerdown",a=>{run();});addEventListener("pointerdown",e.We,{once:!0});', 'minified'],
+    ];
+    let hookOk = true;
+    for (const [sample] of hookForms) {
+      const injected = injectPlantedLoop(sample);
+      if ((injected.match(/window\.__juiPlantLoop/g)?.length ?? 0) !== 1) hookOk = false;
+    }
+    let missingThrows = false;
+    try { injectPlantedLoop('addEventListener("pointerdown",e.We,{once:!0});'); } catch { missingThrows = true; }
+    check('self-test: pointerdown hook injects once into raw, readable, and minified main.js', hookOk && missingThrows, JSON.stringify({ hookOk, missingThrows }));
 
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter((message) => message.type === "error" || message.type === "rejected"))');
     check('no error or rejected record', errors === '[]', errors);

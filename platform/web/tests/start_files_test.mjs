@@ -112,6 +112,216 @@ function certificate(folder) {
   return { tls, flag: `--ignore-certificate-errors-spki-list=${createHash('sha256').update(spki).digest('base64')}` };
 }
 
+const regexAfterKeywords = new Set(['return', 'throw', 'case', 'typeof', 'void', 'delete', 'in', 'instanceof', 'of', 'new', 'yield', 'await', 'else', 'do']);
+
+function skipQuoted(source, start, quote) {
+  let index = start + 1;
+  while (index < source.length) {
+    if (source[index] === '\\') index += 2;
+    else if (source[index] === quote) return index + 1;
+    else index++;
+  }
+  return source.length;
+}
+
+function skipRegex(source, start) {
+  let index = start + 1;
+  let inClass = false;
+  while (index < source.length) {
+    const ch = source[index];
+    if (ch === '\\') index += 2;
+    else if (ch === '[') { inClass = true; index++; }
+    else if (ch === ']') { inClass = false; index++; }
+    else if (ch === '/' && !inClass) {
+      index++;
+      while (index < source.length && /[a-z]/i.test(source[index])) index++;
+      return index;
+    } else index++;
+  }
+  return source.length;
+}
+
+function findImportArgEnd(source, openParen) {
+  const stack = ['('];
+  let index = openParen + 1;
+  let allowRegex = true;
+  let prevChar = '';
+  let hasTopComma = false;
+  while (index < source.length && stack.length) {
+    const ch = source[index];
+    if (stack.at(-1) === '`') {
+      if (ch === '\\') index += 2;
+      else if (ch === '`') { stack.pop(); allowRegex = false; prevChar = '`'; index++; }
+      else if (ch === '$' && source[index + 1] === '{') { stack.push('${'); allowRegex = true; prevChar = '{'; index += 2; }
+      else index++;
+      continue;
+    }
+    if (/\s/.test(ch)) { index++; continue; }
+    if (ch === '\'' || ch === '"') { index = skipQuoted(source, index, ch); allowRegex = false; prevChar = ch; continue; }
+    if (ch === '`') { index++; stack.push('`'); prevChar = ch; continue; }
+    if (ch === '/' && source[index + 1] === '/') {
+      const end = source.indexOf('\n', index + 2);
+      index = end < 0 ? source.length : end + 1;
+      continue;
+    }
+    if (ch === '/' && source[index + 1] === '*') {
+      const end = source.indexOf('*/', index + 2);
+      index = end < 0 ? source.length : end + 2;
+      continue;
+    }
+    if (ch === '/' && allowRegex) { index = skipRegex(source, index); allowRegex = false; prevChar = '/'; continue; }
+    if (ch === '(' || ch === '[' || ch === '{') { stack.push(ch); allowRegex = true; prevChar = ch; index++; continue; }
+    if (ch === ')' || ch === ']' || ch === '}') {
+      stack.pop();
+      allowRegex = false;
+      prevChar = ch;
+      index++;
+      if (!stack.length) return { end: index, hasTopComma };
+      continue;
+    }
+    if (ch === ',' && stack.length === 1) hasTopComma = true;
+    if (/[A-Za-z_$]/.test(ch)) {
+      let end = index + 1;
+      while (end < source.length && /[\w$]/.test(source[end])) end++;
+      allowRegex = prevChar !== '.' && regexAfterKeywords.has(source.slice(index, end));
+      prevChar = source[end - 1];
+      index = end;
+      continue;
+    }
+    if (/\d/.test(ch)) {
+      let end = index + 1;
+      while (end < source.length && /[\w.]/.test(source[end])) end++;
+      allowRegex = false;
+      prevChar = source[end - 1];
+      index = end;
+      continue;
+    }
+    allowRegex = '([,{;:?!=&|^~+-*%<>/'.includes(ch);
+    prevChar = ch;
+    index++;
+  }
+  return null;
+}
+
+function wrapDynamicImports(source) {
+  let out = '';
+  let index = 0;
+  let allowRegex = true;
+  let prevChar = '';
+  const templateBraces = [];
+  while (index < source.length) {
+    const ch = source[index];
+    if (templateBraces.length && templateBraces.at(-1) === 'text') {
+      if (ch === '\\') { out += source.slice(index, index + 2); index += 2; continue; }
+      if (ch === '`') { out += ch; templateBraces.pop(); allowRegex = false; prevChar = '`'; index++; continue; }
+      if (ch === '$' && source[index + 1] === '{') {
+        out += '${';
+        templateBraces.push(1);
+        allowRegex = true;
+        prevChar = '{';
+        index += 2;
+        continue;
+      }
+      out += ch;
+      index++;
+      continue;
+    }
+    if (/\s/.test(ch)) { out += ch; index++; continue; }
+    if (ch === '\'' || ch === '"') {
+      const end = skipQuoted(source, index, ch);
+      out += source.slice(index, end);
+      index = end;
+      allowRegex = false;
+      prevChar = ch;
+      continue;
+    }
+    if (ch === '`') {
+      out += ch;
+      templateBraces.push('text');
+      index++;
+      continue;
+    }
+    if (ch === '/' && source[index + 1] === '/') {
+      const end = source.indexOf('\n', index + 2);
+      const stop = end < 0 ? source.length : end + 1;
+      out += source.slice(index, stop);
+      index = stop;
+      continue;
+    }
+    if (ch === '/' && source[index + 1] === '*') {
+      const end = source.indexOf('*/', index + 2);
+      const stop = end < 0 ? source.length : end + 2;
+      out += source.slice(index, stop);
+      index = stop;
+      continue;
+    }
+    if (ch === '/' && allowRegex) {
+      const end = skipRegex(source, index);
+      out += source.slice(index, end);
+      index = end;
+      allowRegex = false;
+      prevChar = '/';
+      continue;
+    }
+    if (ch === '{' && templateBraces.length) {
+      templateBraces[templateBraces.length - 1]++;
+      out += ch;
+      allowRegex = true;
+      prevChar = ch;
+      index++;
+      continue;
+    }
+    if (ch === '}' && templateBraces.length) {
+      templateBraces[templateBraces.length - 1]--;
+      if (templateBraces.at(-1) === 0) templateBraces.pop();
+      out += ch;
+      allowRegex = false;
+      prevChar = ch;
+      index++;
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(ch)) {
+      let end = index + 1;
+      while (end < source.length && /[\w$]/.test(source[end])) end++;
+      const word = source.slice(index, end);
+      if (word === 'import' && prevChar !== '.') {
+        let open = end;
+        while (open < source.length && /\s/.test(source[open])) open++;
+        if (source[open] === '(') {
+          const parsed = findImportArgEnd(source, open);
+          if (parsed && !parsed.hasTopComma) {
+            const arg = wrapDynamicImports(source.slice(open + 1, parsed.end - 1));
+            out += `((__juiImportUrl) => self.__juiClock.trackImport(__juiImportUrl, () => import(__juiImportUrl)))(new URL(${arg}, import.meta.url).href)`;
+            index = parsed.end;
+            allowRegex = false;
+            prevChar = ')';
+            continue;
+          }
+        }
+      }
+      out += word;
+      allowRegex = prevChar !== '.' && regexAfterKeywords.has(word);
+      prevChar = word.at(-1);
+      index = end;
+      continue;
+    }
+    if (/\d/.test(ch)) {
+      let end = index + 1;
+      while (end < source.length && /[\w.]/.test(source[end])) end++;
+      out += source.slice(index, end);
+      allowRegex = false;
+      prevChar = source[end - 1];
+      index = end;
+      continue;
+    }
+    out += ch;
+    allowRegex = '([,{;:?!=&|^~+-*%<>/'.includes(ch);
+    prevChar = ch;
+    index++;
+  }
+  return out;
+}
+
 const scriptLoadedWithoutAlive = new Set(['render_host.js', 'transport.js', 'text_input.js', 'a11y.js']);
 const loadFetchedFiles = files.map(({ file }) => file).filter((file) => !scriptLoadedWithoutAlive.has(file));
 const loadFetchedSet = new Set(loadFetchedFiles);
@@ -129,6 +339,7 @@ async function spoiler(inner, spoil, tls) {
     received: new Map(),
     receivedApp: new Map(),
     ended: new Map(),
+    endedApp: new Map(),
     totalReceived: 0,
     totalEnded: 0,
     aliveBytes: 0,
@@ -155,6 +366,7 @@ async function spoiler(inner, spoil, tls) {
       if (!track || endedOnce) return;
       endedOnce = true;
       state.ended.set(key, (state.ended.get(key) ?? 0) + 1);
+      if (!byPage) state.endedApp.set(key, (state.endedApp.get(key) ?? 0) + 1);
       state.totalEnded++;
     };
     if (track) {
@@ -177,6 +389,7 @@ async function spoiler(inner, spoil, tls) {
       response.writeHead(reply.status, Object.fromEntries([...reply.headers].filter(([key]) => ['content-type', 'cache-control'].includes(key))));
       let bytes = Buffer.from(await reply.arrayBuffer());
       if (name === 'page.jsonl') bytes = Buffer.from(String(bytes).replace('ORIGIN', `https://${request.headers[':authority'] || request.headers.host}`));
+      if (reply.ok && pathname.endsWith('.js')) bytes = Buffer.from(wrapDynamicImports(String(bytes)));
       const countAlive = reply.ok && loadFetchedSet.has(name);
       if (fate === 'held' && state.held && bytes.length > 1) {
         if (countAlive) state.aliveBytes += 1;
@@ -187,15 +400,18 @@ async function spoiler(inner, spoil, tls) {
         state.inFlight++;
       }
       for (let drop = 0; fate === 'drops' && drop < drops; drop++) {
+        if (response.destroyed || response.writableEnded || request.aborted) break;
         const chunk = bytes.subarray(Math.floor(bytes.length * drop / drops), Math.floor(bytes.length * (drop + 1) / drops));
         if (countAlive) state.aliveBytes += chunk.length;
         response.write(chunk);
         state.inFlight--;
         await state.park();
       }
-      if (fate !== 'drops' && countAlive) state.aliveBytes += bytes.length;
-      response.end(fate === 'drops' ? '' : bytes);
-      markEnded();
+      if (!response.destroyed && !response.writableEnded && !request.aborted) {
+        if (fate !== 'drops' && countAlive) state.aliveBytes += bytes.length;
+        response.end(fate === 'drops' ? '' : bytes);
+        markEnded();
+      }
     } finally {
       state.inFlight--;
     }
@@ -267,17 +483,28 @@ async function isQuiescent(clock, state) {
   const beforeAlive = state.aliveBytes;
   const net = await clock.netState();
   if (state.inFlight > 0 || state.lateQueue.length !== beforeLate || state.totalReceived !== beforeRec || state.totalEnded !== beforeEnd || state.aliveBytes !== beforeAlive) return false;
-  if (net.streamBytes < state.aliveBytes || net.pendingWorkerMessages > 0) return false;
+  if (net.streamBytes < state.aliveBytes || net.pendingWorkerMessages > 0 || net.pendingPageMessages > 0 || net.pendingWork > 0) return false;
   for (const [url, awaiting] of Object.entries(net.awaiting)) {
     if (awaiting > 0 && (net.started[url] ?? 0) > (state.receivedApp.get(url) ?? 0)) return false;
   }
   for (const [url, ended] of state.ended) {
-    if ((net.settled[url] ?? 0) < ended) return false;
+    const done = (net.settled[url] ?? 0) + (net.aborted[url] ?? 0) + (net.resourceSettled[url] ?? 0);
+    if (done < ended) return false;
+  }
+  for (const [url, ended] of state.endedApp) {
+    const importStartedCount = net.importStarted[url] ?? 0;
+    if (importStartedCount > 0 && (net.importDone[url] ?? 0) < Math.min(importStartedCount, ended)) return false;
   }
   const settledAgain = await clock.netState();
   return settledAgain.pendingWorkerMessages === 0
+    && settledAgain.pendingPageMessages === 0
+    && settledAgain.pendingWork === 0
     && settledAgain.totalStarted === net.totalStarted
     && settledAgain.totalSettled === net.totalSettled
+    && settledAgain.totalAborted === net.totalAborted
+    && settledAgain.totalResourceSettled === net.totalResourceSettled
+    && settledAgain.totalImportStarted === net.totalImportStarted
+    && settledAgain.totalImportDone === net.totalImportDone
     && settledAgain.totalAwaiting === net.totalAwaiting
     && settledAgain.workers === net.workers
     && settledAgain.streamBytes === net.streamBytes
@@ -445,7 +672,111 @@ async function thirdTry(inner, wanted, empty) {
   close();
 }
 
+async function checkQuiescenceSelfTest() {
+  const sample = [
+    "import('./start_line.js');",
+    'import("./felt.js");',
+    'import(`./${name}${query(asks++)}`);',
+    'import(new URL(name + query(asks++), import.meta.url));',
+    "obj.import('./skip.js');",
+    "const text = \"import('./in_string.js')\";",
+    "const pattern = /['\"]/;",
+    "const url = import.meta.url;",
+  ].join('\n');
+  const wrapped = wrapDynamicImports(sample);
+  const wrapCount = (wrapped.match(/self\.__juiClock\.trackImport\(/g) ?? []).length;
+  check('self-test: wrapDynamicImports wraps only dynamic import() calls',
+    wrapCount === 4 && wrapped.includes("obj.import('./skip.js')") && wrapped.includes("const text = \"import('./in_string.js')\"") && wrapped.includes('import.meta.url'),
+    `wrapCount=${wrapCount}`);
+
+  const baseNet = (overrides = {}) => ({
+    started: {},
+    awaiting: {},
+    settled: {},
+    aborted: {},
+    resourceSettled: {},
+    importStarted: {},
+    importDone: {},
+    streamBytes: 0,
+    pendingWorkerMessages: 0,
+    pendingPageMessages: 0,
+    pendingWork: 0,
+    totalStarted: 0,
+    totalAwaiting: 0,
+    totalSettled: 0,
+    totalAborted: 0,
+    totalResourceSettled: 0,
+    totalImportStarted: 0,
+    totalImportDone: 0,
+    workers: 1,
+    ...overrides,
+  });
+  const baseState = (overrides = {}) => ({
+    inFlight: 0,
+    lateQueue: [],
+    receivedApp: new Map(),
+    ended: new Map(),
+    endedApp: new Map(),
+    totalReceived: 0,
+    totalEnded: 0,
+    aliveBytes: 0,
+    ...overrides,
+  });
+  const clockOf = (net) => ({ netState: async () => net });
+
+  const workerUrl = '/plain/js/render_host.js?1';
+  const fetchUrl = '/plain/start/photo.png';
+  const importUrl = '/plain/js/text_input.js?0';
+  const unendedWorker = await isQuiescent(clockOf(baseNet()), baseState({ ended: new Map([[workerUrl, 1]]), totalEnded: 1 }));
+  const terminatedWorker = await isQuiescent(clockOf(baseNet({ aborted: { [workerUrl]: 1 }, totalAborted: 1 })), baseState({ ended: new Map([[workerUrl, 1]]), totalEnded: 1 }));
+  const abortedFetch = await isQuiescent(clockOf(baseNet({ aborted: { [fetchUrl]: 1 }, totalAborted: 1 })), baseState({ ended: new Map([[fetchUrl, 1]]), totalEnded: 1 }));
+  check('self-test: isQuiescent waits for unfinished ends and accepts aborted fetch/terminated worker',
+    !unendedWorker && terminatedWorker && abortedFetch,
+    JSON.stringify({ unendedWorker, terminatedWorker, abortedFetch }));
+
+  const pageMsgWait = await isQuiescent(clockOf(baseNet({ pendingPageMessages: 1 })), baseState());
+  const asyncWorkWait = await isQuiescent(clockOf(baseNet({ pendingWork: 1 })), baseState());
+  const importInTransit = await isQuiescent(clockOf(baseNet({
+    started: { [importUrl]: 1 },
+    awaiting: { [importUrl]: 1 },
+    importStarted: { [importUrl]: 1 },
+    totalStarted: 1,
+    totalAwaiting: 1,
+    totalImportStarted: 1,
+  })), baseState());
+  const importParked = await isQuiescent(clockOf(baseNet({
+    started: { [importUrl]: 1 },
+    awaiting: { [importUrl]: 1 },
+    importStarted: { [importUrl]: 1 },
+    totalStarted: 1,
+    totalAwaiting: 1,
+    totalImportStarted: 1,
+  })), baseState({ receivedApp: new Map([[importUrl, 1]]), totalReceived: 1 }));
+  const importResolving = await isQuiescent(clockOf(baseNet({
+    started: { [importUrl]: 1 },
+    resourceSettled: { [importUrl]: 1 },
+    importStarted: { [importUrl]: 1 },
+    totalStarted: 1,
+    totalResourceSettled: 1,
+    totalImportStarted: 1,
+  })), baseState({ receivedApp: new Map([[importUrl, 1]]), ended: new Map([[importUrl, 1]]), endedApp: new Map([[importUrl, 1]]), totalReceived: 1, totalEnded: 1 }));
+  const importSettled = await isQuiescent(clockOf(baseNet({
+    started: { [importUrl]: 1 },
+    resourceSettled: { [importUrl]: 1 },
+    importStarted: { [importUrl]: 1 },
+    importDone: { [importUrl]: 1 },
+    totalStarted: 1,
+    totalResourceSettled: 1,
+    totalImportStarted: 1,
+    totalImportDone: 1,
+  })), baseState({ receivedApp: new Map([[importUrl, 1]]), ended: new Map([[importUrl, 1]]), endedApp: new Map([[importUrl, 1]]), totalReceived: 1, totalEnded: 1 }));
+  check('self-test: isQuiescent tracks worker replies, async work, and dynamic import lifecycle',
+    !pageMsgWait && !asyncWorkWait && !importInTransit && importParked && !importResolving && importSettled,
+    JSON.stringify({ pageMsgWait, asyncWorkWait, importInTransit, importParked, importResolving, importSettled }));
+}
+
 async function main() {
+  await checkQuiescenceSelfTest();
   writePage();
   tlsInfo = certificate(join(stage, 'start'));
   const inner = await serve(stage);
