@@ -725,7 +725,8 @@ contrast, motion and text size still follow the device, and any other value leav
 The core pushes a semantic update to the host as the `host_a11y(bytes, length)` command (op 9); the render worker decodes it, skips
 unchanged nodes, removes subtrees (keeping dialogs reparented out of buttons), computes whether the focused textbox is covered, and posts
 `{ type: 'a11y', nodes, focused, covered }` to the page. `createA11y` in `js/a11y.js` (loaded after the first picture; serve `js/a11y.js` beside `js/main.js`) keeps a parallel DOM from it (and still accepts a
-raw `Uint8Array` synchronously for direct tests), applying removals, focus changes, keyboard-critical updates (a pending Tab or a protected field) and dialogs/menus/menuitems immediately while deferring and coalescing non-urgent updates
+raw `Uint8Array` synchronously for direct tests; when what waited stands, `onMessage` gets one more `a11y` message with empty `nodes`, so a host that
+waits for the elements looks for them on each `a11y` message), applying removals, focus changes, keyboard-critical updates (a pending Tab or a protected field) and dialogs/menus/menuitems immediately while deferring and coalescing non-urgent updates
 in a `Map` while a finger is down or the page glides. Non-urgent updates drain in pieces of at most 2 ms (under a quarter of a 60 Hz frame)
 via `setTimeout`, and a lookahead Tab or a non-gliding `mousedown` flushes pending updates first to keep the focus order of #1630, #1945 and
 #1916. Every mirror event listener checks `entries.get(id)` before acting so a screen reader never acts on a control that is gone. The host sits in a fixed element over the canvas (the canvas and the IME textarea, whichever

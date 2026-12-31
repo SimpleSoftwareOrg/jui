@@ -87,7 +87,7 @@ function createElement(role) {
   return element;
 }
 
-export function createA11y(canvas, send, editor, setValue, keys, boxOf = [() => canvas.getBoundingClientRect(), () => {}]) {
+export function createA11y(canvas, send, editor, setValue, keys, boxOf = [() => canvas.getBoundingClientRect(), () => {}], told = () => {}) {
   const [getBox, resetBox] = boxOf;
   const listen = (target, type, call, opt) => target.addEventListener(type, call, opt);
   const host = document.createElement('div');
@@ -283,9 +283,9 @@ export function createA11y(canvas, send, editor, setValue, keys, boxOf = [() => 
   // While a finger is down or the page glides, what waits is taken up once nothing has moved for `stillMs`: a finger may rest on the page for long.
   const plan = (wait) => {
     clearTimeout(chunkTimer);
-    chunkTimer = queued() ? setTimeout(drain, wait) : 0;
+    chunkTimer = queued() ? setTimeout(() => drain(chunkMs, true), wait) : 0;
   };
-  const drain = (budget = chunkMs) => {
+  const drain = (budget = chunkMs, late = false) => {
     chunkTimer = 0;
     alignHost();
     if (scaleDirty) { scaleDirty = false; entries.forEach(placeEntry); }
@@ -305,6 +305,7 @@ export function createA11y(canvas, send, editor, setValue, keys, boxOf = [() => 
     });
     if (needArm) arm();
     if (queued()) plan(0);
+    else if (late) told();
   };
   const applyUrgentParent = (node, batchMap) => {
     const chain = [];

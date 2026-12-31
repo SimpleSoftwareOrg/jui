@@ -629,7 +629,7 @@ export function decodeUpdate(bytes) {
 }
 
 function waitingA11y(load, ...given) {
-  const [,, editor,,, boxOf] = given;
+  const [,, editor,,, boxOf, told] = given;
   let real, scale, loading, dead = false, moving = false, queue = [];
   const start = () => loading ??= load().then(({ createA11y }) => {
     if (dead) return;
@@ -638,6 +638,7 @@ function waitingA11y(load, ...given) {
     real.setMoving(true);
     queue.splice(0).forEach((item) => real.apply(item));
     real.setMoving(moving);
+    told();
   });
   return {
     applyScale: (value) => (real ? real.applyScale(value) : (scale = value)),
@@ -995,7 +996,8 @@ export async function startJui(canvas, options = {}) {
   }
   session.ownInput.sendHello();
   session.ownInput.sendViewport(width, height);
-  session.a11yMirror = waitingA11y(() => bringLate(session, 'a11y.js'), canvas, session.ownInput.sendA11y, session.ownInput.editor, session.ownInput.sendSetValue, session.ownInput.listenHostKeys, session.ownInput.box);
+  session.a11yMirror = waitingA11y(() => bringLate(session, 'a11y.js'), canvas, session.ownInput.sendA11y, session.ownInput.editor, session.ownInput.sendSetValue, session.ownInput.listenHostKeys, session.ownInput.box,
+    () => listener('render', { type: 'a11y', nodes: [] }));
   session.ownInput.editor.sync = (wait) => session.a11yMirror.setMoving(session.ownInput.fingers.size > 0 || !!(session.ownInput.editor.word & 256), wait);
   session.a11yMirror.applyScale(dpr());
   const preferences = watchPreferences(session.ownInput.sendPreferences, life, config.scheme);
