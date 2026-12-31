@@ -348,11 +348,17 @@ a quiet page, or it writes nothing and the page says so.
   has to move: then what is below it stays (#1912). So does what a
   finger tapped when the tap sent an action, except in a List at its very start, where new entries show. Played on the first and on the last text in
   the window, and with a finger that comes down in the middle of a page at its very top.
+  What stays, in this order, is what a finger is on, what has the focus, the first part that begins in the window, and else the one its upper edge
+  cuts. Of a part that is cut, its own children count too. When that part is gone the next one takes its place, up to 16 of them (`jui_hold_cap`).
+  This holds for a page and a List alike, also for a List in a page that is scrolled, where both move for it (`core/engine/src/hold.c`). At offset 0
+  only a finger holds, and without one a new entry shows on top; at the end nothing follows, and an entry below stays below. Only a LogView
+  follows its end, by itself. A page made anew begins at its own place. What cannot be held is a page that no longer has room to scroll.
   What a finger is on is held as long as the page moves by less than one window for it, for Lists and pages alike; further than that nothing
-  follows, and the press is refused (#1927, `core/engine/src/hold.c`). The limit is how far the page would move, and not whether the control
+  follows, and the press is refused (#1927). The limit is how far the page would move, and not whether the control
   would still be in the window: else an ordinary entry of one line would take away the last control at the window's edge.
   A part that draws its rows as lines (a DataGrid that shows all of them) and has grown or shrunk under a finger on such a row is not held:
-  the core does not know that row, so what is below the new row stays, as without a finger. Its header is held.
+  the core does not know that row, so what is below the new row stays, as without a finger; in a List the grid stays where it begins. Its header is
+  held. A DataGrid that scrolls by itself keeps its own first row.
 
 A PR plays the openings in `watched` and those it changes (`--since REV`); the nightly run plays all. Known faults stand by kind with their
 issue in `known` in the script, so a new kind is red; each entry must excuse something in an opening of `watched`, or the run fails.

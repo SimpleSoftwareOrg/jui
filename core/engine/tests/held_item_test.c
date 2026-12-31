@@ -199,16 +199,16 @@ static void a_hold_takes_two_layouts_more_and_none_without_a_finger(ctest_t *tes
     CHECK_EQ_U64(test, engine.builds - before, still);
 }
 
-static void after_the_lift_it_goes_as_before(ctest_t *test) {
+static void after_a_tap_it_stays_but_at_the_very_start(ctest_t *test) {
     for (uint32_t i = 0; i < sizeof pages / sizeof *pages; i++) {
-        CHECK(test, moves_after_a_tap(&pages[i]) > 0);
+        CHECK_EQ_I64(test, moves_after_a_tap(&pages[i]), 0);
     }
     for (uint32_t i = 0; i < sizeof tops / sizeof *tops; i++) {
         CHECK(test, moves_after_a_tap(&tops[i]) > 0);
     }
 }
 
-static void a_cancel_lets_it_go(ctest_t *test) {
+static void a_cancelled_finger_lets_it_go(ctest_t *test) {
     for (uint32_t i = 0; i < sizeof pages / sizeof *pages; i++) {
         open_page(&pages[i]);
         uint32_t held = under(&pages[i]);
@@ -216,7 +216,22 @@ static void a_cancel_lets_it_go(ctest_t *test) {
         point_at(&pages[i], records_pointer_down, 1);
         point_at(&pages[i], records_pointer_cancel, 2);
         put_rows(held);
-        CHECK(test, place_of(&pages[i], held + 1) > place);
+        CHECK_EQ_U64(test, place_of(&pages[i], held + 1) > place, pages[i].finger);
+    }
+}
+
+static void with_no_finger_the_first_whole_one_stays(ctest_t *test) {
+    for (uint32_t i = 0; i < sizeof pages / sizeof *pages; i++) {
+        open_page(&pages[i]);
+        uint32_t first = 0;
+        while (place_of(&pages[i], first) < 0 || place_of(&pages[i], first) == nowhere) {
+            first++;
+        }
+        int64_t place = place_of(&pages[i], first);
+        put_rows(first);
+        CHECK_EQ_I64(test, place_of(&pages[i], first + 1), place);
+        put_rows(item_total);
+        CHECK_EQ_I64(test, place_of(&pages[i], first), place);
     }
 }
 
@@ -240,10 +255,11 @@ static void a_finger_that_scrolls_holds_what_it_is_on_now(ctest_t *test) {
 }
 
 CTEST_SUITE("held_item",
-            {"a_cancel_lets_it_go", a_cancel_lets_it_go},
+            {"a_cancelled_finger_lets_it_go", a_cancelled_finger_lets_it_go},
             {"a_finger_that_scrolls_holds_what_it_is_on_now", a_finger_that_scrolls_holds_what_it_is_on_now},
             {"what_a_finger_is_on_stays", what_a_finger_is_on_stays},
             {"it_stays_at_the_very_start_too", it_stays_at_the_very_start_too},
             {"it_is_followed_no_further_than_the_window", it_is_followed_no_further_than_the_window},
             {"a_hold_takes_two_layouts_more_and_none_without_a_finger", a_hold_takes_two_layouts_more_and_none_without_a_finger},
-            {"after_the_lift_it_goes_as_before", after_the_lift_it_goes_as_before})
+            {"with_no_finger_the_first_whole_one_stays", with_no_finger_the_first_whole_one_stays},
+            {"after_a_tap_it_stays_but_at_the_very_start", after_a_tap_it_stays_but_at_the_very_start})

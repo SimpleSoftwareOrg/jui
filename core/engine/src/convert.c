@@ -250,7 +250,7 @@ static JuiApplyStatus viewport(JuiEngine *engine, const RecordsViewport *record)
     engine->scale = scale;
     SdkSize viewport = sdk_size(device(record->width, engine->scale), device(record->height, engine->scale));
     if (sdk_width(viewport) != sdk_width(engine->viewport)) {
-        turn_keep(engine, false);
+        turn_keep(engine);
     }
     notice_window(engine, viewport);
     return jui_apply_ok;
