@@ -13,11 +13,11 @@ the nav and table packages; measured 2026-12-19 by counting each pool at every c
 
 | Pool | Header | Cap | Bytes | Largest use |
 |---|---|---|---|---|
-| Component rows | `core/tables/tables.h` `jui_row_cap` | 512 rows | 18,432 (nine 4-byte columns) | 144 (gallery) |
+| Component rows | `core/tables/tables.h` `jui_row_cap` | 640 rows | 23,040 (nine 4-byte columns) | 144 (gallery) |
 | Row slots by component number | `records_cap_component` | 4,096 (a 2-byte row number each; `jui_row_cap` must stay below 65,535) | 8,192 | |
-| Row property bytes (an address packs into 16 bits, `core/src/web.c`) | `jui_row_arena_capacity` | 60 KiB | 61,440 | 14,160 (gallery) |
+| Row property bytes (an address packs into 17 bits, `core/src/web.c`) | `jui_row_arena_capacity` | 96 KiB | 98,304 | 14,160 (gallery) |
 | One row's block while it is rebuilt | `jui_row_block_cap` | 16 KiB | 16,384 | |
-| Binding index (`JuiBindIndex` in `JuiTables`) | `core/tables/tables.h` `jui_bind_entry_cap` | 1,024 open-addressed entries (an insert probes at most 1,023 slots) | 6,224 (paid for by the 2-byte row slots, 8,192 smaller: `JuiTables` is 1,968 bytes smaller than before #594) | |
+| Binding index (`JuiBindIndex` in `JuiTables`) | `core/tables/tables.h` `jui_bind_entry_cap` | 2,048 open-addressed entries (an insert probes at most 2,047 slots) | 12,384 (doubled from 1,024 entries when `jui_row_cap` rose from 512 to 640) | |
 | Data-model nodes | `core/data/data.h` `jui_data_node_cap` | 2,048 | 81,920 (six 4-byte columns, a 16-byte number) | 402 (`basic/list`, 100 items) |
 | Data-model handles | `jui_data_handle_cap` | 4,096 | 16,384 | |
 | Data-model strings and keys | `jui_data_arena_capacity` | 32 KiB | 32,768 | 5,616 (`basic/list`) |
@@ -319,14 +319,14 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 | `componentIdBytes` | 73,728 bytes | `protocol_id_arena_bytes` | `VALIDATION_FAILED` | Component id arena cap reached | the component ids alive at once, 8 bytes of overhead each: room for the 512 `components` with ids of up to 136 bytes |
 | `surfaces` | 16 | `records_cap_surface` | `VALIDATION_FAILED` | Surface cap reached | surfaces alive at once |
 | `catalogs` | 16 | `records_cap_catalog` | `VALIDATION_FAILED` | Catalog cap reached | distinct catalog ids one connection names, the empty one included (a surface without `catalogId`); Basic and the fourteen JUI packages take 15 |
-| `components` | 512 | `records_cap_component_row` | `VALIDATION_FAILED` | All surfaces together hold at most 512 components; show repeated items with a template | components alive at once, all surfaces together; an id that `children` names counts before its component comes |
+| `components` | 640 | `records_cap_component_row` | `VALIDATION_FAILED` | All surfaces together hold at most 640 components; show repeated items with a template | components alive at once, all surfaces together; an id that `children` names counts before its component comes |
 | `componentProperties` | 256 | `protocol_property_cap` | `VALIDATION_FAILED` | Component property cap reached | properties of one component |
 | `childReferences` | 8,192 | `protocol_edge_cap` | `VALIDATION_FAILED` | Component edge cap reached | child references (`child`, `children`, ComponentId properties) alive at once |
 | `componentDepth` | 50 levels | `protocol_depth_cap` | `RECURSION_LIMIT_EXCEEDED` | Global recursion limit exceeded; it is 50 levels | the component tree below the root, checked before a message is applied |
 | `valueOps` | 256 values | `records_program_values` | `VALIDATION_FAILED` | A property value holds at most 256 values, keys, lists and objects at once, 768 steps and 16 KiB of text; the refusal of a list adds how many entries it has and how many fit, and the advice to bind it with @path where the property takes one (#1568) | one compiled property value: what is held at once while it is worked out: a list of 255 numbers, 51 `{label, value}` options; a call frees its arguments when it answers, and a text the parts it joined; a `children` array of ids is not compiled (each id goes straight into the `children` record), so `childReferences`, `components` and `componentIdBytes` bound it instead |
 | `valueBytes` | 16,384 bytes | `records_program_pool_bytes` | `VALIDATION_FAILED` | A property value holds at most 256 values, keys, lists and objects at once, 768 steps and 16 KiB of text; the refusal of a list adds how many entries it has and how many fit, and the advice to bind it with @path where the property takes one (#1568) | strings and numbers of one property value, equal ones once |
 | `valueSteps` | 768 steps | `records_cap_program_ops` | `VALIDATION_FAILED` | A property value holds at most 256 values, keys, lists and objects at once, 768 steps and 16 KiB of text | the ops of one property value: each constant, path, call, list and object is one, a named argument two; the core works in steps, so a calculation is bounded here and not by `valueOps` |
-| `messageRecordBytes` | 147,456 bytes | `protocol_record_outbox_bytes` − `protocol_record_reserve_bytes` | `VALIDATION_FAILED` | One message becomes at most 147456 bytes of records; send less at once, and a long list in parts with juiWindow | the binary records one message turns into |
+| `messageRecordBytes` | 212,992 bytes | `protocol_record_outbox_bytes` − `protocol_record_reserve_bytes` | `VALIDATION_FAILED` | One message becomes at most 212992 bytes of records; send less at once, and a long list in parts with juiWindow | the binary records one message turns into |
 | `dataNodes` | 2,047 | `records_cap_data_node` | `DATA_ERROR` | The data models hold at most 2047 values and 32768 bytes of keys and strings on all surfaces together; send a long list in parts with juiWindow | data-model objects, lists and scalars alive at once, all surfaces together |
 | `dataBytes` | 32,768 bytes | `records_cap_data_bytes` | `DATA_ERROR` | The data models hold at most 2047 values and 32768 bytes of keys and strings on all surfaces together; send a long list in parts with juiWindow | data-model strings and keys alive at once, each rounded up to 4 bytes and with 8 bytes of overhead; numbers take none |
 | `dataPathBytes` | 512 bytes | `protocol_data_path_cap` | `DATA_ERROR` | Path exceeds the path cap | the `path` of `updateDataModel` |
@@ -335,15 +335,15 @@ fills it with `agent_call` records); `protocol/tests/agent_test.c` fills it inst
 | `templateDepth` | 100 levels | `protocol_template_depth_cap` | `VALIDATION_FAILED` | Max recursion depth reached in parse | nested `${...}` and calls in one `formatString` template, compiled by the protocol |
 | `windowLength` | 16,777,216 items | `protocol_window_length_cap` | `VALIDATION_FAILED` | juiWindow length exceeds the window cap | the declared length of a `juiWindow` array ([records.md](records.md#jui-extensions)); the render core's `jui_data_length_cap` |
 | `pendingAgentCalls` | 32 calls | `protocol_pending_call_cap` | `EXPRESSION_ERROR` | Too many pending agent function calls | `callAgentFunction` requests waiting for an `agentFunctionResponse` ([records.md](records.md#agent-function-calls)); a call past it is refused to render with a `function_result`, not to the agent |
-| `propertyBytes` | 61,440 bytes | `records_cap_property_bytes` | `VALIDATION_FAILED` | All surfaces together hold at most 61440 bytes of component properties; show repeated items with a template; this message needs N, free are M | the values of all components alive at once ([below](#who-refuses-what-the-core-holds)) |
+| `propertyBytes` | 98,304 bytes | `records_cap_property_bytes` | `VALIDATION_FAILED` | All surfaces together hold at most 98304 bytes of component properties; show repeated items with a template; this message needs N, free are M | the values of all components alive at once ([below](#who-refuses-what-the-core-holds)) |
 | `componentBytes` | 16,384 bytes | `records_cap_component_bytes` | `VALIDATION_FAILED` | One component holds at most 16384 bytes of properties; put a long text in the data model and bind it with @path | the values of one component |
 
 How the caps meet:
 
-- **Component ids.** Each id costs 8 bytes of arena header plus its length, so ids of up to 136 bytes fit for all 512 components.
+- **Component ids.** Each id costs 8 bytes of arena header plus its length, so ids of up to 107 bytes fit for all 640 components.
 - **Component properties.** A component takes 12 bytes, and each of its values 16 bytes and its text or path: `"text": "Row number 12"` takes
   29. A call, an action or a list takes 8 bytes more for each name and value in it, and their texts, an equal text of the same value once. A page of
-  components with about 120 bytes each is full just before `components` is. A component that is sent again gives its old bytes back.
+  components with about 153 bytes each is full just before `components` is. A component that is sent again gives its old bytes back.
 - **Data model.** The protocol holds the old and the new value until the message is applied, 4,096 nodes and 98,304 bytes in all (there a
   number takes the bytes of its text), and refuses what does not fit there with the same message. A string is written beside the one it
   replaces, so both must fit in `dataBytes` for a moment; a list or an object makes its room free first.
@@ -382,7 +382,7 @@ before another shrinks needs the room of both.
 
 | Size | Constant | What happens at the edge |
 |---|---|---|
-| 1,024 entries (an insert probes at most 1,023 slots, 6,224 bytes) | `jui_bind_entry_cap` | open-addressed linear-probing table with backward-shift deletion; an overflowing row is removed from the table, marked unindexed (`overflows` incremented), and `jui_tables_mark` falls back to scanning all rows (`fallbacks` incremented) until every unindexed row is deleted or re-indexed |
+| 2,048 entries (an insert probes at most 2,047 slots, 12,384 bytes) | `jui_bind_entry_cap` | open-addressed linear-probing table with backward-shift deletion; an overflowing row is removed from the table, marked unindexed (`overflows` incremented), and `jui_tables_mark` falls back to scanning all rows (`fallbacks` incremented) until every unindexed row is deleted or re-indexed |
 | 256 bytes | `protocol_error_path_cap` | the path in an error line is cut there; the error itself is unchanged |
 | 4,096 bytes | `protocol_error_line_bytes` | room kept for one error line: the next message waits until the JSON outbox has it, but in the answer to an action ([transport.md](transport.md), Backpressure) |
 | 49,152 bytes | `protocol_json_outbox_bytes` | room for the largest action of the core (16 KiB) with every letter written as two, a line end for example (#1319). JSON going back to the agent waits until the host drains it (backpressure); a line that does not fit an empty outbox (an action or a `callAgentFunction` with a large renderer data model attached, [records.md](records.md#renderer-data-model-on-renderer-to-agent-messages)) is refused |
@@ -421,7 +421,7 @@ refused for room, and 4,352 on x86-64 (4,288 on wasm32) the 16 catalog slots, a 
 (`protocol_wasm32` in `budgets.json`) also owns the glue's inbox and outbox buffers and the catalog tables; the budget job of CI prints the
 sum against the 1 MiB owned-RAM budget of J19 (`docs/plan.md`). The largest parts of the struct are the data model
 (204 KiB, 32 KiB of it the window offset and declared length of every node), the component slots with their id arena
-(156 KiB) and the record outbox (160 KiB).
+(156 KiB) and the record outbox (224 KiB).
 
 ## Not enforced yet
 

@@ -116,7 +116,7 @@ static void children_within_the_core_cap_are_kept(ctest_t *test) {
 static void agent_got_the_limit(ctest_t *test) {
     CHECK(test, agent_got("\"code\":\"VALIDATION_FAILED\""));
     CHECK(test, agent_got("\"surfaceId\":\"wide\""));
-    CHECK(test, agent_got("at most 512 components"));
+    CHECK(test, agent_got("at most 640 components"));
     CHECK(test, !agent_got("The renderer refused"));
 }
 

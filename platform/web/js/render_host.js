@@ -103,6 +103,8 @@ const viewportBytes = 16;
 const texelBytes = 4;
 const areaShift = 16;
 const areaMask = 0xffff;
+const pictureShift = 17;
+const pictureMask = 0x1ffff;
 
 // WebGPU (docs/web-driver.md): one instanced quad pipeline over an rgba8unorm atlas page.
 const vectors = 5;
@@ -274,7 +276,7 @@ const commandTable = [
   },
   (state, [pointer, length]) => requestCatalog(state, textOf(state, pointer, length)),
   (state, [pointer, origin, size]) => writeTile(state, pointer, origin, size),
-  (state, [pointer, placed, number, size]) => (pointer ? loadPicture(state, textOf(state, pointer, placed & areaMask), number, size, placed >>> areaShift) : forget(state, number)),
+  (state, [pointer, placed, number, size]) => (pointer ? loadPicture(state, textOf(state, pointer, placed & pictureMask), number, size, placed >>> pictureShift) : forget(state, number)),
   (state, [requests, pointer, length]) => state.post({ type: 'clipboard', requests, text: textOf(state, pointer, length) }),
   (state, [mime, pointer, length]) => state.post({ type: 'save', mime, name: textOf(state, pointer, length) }),
   (state, [end, pointer, length]) => state.post({ type: 'save', end, bytes: bytesOf(state, pointer, length).slice() }),

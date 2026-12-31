@@ -21,9 +21,9 @@ enum {
     blue_shift = 8,
     byte_mask = 255,
     place_shift = 16,
-    image_fit_shift = 16,
-    image_box_shift = 19,
-    image_box_most = 8191,
+    image_fit_shift = 17,
+    image_box_shift = 20,
+    image_box_most = 4095,
     wake_rounding_us = 999,
     wake_us_per_ms = 1000,
     wake_ms_cap = 0x7fffffff

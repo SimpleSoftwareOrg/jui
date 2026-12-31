@@ -161,12 +161,47 @@ static void the_page_is_told(ctest_t *test) {
     CHECK(test, strstr(text, over) == NULL);
 }
 
+static void a_message_over_the_old_outbox_limit_arrives_whole(ctest_t *test) {
+    open_page();
+    put_list("/rows_of_a_list_with_a_long_name_that_each_record_repeats", "{\"abcdefgh\":1}", 700);
+    CHECK_EQ_U64(test, errors_of(), 0);
+    CHECK(test, capture.records_used > 147456 && capture.records_used <= 212992);
+    const char *text = harness_describe(&capture);
+    CHECK(test, strstr(text, "commit 1\n") != NULL);
+}
+
 static void a_message_too_long_is_told(ctest_t *test) {
     open_page();
     put_list("/rows_of_a_list_with_a_long_name_that_each_record_repeats", "{\"abcdefgh\":1}", 900);
     CHECK_EQ_U64(test, errors_of(), 1);
-    CHECK(test, capture_has(&capture, "\"path\":\"/value\",\"message\":\"One message becomes at most 147456 bytes of records"));
+    CHECK(test, capture_has(&capture, "\"path\":\"/value\",\"message\":\"One message becomes at most 212992 bytes of records"));
     CHECK(test, strstr(harness_describe(&capture), "commit 0\nerror 0 1\n") != NULL);
+}
+
+static void put_exact_property_bytes(uint32_t extra) {
+    enum { full_count = 12, full_length = 8000, root_bytes = 36, row_head = 28 };
+    open_page();
+    input_put("{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":\"x\"}");
+    for (uint32_t i = 0; i < full_count; i++) {
+        input_put(",{\"id\":\"c");
+        input_number(i);
+        input_put("\",\"component\":\"Text\",\"text\":\"");
+        input_repeat("x", full_length);
+        input_put("\"}");
+    }
+    uint32_t used = root_bytes + full_count * (row_head + full_length);
+    uint32_t last_length = records_cap_property_bytes - used - row_head + extra;
+    input_put(",{\"id\":\"last\",\"component\":\"Text\",\"text\":\"");
+    input_repeat("x", last_length);
+    input_put("\"}]}}\n");
+}
+
+static void one_byte_over_property_bytes_is_refused(ctest_t *test) {
+    put_exact_property_bytes(0);
+    CHECK_EQ_U64(test, errors_of(), 0);
+    put_exact_property_bytes(1);
+    CHECK_EQ_U64(test, errors_of(), 1);
+    CHECK(test, capture_has(&capture, "\"path\":\"/components\",\"message\":\"All surfaces together hold at most 98304 bytes of component properties"));
 }
 
 static void put_components(uint32_t count, bool late) {
@@ -189,7 +224,7 @@ static void components_sent_again_count_once(ctest_t *test) {
         CHECK_EQ_U64(test, errors_of(), 0);
         put_components(records_cap_component_row + 1, late == 1);
         CHECK_EQ_U64(test, errors_of(), 1);
-        CHECK(test, capture_has(&capture, "\"path\":\"/components\",\"message\":\"All surfaces together hold at most 512 components"));
+        CHECK(test, capture_has(&capture, "\"path\":\"/components\",\"message\":\"All surfaces together hold at most 640 components"));
         CHECK(test, strstr(harness_describe(&capture), "error 0 1\n") != NULL);
         put_components(1, late == 1);
         CHECK_EQ_U64(test, errors_of(), 1);
@@ -232,7 +267,9 @@ CTEST_SUITE("room",
             {"numbers_take_no_bytes", numbers_take_no_bytes},
             {"a_text_needs_room_beside_the_old_one", a_text_needs_room_beside_the_old_one},
             {"the_page_is_told", the_page_is_told},
+            {"a_message_over_the_old_outbox_limit_arrives_whole", a_message_over_the_old_outbox_limit_arrives_whole},
             {"a_message_too_long_is_told", a_message_too_long_is_told},
+            {"one_byte_over_property_bytes_is_refused", one_byte_over_property_bytes_is_refused},
             {"components_sent_again_count_once", components_sent_again_count_once},
             {"a_deleted_page_forgets", a_deleted_page_forgets},
             {"nothing_left_counts_nothing", nothing_left_counts_nothing})

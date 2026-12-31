@@ -682,3 +682,5 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
   }
   console.log('ok   felt.js: numbers past the largest, eight presses at a time, keys, long presses and screen readers');
 }
+
+await import('./picture_word_test.mjs');

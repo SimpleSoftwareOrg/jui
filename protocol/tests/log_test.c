@@ -85,7 +85,7 @@ static void unknown_fields_follow_the_mode(ctest_t *test) {
 }
 
 static const uint32_t long_lines = 9;
-static const uint32_t too_many_lines = 20;
+static const uint32_t too_many_lines = 28;
 
 static void put_long_lines(uint32_t count) {
     input_start();
