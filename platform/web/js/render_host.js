@@ -302,7 +302,7 @@ const commandTable = [
   },
   (state, [pointer, length]) => requestCatalog(state, textOf(state, pointer, length)),
   (state, [pointer, origin, size]) => writeTile(state, pointer, origin, size),
-  (state, [pointer, placed, number, size]) => (pointer ? loadPicture(state, textOf(state, pointer, placed & areaMask), number, size, placed >>> areaShift) : forget(state, number)),
+  (state, [pointer, placed, number, size]) => (pointer ? loadPicture(state, textOf(state, pointer, placed & 0x1ffff), number, size, placed >>> 17) : forget(state, number)),
   (state, [requests, pointer, length]) => state.post({ type: 'clipboard', requests, text: textOf(state, pointer, length) }),
   (state, [mime, pointer, length]) => state.post({ type: 'save', mime, name: textOf(state, pointer, length) }),
   (state, [end, pointer, length]) => state.post({ type: 'save', end, bytes: bytesOf(state, pointer, length).slice() }),

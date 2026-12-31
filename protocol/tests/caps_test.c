@@ -287,7 +287,7 @@ static const CapCase cap_cases[protocol_limit_count] = {
     {protocol_limit_component_depth, fill_component_depth, NULL, true},
     {protocol_limit_value_ops, fill_value_ops, "/components/0/v", true},
     {protocol_limit_value_bytes, fill_value_bytes, "/components/0/v", true},
-    {protocol_limit_message_bytes, fill_component_texts, "/components/19/t", true},
+    {protocol_limit_message_bytes, fill_component_texts, "/components/27/t", true},
     {protocol_limit_data_nodes, fill_data_nodes, "/value", true},
     {protocol_limit_data_bytes, fill_data_bytes, "/value", true},
     {protocol_limit_data_path_bytes, fill_data_path_bytes, "/path", true},
@@ -321,7 +321,7 @@ static const char *named_by(const CapCase *entry) {
         [protocol_limit_value_ops] = "p (T): ",
         [protocol_limit_value_steps] = "p (T): ",
         [protocol_limit_value_bytes] = "p (T): ",
-        [protocol_limit_message_bytes] = "p18 (T): ",
+        [protocol_limit_message_bytes] = "p26 (T): ",
         [protocol_limit_template_depth] = "p (T): ",
         [protocol_limit_component_bytes] = "p (T): ",
     };

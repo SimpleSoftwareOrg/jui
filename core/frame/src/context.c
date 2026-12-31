@@ -12,7 +12,7 @@ enum {
     cut_mark_bytes = 3,
     whole_text_bytes = jui_frame_text_bytes - cut_mark_bytes,
     heading_levels = 6,
-    in_place_limit = 1 << 18,
+    in_place_limit = 1 << 19,
     half = 2
 };
 

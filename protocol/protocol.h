@@ -9,7 +9,7 @@
 #include "records/records.h"
 
 enum {
-    protocol_record_outbox_bytes = 163840,
+    protocol_record_outbox_bytes = 229376,
     protocol_record_reserve_bytes = 16384,
     protocol_json_outbox_bytes = 49152,
     protocol_answer_cap = 1024,

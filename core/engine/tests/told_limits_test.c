@@ -18,6 +18,7 @@ enum {
     letters = 26,
     row_step = 40,
     row_rounds = 400,
+    page_rounds = 750,
     column_items = 100,
     word = 4,
     word_mask = 3,
@@ -297,8 +298,8 @@ static bool mixed(uint32_t count) {
 
 static uint32_t most_mixed(ctest_t *test) {
     uint32_t most = 0;
-    while (most < records_cap_component_row && mixed(most + 1)) {
-        most++;
+    for (uint32_t step = records_cap_component_row / 2; step > 0; step /= 2) {
+        most += mixed(most + step) ? step : 0;
     }
     CHECK(test, most > mixed_least && most < records_cap_component_row);
     CHECK_EQ_U64(test, core_refused, 0);
@@ -323,7 +324,7 @@ static void a_page_that_overflows_the_properties_is_refused_whole(ctest_t *test)
 static void a_page_updated_for_hours_is_never_refused(ctest_t *test) {
     start();
     uint32_t most = most_mixed(test);
-    for (uint32_t round = 0; round < half; round++) {
+    for (uint32_t round = 0; round < page_rounds; round++) {
         CHECK(test, mixed(most - round % column_items));
     }
     CHECK_EQ_U64(test, core_refused, 0);
@@ -354,7 +355,44 @@ static void one_component_holds_what_the_agent_is_told(ctest_t *test) {
     CHECK_EQ_U64(test, core_refused, 0);
 }
 
+static bool image_drawn(const char *url) {
+    for (uint32_t i = 0; i < engine.frame.draw_count; i++) {
+        const JuiDraw *draw = &engine.frame.draws[i];
+        if (draw->kind == jui_draw_image && kit_text_is(jui_engine_draw_text(&engine, draw), url)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static void a_page_with_properties_above_64k_draws_a_picture(ctest_t *test) {
+    enum { fillers = 9, filler_length = 8000 };
+    start();
+    put("{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"root\",\"component\":\"Column\",\"children\":[\"pic\"");
+    for (uint32_t i = 0; i < fillers; i++) {
+        put(",\"f");
+        put_number(i);
+        put("\"");
+    }
+    put("]}");
+    for (uint32_t i = 0; i < fillers; i++) {
+        put(",{\"id\":\"f");
+        put_number(i);
+        put("\",\"component\":\"Text\",\"text\":\"");
+        put_letters(filler_length);
+        put("\"}");
+    }
+    put(",{\"id\":\"pic\",\"component\":\"Image\",\"url\":\"https://example.org/above.png\",\"fit\":\"cover\"}]}}\n");
+    CHECK(test, taken());
+    CHECK_EQ_U64(test, core_refused, 0);
+    uint32_t row = jui_component_row(&engine.tables, 1);
+    CHECK(test, row != jui_row_none && engine.tables.offsets[row] > UINT16_MAX);
+    CHECK(test, !line_shown());
+    CHECK(test, image_drawn("https://example.org/above.png"));
+}
+
 CTEST_SUITE("told_limits",
+            {"a_page_with_properties_above_64k_draws_a_picture", a_page_with_properties_above_64k_draws_a_picture},
             {"a_page_that_overflows_the_properties_is_refused_whole", a_page_that_overflows_the_properties_is_refused_whole},
             {"a_page_updated_for_hours_is_never_refused", a_page_updated_for_hours_is_never_refused},
             {"one_component_holds_what_the_agent_is_told", one_component_holds_what_the_agent_is_told},
