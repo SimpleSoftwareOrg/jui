@@ -49,8 +49,9 @@ async function shows(session, clock, server, name) {
 const said = (session, type) => evaluate(session, `window.juiMessages.filter((message) => message.type === '${type}').length`);
 const signStates = (session) => evaluate(session, `JSON.stringify(window.juiMessages.filter((message) => message.type === 'signs').map((message) => message.state))`).then(JSON.parse);
 
-async function lose(session, keep = false) {
+async function lose(session, keep = false, whenGone = () => {}) {
   await evaluate(session, `jui.debug({ command: "lose", keep: ${keep} }).then(() => true)`);
+  whenGone();
   await realFrame(session);
 }
 
@@ -69,7 +70,7 @@ async function losesDevice(session, clock, server, check) {
     while (!wanted) await clock.frame();
     const boxed = await steady(session, clock);
     const seen = await drawn(session);
-    await lose(session, pause === 'away');
+    await lose(session, pause === 'away', () => { if (pause === 0) file.resolve(); }); // at 0 the file is there before the device is back
     await step(clock, Number(pause) || 0);
     file.resolve();
     if (pause === 'away') {
