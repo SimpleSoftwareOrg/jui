@@ -1042,17 +1042,13 @@ function startProtocol(session, protocol) {
     transferables(recordsOut, actionsIn));
 }
 
-// The browser can fail to give the frame asked for, and only one is asked for at a time (#1980): after 500 ms it is taken without the browser.
+// The browser can fail to give the frame asked for, and only one is asked for at a time (#1980): after 40 ms it is taken without the browser.
 // Out of sight none comes and no timer waits: the wait starts again when the page is shown. A frame that comes after all does nothing.
-function nextFrame(call) {
+function nextFrame(call, now) {
   let late;
-  const give = () => {
-    clearTimeout(late);
-    call?.(call = undefined); // the function is read before it is cleared
-  };
-  const wait = () => { late = setTimeout(() => document.hidden ? whenBack(wait) : give(), 500); };
-  wait();
-  requestAnimationFrame(give);
+  const give = () => call?.(clearTimeout(late), call = null); // the function is read before it is cleared
+  const wait = (run) => call && (document.hidden ? whenBack(wait) : run ? give() : (late = setTimeout(wait, 40, 1), requestAnimationFrame(give)));
+  wait(now);
 }
 
 async function startOnMainThread(session, canvas) {
@@ -1141,7 +1137,7 @@ export async function startJui(canvas, options = {}) {
   canvas.height = height;
   if (inWorker) {
     const offscreen = canvas.transferControlToOffscreen();
-    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? nextFrame(() => render.postMessage(data)) : data.id ? waiting[data.id - 1](data) : hostMessage(session, data));
+    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? nextFrame(() => render.postMessage(data), data.now) : data.id ? waiting[data.id - 1](data) : hostMessage(session, data));
     render.postMessage({ type: 'start', canvas: offscreen, config, records: recordsIn, input: inputIn, actions: actionsOut },
       [offscreen, ...transferables(recordsIn, inputIn, actionsOut)]);
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
