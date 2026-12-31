@@ -74,11 +74,14 @@ screen reader activates still counts: its nodes are there and say what they are.
   process has ended, Chrome 159 shows nothing more of a canvas that a worker draws on, whatever is drawn. A host that reads the pixels of
   its canvas element gets an empty picture from then on. What a host sets on its canvas later or for looks alone (opacity, a transform,
   rounded corners) the second canvas does not have: put it on an element around the canvas. The worker's animation frames then come from the page.
-- **A frame that does not come.** The worker asks for one animation frame at a time. When the browser does not give it within 500 ms, the page gives it,
-  and those after it at once until the worker's own come again; before, such a page stood still for good (#1700). `packages_asked_test.mjs` loses
-  the first and the second frame on purpose.
-  The page's own frames (all of them on the main thread, and a worker's after a loss) are taken without the browser after 500 ms too; out of sight no
-  timer waits, the wait starts again when the page is shown, and a frame that comes late does nothing (#1980, `device_lost_test.mjs`).
+- **A frame that does not come.** The worker asks for one animation frame at a time. When the browser does not give it within 40 ms (seen on phones,
+  above two frames at 60 Hz and one at 30 Hz), the page answers at once while it is visible instead of waiting for its own frame as well, so a tap or
+  a lost frame during a drag or glide never waits for two timeouts. Subsequent frames while the worker's own stay away go through the page's frame
+  loop until the worker's own come again; before, such a page stood still for good (#1700). `packages_asked_test.mjs` loses the first and the second
+  frame on purpose; `frame_lost_test.mjs` loses both the worker's and the page's frames.
+  The page's own frames (all of them on the main thread, and a worker's after a loss or after the first missed frame) are taken without the browser
+  after 40 ms too; out of sight no timer waits, the wait starts again when the page is shown, and a frame that comes late does nothing (#1980,
+  `device_lost_test.mjs`).
 - **Tries.** At once, then after 1, 2, 4 and 8 s, and sooner when WebGL2 says `webglcontextrestored`. A device that lasts a minute starts
   the count anew. After that the host gets `{type: 'error', error: 'graphics: lost'}` once, and nothing goes on until the page comes to the
   front again (or `online`), or the person taps anywhere on the page: then the tries begin anew. The host
