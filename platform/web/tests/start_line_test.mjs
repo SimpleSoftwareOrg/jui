@@ -5,20 +5,20 @@
 // - the file with the line's look is missing too: the words stand there all the same, as an alert;
 // - a file that is late: the line is there after 10 s, and gone when the picture comes;
 // - a font list, a package or nothing at all missing, or `startLine: false`: no line, at any time.
-// Only the page's own clock runs ten times as fast, so the 10 s are 1 s. The tries in the workers take their time; on WebGL2 the page draws
-// itself, and its tries are as fast.
+// The clock, the timers and the frames are the test's, and the server is late by that clock: the 10 s of the line and the pauses between the
+// tries go by as soon as nothing is on its way.
 // Usage: [JUI_WEBGL=1] node start_line_test.mjs STAGE PROFILE ICD
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { evaluate, launch, serve, webgl } from './browser.mjs';
+import { evaluate, installClock, launch, serve, webgl } from './browser.mjs';
+import { answers, behind, framesUntil } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 process.setMaxListeners(0);
-const faster = 10;
-const beside = 4;
-const wait = 60000; // only how long a red run takes: five tries end after 8 s
+const beside = 3;
+const pictureFrames = 600; // for the picture once the late file is there
+const silentMs = 21000; // two times the line would have come
 const secret = 'a/secret';
 const chart = JSON.parse(readFileSync(join(stage, 'catalogs/manifest.json'), 'utf8')).packages.chart;
 const shader = webgl ? 'quad.glsl' : 'quad.wgsl';
@@ -42,13 +42,13 @@ function check(what, ok, detail) {
   failures += ok ? 0 : 1;
 }
 
-const clock = (speed) => `for (const name of ['setTimeout', 'setInterval']) { const real = window[name].bind(window); window[name] = (call, delay = 0, ...given) => real(call, delay / ${speed}, ...given); }
-window.lines = [];
+const watch = `window.lines = [];
 new MutationObserver(() => { const line = document.querySelector('[role=alert]')?.textContent ?? ''; if (line !== (window.lines.at(-1) ?? '')) window.lines.push(line); }).observe(document, { childList: true, subtree: true });`;
 
-async function open(inner, file, spoil, more = '', stream = 'page.jsonl', gone = '', speed = faster) {
+async function open(inner, file, spoil, more = '', stream = 'page.jsonl', gone = '', lateFiles = true) {
   const state = { asked: 0, held: [] };
-  const outer = createServer(async (request, response) => {
+  const server = answers();
+  const answer = async (request, response) => {
     const name = basename(request.url.split('?')[0]);
     if (name === 'page.jsonl') { response.writeHead(200, { 'content-type': 'application/jsonl' }); response.end(messages); return; }
     if (name === gone) { state.asked++; spoils.absent(response); return; }
@@ -56,28 +56,25 @@ async function open(inner, file, spoil, more = '', stream = 'page.jsonl', gone =
     const reply = await fetch(`http://127.0.0.1:${inner.address().port}${request.url}`);
     const [type, bytes] = [reply.headers.get('content-type') ?? '', Buffer.from(await reply.arrayBuffer())];
     if (name === file) state.asked++;
-    if (name === file && spoil === 'late' && !state.go) await new Promise((resolve) => { state.held.push(resolve); });
+    if (name === file && spoil === 'late' && !state.go) await server.until(new Promise((resolve) => { state.held.push(resolve); }));
     if (name === file && spoils[spoil]) spoils[spoil](response, type, bytes);
     else { response.writeHead(reply.status, { 'content-type': type }); response.end(bytes); }
-  });
+  };
+  const outer = createServer((request, response) => { server.begins(); answer(request, response).finally(server.ends); });
   await new Promise((resolve) => outer.listen(0, '127.0.0.1', resolve));
   const { chrome, session } = await launch(`${profile}-${opened++}`, icd);
   await session.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 420, deviceScaleFactor: 1, mobile: false });
-  await session.send('Page.addScriptToEvaluateOnNewDocument', { source: clock(speed) });
+  await session.send('Page.addScriptToEvaluateOnNewDocument', { source: watch });
+  const clock = await installClock(session, { ownFrames: true, lateFiles });
   const query = ['core=jui.wasm', 'protocol=protocol.wasm', 'packages=catalogs/manifest.json', 'recording=jui.recording.wasm', 'shader=quad.wgsl'].map((each) => (each.includes(file) ? `${each}?token=${secret}` : each));
   await session.send('Page.navigate', { url: `http://127.0.0.1:${outer.address().port}/plain/index.html?${query.join('&')}&stream=${stream}${more}` });
-  return { session, state, close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
-}
-
-async function becomes(holds) {
-  for (const deadline = Date.now() + wait; Date.now() < deadline; await sleep(100)) if (await holds()) return true;
-  return false;
+  return { session, clock, state, ...behind(clock, server), close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
 }
 
 const lines = async (session) => JSON.parse(await evaluate(session, 'JSON.stringify(window.lines ?? [])'));
 // The finished line: before it, the page may say that it is still loading, and the words come before the button and the file's name.
-const refused = (session, file) => becomes(async () => { const last = (await lines(session)).at(-1) ?? ''; return last.startsWith(words) && last.includes(file); });
-const drawn = (session) => evaluate(session, 'Boolean(window.juiMessages?.some(({ type }) => type === "a11y"))');
+const refused = ({ session, becomes }, file) => becomes(async () => { const last = (await lines(session)).at(-1) ?? ''; return last.startsWith(words) && last.includes(file); });
+const drawn = 'Boolean(window.juiMessages?.some(({ type }) => type === "a11y"))';
 
 // Everything a person needs of the line, read from the page.
 const look = `(() => {
@@ -102,16 +99,18 @@ async function judge(what, session, name) {
 
 async function fails(inner, file, spoil, more) {
   const what = `${file} ${spoil}`;
-  const { session, close } = await open(inner, file, spoil, more);
-  const shown = await refused(session, file);
+  const it = await open(inner, file, spoil, more);
+  const { session, close } = it;
+  const shown = await refused(it, file);
   check(`${what}: the page says that it could not start`, shown, JSON.stringify(await lines(session)));
   if (shown) await judge(what, session, file);
   close();
 }
 
 async function colours(inner) {
-  const { session, state, close } = await open(inner, 'jui.wasm', 'absent');
-  const shown = await refused(session, 'jui.wasm');
+  const it = await open(inner, 'jui.wasm', 'absent');
+  const { session, state, becomes, close } = it;
+  const shown = await refused(it, 'jui.wasm');
   check('the line whose colours are judged is there', shown, JSON.stringify(await lines(session)));
   if (!shown) { close(); return; }
   const backs = [];
@@ -130,27 +129,27 @@ async function colours(inner) {
 
 // The words alone: what a person sees whose network is gone.
 async function bare(inner) {
-  const { session, state, close } = await open(inner, 'jui.wasm', 'absent', '', 'page.jsonl', 'start_line.js');
+  const { session, state, becomes, close } = await open(inner, 'jui.wasm', 'absent', '', 'page.jsonl', 'start_line.js');
   const shown = await becomes(async () => state.asked > 1 && (await lines(session)).at(-1) === words);
   check('start_line.js is missing too: the words stand there as an alert', shown && await evaluate(session, 'document.querySelector("[role=alert]").getBoundingClientRect().height > 0'), JSON.stringify(await lines(session)));
   close();
 }
 
 async function late(inner, file) {
-  const { session, state, close } = await open(inner, file, 'late');
+  const { session, clock, state, becomes, close } = await open(inner, file, 'late');
   check(`${file} late: the page says that it is still loading`, await becomes(async () => (await lines(session)).at(-1)?.startsWith(loading)), JSON.stringify(await lines(session)));
   state.go = true;
   state.held.forEach((go) => go());
-  check(`${file} late: the line is gone when the picture comes`, await becomes(async () => await drawn(session) && (await lines(session)).at(-1) === ''), JSON.stringify(await lines(session)));
+  check(`${file} late: the line is gone when the picture comes`, await framesUntil(session, clock, `${drawn} && window.lines.at(-1) === ''`, pictureFrames) !== null, JSON.stringify(await lines(session)));
   close();
 }
 
-// On the clock of the wall: with the fast one a good page on a busy machine takes longer than its 10 s, and the line is right to come.
+// Here the time stands still while the page or a worker is at work, so that a good page never needs the 10 s, however busy the machine is.
 async function silent(inner, what, file, spoil, { more, stream, until = 'type === "a11y"' } = {}) {
-  const { session, close } = await open(inner, file, spoil, more, stream, '', 1);
+  const { session, becomes, pass, close } = await open(inner, file, spoil, more, stream, '', file === 'jui.wasm');
   const come = await becomes(() => evaluate(session, `Boolean(window.juiMessages?.some(({ type, start }) => ${until}))`));
-  const waited = await becomes(() => evaluate(session, 'performance.now() > 11000'));
-  check(`${what}: no line`, come && waited && !(await lines(session)).length, `${come && waited ? '' : 'the page did not come that far; '}${JSON.stringify(await lines(session))}`);
+  await pass(silentMs);
+  check(`${what}: no line`, come && !(await lines(session)).length, `${come ? '' : 'the page did not come that far; '}${JSON.stringify(await lines(session))}`);
   close();
 }
 

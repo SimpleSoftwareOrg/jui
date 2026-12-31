@@ -5,17 +5,18 @@
 // press and Select All make) reaches the core: Copy then copies what the textarea selected. The field's value is read from the
 // textarea, which mirrors the focused editor. The textarea's own selection is not painted over the field (#669). An IME that reopens
 // the composition on an existing word (Android keyboards' setComposingRegion, CDP's replacement range) replaces that word (#839).
+// The clock, the timers and the frames are the test's (stepped.mjs).
 // Usage: node clipboard_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
+import { consoleLines, evaluate, installClock, launch, serve } from './browser.mjs';
+import { framesUntil, openPlan, pass } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const control = 2;
 const shift = 8;
 const bulgarian = { a: '\u0430', c: '\u0446', v: '\u0436', x: '\u044c', z: '\u0437', Z: '\u0417' };
-const wait = 5000;
+const answerFrames = 60;
 const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const messages = [
   { version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
@@ -44,23 +45,40 @@ const selectionScript = `(() => {
   window.Worker.prototype = Native.prototype;
 })();`;
 
+let clock;
+
+async function comes(session, expression, what) {
+  if (await framesUntil(session, clock, expression, answerFrames) === null) throw new Error(`no ${what} in ${answerFrames} frames`);
+}
+
+// What `read` gives when it is `wanted`, or after that many frames.
+async function answered(session, read, wanted) {
+  let got = await evaluate(session, read);
+  for (let frames = 0; got !== wanted && frames < answerFrames; frames++) {
+    await clock.frame();
+    got = await evaluate(session, read);
+  }
+  return got;
+}
+
 async function key(session, name, modifiers = 0, shown = name) {
   const event = { key: shown, code: name.length === 1 ? `Key${name.toUpperCase()}` : name, windowsVirtualKeyCode: codes[name], modifiers };
   const extra = modifiers && commands[name] ? { commands: [commands[name]] } : {};
   await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event, ...extra });
   await session.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+  await clock.idle();
 }
 
 async function recompose(session, start, end, steps) {
   for (const text of steps) {
     await session.send('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length, replacementStart: start, replacementEnd: end });
-    await sleep(100);
+    await pass(clock, 100);
   }
   await session.send('Input.insertText', { text: steps.at(-1) });
 }
 
 async function selected(session, length) {
-  await until(session, `(({ selectionStart, selectionEnd }) => selectionEnd - selectionStart === ${length} ? 'x' : null)(document.querySelector('textarea'))`, wait, 'the selection');
+  await comes(session, `(({ selectionStart, selectionEnd }) => selectionEnd - selectionStart === ${length})(document.querySelector('textarea'))`, 'selection');
 }
 
 async function selectInTextarea(session, start, end) {
@@ -74,15 +92,7 @@ async function selectInTextarea(session, start, end) {
 // A marker goes on the clipboard before a key, so that a text left there cannot pass for the key's answer.
 const mark = (session) => evaluate(session, 'navigator.clipboard.writeText("untouched")');
 
-async function waitClipboard(session, wanted) {
-  const deadline = Date.now() + wait;
-  let got = await evaluate(session, 'navigator.clipboard.readText()');
-  while (got !== wanted && Date.now() < deadline) {
-    await sleep(25);
-    got = await evaluate(session, 'navigator.clipboard.readText()');
-  }
-  return got;
-}
+const waitClipboard = (session, wanted) => answered(session, 'navigator.clipboard.readText()', wanted);
 
 async function clipboard(session, wanted, what, failures) {
   const got = await waitClipboard(session, wanted);
@@ -91,13 +101,7 @@ async function clipboard(session, wanted, what, failures) {
 }
 
 async function value(session, wanted, what, failures) {
-  const read = 'document.querySelector("textarea").value';
-  const deadline = Date.now() + wait;
-  let got = await evaluate(session, read);
-  while (got !== wanted && Date.now() < deadline) {
-    await sleep(25);
-    got = await evaluate(session, read);
-  }
+  const got = await answered(session, 'document.querySelector("textarea").value', wanted);
   console.log(`${got === wanted ? 'ok  ' : 'FAIL'} ${what}: ${JSON.stringify(got)}`);
   if (got !== wanted) failures.push(what);
 }
@@ -114,17 +118,13 @@ async function main() {
   const failures = [];
   try {
     await session.send('Browser.grantPermissions', { origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
+    clock = await installClock(session, { ownFrames: true });
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: selectionScript });
     await session.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 200, deviceScaleFactor: 1, mobile: false });
-    await session.send('Page.navigate', { url: `${origin}/plain/scenario.html?plan=live/clipboard/plan.json` });
-    await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
-    const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
-    if (opened) throw new Error(opened);
-    await evaluate(session, 'window.runner.then((runner) => runner.messages("group-0.jsonl"))');
+    await openPlan(session, clock, `${origin}/plain/scenario.html?plan=live/clipboard/plan.json`, 'Boolean(document.querySelector("[role=textbox]"))');
     await evaluate(session, 'document.getElementById("screen").focus()');
-    await until(session, 'window.runner.then((runner) => runner.focus().textarea || document.querySelector("[role=textbox]") ? "x" : null)', wait, 'the field');
     await key(session, 'Tab');
-    await until(session, 'document.activeElement === document.querySelector("textarea") ? "x" : null', wait, 'the field to edit');
+    await comes(session, 'document.activeElement === document.querySelector("textarea")', 'field to edit');
     await session.send('Input.insertText', { text: 'alpha' });
     await value(session, 'alpha', 'typed', failures);
     await key(session, 'a', control);
@@ -156,7 +156,7 @@ async function main() {
     await key(session, 'v', control);
     await value(session, 'alpha', 'paste puts the cut text back', failures);
     await selectInTextarea(session, 1, 3);
-    await until(session, 'window.__selectionSeen.at(-1) === "lp" ? "x" : null', wait, 'the textarea selection to reach the core');
+    await comes(session, 'window.__selectionSeen.at(-1) === "lp"', 'textarea selection to reach the core');
     await mark(session);
     await key(session, 'c', control);
     await waitClipboard(session, 'lp');
@@ -194,7 +194,7 @@ async function main() {
     await value(session, '', 'Cyrillic Ctrl+Z before Control is released undoes', failures);
     await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Control', code: 'ControlLeft', windowsVirtualKeyCode: 17, modifiers: 0 });
     await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: bulgarian.z, code: 'KeyZ', windowsVirtualKeyCode: codes.z, modifiers: 0 });
-    await sleep(100);
+    await pass(clock, 100);
     await value(session, '', 'releasing the Cyrillic key after Control changes nothing and types nothing', failures);
     const ownLost = await evaluate(session, `(() => {
       const lost = [];
@@ -215,11 +215,11 @@ async function main() {
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     if (lines.length) { console.log(`FAIL console: ${lines.join(' | ')}`); failures.push('console'); }
     await key(session, 'Tab');
-    await until(session, 'document.activeElement.id === "screen" && document.querySelector("textarea").readOnly ? "x" : null', wait, 'the read-only field, without a keyboard');
-    await until(session, 'window.__selectionSeen.at(-1) === "kept" ? "x" : null', wait, 'the read-only selection');
+    await comes(session, 'document.activeElement.id === "screen" && document.querySelector("textarea").readOnly', 'read-only field, without a keyboard');
+    await comes(session, 'window.__selectionSeen.at(-1) === "kept"', 'read-only selection');
     const imeBefore = await evaluate(session, 'window.__imeSeen');
     await key(session, 'a', control);
-    await until(session, `window.__imeSeen > ${imeBefore} ? "x" : null`, wait, 'the answer to select-all in the read-only field');
+    await comes(session, `window.__imeSeen > ${imeBefore}`, 'answer to select-all in the read-only field');
     await mark(session);
     await key(session, 'c', control);
     const copied = await waitClipboard(session, 'kept');
@@ -227,7 +227,7 @@ async function main() {
     if (copied !== 'kept') failures.push('read-only copy');
     const imeBeforeBg = await evaluate(session, 'window.__imeSeen');
     await key(session, 'a', control, bulgarian.a);
-    await until(session, `window.__imeSeen > ${imeBeforeBg} ? "x" : null`, wait, 'the answer to Cyrillic select-all in the read-only field');
+    await comes(session, `window.__imeSeen > ${imeBeforeBg}`, 'answer to Cyrillic select-all in the read-only field');
     await mark(session);
     await key(session, 'c', control, bulgarian.c);
     await clipboard(session, 'kept', 'a read-only field copies its selection with Cyrillic Ctrl+A and Ctrl+C', failures);

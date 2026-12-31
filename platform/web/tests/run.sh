@@ -9,7 +9,7 @@
 # viewport (LIVE_TOUCH=1). WebGL2 plays a chosen set of them on a pull request and all of them in the nightly (LIVE_ALL=1).
 # The real core's gallery and the same live scenarios run a second time with WebGPU turned off (JUI_WEBGL=1 for browser.mjs): the driver
 # falls back to WebGL2 (js/gl.js, #73), on ANGLE's SwiftShader; digests must equal native and the last gallery frame the CPU golden.
-# loading_test.mjs runs on both paths: the canvas is never black while the core loads, and the till's time to its first frame is printed (#668).
+# loading_test.mjs runs on both paths: the canvas is never black while the core loads, and the rounds of the network up to the first frame are counted (#668).
 # image_fit_test.mjs measures a circle in a portrait and a landscape picture for every Image.fit, on WebGPU and WebGL2 (#1155).
 # pictures_test.mjs: js/pictures.js comes with a page's first Image; held back, not there, and there again (#265).
 # idle_test.mjs counts the drawn frames while the mouse moves inside one Button (none), enters the next (one) and the canvas resizes (#868).
