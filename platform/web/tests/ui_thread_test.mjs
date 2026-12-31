@@ -111,6 +111,7 @@ function analyzeTrace(events, name, startMark = `jui-start-${name}`, endMark = `
   const pieces = new Map();
   const counts = new Map();
   const badCalls = [];
+  const badEvaluates = [];
   const pageTasks = [];
   const browserTasks = [];
   let functionCalls = 0;
@@ -136,6 +137,9 @@ function analyzeTrace(events, name, startMark = `jui-start-${name}`, endMark = `
           functionCalls++;
           if (!allowedScripts.has(script)) badCalls.push(label);
         }
+      } else if (child.name === 'EvaluateScript') {
+        const url = child.args?.data?.url;
+        if (url) badEvaluates.push(shortUrl(url));
       }
     }
     pageTasks.push({ labels: [...labels] });
@@ -148,6 +152,7 @@ function analyzeTrace(events, name, startMark = `jui-start-${name}`, endMark = `
     counts,
     functionCalls,
     badCalls: [...new Set(badCalls)],
+    badEvaluates,
     pieces: sortedPieces,
   };
 }
@@ -201,7 +206,8 @@ function workProblems(report) {
   const count = (eventName) => report.counts.get(eventName) ?? 0;
   const problems = [];
   if (report.badCalls.length) problems.push(`disallowed calls: ${report.badCalls.join(', ')}`);
-  for (const forbidden of ['ParseHTML', 'v8.compile', 'MajorGC', 'EvaluateScript']) {
+  if (report.badEvaluates.length) problems.push(`EvaluateScript=${report.badEvaluates.length} (${[...new Set(report.badEvaluates)].join(', ')})`);
+  for (const forbidden of ['ParseHTML', 'v8.compile', 'MajorGC']) {
     if (count(forbidden) > 0) problems.push(`${forbidden}=${count(forbidden)}`);
   }
   if (!report.coverage) {
@@ -415,13 +421,22 @@ async function main() {
 
     for (const name of ['rest', 'drag', 'glide', 'arrival', 'tap']) {
       const problems = seen[name].flatMap((report, index) => workProblems(report).map((problem) => `trial ${index + 1}: ${problem}`));
+      const totals = seen[name].map((report) => report.coverage.totalBlockCount);
+      const maxTotal = Math.max(...totals);
+      const suggestedLimit = Math.min(workBlockLimit, Math.ceil(maxTotal * 1.5));
       const layoutNote = name === 'drag' || name === 'glide'
         ? `; layout limit ${name === 'drag' ? dragLayoutLimit : glideLayoutLimit} (${layoutLimitReason})`
         : '';
-      const detail = problems.join('; ') || `${seen[name].map((report) => `${report.functionCalls} script calls, ${report.coverage.totalBlockCount} blocks (max ${report.coverage.maxBlockCount})`).join(', ')}${layoutNote}`;
+      const budgetNote = `totalBlock=[${totals.join(', ')}] max=${maxTotal} suggestedLimit=${suggestedLimit}`;
+      const detail = problems.length
+        ? `${problems.join('; ')}; ${budgetNote}`
+        : `${seen[name].map((report) => `${report.functionCalls} script calls, ${report.coverage.totalBlockCount} blocks (max ${report.coverage.maxBlockCount})`).join(', ')}; ${budgetNote}${layoutNote}`;
       console.log(`page thread, ${name}: ${detail}`);
       check(`${name}: page thread runs only allowed input/a11y work across ${trials} trials`, problems.length === 0, detail);
     }
+    const scrollTotals = seen.drag.map((report, index) => report.coverage.totalBlockCount + seen.glide[index].coverage.totalBlockCount);
+    const scrollMax = Math.max(...scrollTotals);
+    console.log(`page thread, scroll: totalBlock=[${scrollTotals.join(', ')}] max=${scrollMax} suggestedLimit=${Math.min(workBlockLimit, Math.ceil(scrollMax * 1.5))}`);
 
     await session.send('Page.navigate', { url: `${origin}/planted/index.html?debug${webgl ? '' : '&adapter=swiftshader'}&protocol=protocol.wasm&stream=ui_thread/rows.jsonl` });
     await until(session, 'window.juiReady ? "x" : null', 'planted page');
@@ -461,10 +476,21 @@ async function main() {
     check('self-test: unflagged tap in js/main.js stays under the block-count budget',
       !emptyProblems.some((problem) => problem.startsWith('block count=')), emptyProblems.join('; ') || 'clean');
     for (const name of ['rest', 'drag', 'glide', 'arrival', 'tap']) {
-      const simulated = { name, counts: new Map(), badCalls: [], functionCalls: 0, coverage: plantedReport.coverage };
+      const simulated = { name, counts: new Map(), badCalls: [], badEvaluates: [], functionCalls: 0, coverage: plantedReport.coverage };
       const caught = workProblems(simulated).some((problem) => problem.startsWith('block count='));
       check(`self-test: ${name} rejects the measured 100,000-round loop coverage from js/main.js`, caught, `${plantedReport.coverage.totalBlockCount}`);
     }
+    const evalEvents = (url) => [
+      { name: 'jui-start-eval', pid: 1, tid: 1, ts: 0, dur: 1 },
+      { name: 'RunTask', pid: 1, tid: 1, ph: 'X', ts: 10, dur: 10 },
+      { name: 'EvaluateScript', pid: 1, tid: 1, ph: 'X', ts: 11, dur: 5, args: { data: { url } } },
+      { name: 'jui-end-eval', pid: 1, tid: 1, ts: 30, dur: 1 },
+    ];
+    const emptyEval = { ...analyzeTrace(evalEvents(''), 'eval'), coverage: { totalBlockCount: 1, scriptBlockCount: 0, maxBlockCount: 1, maxBlockLabel: 'inline' } };
+    const urlEval = { ...analyzeTrace(evalEvents('http://127.0.0.1/plain/js/other.js'), 'eval'), coverage: { totalBlockCount: 1, scriptBlockCount: 0, maxBlockCount: 1, maxBlockLabel: 'other' } };
+    check('self-test: EvaluateScript without url is ignored while EvaluateScript with url is rejected',
+      workProblems(emptyEval).length === 0 && workProblems(urlEval).some((problem) => problem.startsWith('EvaluateScript=1 (js/other.js)')),
+      JSON.stringify({ empty: workProblems(emptyEval), url: workProblems(urlEval) }));
 
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter((message) => message.type === "error" || message.type === "rejected"))');
     check('no error or rejected record', errors === '[]', errors);
