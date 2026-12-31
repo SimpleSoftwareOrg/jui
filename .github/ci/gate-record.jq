@@ -6,7 +6,7 @@ def none: if . == "" then null else . end;
 # No groups in these patterns: jq counts from the start of the text for each group of each match.
 def secrets: "(gh[pousr]_|github_pat_|sk-|xox[abprs]-|AKIA|AIza|eyJ)[A-Za-z0-9_.\\-]{12,}|(?i:bearer|basic) [A-Za-z0-9+/=_.\\-]{12,}"
   + "|-----BEGIN[^-]*KEY-----.*|(?<=:)[^/:@\\s]{6,}(?=@)";
-def named: "(?i)\\b[A-Z0-9_]*(?:TOKEN|SECRET|PASSW(?:OR)?D|API_?KEY|CREDENTIAL)[A-Z0-9_]*\\s*[=:]\\s*\\K\\S+";
+def named: "(?i)(?<![A-Za-z0-9_])[A-Z0-9_]*(?:TOKEN|SECRET|PASSW(?:OR)?D|API_?KEY|CREDENTIAL)[A-Z0-9_]*\\s*[=:]\\s*\\K\\S+";
 def clean($cap):
   (if test("[\\x00-\\x08\\x0b-\\x1f\\x7f]") then explode | map(if (. < 32 and . != 9 and . != 10) or . == 127 then 32 else . end) | implode else . end)
   | gsub("(?![ \\n\\t])[\\p{C}\\p{Z}]"; " ") | gsub(secrets; "***") | gsub(named; "***") | gsub("[\\w.+-]+@[\\w-]+\\.[\\w.-]+"; "<mail>")

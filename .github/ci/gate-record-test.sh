@@ -33,7 +33,7 @@ head="$(git -C "$tree" rev-parse HEAD)"
   echo '{"id":"bad","status":"fail","reason":"core/x.c:6: want 3, mail me@example.test"}'
   echo '{"summary":{"total":2}}'; } > "$given/red/results.jsonl"
 echo "the sanitizer says no" > "$given/red/san_report.txt"
-printf 'fuzz: x verdict: crash\npassword: hidden\n' > "$given/x_fuzz/report.txt"
+printf 'fuzz: x verdict: crash\npassword: hidden\n\342\232\240\357\270\217 PASSWORD=hidden\n\303\251PASSWORD=hidden\n' > "$given/x_fuzz/report.txt"
 { echo "tree//a:red $given/red/results.jsonl"; echo "tree//a:x_fuzz $given/x_fuzz/report.txt"; echo "tree//a:lib gen/lib.a"; } > "$given/listing"
 action() { # action KIND FAILED SECOND COMMANDS
   printf '{"Event":{"timestamp":[%s,500000000],"data":{"SpanEnd":{"data":{"ActionExecution":{"execution_kind":%s,"failed":%s,"wall_time_us":7,"name":{"category":"c_compile",' "$3" "$1" "$2"
@@ -50,7 +50,7 @@ meta "the run" ".complete and .exit_code == 3 and .command == \"x API_KEY=***\" 
 meta "the tree" ".commit == \"$head\" and .base_commit == \"$head\" and .branch == \"work\" and .repo == \"some/tree\" and .dirty == false"
 row "every target" targets 'length == 3 and all(.state == "success" and .mode == "linux_san")'
 row "a red test" tests '.[0] | .total == 2 and .passed == 1 and .whole and .san == "the sanitizer says no\n" and .bad == [{id: "bad", status: "fail", reason: "core/x.c:6: want 3, mail <mail>"}]'
-row "a verdict from the first line of the report" verdicts '.[0] | .verdict == "crash" and (.report | contains("password: ***"))'
+row "a verdict from the first line of the report, secrets masked behind any sign" verdicts '.[0] | .verdict == "crash" and (.report | contains("password: ***") and (contains("hidden") | not))'
 row "colliding names keep their reports" verdicts '(.[1] | .kind == "long" and .tries == "2000" and .report == "report of a-b\n") and (.[2] | .verdict == "pass" and (has("report") | not))'
 row "passed before is no failure" verdicts '.[3] | .passed_before == 555 and (has("report") | not)'
 row "the sum of the actions" actions 'length == 1 and (.[0] | .ran == 2 and .cached == 1 and .failed == 1 and .us == 21 and .first == 10.5 and .last == 30.5 and .mode == "linux_san")'
