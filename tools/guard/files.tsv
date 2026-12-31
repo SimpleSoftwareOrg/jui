@@ -131,6 +131,7 @@ tools/scenario/tests/beside_test.sh	sealed
 tools/scenario/tests/changed_variants_test.sh	sealed
 tools/scenario/tests/explore_tools.sh	sealed
 tools/scenario/tests/flip_frame.mjs	sealed
+# keep.c has no BUCK target yet: beside.sh builds it with CC so self_test.sh runs without Buck2 and policy.toml exemptions.
 tools/scenario/tests/keep.c	sealed
 tools/scenario/tests/self_test.sh	sealed
 tools/scenario/tests/unknown_keys_test.sh	sealed

@@ -17,7 +17,7 @@
 enum {
     EXIT_FAILED = 1, EXIT_GONE = 75, EXIT_NO_EXEC = 126, EXIT_NOT_FOUND = 127,
     EXIT_SIGNAL_BASE = 128, MIN_ARGC = 5, FD_FIRST_EXTRA = 3,
-    END_TRIES = 1000, KILL_WAIT_MS = 10, POLL_CAP_MS = 60000,
+    POLL_CAP_MS = 60000,
     MAX_SECONDS = 86400000, MAX_FD = 1048576, MAX_PID = 2147483647,
     STAT_CAP = 511, PATH_CAP = 4096, LINE_CAP = 64
 };
@@ -66,9 +66,9 @@ static bool monotonic_ms(uint64_t *out_ms) {
     return true;
 }
 
-static bool end_process(pid_t target) {
+static bool end_process(pid_t target, int sig_num) {
     if (target <= 1) return false;
-    return kill(target, SIGKILL) == 0 || errno == ESRCH;
+    return kill(target, sig_num) == 0 || errno == ESRCH;
 }
 
 static bool parse_parent(char *text, pid_t *parent_out, char *state_out) {
@@ -84,7 +84,7 @@ static bool parse_parent(char *text, pid_t *parent_out, char *state_out) {
     return true;
 }
 
-static bool check_stat_entry(const char *name, pid_t owner, bool *found_out) {
+static bool check_stat_entry(const char *name, pid_t owner, int sig_num, bool *found_out) {
     int64_t pid_val = 0;
     pid_t parent = 0;
     char state = '\0';
@@ -98,16 +98,17 @@ static bool check_stat_entry(const char *name, pid_t owner, bool *found_out) {
     if (got <= 0) return true;
     stat_buf[got] = '\0';
     if (!parse_parent(stat_buf, &parent, &state) || parent != owner) return true;
+    if (state == 'Z') return true;
     *found_out = true;
-    return state == 'Z' ? true : end_process((pid_t)pid_val);
+    return end_process((pid_t)pid_val, sig_num);
 }
 
-static bool scan_children(pid_t owner, bool *found_out) {
+static bool scan_children(pid_t owner, int sig_num, bool *found_out) {
     DIR *folder = opendir("/proc");
     if (folder == NULL) return false;
     bool all_good = true;
     for (struct dirent *entry = readdir(folder); entry != NULL && all_good; entry = readdir(folder)) {
-        all_good = check_stat_entry(entry->d_name, owner, found_out);
+        all_good = check_stat_entry(entry->d_name, owner, sig_num, found_out);
     }
     (void)closedir(folder);
     return all_good;
@@ -122,22 +123,28 @@ static bool reap_all(bool *empty_out) {
     return true;
 }
 
+static bool wait_one(bool *empty_out) {
+    int status = 0;
+    pid_t got = waitpid(-1, &status, 0);
+    while (got < 0 && errno == EINTR) got = waitpid(-1, &status, 0);
+    if (got < 0 && errno != ECHILD) return false;
+    *empty_out = (got < 0 && errno == ECHILD);
+    return true;
+}
+
 static bool end_all(void) {
     pid_t owner = getpid();
-    int clean = 0;
-    for (int attempt = 0; attempt < END_TRIES; attempt++) {
+    for (;;) {
         bool empty = false;
-        bool found = false;
-        if (!reap_all(&empty) || !scan_children(owner, &found)) return false;
-        if (empty && !found) {
-            clean++;
-            if (clean >= 2) return true;
-            continue;
-        }
-        clean = 0;
-        (void)poll(NULL, 0, KILL_WAIT_MS);
+        if (!reap_all(&empty)) return false;
+        if (empty) return true;
+        bool stopped = false;
+        bool killed = false;
+        if (!scan_children(owner, SIGSTOP, &stopped)) return false;
+        if (!scan_children(owner, SIGKILL, &killed)) return false;
+        if (killed && !wait_one(&empty)) return false;
+        if (empty) return true;
     }
-    return false;
 }
 
 static bool set_fd_flags(int handle, int extra_flags) {

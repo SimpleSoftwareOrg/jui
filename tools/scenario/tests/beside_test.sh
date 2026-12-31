@@ -166,13 +166,21 @@ says "---- three: it was not played to its end; all that it said:"
 sed -i '1i printf 0 > "$work/../.beside/code.two"; printf "0 0" > "$work/../.beside/code.three"' "$SAID/two"
 SELF_TEST_BESIDE=1 judge 1 "self_test: RED: two, three, four, six, seven, eight"
 
-# no process is left: of a step that ends, of a run that ends by a signal, of one that is killed
+# no process is left: of a step that ends, of a step that forks again and again, of a run that ends by a signal, of one that is killed
 cat > "$SAID/two" <<'S'
 sleep 300 & echo $! > "$SAID/pids"
 # these two take a group and a session of their own
 timeout 300 bash -c 'echo "$PPID $$" | tr " " "\n" >> "$SAID/pids"; exec sleep 300' &
 setsid bash -c 'echo $$ >> "$SAID/pids"; sleep 300 & wait' &
 until [ "$(wc -l < "$SAID/pids")" = 4 ]; do sleep 0.05; done
+S
+judge 0 "self_test: ok: 8 steps"
+gone "$SAID/pids"
+cat > "$SAID/two" <<'S'
+rm -f "$SAID/refork_ready"
+mkfifo "$SAID/refork_ready"
+bash -c 'trap "" TERM HUP; echo $$ > "$SAID/pids"; echo go > "$SAID/refork_ready"; while :; do (trap "" TERM HUP; :) & done' &
+read -r _ < "$SAID/refork_ready"
 S
 judge 0 "self_test: ok: 8 steps"
 gone "$SAID/pids"
@@ -221,9 +229,9 @@ int __wrap_kill(pid_t pid, int sig) { (void)pid; (void)sig; sent_count++; return
 int main(void) {
   pid_t bad[] = {0, 1, -1, -300, INT_MIN};
   for (size_t index = 0; index < sizeof(bad) / sizeof(bad[0]); index++) {
-    if (end_process(bad[index]) || sent_count != 0) return 1;
+    if (end_process(bad[index], SIGSTOP) || end_process(bad[index], SIGKILL) || sent_count != 0) return 1;
   }
-  return end_process(300) && sent_count == 1 ? 0 : 1;
+  return end_process(300, SIGSTOP) && end_process(300, SIGKILL) && sent_count == 2 ? 0 : 1;
 }
 S
 "$real_cc" -std=c17 -O2 -Wall -Wextra -Werror -Wl,--wrap=kill -o "$work/pid_unit" "$work/pid_unit.c" 2> "$work/told" || fail "cannot build keep.c pid unit test"
