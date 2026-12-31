@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+here="$(cd "$(dirname "$0")" && pwd)"
 cache="${JUI_RENDER_CACHE:?set JUI_RENDER_CACHE to a cache directory}"
 app_bin="$cache/linux/jui-linux"
 [ -x "$app_bin" ] || { echo "disconnect: missing $app_bin" >&2; exit 1; }
@@ -39,52 +40,7 @@ start_server() {
   local ready_file="$3"
   local accept_file="$4"
   rm -f "$sock" "$ready_file" "$accept_file"
-  python3 -I - "$sock" "$mode" "$ready_file" "$accept_file" <<'PY' &
-import os, socket, sys, time
-
-sock_path, mode, ready_file, accept_file = sys.argv[1:5]
-surface = (
-    b'{"version":"1.0","createSurface":{"surfaceId":"main","components":['
-    b'{"id":"root","component":"Column","children":["title"]},'
-    b'{"id":"title","component":"Text","text":"Ready"}]}}\n'
-)
-
-server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-server.settimeout(10.0)
-server.bind(sock_path)
-server.listen(1)
-with open(ready_file, "w") as handle:
-    handle.write("ready\n")
-try:
-    conn, _ = server.accept()
-except socket.timeout:
-    server.close()
-    sys.exit(1)
-
-conn.settimeout(10.0)
-conn.sendall(surface)
-with open(accept_file, "w") as handle:
-    handle.write("accepted\n")
-
-if mode == "close":
-    time.sleep(0.3)
-    conn.close()
-    server.close()
-    sys.exit(0)
-
-deadline = time.monotonic() + 15.0
-while time.monotonic() < deadline:
-    try:
-        chunk = conn.recv(4096)
-        if not chunk:
-            break
-    except socket.timeout:
-        break
-    except OSError:
-        break
-conn.close()
-server.close()
-PY
+  node "$here/agent_stub.mjs" socket "$sock" "$mode" "$ready_file" "$accept_file" > /dev/null &
   server_pid=$!
   track_pid "$server_pid"
 }
@@ -98,74 +54,7 @@ start_http_server() {
   if [ -n "$replay_file" ]; then
     rm -f "$replay_file"
   fi
-  python3 -I - "$mode" "$port_file" "$accept_file" "$replay_file" <<'PY' &
-import socket, sys, threading, time
-
-mode, port_file, accept_file, replay_file = sys.argv[1:5]
-surface = (
-    b'{"version":"1.0","createSurface":{"surfaceId":"main","components":['
-    b'{"id":"root","component":"Column","children":["title"]},'
-    b'{"id":"title","component":"Text","text":"Ready"}]}}\n'
-)
-
-server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-server.bind(("127.0.0.1", 0))
-server.listen(8)
-port = server.getsockname()[1]
-with open(port_file, "w") as handle:
-    handle.write(f"{port}\n")
-
-held = []
-stop_at = time.monotonic() + 20.0
-
-def handle(conn):
-    conn.settimeout(5.0)
-    try:
-        head = b""
-        while b"\r\n\r\n" not in head and len(head) < 8192:
-            chunk = conn.recv(4096)
-            if not chunk:
-                conn.close()
-                return
-            head += chunk
-        if head.startswith(b"GET "):
-            extra = b"Content-Length: 999999\r\n" if mode == "close" else b"Connection: keep-alive\r\n"
-            response = (
-                b"HTTP/1.1 200 OK\r\n"
-                b"Content-Type: application/x-ndjson\r\n"
-                + extra
-                + b"\r\n"
-            ) + surface
-            conn.sendall(response)
-            with open(accept_file, "w") as flag:
-                flag.write("accepted\n")
-            if mode == "close":
-                time.sleep(0.2)
-                return
-        elif head.startswith(b"POST ") and b"/replay" in head.split(b"\r\n", 1)[0]:
-            if replay_file:
-                with open(replay_file, "w") as flag:
-                    flag.write("replay\n")
-        held.append(conn)
-        while time.monotonic() < stop_at:
-            time.sleep(0.1)
-    except OSError:
-        pass
-    finally:
-        conn.close()
-
-server.settimeout(0.5)
-while time.monotonic() < stop_at:
-    try:
-        conn, _ = server.accept()
-    except socket.timeout:
-        continue
-    except OSError:
-        break
-    threading.Thread(target=handle, args=(conn,), daemon=True).start()
-server.close()
-PY
+  node "$here/agent_stub.mjs" http "$port_file" "$mode" "$accept_file" "$replay_file" > /dev/null &
   server_pid=$!
   track_pid "$server_pid"
 }
@@ -473,12 +362,11 @@ run_case_k() {
   local accepted="$workdir/$signal.accepted"
   local replay_seen="$workdir/$signal.replay"
   local log="$workdir/$signal.log"
-  local reset='import os, signal, sys; [signal.signal(number, signal.SIG_DFL) for number in (signal.SIGINT, signal.SIGHUP, signal.SIGPIPE)]; os.execv(sys.argv[1], sys.argv[1:])'
   local server_pid app_pid port started_ms finished_ms elapsed_ms code=0
   start_http_server hold "$port_file" "$accepted" "$replay_seen"
   wait_for_file "$port_file" "case (k) SIG$signal HTTP server ready"
   port="$(cat "$port_file")"
-  python3 -I -c "$reset" "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" --replay-upload "http://127.0.0.1:$port/gallery/replay" > /dev/null 2> "$log" &
+  env --default-signal=INT,HUP,PIPE "$app_bin" --agent "http://127.0.0.1:$port/gallery.jsonl" --actions "http://127.0.0.1:$port/gallery/actions" --replay-upload "http://127.0.0.1:$port/gallery/replay" > /dev/null 2> "$log" &
   app_pid=$!
   track_pid "$app_pid"
   wait_for_file "$accepted" "case (k) SIG$signal HTTP server accept"
@@ -532,6 +420,44 @@ run_case_l() {
 run_case_k INT
 run_case_k HUP
 run_case_l
+
+bar_of() { # bar_of PICTURE TITLE_ROWS STATUS_ROWS: how much of the status bar's right half has its colour, dark points in it, and points below it that are not background
+  local head
+  head="$(head -n 1 "$1")" # P6 WIDTH HEIGHT 255
+  od -An -v -tu1 -j $((${#head} + 1)) "$1" | awk -v width="$(cut -d' ' -f2 <<< "$head")" -v title="$2" -v status="$3" '
+    function near(value, wanted) { return value >= wanted - 6 && value <= wanted + 6 }
+    function apart(one, two) { return one > two ? one - two : two - one }
+    function point() {
+      if (row >= title + 2 && row < title + status - 2) {
+        dark += red < 120 && green < 120 && blue < 100
+        if (column >= half) filled += near(red, 255) && near(green, 241) && near(blue, 184)
+      }
+      if (row >= below) reds[row, column] = red " " green " " blue
+    }
+    function line_ends() {
+      if (row >= title + 2 && row < title + status - 2) { all += width - half; hits += filled; if (filled >= 0.8 * (width - half)) inked += dark }
+      if (row == below) split(reds[row, width - 8], ground, " ")
+      if (row >= below) for (at = 0; at < width; at++) { split(reds[row, at], one, " "); delete reds[row, at]; kept += apart(one[1], ground[1]) + apart(one[2], ground[2]) + apart(one[3], ground[3]) > 60 }
+      dark = filled = column = 0; row++
+    }
+    BEGIN { half = int(width / 2); below = title + status + 2; row = column = 0 }
+    { for (field = 1; field <= NF; field++) {
+        if (channel == 0) red = $field; else if (channel == 1) green = $field; else { blue = $field; point(); if (++column == width) line_ends() }
+        channel = (channel + 1) % 3
+    } }
+    END { printf "%.3f %d %d\n", all ? hits / all : 0, inked, kept }'
+}
+
+bar_pictures() { # bar_pictures DOWN UP LOG: the bar with its text and the kept screen below it while the agent is away, and no bar afterwards
+  local scale title status down_share down_text kept up_share up_text
+  scale="$(sed -n 's/.*at \([0-9][0-9]*\)\/120,.*/\1/p' "$3" | head -n 1)"
+  [ -n "$scale" ] || { echo "disconnect: case (j) missing scale in app log" >&2; return 1; }
+  title=$((36 * scale / 120)) status=$((28 * scale / 120))
+  read -r down_share down_text kept < <(bar_of "$1" "$title" "$status")
+  read -r up_share up_text _ < <(bar_of "$2" "$title" "$status")
+  echo "disconnect: case (j) scale=$scale/120 title=$title status=$status down_fill=$down_share down_text=$down_text up_fill=$up_share up_text=$up_text kept_content=$kept"
+  awk -v down="$down_share" -v up="$up_share" 'BEGIN { exit !(down >= 0.8 && up <= 0.05) }' && [ "$down_text" -ge 50 ] && [ "$down_text" -le 4000 ] && [ "$up_text" = 0 ] && [ "$kept" -ge 20 ]
+}
 
 run_case_j() {
   local sock="$workdir/bar.sock"
@@ -587,71 +513,7 @@ run_case_j() {
     local srv_log="$6"
     local extra_lines="${7:-0}"
     rm -f "$path" "$ready_file" "$accept_file" "$srv_log"
-    python3 -I - "$path" "$mode" "$ready_file" "$accept_file" "$text" "$extra_lines" > "$srv_log" 2>&1 <<'PY' &
-import json, socket, sys, time
-
-sock_path, mode, ready_file, accept_file, text, extra_lines = sys.argv[1:7]
-if int(extra_lines) > 0:
-    count = int(extra_lines)
-    ids = [f"line{index}" for index in range(count + 1)]
-    components = [{"id": "root", "component": "Column", "children": ids}, {"id": "line0", "component": "Text", "text": text}]
-    components += [{"id": f"line{index}", "component": "Text", "text": f"Row {index}"} for index in range(1, count + 1)]
-else:
-    components = [{"id": "root", "component": "Text", "text": text}]
-surface = (
-    json.dumps({
-        "version": "1.0",
-        "createSurface": {
-            "surfaceId": "main",
-            "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
-        },
-    })
-    + "\n"
-    + json.dumps({
-        "version": "1.0",
-        "updateComponents": {
-            "surfaceId": "main",
-            "components": components,
-        },
-    })
-    + "\n"
-).encode()
-
-server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-server.settimeout(10.0)
-server.bind(sock_path)
-server.listen(1)
-print(f"listening on {sock_path} mode={mode} text={text}", flush=True)
-with open(ready_file, "w") as handle:
-    handle.write("ready\n")
-try:
-    conn, _ = server.accept()
-except socket.timeout:
-    print("accept timed out", flush=True)
-    server.close()
-    sys.exit(1)
-conn.settimeout(10.0)
-conn.sendall(surface)
-print(f"sent surface text={text}", flush=True)
-with open(accept_file, "w") as handle:
-    handle.write("accepted\n")
-if mode == "close":
-    time.sleep(0.3)
-    print("closing connection", flush=True)
-    conn.close()
-    server.close()
-    sys.exit(0)
-deadline = time.monotonic() + 10.0
-while time.monotonic() < deadline:
-    try:
-        if not conn.recv(4096):
-            break
-    except (socket.timeout, OSError):
-        break
-print("done", flush=True)
-conn.close()
-server.close()
-PY
+    node "$here/agent_stub.mjs" socket "$path" "$mode" "$ready_file" "$accept_file" "$text" "$extra_lines" > "$srv_log" 2>&1 &
     server_pid=$!
     track_pid "$server_pid"
   }
@@ -681,85 +543,7 @@ EOF
     dump_logs "$log" "$server2_log"
     exit 1
   fi
-  if ! python3 -I - "$down_shot" "$up_shot" "$log" <<'PY'
-import re, sys
-
-def read_ppm(path):
-    raw = open(path, "rb").read()
-    head, pixels = raw.split(b"\n", 1)
-    _, width, height, _ = head.decode().split()
-    return int(width), int(height), pixels
-
-def read_scale(log_path):
-    text = open(log_path, "r", errors="replace").read()
-    match = re.search(r"at (\d+)/120,", text)
-    if not match:
-        sys.stderr.write("disconnect: case (j) missing scale in app log\n")
-        sys.exit(1)
-    return int(match.group(1))
-
-def is_fill(r, g, b):
-    return abs(r - 255) <= 6 and abs(g - 241) <= 6 and abs(b - 184) <= 6
-
-def is_ink(r, g, b):
-    return r < 120 and g < 120 and b < 100
-
-def measure_bar(path, title_rows, status_rows):
-    width, height, pixels = read_ppm(path)
-    top = min(title_rows + 2, height)
-    bottom = min(title_rows + status_rows - 2, height)
-    fill_hits = 0
-    fill_total = 0
-    text_hits = 0
-    for y in range(top, bottom):
-        row_fill = 0
-        row_total = 0
-        for x in range(width // 2, width):
-            idx = (y * width + x) * 3
-            if is_fill(pixels[idx], pixels[idx + 1], pixels[idx + 2]):
-                row_fill += 1
-            row_total += 1
-        fill_hits += row_fill
-        fill_total += row_total
-        if row_total and row_fill / row_total >= 0.8:
-            for x in range(width):
-                idx = (y * width + x) * 3
-                if is_ink(pixels[idx], pixels[idx + 1], pixels[idx + 2]):
-                    text_hits += 1
-    share = fill_hits / fill_total if fill_total else 0.0
-    return share, text_hits
-
-def count_content_below(path, content_top):
-    width, height, pixels = read_ppm(path)
-    if content_top >= height:
-        return 0, width, height, pixels[0], pixels[1], pixels[2]
-    bg_idx = (min(height - 1, content_top) * width + max(0, width - 8)) * 3
-    br, bg, bb = pixels[bg_idx], pixels[bg_idx + 1], pixels[bg_idx + 2]
-    diff = 0
-    for y in range(content_top, height):
-        for x in range(width):
-            idx = (y * width + x) * 3
-            if abs(pixels[idx] - br) + abs(pixels[idx + 1] - bg) + abs(pixels[idx + 2] - bb) > 60:
-                diff += 1
-    return diff, width, height, br, bg, bb
-
-scale = read_scale(sys.argv[3])
-title_rows = 36 * scale // 120
-status_rows = 28 * scale // 120
-content_top = title_rows + status_rows + 2
-down_share, down_text = measure_bar(sys.argv[1], title_rows, status_rows)
-up_share, up_text = measure_bar(sys.argv[2], title_rows, status_rows)
-kept_pixels, down_width, down_height, bg_r, bg_g, bg_b = count_content_below(sys.argv[1], content_top)
-print(f"disconnect: case (j) scale={scale}/120 title={title_rows} status={status_rows} down_fill={down_share:.3f} down_text={down_text} up_fill={up_share:.3f} up_text={up_text} kept_content={kept_pixels}")
-print(f"disconnect: case (j) down below-bar region x=0..{down_width - 1} y={content_top}..{down_height - 1} background=({bg_r},{bg_g},{bg_b}) non_background_pixels={kept_pixels}")
-if down_share < 0.8 or up_share > 0.05:
-    sys.exit(1)
-if down_text < 50 or down_text > 4000 or up_text != 0:
-    sys.exit(1)
-if kept_pixels < 20:
-    sys.exit(1)
-PY
-  then
+  if ! bar_pictures "$down_shot" "$up_shot" "$log"; then
     dump_logs "$log" "$server2_log"
     exit 1
   fi

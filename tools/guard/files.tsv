@@ -31,9 +31,8 @@ gate	judge
 platform/android/fonts_check.sh	sealed
 platform/android/vulkan/host.sh	sealed
 platform/android/vulkan/host_cycles.c	sealed
-platform/linux/atspi/tests/live.py	sealed
-platform/linux/atspi/tests/live_covered.py	sealed
-platform/linux/atspi/tests/live_value.py	sealed
+platform/linux/agent_stub.mjs	sealed
+platform/linux/atspi/tests/live.sh	sealed
 platform/linux/budget.sh	sealed
 platform/linux/build.sh	sealed
 platform/linux/desktop_log.sh	sealed

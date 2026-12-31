@@ -570,9 +570,8 @@ jobs:
           VULKAN_INCLUDE: /usr/include
           JUI_NATIVE_TIMING: ${{ runner.temp }}/budget/native_frame.json
           JUI_ATSPI_CHECK: "1"
-          PYTHON: /usr/bin/python3
         run: |
-          .github/ci/apt.sh weston xvfb libxkbcommon0 xkb-data at-spi2-core dbus-daemon dbus-bin python3-gi gir1.2-atspi-2.0
+          .github/ci/apt.sh weston xvfb libxkbcommon0 xkb-data at-spi2-core dbus-daemon dbus-bin
           platform/linux/build.sh
           mkdir -p "$RUNNER_TEMP/budget"
           platform/linux/smoke.sh
