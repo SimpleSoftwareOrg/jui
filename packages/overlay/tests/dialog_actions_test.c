@@ -124,31 +124,24 @@ static void start_page(uint32_t width, uint32_t height, uint32_t scale) {
     set_preferences(scale);
 }
 
-static void add_basic(uint32_t slot, const char *type) {
+static void add_component(uint32_t slot, uint32_t catalog, uint32_t type, const char *name) {
     char identifier[4];
     uint32_t length = put_id(slot, identifier);
     RecordsWriter writer;
     RecordsComponent *component = begin_record(&writer, records_kind_component);
     component->surface = test_surface;
     component->component = slot;
-    component->catalog = 0;
-    component->type = RECORDS_NONE;
+    component->catalog = catalog;
+    component->type = type;
     component->component_id = records_writer_tail(&writer, identifier, length);
-    component->type_name = tail_text(&writer, type);
+    if (name != 0) {
+        component->type_name = tail_text(&writer, name);
+    }
     apply_record(&writer);
 }
 
-static void add_overlay(uint32_t slot, uint32_t type) {
-    char identifier[4];
-    uint32_t length = put_id(slot, identifier);
-    RecordsWriter writer;
-    RecordsComponent *component = begin_record(&writer, records_kind_component);
-    component->surface = test_surface;
-    component->component = slot;
-    component->catalog = test_overlay_slot;
-    component->type = type;
-    component->component_id = records_writer_tail(&writer, identifier, length);
-    apply_record(&writer);
+static void add_basic(uint32_t slot, const char *type) {
+    add_component(slot, 0, RECORDS_NONE, type);
 }
 
 static void set_property_text(uint32_t slot, uint32_t key, const char *key_name, const char *text) {
@@ -230,20 +223,26 @@ static void attach_root(uint32_t slot) {
     }
 }
 
-static void add_dialog(uint32_t slot, const char *title, const uint32_t *kids, uint32_t count) {
+static void add_overlay(uint32_t slot, uint32_t kind, const char *title) {
     attach_root(slot);
-    add_overlay(slot, test_dialog_kind);
+    add_component(slot, test_overlay_slot, kind, 0);
     set_property_text(slot, test_dialog_title_slot, 0, title);
     set_property_flag(slot, test_dialog_open_slot, true);
+}
+
+static void add_dialog(uint32_t slot, const char *title, const uint32_t *kids, uint32_t count) {
+    add_overlay(slot, test_dialog_kind, title);
     set_children(slot, kids, count);
 }
 
 static void add_sheet(uint32_t slot, const char *title, const uint32_t *kids, uint32_t count) {
-    attach_root(slot);
-    add_overlay(slot, test_sheet_kind);
-    set_property_text(slot, test_dialog_title_slot, 0, title);
-    set_property_flag(slot, test_dialog_open_slot, true);
+    add_overlay(slot, test_sheet_kind, title);
     set_children(slot, kids, count);
+}
+
+static void add_two_buttons(const char *first, const char *second) {
+    add_button(test_first_button, test_label_first, first, "keep");
+    add_button(test_second_button, test_label_second, second, "close");
 }
 
 static uint32_t node_of(uint32_t slot) {
@@ -309,8 +308,7 @@ static void two_bodies_before_buttons_share_one_line(ctest_t *test) {
     add_dialog(test_dialog_slot, "Pay", kids, 4);
     add_text(test_body_text, "Line");
     add_text(test_more_text, "A line of words that takes the whole width of the dialog so the old row cannot hold it.");
-    add_button(test_first_button, test_label_first, "Keep open", "keep");
-    add_button(test_second_button, test_label_second, "Close anyway", "close");
+    add_two_buttons("Keep open", "Close anyway");
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, sdk_top(point_of(test_first_button)), sdk_top(point_of(test_second_button)));
     CHECK(test, sdk_left(point_of(test_first_button)) < sdk_left(point_of(test_second_button)));
@@ -322,8 +320,7 @@ static void only_buttons_are_actions_without_body(ctest_t *test) {
     uint32_t kids[] = {test_first_button, test_second_button};
     start_page(test_wide, test_tall, 100);
     add_dialog(test_dialog_slot, "", kids, 2);
-    add_button(test_first_button, test_label_first, "Keep open", "keep");
-    add_button(test_second_button, test_label_second, "Close anyway", "close");
+    add_two_buttons("Keep open", "Close anyway");
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, sdk_top(point_of(test_first_button)), sdk_top(point_of(test_second_button)));
     uint32_t padding = sdk_token(sdk_token_card_padding);
@@ -364,8 +361,7 @@ static void hidden_child_at_end_does_not_cut_actions(ctest_t *test) {
     start_page(test_wide, test_tall, 100);
     add_dialog(test_dialog_slot, "Pay", kids, 4);
     add_text(test_body_text, "Line");
-    add_button(test_first_button, test_label_first, "Keep open", "keep");
-    add_button(test_second_button, test_label_second, "Close anyway", "close");
+    add_two_buttons("Keep open", "Close anyway");
     add_sheet(test_hidden_slot, "", 0, 0);
     set_property_flag(test_hidden_slot, test_dialog_open_slot, false);
     jui_engine_frame(&engine);
@@ -380,8 +376,7 @@ static void pending_child_at_end_does_not_cut_actions(ctest_t *test) {
     start_page(test_wide, test_tall, 100);
     add_dialog(test_dialog_slot, "Pay", kids, 4);
     add_text(test_body_text, "Line");
-    add_button(test_first_button, test_label_first, "Keep open", "keep");
-    add_button(test_second_button, test_label_second, "Close anyway", "close");
+    add_two_buttons("Keep open", "Close anyway");
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, sdk_top(point_of(test_first_button)), sdk_top(point_of(test_second_button)));
 }
@@ -391,11 +386,9 @@ static void narrow_large_text_stacks_long_buttons(ctest_t *test) {
     start_page(test_phone - 70, test_tall, 200);
     add_dialog(test_dialog_slot, "Pay", kids, 3);
     add_text(test_body_text, "Choose one");
-    add_button(test_first_button, test_label_first, "Keep this order open for the guest", "keep");
-    add_button(test_second_button, test_label_second, "Close the order and print the bill", "close");
+    add_two_buttons("Keep this order open for the guest", "Close the order and print the bill");
     jui_engine_frame(&engine);
     CHECK(test, sdk_top(point_of(test_first_button)) < sdk_top(point_of(test_second_button)));
-    CHECK(test, sdk_left(point_of(test_first_button)) >= 0);
     CHECK(test, right_of(test_first_button) <= test_phone - 70);
     CHECK(test, right_of(test_second_button) <= test_phone - 70);
     CHECK_EQ_U64(test, right_of(test_first_button), right_of(test_second_button));
@@ -427,9 +420,7 @@ static void add_long_body(uint32_t *body_kids) {
 }
 
 static bool buttons_inside_window(void) {
-    bool first = sdk_top(point_of(test_first_button)) >= 0 && bottom_of(test_first_button) <= 300;
-    bool second = sdk_top(point_of(test_second_button)) >= 0 && bottom_of(test_second_button) <= 300;
-    return first && second;
+    return bottom_of(test_first_button) <= 300 && bottom_of(test_second_button) <= 300;
 }
 
 static void low_window_scrolls_body_and_keeps_buttons(ctest_t *test) {
@@ -439,8 +430,7 @@ static void low_window_scrolls_body_and_keeps_buttons(ctest_t *test) {
     add_dialog(test_dialog_slot, "Pay", kids, 3);
     add_long_body(body_kids);
     add_column(test_body_slot, body_kids, 12);
-    add_button(test_first_button, test_label_first, "Keep", "keep");
-    add_button(test_second_button, test_label_second, "Close", "close");
+    add_two_buttons("Keep", "Close");
     jui_engine_frame(&engine);
     uint32_t body = node_of(test_body_slot);
     const JuiScroll *before = jui_frame_scroll_of(&engine.frame, body);
@@ -461,8 +451,7 @@ static void long_first_part_gives_way_to_the_parts_below(ctest_t *test) {
     add_long_body(body_kids);
     add_column(test_body_slot, body_kids, 12);
     add_text(test_more_text, "Change");
-    add_button(test_first_button, test_label_first, "Keep", "keep");
-    add_button(test_second_button, test_label_second, "Close", "close");
+    add_two_buttons("Keep", "Close");
     jui_engine_frame(&engine);
     const JuiScroll *body = jui_frame_scroll_of(&engine.frame, node_of(test_body_slot));
     CHECK(test, body != 0 && jui_scroll_limit(body) > 0);
@@ -478,8 +467,7 @@ static void sheet_actions_follow_the_same_rule(ctest_t *test) {
     add_sheet(test_dialog_slot, "Pay", kids, 4);
     add_text(test_body_text, "Line");
     add_text(test_more_text, "A line of words that takes the whole width of the sheet so the old row cannot hold it.");
-    add_button(test_first_button, test_label_first, "Keep open", "keep");
-    add_button(test_second_button, test_label_second, "Close anyway", "close");
+    add_two_buttons("Keep open", "Close anyway");
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, sdk_top(point_of(test_first_button)), sdk_top(point_of(test_second_button)));
     CHECK(test, sdk_left(point_of(test_first_button)) < sdk_left(point_of(test_second_button)));
@@ -490,8 +478,7 @@ static void sheet_of_buttons_alone_is_a_list(ctest_t *test) {
     uint32_t kids[] = {test_first_button, test_second_button};
     start_page(test_wide, test_tall, 100);
     add_sheet(test_dialog_slot, "Order", kids, 2);
-    add_button(test_first_button, test_label_first, "Pay", "keep");
-    add_button(test_second_button, test_label_second, "Split the bill", "close");
+    add_two_buttons("Pay", "Split the bill");
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, sdk_left(point_of(test_first_button)), sdk_left(point_of(test_second_button)));
     CHECK_EQ_U64(test, sdk_width(size_of(test_first_button)), sdk_width(size_of(test_second_button)));
