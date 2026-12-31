@@ -147,7 +147,7 @@ static uint32_t row_after(const JuiTables *tables, uint32_t row, uint32_t surfac
 static uint32_t row_now(const JuiEngine *engine, uint32_t row, uint32_t gone) {
     const JuiTables *tables = &engine->tables;
     uint32_t surface = row < jui_row_cap ? jui_component_surface(tables, row) : engine->surface;
-    if (surface == engine->surface) {
+    if (surface == engine->surface || surface == jui_row_none) {
         return row;
     }
     uint32_t next = row_after(tables, row, engine->surface);
