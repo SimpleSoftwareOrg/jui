@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { ownTimers, time } from './own_timers.mjs';
 
 globalThis.self = { document: {} };
 const { flag, roles } = await import('../js/main.js');
@@ -84,14 +85,11 @@ function encodeNodes(nodes) {
 }
 
 {
-  let fakeNow = 0;
-  let tickCost = 0;
-  let timers = [];
+  const timers = ownTimers();
+  let tickCost = 0; // the time that writing one attribute takes
+  let written = 0;
   let created = 0;
   let watchers = 0;
-  const realNow = performance.now.bind(performance);
-  const realSetTimeout = globalThis.setTimeout;
-  const realClearTimeout = globalThis.clearTimeout;
   const realDocument = globalThis.document;
   const realCloseWatcher = globalThis.CloseWatcher;
   const realGetSelection = globalThis.getSelection;
@@ -120,7 +118,7 @@ function encodeNodes(nodes) {
       dispatch(type, event = {}) {
         for (const { fn } of [...(listeners.get(type) || [])]) fn({ target: node, preventDefault() {}, stopPropagation() {}, ...event });
       },
-      setAttribute(name, value) { fakeNow += tickCost; attrs.set(name, String(value)); },
+      setAttribute(name, value) { written += 1; time.now += tickCost; attrs.set(name, String(value)); },
       getAttribute(name) { return attrs.has(name) ? attrs.get(name) : null; },
       hasAttribute(name) { return attrs.has(name); },
       removeAttribute(name) { attrs.delete(name); },
@@ -194,14 +192,7 @@ function encodeNodes(nodes) {
     return node;
   }
 
-  let nextTimerId = 1;
-  performance.now = () => fakeNow;
-  globalThis.setTimeout = (fn, wait) => {
-    const id = nextTimerId++;
-    timers.push({ id, fn, wait });
-    return id;
-  };
-  globalThis.clearTimeout = (id) => { timers = timers.filter((entry) => entry.id !== id); };
+  timers.install();
   globalThis.CloseWatcher = class FakeWatcher {
     constructor() { watchers++; }
     destroy() { watchers--; }
@@ -256,21 +247,14 @@ function encodeNodes(nodes) {
     gone.dispatch('input');
     assert.deepEqual([sent.length, values.length], [0, 0], 'events on a removed node never reach the core');
 
-    tickCost = 0.8;
-    fakeNow = 0;
+    tickCost = 0.75;
     const bulk = Array.from({ length: 20 }, (_, index) => makeRow(100 + index));
     a11y2.apply({ nodes: bulk, focused: 0, covered: false });
     const firstChunkCount = hostRef.children.filter((el) => Number(el.dataset.id) >= 100).length;
     assert.ok(firstChunkCount > 0 && firstChunkCount < 20, `expected chunked apply, got ${firstChunkCount} of 20`);
-    let maxChunkMs = 0;
-    for (let guard = 0; guard < 100 && timers.length; guard++) {
-      const due = timers.splice(0);
-      const start = fakeNow;
-      due.forEach(({ fn }) => fn());
-      maxChunkMs = Math.max(maxChunkMs, fakeNow - start);
-    }
-    assert.ok(maxChunkMs <= 4, `expected each chunk <= 4 ms, saw ${maxChunkMs.toFixed(2)} ms`);
-    assert.equal(timers.length, 0, 'no timer left once chunked updates drain');
+    let most = 0;
+    for (let before = written; timers.next(); before = written) most = Math.max(most, written - before);
+    assert.ok(most > 0 && most <= 4, `4 attributes are the 2 ms of a chunk: one wrote ${most}`);
     assert.equal(hostRef.children.filter((el) => Number(el.dataset.id) >= 100).length, 20);
 
     tickCost = 0;
@@ -300,21 +284,21 @@ function encodeNodes(nodes) {
     assert.ok(watchers > 0, 'CloseWatcher is armed immediately for dialog while moving');
     assert.ok(findNode(204), 'menuitem is applied immediately while moving');
     assert.equal(findNode(201), null, 'non-urgent row is deferred while moving');
-    assert.deepEqual(timers.map(({ wait }) => wait), [100], 'while moving the rest waits until nothing has moved for 100 ms');
+    assert.deepEqual(timers.left(), [100], 'while moving the rest waits until nothing has moved for 100 ms');
 
     for (let step = 1; step <= 10; step++) {
       a11y2.apply({ nodes: [makeRow(201, 201, 'Deferred', 10 + step)], focused: 202, covered: false });
     }
     const createdWhileMoving = created;
-    assert.deepEqual(timers.map(({ wait }) => wait), [100], 'each move puts the rest off anew, with one timer');
+    assert.deepEqual(timers.left(), [100], 'each move puts the rest off anew, with one timer');
     // The finger rests on the page: the mirror catches up without its being lifted, and the next move holds it again.
-    timers.splice(0).forEach(({ fn }) => fn());
+    timers.run(100);
     assert.equal(findNode(201)?.style.top, '20px', 'under a finger that rests the row lands at its place');
     a11y2.apply({ nodes: [makeRow(201, 201, 'Deferred', 25)], focused: 202, covered: false });
     assert.equal(findNode(201)?.style.top, '20px', 'the finger moves on: the row waits again');
     a11y2.apply({ nodes: [makeRow(201, 201, 'Deferred', 20)], focused: 202, covered: false });
     a11y2.setMoving(false);
-    while (timers.length) timers.splice(0).forEach(({ fn }) => fn());
+    while (timers.next());
     assert.equal(findNode(2), null, 'deferred removed row leaves the DOM after moving ends');
     assert.equal(findNode(201)?.style.top, '20px', 'coalesced deferred row lands at final rect');
     assert.equal(createdWhileMoving, createdBefore + 3, 'non-urgent deferred rows are not built while moving');
@@ -338,12 +322,12 @@ function encodeNodes(nodes) {
     ], focused: 202, covered: false });
     a11y2.apply({ nodes: [{ ...makeRow(400), flags: flag.removed }], focused: 202, covered: false });
     a11y2.setMoving(false);
-    while (timers.length) timers.splice(0).forEach(({ fn }) => fn());
+    while (timers.next());
     assert.equal(findNode(400), null, 'removed deferred parent stays gone');
     assert.equal(findNode(401), null, 'child of removed deferred parent is dropped from pending');
 
     // Fault 2: removing a mounted parent drops pending descendants, chains, DOM-subtree descendants, and same-batch children.
-    const flushTimers = () => { while (timers.length) timers.splice(0).forEach(({ fn }) => fn()); };
+    const flushTimers = () => { while (timers.next()); };
     a11y2.apply({ nodes: [
       makeRow(500, 500, 'MountedP', 10),
       { id: 505, parent: 500, order: 0, role: buttonRole, flags: flag.focusable, rect: [0, 10, 100, 20], position: [], name: 'MountedG', value: '', description: '' },
@@ -393,8 +377,7 @@ function encodeNodes(nodes) {
       assert.equal(findNode(type === 'keydown' ? 700 : 750), null, `${type} without focus keeps drag/glide deferral active`);
       a11y2.setMoving(false);
       flushTimers();
-      tickCost = 0.8;
-      fakeNow = 0;
+      tickCost = 0.75;
       const base = type === 'keydown' ? 800 : 850;
       a11y2.apply({ nodes: Array.from({ length: 20 }, (_, index) => makeRow(base + index)), focused: 202, covered: false });
       const mountedNow = hostRef.children.filter((el) => { const num = Number(el.dataset.id); return num >= base && num < base + 20; }).length;
@@ -519,17 +502,16 @@ function encodeNodes(nodes) {
     assert.equal(findNode(947).style.left, '20px', 'child reparented to another parent is placed relative to new parent');
 
     // Review fault 2: setMoving(true) cancels an already-scheduled chunkTimer; also release grace wait cancels when glide starts.
-    tickCost = 0.8;
-    fakeNow = 0;
+    tickCost = 0.75;
     const cancelBatch = Array.from({ length: 15 }, (_, index) => makeRow(1100 + index));
     a11y2.apply({ nodes: cancelBatch, focused: 202, covered: false });
-    assert.ok(timers.length > 0, 'chunkTimer is scheduled after partial drain');
+    assert.ok(timers.left().length > 0, 'chunkTimer is scheduled after partial drain');
     a11y2.setMoving(true);
-    assert.deepEqual(timers.map(({ wait }) => wait), [100], 'setMoving(true) puts the pending chunk off');
+    assert.deepEqual(timers.left(), [100], 'setMoving(true) puts the pending chunk off');
     a11y2.setMoving(false, 64);
-    assert.equal(timers.length, 1, 'setMoving(false, 64) schedules delayed drain');
+    assert.equal(timers.left().length, 1, 'setMoving(false, 64) schedules delayed drain');
     a11y2.setMoving(true);
-    assert.deepEqual(timers.map(({ wait }) => wait), [100], 'a glide that starts within the grace time puts the drain off');
+    assert.deepEqual(timers.left(), [100], 'a glide that starts within the grace time puts the drain off');
     tickCost = 0;
     a11y2.setMoving(false);
     flushTimers();
@@ -568,7 +550,7 @@ function encodeNodes(nodes) {
     assert.match(hostRef.style.cssText, /contain:strict/, 'a11y host enables contain:strict');
 
     a11y2.destroy();
-    assert.equal(timers.length, 0, 'destroy clears pending chunk timer');
+    assert.equal(timers.left().length, 0, 'destroy clears pending chunk timer');
 
     // Review fault 2 (round 4): resetBox() invalidates cached box without setting hostDirty; alignHost must still follow scroll/resize.
     let boxY = 200;
@@ -631,14 +613,12 @@ function encodeNodes(nodes) {
     assert.equal(placed, 1, 'clearing flag.focused calls editor.place');
     a11y4.destroy();
   } finally {
-    performance.now = realNow;
-    globalThis.setTimeout = realSetTimeout;
-    globalThis.clearTimeout = realClearTimeout;
+    timers.restore();
     globalThis.document = realDocument;
     globalThis.CloseWatcher = realCloseWatcher;
     globalThis.getSelection = realGetSelection;
     globalThis.self = realSelf;
     globalThis.matchMedia = realMatchMedia;
   }
-  console.log('ok   a11y updates chunk under 4 ms, defer while moving except focus/dialog/removals, and guard gone nodes');
+  console.log('ok   a11y updates come in chunks of at most 4 attributes, defer while moving except focus/dialog/removals, and guard gone nodes');
 }
