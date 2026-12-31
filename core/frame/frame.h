@@ -400,6 +400,8 @@ typedef struct {
     uint64_t action_digest[jui_action_digest_cap];
     uint32_t action_count;
     uint32_t lost_acts;
+    JuiSent sent[jui_sent_cap];
+    uint32_t sent_next;
     uint32_t say_next;
     uint32_t protocol_sequence;
     uint32_t answered;

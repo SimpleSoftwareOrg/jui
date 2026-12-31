@@ -271,7 +271,74 @@ static void a_button_that_went_with_its_page_says_nothing(ctest_t *test) {
     quiet(test);
 }
 
+static void feed_only(void) {
+    uint32_t done = 0;
+    while (done < used) {
+        uint32_t taken = protocol_feed(&protocol, (const uint8_t *)input + done, used - done);
+        if (taken == 0) {
+            break;
+        }
+        done += taken;
+    }
+    used = 0;
+}
+
+static uint32_t agent_gets(const char *name) {
+    JuiBytes out = jui_engine_outbox(&engine);
+    (void)protocol_receive(&protocol, out.bytes, out.length);
+    jui_engine_outbox_clear(&engine);
+    uint32_t length = 0;
+    const uint8_t *json = protocol_json(&protocol, &length);
+    uint32_t size = (uint32_t)strlen(name);
+    uint32_t count = 0;
+    for (uint32_t i = 0; i + size <= length; i++) {
+        count += memcmp(json + i, name, size) == 0 ? 1 : 0;
+    }
+    protocol_json_drained(&protocol, length);
+    return count;
+}
+
+static void taps_cross(const Page *next, uint32_t taps) {
+    start();
+    uint32_t top = button_top();
+    for (uint32_t i = 0; i < taps; i++) {
+        tap(top, frame_us);
+    }
+    put_page(next);
+    put_gone(first.surface);
+    feed_only();
+}
+
+static void a_tap_that_crosses_the_new_page_on_its_way_is_sent_from_there(ctest_t *test) {
+    static const Page next = {"two", "Button", "shifts", "go_shifts", true};
+    for (uint32_t taps = 1; taps <= halves; taps++) {
+        taps_cross(&next, taps);
+        CHECK_EQ_U64(test, agent_gets("go_shifts"), 0);
+        hand_over();
+        CHECK_EQ_U64(test, sent("go_shifts"), taps);
+        CHECK_EQ_U64(test, agent_gets("\"surfaceId\":\"two\""), taps);
+        hand_over();
+        step(frame_us);
+        CHECK_EQ_U64(test, sent("go_shifts"), 0);
+        quiet(test);
+    }
+}
+
+static void a_tap_that_crosses_another_page_is_not_sent(ctest_t *test) {
+    static const Page next[] = {{"two", "Button", "pay", "go_pay", false}, {"two", "Button", "shifts", "go_pay", false}, {"two", "CheckBox", "shifts", "none", false}};
+    for (uint32_t i = 0; i < sizeof next / sizeof next[0]; i++) {
+        taps_cross(&next[i], 1);
+        CHECK_EQ_U64(test, agent_gets("go_shifts"), 0);
+        hand_over();
+        step(frame_us);
+        CHECK_EQ_U64(test, sent("go_"), 0);
+        quiet(test);
+    }
+}
+
 CTEST_SUITE("page_replaced",
+            {"a_tap_that_crosses_the_new_page_on_its_way_is_sent_from_there", a_tap_that_crosses_the_new_page_on_its_way_is_sent_from_there},
+            {"a_tap_that_crosses_another_page_is_not_sent", a_tap_that_crosses_another_page_is_not_sent},
             {"the_same_button_of_the_next_page_takes_the_tap", the_same_button_of_the_next_page_takes_the_tap},
             {"a_finger_that_rests_while_the_page_is_replaced_still_counts", a_finger_that_rests_while_the_page_is_replaced_still_counts},
             {"a_lift_between_the_new_page_and_the_end_of_the_old_one_counts", a_lift_between_the_new_page_and_the_end_of_the_old_one_counts},

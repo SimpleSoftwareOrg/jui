@@ -201,12 +201,12 @@ static void a_press_after_a_restart_is_told_before_the_new_page(ctest_t *test) {
     put((Press){7, old, 0});
     put((Press){8, old, 0});
     CHECK(test, hand_over());
-    CHECK_EQ_U64(test, lost_told(), 1);
+    CHECK_EQ_U64(test, lost_told(), 2);
     CHECK_EQ_U64(test, capture.json_used, 0);
     harness_run(&protocol, NEW_PAGE, 0, &capture);
     put((Press){9, old + delete_records, 0});
     CHECK(test, hand_over());
-    CHECK_EQ_U64(test, lost_told(), 2);
+    CHECK_EQ_U64(test, lost_told(), 3);
     CHECK_EQ_U64(test, capture.json_used, 0);
 }
 
@@ -223,6 +223,55 @@ static void a_lost_press_waits_for_the_end_of_a_message(ctest_t *test) {
     CHECK_EQ_U64(test, protocol.errors, 0);
     harness_run(&protocol, NEW_GONE, 0, &capture);
     CHECK_EQ_U64(test, lost_told(), 1);
+}
+
+static uint32_t told_input(uint32_t place) {
+    const uint8_t *bytes = harness_records(&capture);
+    uint32_t left = place;
+    uint32_t size = records_check(bytes, capture.records_used);
+    for (uint32_t at = 0; size > 0; size = records_check(bytes + at, capture.records_used - at)) {
+        RecordsError error = {.code = 0};
+        memcpy(&error, bytes + at, size < sizeof error ? size : sizeof error);
+        bool lost = error.header.kind == records_kind_error && error.code == records_code_act_lost;
+        if (lost && left == 0) {
+            return error.header.cause;
+        }
+        left -= lost ? 1 : 0;
+        at += size;
+    }
+    return UINT32_MAX;
+}
+
+static void a_lost_press_is_told_with_its_own_number(ctest_t *test) {
+    open_with(OLD_PAGE);
+    uint32_t old = core_saw();
+    harness_run(&protocol, OLD_GONE NEW_PAGE, 0, &capture);
+    harness_feed(&protocol, (const uint8_t *)HALF, sizeof HALF - 1, &capture);
+    put((Press){7, old, 0});
+    put((Press){9, old, 0});
+    CHECK(test, hand_over());
+    harness_feed(&protocol, (const uint8_t *)HALF_REST, sizeof HALF_REST - 1, &capture);
+    CHECK_EQ_U64(test, lost_told(), 2);
+    CHECK_EQ_U64(test, told_input(0), 7);
+    CHECK_EQ_U64(test, told_input(1), 9);
+    CHECK(test, protocol_act_lost(&protocol));
+    harness_drain(&protocol, &capture);
+    CHECK_EQ_U64(test, told_input(2), 0);
+}
+
+static void more_lost_presses_than_can_be_kept_are_told_without_a_number(ctest_t *test) {
+    open_with(OLD_PAGE);
+    uint32_t old = core_saw();
+    harness_run(&protocol, OLD_GONE NEW_PAGE, 0, &capture);
+    harness_feed(&protocol, (const uint8_t *)HALF, sizeof HALF - 1, &capture);
+    for (uint32_t i = 0; i < protocol_unsent_cap + 2; i++) {
+        put((Press){i + 1, old, 0});
+        CHECK(test, hand_over());
+    }
+    harness_feed(&protocol, (const uint8_t *)HALF_REST, sizeof HALF_REST - 1, &capture);
+    CHECK_EQ_U64(test, lost_told(), protocol_unsent_cap + 1);
+    CHECK_EQ_U64(test, told_input(protocol_unsent_cap - 1), protocol_unsent_cap);
+    CHECK_EQ_U64(test, told_input(protocol_unsent_cap), 0);
 }
 
 static void a_press_on_a_page_that_stands_outlives_the_others(ctest_t *test) {
@@ -373,4 +422,6 @@ CTEST_SUITE("press",
             {"a_press_on_a_deleted_page_is_no_press_on_the_new_one", a_press_on_a_deleted_page_is_no_press_on_the_new_one},
             {"a_press_after_a_restart_is_told_before_the_new_page", a_press_after_a_restart_is_told_before_the_new_page},
             {"a_lost_press_waits_for_the_end_of_a_message", a_lost_press_waits_for_the_end_of_a_message},
+            {"a_lost_press_is_told_with_its_own_number", a_lost_press_is_told_with_its_own_number},
+            {"more_lost_presses_than_can_be_kept_are_told_without_a_number", more_lost_presses_than_can_be_kept_are_told_without_a_number},
             {"a_press_on_a_page_that_stands_outlives_the_others", a_press_on_a_page_that_stands_outlives_the_others})

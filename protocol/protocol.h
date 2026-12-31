@@ -14,6 +14,7 @@ enum {
     protocol_json_outbox_bytes = 49152,
     protocol_answer_cap = 1024,
     protocol_told_bytes = 64,
+    protocol_unsent_cap = 8,
     protocol_error_line_bytes = 4096,
     protocol_id_cap = 255,
     protocol_id_room = 256,
@@ -377,6 +378,8 @@ typedef struct {
     bool numbered;
     bool sent;
     bool lost;
+    uint32_t unsent_count;
+    uint32_t unsent[protocol_unsent_cap];
 } ProtocolPress;
 
 typedef struct {

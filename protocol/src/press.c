@@ -20,13 +20,22 @@ bool page_gone(const Protocol *protocol, uint32_t surface, uint32_t seen) {
     return surface < records_cap_surface && now - seen > now - protocol->surfaces.emptied_at[surface];
 }
 
+static void keep_unsent(ProtocolPress *press, uint32_t input) {
+    bool named = input != 0 && press->unsent_count < protocol_unsent_cap;
+    press->lost = press->lost || !named;
+    if (named) {
+        press->unsent[press->unsent_count] = input;
+        press->unsent_count++;
+    }
+}
+
 static bool action_lost(Protocol *protocol, const uint8_t *record) {
     RecordsAction action;
     memcpy(&action, record, sizeof action);
     if (!page_gone(protocol, action.surface, action.seen)) {
         return false;
     }
-    protocol->press.lost = true;
+    keep_unsent(&protocol->press, action.input);
     protocol->action_metadata.held = false;
     return true;
 }
@@ -45,6 +54,13 @@ bool record_late(Protocol *protocol, const uint8_t *record, uint32_t kind) {
 }
 
 void press_tell(Protocol *protocol) {
+    ProtocolPress *press = &protocol->press;
+    uint32_t told = 0;
+    while (told < press->unsent_count && press_unsent(protocol, press->unsent[told])) {
+        told++;
+    }
+    press->unsent_count -= told;
+    memmove(press->unsent, &press->unsent[told], press->unsent_count * sizeof press->unsent[0]);
     protocol->press.lost = protocol->press.lost && !protocol_act_lost(protocol);
 }
 

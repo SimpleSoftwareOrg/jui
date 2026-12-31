@@ -1,5 +1,6 @@
 #include "shown.h"
 
+#include "core/frame/acts.h"
 #include "core/host/host.h"
 #include "text/layout/layout.h"
 
@@ -279,12 +280,43 @@ static JuiApplyStatus frame_arrived(JuiEngine *engine, const RecordsFrame *tick)
     return jui_apply_ok;
 }
 
+static JuiSent sent_by(JuiEngine *engine, uint32_t input) {
+    JuiSent found = {.place = parts_nowhere};
+    for (uint32_t i = 0; i < jui_sent_cap && found.input == 0; i++) {
+        JuiSent *sent = &engine->sent[(engine->sent_next + i) % jui_sent_cap];
+        if (sent->input == input) {
+            found = *sent;
+            sent->input = 0;
+        }
+    }
+    return found;
+}
+
+static void press_again(JuiEngine *engine, uint32_t input) {
+    JuiSent sent = sent_by(engine, input);
+    if (sent.place.row == jui_row_none) {
+        return;
+    }
+    frame_now(engine);
+    engine->input_unsettled = true;
+    const JuiFrame *frame = &engine->frame;
+    uint32_t floor = frame->modal_first <= frame->target_count ? frame->modal_first : 0;
+    uint32_t target = parts_target_of(frame, sent.place.row, sent.place.item);
+    if (target != jui_row_none && target >= floor) {
+        jui_frame_send_again(engine, frame->targets[target].node, &sent);
+    }
+}
+
 static JuiApplyStatus told(JuiEngine *engine, const RecordsError *record, uint32_t kind) {
     if (kind != records_kind_error) {
         return jui_apply_unknown_kind;
     }
     if (record->code != records_code_act_lost) {
         return notice_refused(engine, record);
+    }
+    if (record->header.cause != 0) {
+        press_again(engine, record->header.cause);
+        return jui_apply_ok;
     }
     engine->say_next = jui_said_lost;
     return jui_apply_ok;

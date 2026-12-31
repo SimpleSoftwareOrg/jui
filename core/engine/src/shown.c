@@ -160,6 +160,9 @@ __attribute__((noinline, minsize)) static void press_follows(JuiEngine *engine, 
     for (uint32_t i = 0; i < sizeof places / sizeof places[0]; i++) {
         places[i]->row = row_now(engine, places[i]->row, gone);
     }
+    for (uint32_t i = 0; i < jui_sent_cap; i++) {
+        engine->sent[i].place.row = row_now(engine, engine->sent[i].place.row, gone);
+    }
     engine->press.armed = engine->press.armed && (!stood || engine->press.place.row != jui_row_none);
 }
 
