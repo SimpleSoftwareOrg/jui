@@ -89,7 +89,7 @@ const cache = JSON.parse(fs.readFileSync(cachePath, "utf8"));
 for (const name of seen) {
   if (!(name in cache)) errors.push(`unused name: ${name}`);
 }
-const readable = fs.readFileSync(path.join(work, "readable/main.js"), "utf8") + "\n" + fs.readFileSync(path.join(work, "readable/render_host.js"), "utf8");
+const readable = ["main.js", "render_host.js", "a11y.js"].map((file) => fs.readFileSync(path.join(work, "readable", file), "utf8")).join("\n");
 for (const sample of ["ownElement", "ringControl", "atlasPage", "inboxUsed", "scheduled"]) {
   if (!readable.includes(sample)) errors.push(`--readable lost name: ${sample}`);
 }

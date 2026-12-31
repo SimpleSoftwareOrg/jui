@@ -1,4 +1,4 @@
-import { again, firstPause, headerBytes, inLine, kind, now, openReader, openWriter, query, RecordBatch, recordLength, setAway, whenBack, wholePrefix } from './main.js';
+import { a11yCovered, a11yDrop, again, decodeUpdate, firstPause, flag, headerBytes, inLine, kind, now, openReader, openWriter, query, RecordBatch, recordLength, setAway, whenBack, wholePrefix } from './main.js';
 
 // A file of the start: `read` makes of the answer what is wanted, and may keep it, so that the browser can cache it compiled; a clone tells
 // that bytes come. A second try goes past the cache, which can hold a refusal.
@@ -89,7 +89,8 @@ export function createPackageLoader({ manifest, base, windows, core, register, r
   return { prefetch: (catalogs) => catalogs.forEach(prefetch), load, loadAll: (catalogs) => Promise.all(catalogs.map(load)) };
 }
 
-const [acceptFailed, acceptMore] = [0x80000000, 0x40000000];
+const acceptFailed = 0x80000000;
+const acceptMore = 0x40000000;
 const frameDrew = 1;
 const frameAgain = 2;
 const framePart = 4;
@@ -258,6 +259,32 @@ export function bytesOf(state, pointer, length) {
 
 export const textOf = (state, pointer, length) => decoder.decode(bytesOf(state, pointer, length));
 
+const sameList = (first, second) => first.length === second.length && first.every((value, index) => value === second[index]);
+const sameNode = (first, second) => first.parent === second.parent && first.order === second.order && first.role === second.role
+  && first.flags === second.flags && sameList(first.rect, second.rect) && sameList(first.position, second.position)
+  && first.name === second.name && first.value === second.value && first.description === second.description;
+
+function diffA11y(state, bytes) {
+  const a11y = state.a11y ??= { nodes: new Map(), focused: 0 };
+  const changed = [];
+  for (const node of decodeUpdate(bytes)) {
+    if (node.flags & flag.removed) {
+      a11yDrop(a11y.nodes, node.id);
+      if (a11y.focused && !a11y.nodes.has(a11y.focused)) a11y.focused = 0;
+      changed.push(node);
+    } else {
+      const prior = a11y.nodes.get(node.id);
+      if (prior && sameNode(prior, node)) continue;
+      a11y.nodes.set(node.id, node);
+      if (node.flags & flag.focused) a11y.focused = node.id;
+      changed.push(node);
+    }
+  }
+  if (!changed.length) return null;
+  const field = a11y.nodes.get(a11y.focused);
+  return { type: 'a11y', nodes: changed, focused: a11y.focused, covered: !!(field && (field.flags & flag.focused) && field.role === 6 && a11yCovered(a11y.nodes, field)) };
+}
+
 const commandTable = [
   null,
   (state, [pointer, length]) => state.driver.createPipeline(state.gpu, textOf(state, pointer, length)),
@@ -269,7 +296,8 @@ const commandTable = [
   (state, [code]) => state.post({ type: 'cursor', code }),
   (state, [pointer, length]) => state.post({ type: 'log', text: textOf(state, pointer, length) }),
   (state, [pointer, length]) => {
-    state.post({ type: 'a11y', bytes: bytesOf(state, pointer, length).slice() });
+    const update = diffA11y(state, bytesOf(state, pointer, length));
+    if (update) state.post(update);
     state.shown = true;
   },
   (state, [pointer, length]) => requestCatalog(state, textOf(state, pointer, length)),
@@ -302,7 +330,8 @@ function editOf(state) {
 }
 
 function writeTile(state, pointer, origin, size) {
-  const [width, height] = [size & areaMask, size >>> areaShift];
+  const width = size & areaMask;
+  const height = size >>> areaShift;
   state.driver.writeAtlasTile(state.gpu, bytesOf(state, pointer, width * height * texelBytes), origin & areaMask, origin >>> areaShift, width, height, width * texelBytes);
 }
 
@@ -455,7 +484,7 @@ const partWait = 250;
 
 function collect(state) {
   const [agent, person] = state.recordSources;
-  let [pointers, messages, others] = [0, 0, false];
+  let pointers = 0, messages = 0, others = false;
   state.recordSources.forEach((source) => fill(state, source));
   state.felt?.hear(person);
   each(person, (is, sequence, end) => {
@@ -618,14 +647,28 @@ const loadReplay = late('replay.js');
 
 export const uploadReplay = (state, ...rest) => loadReplay(state).then(({ send }) => send(state, ...rest), () => ({ type: 'replay', uploaded: false, reason: 'fetch', bytes: 0 }));
 
-async function openDriver(config) {
-  try {
-    return { driver: webgpu, ...(await webgpu.requestDevice(config)) };
-  } catch (error) {
-    if (config.webgl === false) throw error;
-    const driver = await again('gl.js', (tried) => import(`./gl.js${query(tried)}`));
-    return { driver, ...(await driver.requestDevice(config)) };
-  }
+async function openGl(config, error) {
+  if (config.webgl === false) throw error;
+  const driver = await again('gl.js', (tried) => import(`./gl.js${query(tried)}`));
+  return { driver, ...(await driver.requestDevice(config)) };
+}
+
+const openDriver = (config) => webgpu.requestDevice(config).then((got) => ({ driver: webgpu, ...got }), (error) => openGl(config, error));
+
+export async function reopenDevice(state, message, primary = webgpu, fallback = openGl, ask = fromPage, hasCanvas = canvas) {
+  const { config } = message;
+  const next = await state.driver.requestDevice(config).catch((error) => (hasCanvas && state.driver === primary ? fallback(config, error) : Promise.reject(error)));
+  const driver = next.driver || state.driver;
+  const moved = driver !== state.driver;
+  const src = moved ? await readShader(driver, config) : state.wgslSource;
+  if (moved && !src) throw new Error('no shader');
+  const target = hasCanvas && (moved || next.device) ? await ask('canvas') : message.canvas;
+  const gpu = driver.configure(target, next.device, config);
+  const fault = driver.createPipeline(gpu, src);
+  if (fault?.message) throw Error(fault.message);
+  message.canvas = target;
+  if (hasCanvas && (moved || next.device)) state.raf = (call) => ask('raf').then(call);
+  [state.driver, state.wgslSource, state.gpu] = [driver, src, gpu];
 }
 
 // The browser may take the graphics device at any time (#1370). The core has the whole page and gives a new device its letters, its pictures
@@ -636,8 +679,7 @@ const deviceTries = 5;
 const lasting = 60000;
 
 async function followDevice(state, message) {
-  const { config } = message;
-  for (let [tried, since] = [0, 0];; tried++) {
+  for (let tried = 0, since = 0;; tried++) {
     await state.gpu.deviceLost;
     // What is pressed from here on, on a page that shows nothing, counts for nothing (#1414).
     state.exports.jui_web_device_lost(performance.now() + state.clockShift / 1000);
@@ -649,13 +691,7 @@ async function followDevice(state, message) {
       if (tried < deviceTries) setTimeout(done, tried && firstPause << tried);
     });
     try {
-      const { device } = await state.driver.requestDevice(config);
-      if (canvas && device) {
-        message.canvas = await fromPage('canvas');
-        state.raf = (call) => fromPage('raf').then(call);
-      }
-      state.gpu = state.driver.configure(message.canvas, device, config);
-      state.driver.createPipeline(state.gpu, state.wgslSource);
+      await reopenDevice(state, message);
       since = now();
       state.exports.jui_web_device_returned();
       // A frame that was asked for on the old canvas may never come.
@@ -664,6 +700,8 @@ async function followDevice(state, message) {
     } catch {}
   }
 }
+
+const readShader = (driver, config) => config.shader && load(new URL(driver.shader || config.shader, config.shader), (response) => response.text());
 
 export async function startRender(message, post, raf) {
   const started = now();
@@ -678,12 +716,11 @@ export async function startRender(message, post, raf) {
   const { driver, device, info } = await openDriver(config);
   state.driver = driver;
   state.gpu = driver.configure(message.canvas, device, config);
-  const file = config.shader && new URL(driver.shader || config.shader, config.shader);
-  const shader = file && load(file, (response) => response.text());
+  const shader = readShader(driver, config);
   const manifest = await openWindows(state, config, windows);
   state.partsOnly = !config.packages;
   state.wgslSource = await shader;
-  state.fault = file && (async () => driver.createPipeline(state.gpu, state.wgslSource))().catch((error) => error);
+  state.fault = shader && (async () => driver.createPipeline(state.gpu, state.wgslSource))().catch((error) => error);
   await instantiateCore(state);
   if (state.exports.jui_web_replay_size) loadReplay(state).catch(() => {});
   startPackages(state, manifest, layout);
@@ -707,7 +744,7 @@ export async function startRender(message, post, raf) {
   }
   state.gpuAdapter = info;
   const wrong = await state.fault;
-  if (wrong) throw Error(`${file}: ${wrong.message}`);
+  if (wrong) throw Error(`${driver.shader || config.shader}: ${wrong.message}`);
   post({ type: 'ready', adapter: info, started, at: now(), isolated: self.crossOriginIsolated === true, format: state.gpu.format });
   wake(state);
   if (config.felt) import('./felt.js').then(({ open }) => open(state, each)).catch(() => {}); // a page that cannot measure works all the same
@@ -809,8 +846,16 @@ function nextFrame(call) {
   requestAnimationFrame((stamp) => give(stamp, owed = false));
 }
 
-async function probe() {
-  postMessage({ type: 'probe', gpu: !!await navigator.gpu?.requestAdapter() });
+async function probe(webgl) {
+  let gpu = !!(await navigator.gpu?.requestAdapter().catch(() => null));
+  if (!gpu && webgl !== false && typeof OffscreenCanvas < 'u') {
+    try {
+      const ctx = new OffscreenCanvas(1, 1).getContext('webgl2');
+      gpu = !!ctx && !ctx.isContextLost();
+      ctx?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch {}
+  }
+  postMessage({ type: 'probe', gpu });
 }
 
 // Only Chrome's stack begins with the message, and the message names the file.
@@ -823,7 +868,7 @@ const reply = (data, command) => start.then(command).catch((error) => ({ type: d
 // gl.js, signs.js and debug.js import './render_host.js', which after a failed first try is not the name the worker runs under: that second
 // copy of this module must not take the messages (#1751).
 if (!self.document && !onmessage) onmessage = ({ data }) => {
-  if (data.type === 'probe') probe();
+  if (data.type === 'probe') probe(data.webgl);
   if (data.type === 'loaded') postMessage(data);
   if (data.type === 'start') {
     canvas = data.canvas;
