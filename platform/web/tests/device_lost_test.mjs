@@ -1,7 +1,7 @@
 // The browser may take the graphics device away at any time (#1370): a driver that starts again, a machine that sleeps, a phone that needs the
 // memory. The page must come back by itself, with the typed text, the caret, the place in the list and its picture, and draw on. Here Chrome's
 // GPU process is ended, once while the page draws and once while another tab is in front, with the renderer in the worker and on the page's
-// main thread. Then what a person does in the gap, and a device that dies again and again, by the debug command `lose`.
+// main thread. Then what a person does in the gap, a device that dies again and again, and one that does not come back, by the debug command `lose`.
 // The clock, the timers and the frames of the page are the test's (stepped.mjs). When the graphics are gone and when there are new ones the
 // browser says: to a device of the test's own on the page (`witness`).
 // Usage: node device_lost_test.mjs ROOT STAGE PROFILE ICD   (JUI_WEBGL=1: WebGL2)
@@ -9,7 +9,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { deflateSync, crc32 } from 'node:zlib';
 import { evaluate, installClock, launch, serve, webgl } from './browser.mjs';
-import { during, open as openPage, pass, settle, step, touch } from './stepped.mjs';
+import { during, goOn, open as openPage, pass, settle, step, touch } from './stepped.mjs';
 
 const [root, stage, profile, icd] = process.argv.slice(2);
 const { catalogId } = await import(join(root, 'demo/agent/till.mjs'));
@@ -21,6 +21,9 @@ const gapMs = 150;
 const drawsBeside = 20;
 const awayFor = 1500;
 const barMs = 3000; // the scroll bar goes some time after the last turn of the wheel
+const pausesMs = [0, 1000, 2000, 4000, 8000]; // before each try for new graphics
+const lastedMs = 61000; // a device that lasted this long gives the next loss all the tries
+const mostTries = 30; // a page that asks so often would ask for good
 const hiddenMs = 20; // there are no frames out of sight
 let failures = 0;
 
@@ -295,15 +298,19 @@ async function fingerOnField(session, clock) {
   check('a finger on the focused field brings the page back: it draws what is typed', !missing, missing);
 }
 
+// WebGL2 comes back with the context, so there the browser gives it back after the tap.
+async function bringBack(session, clock) {
+  await tap(session, clock, 'Press');
+  if (!webgl) return;
+  await pass(clock, gapMs);
+  await during(clock, evaluate(session, 'jui.debug({ command: "restore" }).then(() => true)'));
+}
+
 async function again(session, clock) {
   const shown = await steady(session, clock);
   const still = await giveUp(session, clock);
   const sent = (await said(session, 'action')).length;
-  await tap(session, clock, 'Press');
-  if (webgl) {
-    await pass(clock, gapMs);
-    await during(clock, evaluate(session, 'jui.debug({ command: "restore" }).then(() => true)'));
-  }
+  await bringBack(session, clock);
   check(webgl ? 'the page comes back with its context' : 'the page comes back when the person taps it', await comesTo(session, clock, shown, still));
   check('a tap on the blank page presses nothing', (await said(session, 'action')).length === sent);
   await tap(session, clock, 'Press');
@@ -317,20 +324,70 @@ async function again(session, clock) {
   check('one canvas is left over the page\'s own', await evaluate(session, 'document.querySelectorAll("canvas").length') <= 2);
 }
 
-// The date of a WebGL2 page is 1970: followDevice (render_host.js) takes a date later than `lasting` for a device that has lasted, and tries the first
-// loss again and again with no pause until the browser gives the context back. In a time that stands still that is for good.
-// The tries of a loss that is over count on, so there the device that keeps dying has a page of its own.
+// From here on the page counts its tries for new graphics, and gets none while `refused` holds. One that tries without a pause would never come to
+// rest: its timers end with `mostTries`.
+const countTries = (session) => evaluate(session, `(() => {
+  window.tries = 0;
+  const tried = () => {
+    if (++tries === ${mostTries}) window.setTimeout = () => 0;
+    return window.refused;
+  };
+  const [holder, name] = ${webgl ? "[OffscreenCanvas.prototype, 'getContext']" : "[navigator.gpu, 'requestAdapter']"};
+  const own = holder[name];
+  holder[name] = function (...asked) { return tried() ? null : own.apply(this, asked); };
+  return true;
+})()`);
+
+// The moments of the page's tries, from the first on, until `lastedMs` are over.
+async function triesOf(session, clock) {
+  const begin = await clock.now();
+  const moments = [];
+  for (let state = await clock.idle(); state.now < begin + lastedMs; state = await clock.idle()) {
+    const tries = await evaluate(session, 'tries');
+    while (moments.length < tries) moments.push(Math.round(state.now - begin));
+    if (tries >= mostTries) break;
+    if (state.pendingRaf) await clock.frame();
+    else await clock.advanceTo(Math.min(begin + lastedMs, ...state.timers.map(({ due }) => due)));
+  }
+  return moments;
+}
+
+// A device that is lost and that no other follows: the tries with their pauses, one word to the host, and the person still brings the page back. The
+// first loss of a page is like that, and one long after a device that came back.
+async function forGood(session, clock, server) {
+  await open(session, clock, server, 'main');
+  await countTries(session);
+  await tap(session, clock, 'Press');
+  for (const loss of ['the first loss', 'a loss long after a return']) {
+    const shown = await steady(session, clock);
+    const [still, before] = [await drawn(session), (await said(session, 'error')).length];
+    await evaluate(session, 'tries = 0; window.refused = true');
+    await lose(session, ', keep: true');
+    const moments = await triesOf(session, clock);
+    const wanted = pausesMs.map((_, index) => pausesMs.slice(0, index + 1).reduce((sum, pause) => sum + pause));
+    check(`${loss}, for good: ${pausesMs.length} tries with growing pauses`, moments.join() === wanted.join(), `${moments.length} tries, after ${moments} ms`);
+    const errors = (await said(session, 'error')).slice(before);
+    check(`${loss}, for good: the host hears of it once`, errors.length === 1 && errors[0].error === 'graphics: lost', JSON.stringify(errors));
+    if (moments.length >= mostTries) return;
+    await evaluate(session, 'window.refused = false; true');
+    await bringBack(session, clock);
+    check(`${loss}, for good: the page still comes back`, await comesTo(session, clock, shown, still));
+    await goOn(clock, lastedMs);
+  }
+}
+
 async function main() {
   await writeFile(join(stage, 'lost.jsonl'), content.map((message) => `${JSON.stringify(message)}\n`).join(''));
   const server = await serve(stage);
   const plays = ['worker', 'main'].flatMap((render) => Object.keys(places).map((place) => (session, clock) => run(session, clock, server, render, place)));
-  plays.push(async (session, clock) => { await busyGap(session, clock, server); if (webgl) await open(session, clock, server, 'worker'); await again(session, clock); });
+  plays.push(async (session, clock) => { await busyGap(session, clock, server); await goOn(clock, lastedMs); await again(session, clock); });
+  plays.push((session, clock) => forGood(session, clock, server));
   if (!webgl) plays.push(async (session, clock) => { await open(session, clock, server, 'worker'); await fingerOnField(session, clock); });
   for (const play of plays) {
     const { chrome, session } = await launch(profile, icd);
     try {
       await session.send('Emulation.setDeviceMetricsOverride', { width: 400, height: 400, deviceScaleFactor: 1, mobile: false });
-      await play(session, await installClock(session, { ownFrames: true, ...(webgl ? { origin: 0 } : {}) }));
+      await play(session, await installClock(session, { ownFrames: true }));
     } finally {
       chrome.kill('SIGTERM');
     }
