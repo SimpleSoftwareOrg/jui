@@ -114,6 +114,7 @@ uint32_t ok_pane_of(uint32_t slot);
 const JuiA11yRow *ok_find_row(const char *wanted);
 void ok_drag_panel_up(uint32_t overlay_index);
 void ok_collect_mirror(void);
+void ok_activate_row(const JuiA11yRow *row);
 const OkMirrorItem *ok_mirror_named(const char *wanted);
 uint32_t ok_mirror_count(const char *wanted);
 bool ok_under_id(const OkMirrorItem *item, uint32_t target_id);

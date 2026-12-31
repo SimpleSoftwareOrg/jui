@@ -144,6 +144,20 @@ void form_when_scratch_words(uint32_t moment, bool with_time) {
     }
 }
 
+bool form_when_two_lines(SdkNode node, uint32_t width) {
+    uint32_t value = form_when_read(node, form_when_input_value, false);
+    if (!form_when_has_time(value) || !form_when_with_time(node)) {
+        return false;
+    }
+    form_when_scratch_words(value, true);
+    uint32_t taken = sdk_token(sdk_token_control_padding) * form_halves + sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_gap);
+    return sdk_width(sdk_text_size(node, sdk_ref_scratch, sdk_style_body, sdk_pack_mask)) + taken > width;
+}
+
+uint32_t form_when_field_height(SdkNode node, uint32_t width) {
+    return form_field_height(node, form_when_input_label) + (form_when_two_lines(node, width) ? sdk_token(sdk_token_line_height_body) : 0);
+}
+
 uint32_t form_when_time_count(const WhenRule *rule) {
     return form_when_minutes_day / form_when_rule_step(rule) + (form_when_rule_extra_at(rule) != form_when_time_unset ? 1u : 0u);
 }

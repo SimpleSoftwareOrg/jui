@@ -77,15 +77,31 @@ static uint32_t field_extra(bool off, bool wrong) {
     return (off ? sdk_variant_disabled : 0) | (wrong ? sdk_variant_error : 0);
 }
 
+static void draw_two_lines(SdkNode node, SdkPoint inside, uint32_t value, uint32_t style_width) {
+    form_when_scratch_words(value, false);
+    (void)sdk_scratch_put(',');
+    sdk_text_draw_width(node, sdk_ref_scratch, inside, style_width);
+    form_when_scratch_time(form_when_minutes(value));
+    SdkPoint second = sdk_point(sdk_left(inside), sdk_top(inside) + sdk_token(sdk_token_line_height_body));
+    sdk_text_draw_width(node, sdk_ref_scratch, second, style_width);
+}
+
 static void paint_field(SdkNode node, SdkPoint point, uint32_t width, uint32_t value) {
     bool off = form_when_disabled(node);
     bool wrong = value == 0 && sdk_text_length(node, form_when_input_value) > 0;
-    SdkPoint inside = form_field_marked(node, form_when_input_label, (FormBox){point, sdk_size(width, 0)}, field_extra(off, wrong));
+    bool two_lines = form_when_two_lines(node, width);
+    uint32_t height = sdk_token(sdk_token_control_height) + (two_lines ? sdk_token(sdk_token_line_height_body) : 0);
+    SdkPoint inside = form_field_marked(node, form_when_input_label, (FormBox){point, sdk_size(width, height)}, field_extra(off, wrong));
     uint32_t taken = sdk_token(sdk_token_control_padding) * form_halves + sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_gap);
     uint32_t slot = value_slot(node, value, form_when_input_placeholder);
     uint32_t text_style = off || slot == form_when_input_placeholder ? sdk_style_placeholder : sdk_style_body;
     uint32_t room = width > taken ? width - taken : 0;
-    sdk_text_draw_width(node, slot, inside, text_style | sdk_text_one_line | room << sdk_text_width_shift);
+    uint32_t style_width = text_style | sdk_text_one_line | room << sdk_text_width_shift;
+    if (two_lines) {
+        draw_two_lines(node, inside, value, style_width);
+    } else {
+        sdk_text_draw_width(node, slot, inside, style_width);
+    }
     form_calendar_icon(point, width, sdk_top(inside), field_icon_style(off, form_when_open(node)));
 }
 
@@ -213,7 +229,7 @@ static void paint_pane(SdkNode node, SdkPoint point, SdkSize size, uint32_t valu
 static void place_panel(SdkNode node, SdkPoint point, uint32_t width) {
     WhenLayout layout;
     form_when_layout(node, width, &layout);
-    uint32_t top = sdk_top(point) + form_field_height(node, form_when_input_label) + sdk_token(sdk_token_gap);
+    uint32_t top = sdk_top(point) + form_when_field_height(node, width) + sdk_token(sdk_token_gap);
     form_panel_place(node, sdk_point(sdk_left(point), top), sdk_size(layout.panel_width, layout.panel_height));
 }
 
