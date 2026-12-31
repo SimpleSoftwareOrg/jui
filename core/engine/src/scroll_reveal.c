@@ -106,7 +106,6 @@ __attribute__((minsize)) static bool reveal_up(JuiEngine *engine, uint32_t node,
     bool outer_box = mode == jui_reveal_none;
     if (outer_box) {
         engine->drag.gliding = false;
-        scroll_fine_clear(engine);
     }
     for (uint32_t depth = 0; scroll != 0 && depth < jui_frame_level_cap; depth++) {
         bool held = reveal_in(engine, scroll, &(Reveal){rect, node, mode == jui_reveal_turn});

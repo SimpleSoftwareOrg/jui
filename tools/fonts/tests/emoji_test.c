@@ -26,7 +26,7 @@ static struct render_area line_of(uint32_t style, int32_t scale) {
 static bool inside_its_line(const struct text_font *font, uint32_t style, int32_t scale) {
     struct render_area line = line_of(style, scale);
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{.list = &list, .atlas = &atlas}, {font, font, NULL, font}, scale, {NULL, 0}, 0, 0, 0, false};
+    struct paint_target target = {{.list = &list, .atlas = &atlas}, {font, font, NULL, font}, scale, {NULL, 0}};
     paint_frame(&target, &frame);
     float top = (float)line.top / (float)render_subpixels;
     float bottom = (float)(line.top + line.height) / (float)render_subpixels;

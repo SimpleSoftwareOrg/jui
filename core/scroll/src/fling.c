@@ -11,7 +11,6 @@ enum {
     bisection_cap = 64,
     spline_precision = 100000,
     per_mille = 1000,
-    per_hundred = 100,
     inflexion = 350,
     start_tension = 500,
     spline_first = 187904819,

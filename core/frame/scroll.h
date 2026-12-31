@@ -3,7 +3,7 @@
 
 #include "core/frame/frame.h"
 
-enum { jui_scroll_bar_least_touch = 44 };
+enum { jui_scroll_bar_least_touch = 44, jui_shift_css = 1, jui_shift_fine = 120 };
 
 typedef struct {
     uint32_t track_start;
@@ -14,6 +14,7 @@ typedef struct {
 } JuiThumb;
 
 const JuiScroll *jui_frame_scroll_of(const JuiFrame *frame, uint32_t node);
+JuiShift jui_frame_shift(const JuiFrame *frame, uint32_t node, bool own, int32_t unit);
 JuiShift jui_frame_content_shift(const JuiFrame *frame, uint32_t node);
 JuiShift jui_frame_outer_shift(const JuiFrame *frame, uint32_t node);
 JuiShift jui_frame_origin(const JuiFrame *frame, uint32_t node);

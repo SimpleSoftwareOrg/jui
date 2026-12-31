@@ -20,35 +20,18 @@ struct bar_line {
     int32_t thickness;
 };
 
-__attribute__((noinline)) static int32_t scaled_shift(int32_t shift, int32_t scale) {
-    int32_t scaled = paint_scaled(jui_unsigned_part(shift < 0 ? -(int64_t)shift : shift), scale);
-    return shift < 0 ? -scaled : scaled;
-}
-
-struct render_area paint_moved(struct render_area area, JuiShift shift, int32_t scale) {
-    area.left -= scaled_shift(shift.across, scale);
-    area.top -= scaled_shift(shift.down, scale);
+struct render_area paint_moved(struct render_area area, JuiShift shift) {
+    area.left -= shift.across / jui_shift_fine;
+    area.top -= shift.down / jui_shift_fine;
     return area;
 }
 
-static struct render_area view_area(const JuiView *view, int32_t scale) {
-    int32_t left = scaled_shift(view->across.start, scale);
-    int32_t top = scaled_shift(view->down.start, scale);
-    return (struct render_area){left, top, scaled_shift(view->across.end, scale) - left, scaled_shift(view->down.end, scale) - top};
-}
-
-__attribute__((minsize)) struct render_area paint_clip_of(const struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
-    bool fine = (target->fine_across | target->fine_down) != 0 && paint_under_fine(target, frame, draw->node, false);
-    JuiView views[2];
-    uint32_t mask = jui_frame_view_split(frame, draw, fine ? target->fine_node : jui_row_none, views);
-    struct render_area outer = view_area(&views[1], target->scale);
-    if ((mask & 1u) == 0) {
-        return outer;
-    }
-    struct render_area inner = view_area(&views[0], target->scale);
-    inner.left -= target->fine_across;
-    inner.top -= target->fine_down;
-    return (mask & 2u) != 0 ? render_area_meet(&inner, &outer) : inner;
+struct render_area paint_clip_of(const struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
+    JuiView view = jui_frame_view(frame, draw->node, draw->clip, paint_unit(target->scale));
+    int32_t left = view.across.start / jui_shift_fine;
+    int32_t top = view.down.start / jui_shift_fine;
+    struct render_area area = {left, top, view.across.end / jui_shift_fine - left, view.down.end / jui_shift_fine - top};
+    return area;
 }
 
 static uint32_t fraction_of(uint32_t part, uint32_t whole) {
@@ -139,7 +122,7 @@ bool paint_scrollbar(struct paint_target *target, const struct paint_scroll *scr
     if (scroll->content <= extent || scroll->shown == 0) {
         return false;
     }
-    struct render_area view = paint_moved(paint_area(&scroll->viewport, target->scale), scroll->shift, target->scale);
+    struct render_area view = paint_moved(paint_area(&scroll->viewport, target->scale), scroll->shift);
     struct bar_line line = bar_line_of(scroll, view, target->scale, vertical);
     struct render_area area = placed(line, vertical);
     struct render_box_style style = bar_style(thumb_colour(scroll->variants), line.thickness, scroll->shown);

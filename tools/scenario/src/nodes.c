@@ -92,9 +92,9 @@ static bool dump_seen(FILE *file, const JuiFrame *frame) {
     for (uint32_t i = 0; i < frame->a11y_count && done; i++) {
         uint32_t node = frame->a11y[i].node < frame->nodes ? frame->a11y[i].node : 0;
         JuiView box;
-        JuiView clip;
-        jui_view_of(jui_frame_visible_box(frame, node), jui_frame_outer_shift(frame, node), &box);
-        jui_frame_view(frame, node, frame->clip[node], &clip);
+        JuiRect visible = jui_frame_visible_box(frame, node);
+        jui_view_of(&visible, jui_frame_outer_shift(frame, node), jui_shift_css, &box);
+        JuiView clip = jui_frame_view(frame, node, frame->clip[node], jui_shift_css);
         jui_view_cut(&box, &clip, &box);
         done = fprintf(file, " %" PRId32 ",%" PRId32 ",%" PRId32 ",%" PRId32, box.across.start, box.down.start, box.across.end - box.across.start,
                        box.down.end - box.down.start) > 0;

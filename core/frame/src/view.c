@@ -18,9 +18,9 @@ static void span_cut(const JuiSpan *span, const JuiSpan *bounds, JuiSpan *out) {
     *out = (JuiSpan){start, end};
 }
 
-void jui_view_of_raw(SdkPoint point, SdkSize size, JuiShift shift, JuiView *view) {
-    span_of(sdk_left(point), sdk_width(size), shift.across, &view->across);
-    span_of(sdk_top(point), sdk_height(size), shift.down, &view->down);
+void jui_view_of(const JuiRect *rect, JuiShift shift, uint32_t unit, JuiView *view) {
+    span_of(sdk_left(rect->point) * unit, sdk_width(rect->size) * unit, shift.across, &view->across);
+    span_of(sdk_top(rect->point) * unit, sdk_height(rect->size) * unit, shift.down, &view->down);
 }
 
 __attribute__((noinline)) void jui_view_cut(const JuiView *view, const JuiView *bounds, JuiView *out) {
@@ -42,34 +42,16 @@ static uint32_t around(const JuiFrame *frame, uint32_t node) {
     return jui_frame_overlay_of(frame, node) == jui_overlay_cap ? frame->parent[node] : jui_frame_node_cap;
 }
 
-__attribute__((minsize)) uint32_t jui_frame_view_split(const JuiFrame *frame, const JuiDraw *draw, uint32_t split, JuiView *views) {
-    JuiView full = {{-INT32_MAX, INT32_MAX}, {-INT32_MAX, INT32_MAX}};
-    views[0] = full;
-    views[1] = full;
-    uint32_t node = draw->node;
-    uint32_t clip = draw->clip;
-    uint32_t slot = split == jui_row_none ? 1 : 0;
-    uint32_t mask = 0;
-    JuiView *target = &views[slot];
+JuiView jui_frame_view(const JuiFrame *frame, uint32_t node, uint32_t clip, uint32_t unit) {
+    JuiView view = (JuiView){{-INT32_MAX, INT32_MAX}, {-INT32_MAX, INT32_MAX}};
     for (uint32_t level = 0; level < jui_frame_level_cap && node < frame->nodes && clips(frame, clip); level++) {
-        if (node == split) {
-            slot = 1;
-            target = &views[1];
-        }
         if (frame->inner[node] == clip && frame->clip[node] != clip) {
             JuiView own;
-            jui_view_of(frame->clips[clip - 1], jui_frame_outer_shift(frame, node), &own);
-            jui_view_cut(target, &own, target);
-            mask |= 1u << slot;
+            jui_view_of(&frame->clips[clip - 1], jui_frame_shift(frame, node, false, (int32_t)unit), unit, &own);
+            jui_view_cut(&view, &own, &view);
             clip = frame->clip[node];
         }
         node = around(frame, node);
     }
-    return mask;
-}
-
-void jui_frame_view(const JuiFrame *frame, uint32_t node, uint32_t clip, JuiView *view) {
-    JuiView views[2];
-    (void)jui_frame_view_split(frame, &(JuiDraw){.node = node, .clip = clip}, jui_row_none, views);
-    *view = views[1];
+    return view;
 }

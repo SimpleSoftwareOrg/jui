@@ -23,7 +23,7 @@ static bool clipped(const JuiFrame *frame, const JuiDraw *draw) {
 
 static struct render_area shifted(const JuiFrame *frame, const JuiDraw *draw, struct render_area area, int32_t scale) {
     bool known = draw->node < frame->nodes && draw->node < jui_frame_node_cap;
-    return paint_moved(area, known ? jui_frame_content_shift(frame, draw->node) : (JuiShift){0, 0}, scale);
+    return paint_moved(area, known ? jui_frame_shift(frame, draw->node, true, (int32_t)paint_unit(scale)) : (JuiShift){0, 0});
 }
 
 bool paint_in_view(const JuiFrame *frame, const JuiDraw *draw, const struct render_surface *surface, int32_t scale) {
@@ -187,30 +187,10 @@ static uint32_t paint_kind(struct paint_target *target, const JuiFrame *frame, c
     return 0;
 }
 
-bool paint_under_fine(const struct paint_target *target, const JuiFrame *frame, uint32_t node, bool include_self) {
-    if (node == target->fine_node) {
-        return include_self;
-    }
-    for (uint32_t depth = 0; node < frame->nodes && depth < jui_frame_level_cap; depth++) {
-        if (jui_frame_overlay_of(frame, node) < jui_overlay_cap) {
-            return false;
-        }
-        node = frame->parent[node];
-        if (node == target->fine_node) {
-            return true;
-        }
-    }
-    return false;
-}
-
 static uint32_t paint_draw(struct paint_target *target, const JuiFrame *frame, uint32_t index) {
     const JuiDraw *draw = &frame->draws[index];
     clip_to(target, frame, draw);
     struct render_area origin = shifted(frame, draw, (struct render_area){0, 0, 0, 0}, target->scale);
-    if ((target->fine_across | target->fine_down) != 0 && paint_under_fine(target, frame, draw->node, target->fine_whole)) {
-        origin.left -= target->fine_across;
-        origin.top -= target->fine_down;
-    }
     render_list_shift(target->canvas.list, origin.left, origin.top);
     uint32_t missing = paint_kind(target, frame, draw, index);
     render_list_shift(target->canvas.list, 0, 0);

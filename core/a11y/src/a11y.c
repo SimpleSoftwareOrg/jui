@@ -75,9 +75,9 @@ static uint32_t length_of(const JuiSpan *span) {
 static void seen_box(JuiA11yMirror *mirror, const JuiFrame *frame, const Box *box, JuiView *out) {
     if (mirror->view_clip != box->clip) {
         mirror->view_clip = box->clip;
-        jui_frame_view(frame, box->node, box->clip, &mirror->view);
+        mirror->view = jui_frame_view(frame, box->node, box->clip, jui_shift_css);
     }
-    jui_view_of(box->rect, jui_frame_outer_shift(frame, box->node), out);
+    jui_view_of(&box->rect, jui_frame_outer_shift(frame, box->node), jui_shift_css, out);
     jui_view_cut(out, &mirror->view, out);
 }
 

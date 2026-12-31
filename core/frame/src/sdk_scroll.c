@@ -6,7 +6,7 @@
 
 #include <string.h>
 
-enum { both_sides = 2, both_axes = 2 };
+enum { both_sides = 2, both_axes = 2, halves = 2 };
 
 static int64_t limited(int64_t value, int64_t low, int64_t high) {
     return value < low ? low : (value > high ? high : value);
@@ -92,12 +92,21 @@ JuiScroll *jui_frame_scroll_add(JuiFrame *frame, uint32_t node, JuiRect rect, ui
     return scroll;
 }
 
+static int32_t whole_pixels(int32_t fine) {
+    return (fine + jui_pointer_unit / halves) & -jui_pointer_unit;
+}
+
 void jui_frame_scroll_clamp(JuiEngine *engine, JuiScroll *scroll) {
     const JuiFrame *frame = &engine->frame;
     uint32_t place = frame->shift[scroll->node];
     scroll->offset = context_min(jui_frame_scrolled(engine, scroll->node), jui_scroll_limit(scroll));
     scroll->remainder += scroll->offset > place ? scroll->offset - place : 0;
-    scroll->over = jui_frame_stands(frame, scroll->node, engine->drag.place) ? engine->drag.over : 0;
+    bool same = jui_frame_stands(frame, scroll->node, engine->drag.place);
+    scroll->over = same ? engine->drag.over : 0;
+    scroll->fine = same && (engine->drag.pressed || engine->drag.gliding) ? whole_pixels(engine->drag.fine) : 0;
+    if (scroll->fine < 0 ? scroll->offset == 0 : scroll->offset >= jui_scroll_limit(scroll)) {
+        scroll->fine = 0;
+    }
     jui_frame_scroll_to(engine, scroll->node, scroll->offset);
 }
 
@@ -164,15 +173,15 @@ static bool encloses(const JuiFrame *frame, const JuiScroll *scroll, uint32_t no
     return false;
 }
 
-static JuiShift shift_of(const JuiFrame *frame, uint32_t node, bool own) {
+JuiShift jui_frame_shift(const JuiFrame *frame, uint32_t node, bool own, int32_t unit) {
     JuiShift shift = {0, 0};
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         const JuiScroll *scroll = &frame->scrolls[i];
-        if ((scroll->remainder == 0 && scroll->over == 0) || (scroll->node == node && !own) || !encloses(frame, scroll, node)) {
+        int64_t moved = ((int64_t)scroll->remainder + scroll->over) * unit + (unit != jui_shift_css ? scroll->fine * jui_shift_fine : 0);
+        if (moved == 0 || (scroll->node == node && !own) || !encloses(frame, scroll, node)) {
             continue;
         }
         bool across = scroll->axis == sdk_axis_horizontal;
-        int64_t moved = (int64_t)scroll->remainder + scroll->over;
         shift.across = shifted(shift.across, across ? moved : 0);
         shift.down = shifted(shift.down, across ? 0 : moved);
     }
@@ -180,11 +189,11 @@ static JuiShift shift_of(const JuiFrame *frame, uint32_t node, bool own) {
 }
 
 JuiShift jui_frame_content_shift(const JuiFrame *frame, uint32_t node) {
-    return shift_of(frame, node, true);
+    return jui_frame_shift(frame, node, true, jui_shift_css);
 }
 
 JuiShift jui_frame_outer_shift(const JuiFrame *frame, uint32_t node) {
-    return shift_of(frame, node, false);
+    return jui_frame_shift(frame, node, false, jui_shift_css);
 }
 
 __attribute__((minsize)) JuiShift jui_frame_origin(const JuiFrame *frame, uint32_t node) {
@@ -202,7 +211,7 @@ static bool inside(JuiRect rect, SdkPoint point) {
 }
 
 static SdkPoint shifted_point(const JuiFrame *frame, uint32_t node, SdkPoint point, bool own) {
-    JuiShift shift = shift_of(frame, node, own);
+    JuiShift shift = jui_frame_shift(frame, node, own, jui_shift_css);
     return sdk_point(moved_by(sdk_left(point), shift.across), moved_by(sdk_top(point), shift.down));
 }
 

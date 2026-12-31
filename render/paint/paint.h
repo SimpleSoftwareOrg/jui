@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "core/frame/frame.h"
+#include "core/frame/scroll.h"
 #include "render/render.h"
 #include "text/layout/layout.h"
 
@@ -32,10 +32,6 @@ struct paint_target {
     struct paint_fonts fonts;
     int32_t scale;
     struct paint_images images;
-    uint32_t fine_node;
-    int32_t fine_across;
-    int32_t fine_down;
-    bool fine_whole;
 };
 
 enum { paint_bar_alpha = 0x66, paint_bar_touch = 1 << 15, paint_bar_wide_shift = 16 };
@@ -57,6 +53,12 @@ struct paint_words {
     bool strong;
     bool code;
 };
+
+_Static_assert(jui_shift_fine == paint_scale_unit, "a shift is told in parts that every scale holds whole");
+
+static inline uint32_t paint_unit(int32_t scale) {
+    return (uint32_t)scale * render_subpixels;
+}
 
 struct render_colour paint_colour(uint32_t token);
 const struct paint_words *paint_words_of(uint32_t style);

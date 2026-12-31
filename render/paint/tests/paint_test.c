@@ -3,7 +3,16 @@
 #include "render/paint/paint.h"
 #include "theme/theme_axes.h"
 
-enum { capacity = 64, side = 400, unit = paint_scale_unit, double_scale = 240, pixel = 64, opaque = jui_scroll_bar_opaque, half_shown = 128 };
+enum {
+    capacity = 64,
+    side = 400,
+    unit = paint_scale_unit,
+    double_scale = 240,
+    pixel = 64,
+    shift_unit = unit * render_subpixels,
+    opaque = jui_scroll_bar_opaque,
+    half_shown = 128
+};
 
 static JuiFrame frame;
 static struct render_instance storage[capacity];
@@ -12,7 +21,7 @@ static const struct render_surface surface = {side, side, side, side};
 
 static uint32_t paint_boxes(int32_t scale) {
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, scale, {NULL, 0}, 0, 0, 0, false};
+    struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, scale, {NULL, 0}};
     return paint_frame(&target, &frame);
 }
 
@@ -317,6 +326,30 @@ static void scrolled_content_moves_with_its_own_clips(ctest_t *test) {
     frame.scroll_count = 0;
 }
 
+static bool stands(uint32_t index, float top, const float *clip) {
+    return storage[index].rect[1] == top && storage[index].clip[1] == clip[0] && storage[index].clip[3] == clip[1];
+}
+
+static void a_part_of_a_pixel_moves_what_scrolls_and_nothing_else(ctest_t *test) {
+    scrolled_tree();
+    for (uint32_t node = 3; node > 0; node--) {
+        add_draw(jui_draw_rect, (JuiRect){sdk_point(0, 20), sdk_size(50, 50)}, sdk_box_card, node - 1);
+        frame.draws[3 - node].node = node - 1;
+    }
+    frame.scrolls[0].fine = render_subpixels;
+    CHECK_EQ_U64(test, paint_boxes(double_scale), 0);
+    CHECK(test, stands(0, 19.0f, (const float[]){0.0f, 59.0f}));
+    CHECK(test, stands(1, 19.0f, (const float[]){0.0f, 200.0f}));
+    CHECK(test, storage[2].rect[1] == 40.0f);
+    frame.scrolls[0].fine = -render_subpixels;
+    CHECK_EQ_U64(test, paint_boxes(double_scale), 0);
+    CHECK(test, stands(0, 21.0f, (const float[]){0.0f, 61.0f}));
+    CHECK(test, storage[2].rect[1] == 40.0f);
+    frame.nodes = 0;
+    frame.clip_count = 0;
+    frame.scroll_count = 0;
+}
+
 static bool placed(const struct render_instance *instance, const float *expected) {
     return instance != NULL && instance->rect[0] == expected[0] && instance->rect[1] == expected[1] && instance->rect[2] == expected[2] &&
            instance->rect[3] == expected[3];
@@ -324,7 +357,7 @@ static bool placed(const struct render_instance *instance, const float *expected
 
 static struct render_instance *bar(struct paint_scroll scroll, int32_t scale) {
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, scale, {NULL, 0}, 0, 0, 0, false};
+    struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, scale, {NULL, 0}};
     return paint_scrollbar(&target, &scroll) ? &storage[0] : NULL;
 }
 
@@ -333,8 +366,8 @@ static void a_bar_is_cut_by_the_views_around_it(ctest_t *test) {
     frame.scrolls[0].rect = (JuiRect){sdk_point(0, 0), sdk_size(100, 60)};
     frame.clips[0] = frame.scrolls[0].rect;
     render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, unit, {NULL, 0}, 0, 0, 0, false};
-    struct paint_scroll inner = {{sdk_point(0, 40), sdk_size(100, 200)}, 800, 0, sdk_axis_vertical, 0, opaque, {0, 10}};
+    struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, unit, {NULL, 0}};
+    struct paint_scroll inner = {{sdk_point(0, 40), sdk_size(100, 200)}, 800, 0, sdk_axis_vertical, 0, opaque, {0, 10 * shift_unit}};
     paint_clip_around(&target, &frame, 1);
     CHECK(test, paint_scrollbar(&target, &inner));
     CHECK(test, storage[0].rect[1] == 32.0f && storage[0].rect[3] == 49.0f);
@@ -358,7 +391,7 @@ static void scrollbar_thumb_follows_the_offset(ctest_t *test) {
     CHECK(test, placed(long_list, (const float[]){92.0f, 2.0f, 6.0f, 24.0f}));
     struct render_instance *touch_list = bar((struct paint_scroll){view, 400000, 0, sdk_axis_vertical, paint_bar_touch, opaque, {0, 0}}, unit);
     CHECK(test, placed(touch_list, (const float[]){92.0f, 2.0f, 6.0f, 44.0f}));
-    struct render_instance *moved = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, opaque, {20, 30}}, unit);
+    struct render_instance *moved = bar((struct paint_scroll){view, 800, 0, sdk_axis_vertical, 0, opaque, {20 * shift_unit, 30 * shift_unit}}, unit);
     CHECK(test, placed(moved, (const float[]){72.0f, -28.0f, 6.0f, 49.0f}));
 }
 
@@ -369,8 +402,7 @@ static void scrollbar_widens_on_hover_and_scales(ctest_t *test) {
     struct render_instance *wide = bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, hover | full, opaque, {0, 0}}, unit);
     CHECK(test, placed(wide, (const float[]){12.0f, 38.0f, 148.0f, 10.0f}));
     CHECK_EQ_U64(test, wide->fill[render_alpha], 0x99);
-    struct render_instance *half =
-        bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, hover | (128u << paint_bar_wide_shift), opaque, {0, 0}}, unit);
+    struct render_instance *half = bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, hover | (128u << paint_bar_wide_shift), opaque, {0, 0}}, unit);
     CHECK(test, placed(half, (const float[]){12.0f, 40.0f, 148.0f, 8.0f}));
     struct render_instance *pressed = bar((struct paint_scroll){view, 600, 0, sdk_axis_horizontal, sdk_variant_pressed | full, opaque, {0, 0}}, unit);
     CHECK(test, pressed != NULL);
@@ -425,28 +457,7 @@ static void press_ripple_respects_contrast_and_shift(ctest_t *test) {
     CHECK(test, jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE));
 }
 
-static void fine_shift_moves_whole_node_when_marked(ctest_t *test) {
-    scrolled_tree();
-    add_draw(jui_draw_rect, (JuiRect){sdk_point(0, 20), sdk_size(50, 50)}, sdk_box_card, 1);
-    add_draw(jui_draw_rect, (JuiRect){sdk_point(0, 20), sdk_size(50, 50)}, sdk_box_card, 0);
-    frame.draws[0].node = 1;
-    frame.draws[1].node = 0;
-    render_list_reset(&list, storage, capacity, &surface);
-    struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, unit, {NULL, 0}, 0, 0, 64, false};
-    CHECK_EQ_U64(test, paint_frame(&target, &frame), 0);
-    CHECK(test, storage[0].rect[1] == 9.0f && storage[1].rect[1] == 20.0f);
-    frame.scrolls[0].whole = 1;
-    target.fine_whole = true;
-    render_list_reset(&list, storage, capacity, &surface);
-    CHECK_EQ_U64(test, paint_frame(&target, &frame), 0);
-    CHECK(test, storage[0].rect[1] == 9.0f && storage[1].rect[1] == 9.0f);
-    frame.nodes = 0;
-    frame.clip_count = 0;
-    frame.scroll_count = 0;
-}
-
 CTEST_SUITE("paint",
-            {"fine_shift_moves_whole_node_when_marked", fine_shift_moves_whole_node_when_marked},
             {"cards_use_their_own_corner", cards_use_their_own_corner},
             {"day_frames_match_their_tokens", day_frames_match_their_tokens},
             {"a_warning_card_differs_from_a_plain_one_in_high_contrast", a_warning_card_differs_from_a_plain_one_in_high_contrast},
@@ -466,6 +477,7 @@ CTEST_SUITE("paint",
             {"fonts_follow_the_style", fonts_follow_the_style},
             {"nested_clips_meet", nested_clips_meet},
             {"the_clip_around_the_caller_does_not_cut_an_overlay", the_clip_around_the_caller_does_not_cut_an_overlay},
+            {"a_part_of_a_pixel_moves_what_scrolls_and_nothing_else", a_part_of_a_pixel_moves_what_scrolls_and_nothing_else},
             {"scrolled_content_moves_with_its_own_clips", scrolled_content_moves_with_its_own_clips},
             {"scrollbar_thumb_follows_the_offset", scrollbar_thumb_follows_the_offset},
             {"scrollbar_widens_on_hover_and_scales", scrollbar_widens_on_hover_and_scales})

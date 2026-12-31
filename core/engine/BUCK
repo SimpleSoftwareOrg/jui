@@ -38,7 +38,7 @@ c_library(
         "src/rows.c",
         "src/scopes.c",
         "src/scroll.c",
-        "src/scroll_fine.c",
+        "src/scroll_glide.c",
         "src/scroll_keys.c",
         "src/scroll_reveal.c",
         "src/settle.c",
@@ -1428,7 +1428,25 @@ c_test(
     name = "smooth_scroll_test",
     srcs = [
         "tests/kit.c",
+        "tests/smooth.c",
         "tests/smooth_scroll_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/components/basic:basic",
+        "//core/draw:draw",
+        "//core/host:host",
+        "//core/host:text",
+        "//theme:theme",
+    ],
+)
+
+c_test(
+    name = "smooth_finger_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/smooth.c",
+        "tests/smooth_finger_test.c",
     ],
     deps = [
         ":engine",

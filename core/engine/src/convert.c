@@ -3,6 +3,8 @@
 #include "core/host/host.h"
 #include "text/layout/layout.h"
 
+#include <string.h>
+
 enum {
     key_flag_repeated = 1,
     code_a = 'a',
@@ -38,12 +40,18 @@ static uint32_t device(uint32_t pixels, uint32_t scale) {
     return clamped * jui_scale_unit / (scale > 0 ? scale : jui_scale_unit);
 }
 
-static int32_t raw_of(int32_t position) {
-    return position > 0 ? position : 0;
+static uint32_t position_of(const JuiEngine *engine, int32_t position) {
+    uint32_t magnitude = 0;
+    if (position > 0) {
+        memcpy(&magnitude, &position, sizeof magnitude);
+    }
+    return device(magnitude / jui_pointer_unit, engine->scale);
 }
 
-static uint32_t position_of(const JuiEngine *engine, int32_t position) {
-    return device((uint32_t)raw_of(position) / jui_pointer_unit, engine->scale);
+static uint32_t raw_of(const JuiEngine *engine, int32_t position) {
+    uint32_t most = sdk_pack_mask * jui_pointer_unit;
+    uint32_t raw = position > 0 ? (uint32_t)position : 0;
+    return engine->scale > jui_scale_unit ? parts_min(raw, most) : position_of(engine, position) * jui_pointer_unit;
 }
 
 static uint32_t scroll_of(const JuiEngine *engine, int32_t delta) {
@@ -65,7 +73,9 @@ static uint32_t phase_of(uint32_t phase) {
 static JuiApplyStatus pointer(JuiEngine *engine, const RecordsPointer *record) {
     engine->input_modifiers = record->modifiers;
     PointerInput input = {phase_of(record->phase), sdk_point(position_of(engine, record->pos_x), position_of(engine, record->pos_y)),
-                          0, record->time, record->buttons, record->modifiers, raw_of(record->pos_x), raw_of(record->pos_y)};
+                          0, record->time, record->buttons, record->modifiers};
+    engine->drag.raw[sdk_axis_horizontal] = raw_of(engine, record->pos_x);
+    engine->drag.raw[sdk_axis_vertical] = raw_of(engine, record->pos_y);
     const int32_t deltas[] = {record->delta_y, record->delta_x};
     bool wheel = input.phase == jui_pointer_scroll;
     bool across = wheel && record->delta_x != 0;
@@ -230,8 +240,13 @@ static JuiApplyStatus text(JuiEngine *engine, const RecordsText *record) {
 static JuiApplyStatus viewport(JuiEngine *engine, const RecordsViewport *record) {
     engine->viewport_record = *record;
     jui_host_phone((record->device & records_device_phone) != 0);
-    engine->scale = record->scale > 0 ? record->scale : jui_scale_unit;
-    scroll_fine_clear(engine);
+    uint32_t scale = record->scale > 0 ? record->scale : jui_scale_unit;
+    if (scale != engine->scale) {
+        engine->drag.fine = 0;
+        engine->drag.pressed = false;
+        engine->drag.dragging = false;
+    }
+    engine->scale = scale;
     SdkSize viewport = sdk_size(device(record->width, engine->scale), device(record->height, engine->scale));
     if (sdk_width(viewport) != sdk_width(engine->viewport)) {
         turn_keep(engine, false);

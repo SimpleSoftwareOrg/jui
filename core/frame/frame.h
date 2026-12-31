@@ -23,6 +23,7 @@
 #include "core/frame/rect.h"
 #include "core/frame/rows.h"
 #include "core/frame/scopes.h"
+#include "core/frame/scrolls.h"
 #include "core/frame/shown.h"
 #include "core/frame/states.h"
 #include "core/frame/typed.h"
@@ -150,19 +151,6 @@ typedef struct {
     uint32_t value_offset;
     uint32_t value_length;
 } JuiA11y;
-
-typedef struct {
-    uint32_t node;
-    JuiRect rect;
-    uint32_t content;
-    uint32_t offset;
-    uint32_t axis;
-    uint32_t remainder;
-    int32_t over;
-    uint32_t guessed;
-    uint32_t row;
-    uint32_t whole;
-} JuiScroll;
 
 typedef struct {
     uint32_t row;
@@ -450,7 +438,7 @@ typedef struct {
     JuiLogs logs;
     JuiShown shown;
     JuiMeant meant;
-    JuiAwaits awaits; int32_t scroll_dev; uint32_t scroll_fine_offset;
+    JuiAwaits awaits;
 } JuiEngine;
 
 void jui_frame_enter(JuiEngine *engine);

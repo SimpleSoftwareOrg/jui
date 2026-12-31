@@ -236,7 +236,7 @@ static void press_held(JuiEngine *engine, uint64_t time) {
     bool gone = target == 0 && press->place.row != jui_row_none;
     uint32_t panel = target == 0 && !gone ? held_panel(&engine->frame, press, &gone) : jui_row_none;
     if (press->armed && press->finger && !(gone && press->turned)) {
-        PointerInput pointer = {jui_pointer_down, point, 0, time, 0, 0, 0, 0};
+        PointerInput pointer = {jui_pointer_down, point, 0, time, 0, 0};
         if (gone || engine->meant.unseen) {
             refuse_unseen(engine);
             return;
