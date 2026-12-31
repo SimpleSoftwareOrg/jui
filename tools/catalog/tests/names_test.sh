@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# tools/catalog/tests/names_test.sh: tools/catalog/names.py check is red for each kind of break and green for what stored screens can bear.
+# tools/catalog/tests/names_test.sh: tools/catalog/names.sh check is red for each kind of break and green for what stored screens can bear.
 set -euo pipefail
 export LC_ALL=C
 here="$(cd "$(dirname "$0")" && pwd)"
-names="$here/../names.py"
+names="$here/../names.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 failures=0
@@ -12,7 +12,7 @@ row() { printf '%s\t%s\t%s\t%s\t%s\n' "$@"; }
 : > "$work/none"
 says() { # says STATUS WORDS HEAD BREAKS: check answers so
   local status=0
-  "${PYTHON:-python3}" -I "$names" check "$work/base" "$3" "$4" > "$work/out" 2>&1 || status=$?
+  "$names" check "$work/base" "$3" "$4" > "$work/out" 2>&1 || status=$?
   { [ "$status" = "$1" ] && grep -qF "$2" "$work/out"; } || { echo "names_test: wanted $1 and '$2', got $status: $(cat "$work/out")" >&2; failures=$((failures + 1)); }
 }
 says 0 "5 names, none lost" "$work/base" "$work/none"

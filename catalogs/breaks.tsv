@@ -1,2 +1,2 @@
 # Names of catalogs/names.tsv that were taken away or changed on purpose, although stored screens may use them: catalog, place, what (gone, type,
-# value or required) and why, with tabs between. Lines are only added. tools/catalog/names.py check reads it, and is red without the line.
+# value or required) and why, with tabs between. Lines are only added. tools/catalog/names.sh check reads it, and is red without the line.

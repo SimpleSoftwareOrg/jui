@@ -9,6 +9,6 @@ licence in its header (copied into LICENSES.txt); they are not under the licence
 - wayland.xml: https://gitlab.freedesktop.org/wayland/wayland/-/raw/1.24.0/protocol/wayland.xml
 - xdg-shell.xml: https://gitlab.freedesktop.org/wayland/wayland-protocols/-/raw/1.45/stable/xdg-shell/xdg-shell.xml
 
-wayland/tools/opcodes.py reads them to write and check wayland/src/opcodes.h. They are kept here so that no build needs that server.
+wayland/tools/opcodes.sh reads them to write and check wayland/src/opcodes.h. They are kept here so that no build needs that server.
 SHA256SUMS holds their sums; //platform/linux/wayland:protocol_xml fails when a file differs from its sum or has none.
 To take a newer version: replace the file, its sum and its line here, and regenerate opcodes.h.

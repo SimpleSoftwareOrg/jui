@@ -34,7 +34,7 @@ esac
 mkdir -p "$out/gen"
 
 protocols() { # wayland/src/opcodes.h against the protocol XML of wayland/xml, as //platform/linux/wayland:protocol_xml checked it (SHA-256)
-  python3 -I "$here/wayland/tools/opcodes.py" "$(built //platform/linux/wayland:protocol_xml)" "$here/wayland/src/opcodes.h" --check
+  "$here/wayland/tools/opcodes.sh" "$(built //platform/linux/wayland:protocol_xml)" "$here/wayland/src/opcodes.h" --check
 }
 
 mkdir -p "$out/fonts" && cp "$root/tools/fonts/chunks/"*.ttf "$out/fonts/"

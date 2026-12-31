@@ -9,7 +9,7 @@
 # marks.tsv, which tools/fonts/marks.py measures on the same fonts (#1215).
 # Outlines that lie over each other are joined, or the distance field would draw their hidden edges as cracks (#1821, tools/fonts/tests/edges_test.c).
 # Each chunk is a plain TTF with GPOS kerning, no hinting, named by its content hash. Downloads go to JUI_FONTS_CACHE/src and are
-# checked by SHA-256, kept ones too (fetch.sh); fontTools is one of them. Then tools/fonts/breaks.py writes text/breaks/src/table.c from the Unicode 16.0.0 line break and
+# checked by SHA-256, kept ones too (fetch.sh); fontTools is one of them. Then tools/fonts/breaks.sh writes text/breaks/src/table.c from the Unicode 16.0.0 line break and
 # grapheme properties of the codepoints the chunks ship. Run from anywhere; exit 0 when both are up to date (with --check: when they already were).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -54,5 +54,5 @@ for wheel in "$fonttools" "$brotli" "$pathops"; do
 done
 "$cache/venv/bin/python" -I "$here/marks.py" "$cache/src" "$root" "$@"
 "$cache/venv/bin/python" -I "$here/cut.py" "$cache/src" "$here/chunks" "$@"
-"$cache/venv/bin/python" -I "$here/breaks.py" "$cache/src" "$root" "$@"
+"$here/breaks.sh" "$cache/src" "$root" "$@"
 "$here/icons.sh" "$root" "$@"
