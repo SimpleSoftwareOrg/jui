@@ -173,7 +173,7 @@ static void every_text_of_the_line_is_whole(ctest_t *test) {
     start(0);
     jui_frame_say(&engine, jui_row_none, jui_said_changed);
     jui_engine_frame(&engine);
-    CHECK(test, line_is("Not sent: the page has just changed"));
+    CHECK_EQ_U64(test, engine.notice_height, 0);
     jui_frame_say(&engine, jui_row_none, jui_said_waiting);
     jui_engine_frame(&engine);
     CHECK(test, line_is("Not sent: too many steps waiting"));

@@ -96,7 +96,7 @@ groups keep their sizes, and nothing becomes smaller than its least size.
   Dock that left the page end it, and so does a Dialog that opens: nothing is sent, the bar goes back, and the next press works. A second
   finger does not: the core follows the first one only ([gestures.md](../gestures.md#a-second-finger), #1873).
 - **When the program writes `change` right before the lift,** the lift is held back like a press on a tab: `change` keeps what the program
-  wrote, the bar goes back, the page says "Not sent: the page has just changed", and the next drag is sent.
+  wrote, the bar goes back, and the next drag is sent.
 - **An arrow key is never held back:** it is a step from where the bar stands now, and its line carries the revision of that text. The first
   arrow key in a Sheet that opened without a visible ring shows the ring and moves nothing.
 - **Nothing is sent** by Escape in the drag, a lost pointer, letting go outside the Dock and a bar that stands at the pixel where it stood. The bar is back
@@ -112,8 +112,8 @@ tabs come after the contents in the accessibility tree.
 - **Bind `change` and give `action` its path**, and fill the panel when the action comes:
   `"change": {"@path": "/dock/change"}, "action": {"event": {"name": "layout.change", "context": {"change": {"@path": "/dock/change"}}}}`.
   Leave out of the `context` what changes together with the layout. The core sends no action whose context has changed in the last 200 ms
-  ([sdk.md](../sdk.md), #1334): the tab does not open then, the text at `change` goes back to what it was, the person reads "Not sent: the page
-  has just changed" and presses again. The text at `change` counts as well, so the agent reads it and leaves the writing to the Dock. A new
+  ([sdk.md](../sdk.md), #1334): the tab does not open then, the text at `change` goes back to what it was, and the person
+  presses again. The text at `change` counts as well, so the agent reads it and leaves the writing to the Dock. A new
   `layout` alone stops no press. With an agent that writes ten times a second, measured from 20 moments between two writes:
 
   | The agent writes | A press on a tab |

@@ -290,19 +290,23 @@ Data that came in but are not drawn yet when a mouse comes down are laid out fir
 **A finger means what stood there 200 ms before it came down (#1284).** A person needs about that long to see a change and to stop a
 finger that is on its way. So when the agent changes the page, the core first keeps where each control and each row of a DataGrid
 stands in the picture that goes (`core/engine/src/shown.c`), and a finger is looked up in the oldest picture that was still on the
-screen in the last 200 ms. The press goes to that control or row where it is now. When it is gone, or the surface was built anew,
-nothing is pressed, never what took its place, and the person reads "Not sent: the page has just changed".
+screen in the last 200 ms. The press goes to that control or row where it is now. When it is gone, nothing is pressed, never what took
+its place, and the page shows no line for it.
+- **A press is carried to the page that takes the place of another.** When a surface is deleted while another one stands, each kept control
+  that has an action, and a press that is held, go over to the control of the new page with the same id, catalog and type. The press counts
+  there only if its action is the same, as below. A press that was already on its way when the page was deleted comes back as `ACT_LOST`
+  with the number of its input; the core sends it again from that control of the new page if it would send the same bytes. So a person who
+  taps through the menu quickly loses no tap, and a tap never does what they did not see.
 - What the person did counts as seen at once: after a tap, a key, a scroll or a new window size only the new picture counts. A menu
   the person opened takes a tap right away.
 - **A mouse shows what it points at, so it never acts on something elsewhere (#1440).** When another control, row or part stood under it
-  200 ms before, because the page moved, nothing is pressed and the person reads "Not sent: the page has just changed". The next click goes
+  200 ms before, because the page moved, nothing is pressed. The next click goes
   through. A control that moved a little and still lies under the mouse with the same part takes the click. Moving the mouse is no act of
   the person here: it does not make the new picture count.
-- When the page takes the control away from under a mouse that is held, the lift does nothing and the same line is shown. A person who
-  moves the mouse away before the lift changed their mind, and nothing is said.
+- When the page takes the control away from under a mouse that is held, the lift does nothing.
 - **A double click never acts on two things (#1557).** Within 500 ms after a press that did something, a second press at the same place (up
   to 24 px away) is refused, by mouse and by finger, when the control, row or part of the first one no longer lies there and another one
-  does. The line is shown. So the row that moved into the place of a removed one is safe. A wheel, a key or typing in between ends this:
+  does. So the row that moved into the place of a removed one is safe. A wheel, a key or typing in between ends this:
   then the person moved on. Where the second press lands on nothing, such as beside a Dialog that the first one opened, it does nothing and
   says nothing. Presses on one control count at any pace. Rows without an `id` or `key` are told apart by their place, so the core cannot
   see there that the next row moved up.
@@ -310,14 +314,13 @@ nothing is pressed, never what took its place, and the person reads "Not sent: t
   of a DataPager and the titles of Tabs keep their places while another month, page or set of tabs comes under them. Such a component
   answers `sdk_event_parts` with one number for all it shows: the first day in view and where it stands, the page and the number of pages,
   the tabs in order. The core keeps the number with the picture and asks again when the pointer comes down, at the lift and at Enter. When it
-  differs, nothing is chosen and the person reads the line; at the lift and at Enter the agent is told too. 0 means that nothing is to be
+  differs, nothing is chosen; at the lift and at Enter the agent is told. 0 means that nothing is to be
   compared: every other component answers that. While a pointer is down the argument is 1, else 0. Tabs answer 0 then, because they choose the
   tab that was pressed wherever it lies now, and so does a Calendar that holds a day: it takes that day whatever month comes meanwhile.
   What the person turned is no change here.
   The word is for all parts together, so some presses are refused that would have meant the same: on a tab when another tab comes at the
   end, on "next" of a DataPager when the agent changes the page or the number of pages, on "next" of a Calendar when it changes the month.
-  A line that says so is better than another day. The Keypad has no word: its places always mean the same digits.
-- The line goes away with the next click or key that does something.
+  Nothing is better than another day. The Keypad has no word: its places always mean the same digits.
 - A component with several parts that does not answer `sdk_event_part` is pressed where the mouse stands, on whatever part came there.
   `press.mjs` finds such a component (`named_parts`).
 - A picture is kept at most every 40 ms. In the worst case the agent changes the page 39 ms after the last kept picture: that picture
@@ -327,18 +330,18 @@ nothing is pressed, never what took its place, and the person reads "Not sent: t
 
 **An action whose data have just changed is not sent (#1334).** With each control the picture keeps a hash of its action, the context
 evaluated. A finger, a mouse, Enter and a screen reader's activation are held to the hash of 200 ms before; at the lift or the key the
-action is evaluated again. When the two differ, nothing is sent: the person reads "Not sent: the page has just changed", and the agent gets
-an `INVALID_ACTION` error with the same words. For a ChoicePicker the hash is that of the option the keyboard stands on: when it is gone,
+action is evaluated again. When the two differ, nothing is sent and the agent gets
+an `INVALID_ACTION` error "Not sent: the page has just changed". For a ChoicePicker the hash is that of the option the keyboard stands on: when it is gone,
 Enter chooses nothing.
 - For 500 ms after a refusal the same control refuses again, whatever its data say now: the second click of a double click was decided
-  before the line could be read. Pressing on does not make the time longer, and the agent gets no second error. A held Enter or Space never
+  before the change could be seen. Pressing on does not make the time longer, and the agent gets no second error. A held Enter or Space never
   sends after a refusal, only a new press of the key does.
-- From then on, within 5 s, the next press on the same control goes through, whatever has changed meanwhile: the person has read the line
+- From then on, within 5 s, the next press on the same control goes through, whatever has changed meanwhile: the person has seen the page
   and decided again. So a page whose values never rest can still be used. After that press, after 5 s or on another control the check is
   fresh.
 - Choosing a row of a DataGrid is never refused, only its action is.
 - What the person did, another row's data and a value that is not in the context stop nothing.
-- A finger on a control that was not there 200 ms before gets the same line, without an error.
+- A finger on a control that was not there 200 ms before does nothing, without an error.
 - The hash has 16 bits: one changed byte is always noticed, two actions that differ in more look the same once in 65,536.
 - What is compared is what would be sent: a function in the context counts with its result. `@index` changes when a row comes in front,
   so an action that names its row by index is stopped, one that names it by id is not.

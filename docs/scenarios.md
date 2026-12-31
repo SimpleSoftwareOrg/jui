@@ -97,7 +97,7 @@ have the form of the table above, and so does a line with a second step or a key
 | `sameLook` | why the picture of this `golden` is, byte for byte, that of the golden of another name before it. Without it such a golden fails, for the steps between the two changed nothing a person sees: a hover that misses its button, a Tab that went elsewhere (#1762). It fails too once an entry of the matrix changes. The same name used again needs no reason |
 | `notShown` | `true`: the frame lost something on purpose and draws the line "Some content is not shown" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
 | `notSent` | `true`: an action was too large to send and the page draws the line "Not sent: too much text" ([limits.md](limits.md#what-is-lost-is-said)); without the key the line fails the check |
-| `pageChanged` | `true`: what the person pressed had just changed, nothing was sent and the page draws the line "Not sent: the page has just changed" ([sdk.md](sdk.md#package-entry)); without the key the line fails the check |
+| `pageChanged` | `true`: what the person pressed had just changed, so nothing was sent; the page draws nothing for it ([sdk.md](sdk.md#package-entry)). Without the key such a press fails the check |
 
 ### Invariants on every frame
 
@@ -334,7 +334,7 @@ a quiet page, or it writes nothing and the page says so.
 
 - `press`: a tap or a click, with the message before the press, between press and lift, or in one batch with the lift; a tap also with the
   message drawn 60 ms before it (#1284);
-- a click whose control, row or part is no longer there may do nothing only when the page says "Not sent: the page has just changed" (#1440);
+- a click whose control, row or part is no longer there may do nothing only when the core refused it because the page had just changed (#1440);
 - `quick`: five clicks 40 ms apart send and leave what five slow ones do, each alone and with an agent that answers every click with the values
   the page already has. What the person changed is no news to them. When a click puts something else at that place, as a Dialog that opens, the
   quick ones after it do nothing (#1557);

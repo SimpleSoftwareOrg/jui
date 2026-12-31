@@ -1,4 +1,4 @@
-{"scenario": {"title": "Enter on an action whose context changed is not sent, and the page says so (#1334); a second Enter sends it, and what the person has typed stops nothing", "matrix": ["ant-light-touch"]}}
+{"scenario": {"title": "Enter on an action whose context changed is not sent (#1334); a second Enter sends it, and what the person has typed stops nothing", "matrix": ["ant-light-touch"]}}
 {"viewport": [320, 520]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "a", "sum": 10}, {"id": "b", "sum": 20}, {"id": "c", "sum": 30}], "agree": false, "name": "", "tick": 0}}}

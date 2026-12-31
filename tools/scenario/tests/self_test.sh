@@ -173,8 +173,8 @@ step_page_changed() {
   OUT="$work/changed_out" "$root/tools/scenario/run.sh" "$work"/changed/*.jsonl > "$work/changed.report" || code=$?
   report="$work/changed.report"
   [ "$code" = 1 ] || broken "the pageChanged cases exited $code, not 1"
-  grep -q 'not_expected .*: pageChanged: the line "Not sent: the page has just changed" is shown' "$report" || broken "a page that says it changed passes a check that does not expect it"
-  grep -q 'not_there .*: pageChanged: the line "Not sent: the page has just changed" is missing' "$report" || broken "a page without the line passes pageChanged"
+  grep -q 'not_expected .*: pageChanged: a press on what had just changed was refused' "$report" || broken "a page that says it changed passes a check that does not expect it"
+  grep -q 'not_there .*: pageChanged: a press on what had just changed was not refused' "$report" || broken "a page without the line passes pageChanged"
 }
 step_refused_messages() {
   mkdir -p "$work/messages"

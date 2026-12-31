@@ -1,4 +1,4 @@
-{"scenario": {"title": "An action whose context changed just before the tap or during it is not sent, and the page says so (#1334), as with a mouse; a row that moved is still the row that was seen, and nothing is sent by a tap on a control that was not there 200 ms before", "pointer": "touch", "matrix": ["ant-light-touch"]}}
+{"scenario": {"title": "An action whose context changed just before the tap or during it is not sent (#1334), as with a mouse; a row that moved is still the row that was seen, and nothing is sent by a tap on a control that was not there 200 ms before", "pointer": "touch", "matrix": ["ant-light-touch"]}}
 {"viewport": [320, 520]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"rows": [{"id": "a", "sum": 10}, {"id": "b", "sum": 20}, {"id": "c", "sum": 30}], "agree": false, "name": "", "tick": 0}}}

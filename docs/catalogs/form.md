@@ -73,7 +73,7 @@ A `Select` and an `AutoComplete` take their options from a list of the data mode
 ```
 
 - Give each item a field `id`, as in a [List](basic.md). When the list changes while it is open, a finger then chooses the option it was put on, and a
-  mouse press is not taken, "Not sent: the page has just changed".
+  mouse press is not taken.
 - The value is compared and written as text: with 17 in the data the option of `value` `[17]` is marked, and choosing it writes `["17"]`.
 - An option whose path finds nothing, or a list or an object, is never marked and cannot be chosen. Two options with the same value are both marked.
 - A page holds about 400 options: every option is built, also those out of sight.

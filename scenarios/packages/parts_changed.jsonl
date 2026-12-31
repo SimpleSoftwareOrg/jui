@@ -1,4 +1,4 @@
-{"scenario": {"title": "Days, pages and tabs that the agent changed just before a press by the mouse: nothing is chosen, and the page says so; 200 ms later the press counts (#1654)", "matrix": ["ant-light-comfortable"]}}
+{"scenario": {"title": "Days, pages and tabs that the agent changed just before a press by the mouse: nothing is chosen; 200 ms later the press counts (#1654)", "matrix": ["ant-light-comfortable"]}}
 {"viewport": [390, 600]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"frame": 1766000008000, "time": 8000000}

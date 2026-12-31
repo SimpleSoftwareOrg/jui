@@ -1,4 +1,4 @@
-{"scenario": {"title": "A mouse drags a bar of a Dock while the program writes: a new layout with the same bar does not end the drag and the line carries its revision; when the program has just written the text of the Dock itself, letting go sends nothing, the bar goes back, the page says so and the next drag is sent; a bar that is gone ends the drag, and the Dock says so", "matrix": ["ant-light-comfortable"], "pointer": "mouse"}}
+{"scenario": {"title": "A mouse drags a bar of a Dock while the program writes: a new layout with the same bar does not end the drag and the line carries its revision; when the program has just written the text of the Dock itself, letting go sends nothing, the bar goes back and the next drag is sent; a bar that is gone ends the drag, and the Dock says so", "matrix": ["ant-light-comfortable"], "pointer": "mouse"}}
 {"viewport": [1000, 360]}
 {"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"dock": {"change": "", "plan": {"layout": "row(600:tabs(runs,alarms),400:column(500:tabs(cost),500:tabs(queue)))", "revision": 7}}}}}
@@ -27,7 +27,7 @@
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/dock/change", "value": "agent"}}
 {"expect": {}}
 {"pointer": ["up", 558, 200], "time": 3200000}
-{"expect": {"actions": [], "data": {"/dock/change": "agent"}, "pageChanged": true, "a11y": {"runsC": {"box": [0, 32, 452, 300]}}}}
+{"expect": {"actions": [], "data": {"/dock/change": "agent"}, "pageChanged": true, "a11y": {"runsC": {"box": [0, 32, 452, 328]}}}}
 {"frame": 1786000003700, "time": 3700000}
 {"expect": {"pageChanged": true}}
 {"pointer": ["down", 458, 200], "time": 3800000}
