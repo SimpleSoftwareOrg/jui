@@ -4,13 +4,12 @@
 // in the textarea. Usage: node clipboard_selection_test.mjs STAGE PROFILE ICD
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
+import { consoleLines, evaluate, frames, launch, serve, until } from './browser.mjs';
+import { headerBytes, kind } from '../js/records_layout.js';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const control = 2;
 const shift = 8;
-const wait = 5000;
 const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const messages = [
   { version: '1.0', createSurface: { surfaceId: 'main', catalogId: basic } },
@@ -31,8 +30,31 @@ const codes = { Home: 36, ArrowRight: 39, a: 65, c: 67, v: 86, x: 88, z: 90, End
 const commands = { c: 'Copy', x: 'Cut', v: 'Paste' };
 const holdScript = `(() => {
   const Native = window.Worker;
-  const hold = { active: false, both: false, held: [], seen: [], ime: 0 };
+  const RealPost = MessagePort.prototype.postMessage;
+  const hold = { active: false, both: false, held: [], seen: [], ime: 0, sent: 0 };
+  const keyKind = ${kind.key};
+  const textKind = ${kind.text};
+  const header = ${headerBytes};
   window.__selectionHold = hold;
+  MessagePort.prototype.postMessage = function (data, ...rest) {
+    if (data && typeof data === 'object') {
+      const values = Object.values(data);
+      const buffer = values.find((item) => item instanceof ArrayBuffer);
+      const length = values.find((item) => Number.isInteger(item));
+      if (buffer && length >= header && length <= buffer.byteLength) {
+        const view = new DataView(buffer);
+        for (let at = 0; at + header <= length;) {
+          const size = view.getUint32(at, true);
+          if (size < header || at + size > length) break;
+          const recordKind = view.getUint32(at + 4, true);
+          const seq = view.getUint32(at + 8, true);
+          if ((recordKind === keyKind || recordKind === textKind) && seq > hold.sent) hold.sent = seq;
+          at += size;
+        }
+      }
+    }
+    return RealPost.call(this, data, ...rest);
+  };
   window.Worker = function (...args) {
     const worker = new Native(...args);
     let handler = null;
@@ -71,31 +93,36 @@ async function typeKeys(session, text) {
 
 const textInputLoaded = `performance.getEntriesByType('resource').some((entry) => entry.name.includes('/text_input.js'))`;
 
+async function settle(session) {
+  await frames(session, 2);
+  await evaluate(session, 'window.jui.debug({ command: "frame" })');
+  await frames(session, 5);
+}
+
+async function keyAnswered(session, name, modifiers, what) {
+  await frames(session, 1);
+  const beforeSent = await evaluate(session, 'window.__selectionHold.sent');
+  await key(session, name, modifiers);
+  await frames(session, 1);
+  await until(session, `window.__selectionHold.sent > ${beforeSent} && window.__selectionHold.ime >= window.__selectionHold.sent ? "x" : null`, what);
+}
+
 async function waitFieldText(session, label, wanted) {
   const read = `document.querySelector('[data-jui-a11y] [role=textbox][aria-label=${JSON.stringify(label)}]')?.textContent ?? null`;
-  const deadline = Date.now() + wait;
-  let got = await evaluate(session, read);
-  while (got !== wanted && Date.now() < deadline) {
-    await sleep(25);
-    got = await evaluate(session, read);
-  }
-  return got;
+  await until(session, `(${read}) === ${JSON.stringify(wanted)} ? "x" : null`, `field ${label} to be ${JSON.stringify(wanted)}`).catch(() => null);
+  return evaluate(session, read);
 }
 
 const fieldText = (session, label) => evaluate(session, `document.querySelector('[data-jui-a11y] [role=textbox][aria-label=${JSON.stringify(label)}]')?.textContent ?? null`);
 
 async function selected(session, length) {
-  await until(session, `(({ selectionStart, selectionEnd }) => selectionEnd - selectionStart === ${length} ? 'x' : null)(document.activeElement)`, wait, 'the selection');
+  await until(session, `(({ selectionStart, selectionEnd }) => selectionEnd - selectionStart === ${length} ? 'x' : null)(document.activeElement)`, 'the selection');
 }
 
 async function value(session, wanted, what, failures) {
   const read = 'document.querySelector("textarea").value';
-  const deadline = Date.now() + wait;
-  let got = await evaluate(session, read);
-  while (got !== wanted && Date.now() < deadline) {
-    await sleep(25);
-    got = await evaluate(session, read);
-  }
+  await until(session, `(${read}) === ${JSON.stringify(wanted)} ? "x" : null`, what).catch(() => null);
+  const got = await evaluate(session, read);
   const ok = got === wanted;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}: ${JSON.stringify(got)}`);
   if (!ok) failures.push(what);
@@ -104,16 +131,11 @@ async function value(session, wanted, what, failures) {
 
 async function clipboard(session, wanted) {
   if (wanted === undefined) {
-    await sleep(100);
+    await settle(session);
     return evaluate(session, 'navigator.clipboard.readText()');
   }
-  const deadline = Date.now() + wait;
-  let text = await evaluate(session, 'navigator.clipboard.readText()');
-  while (text !== wanted && Date.now() < deadline) {
-    await sleep(25);
-    text = await evaluate(session, 'navigator.clipboard.readText()');
-  }
-  return text;
+  await until(session, `navigator.clipboard.readText().then((text) => text === ${JSON.stringify(wanted)} ? "x" : null)`, `clipboard to be ${JSON.stringify(wanted)}`).catch(() => null);
+  return evaluate(session, 'navigator.clipboard.readText()');
 }
 
 // A marker goes on the clipboard before a key, so that a text left there cannot pass for the key's answer.
@@ -125,8 +147,7 @@ async function leftAlone(session, chord) {
   await mark(session);
   await evaluate(session, `window.__reached = ''; document.activeElement.addEventListener('keydown', ({ key, ctrlKey, target }) => { if (key === '${chord}' && ctrlKey) window.__reached = target.type; })`);
   await key(session, chord, control);
-  await until(session, 'window.__reached || null', wait, 'the key');
-  await sleep(300);
+  await until(session, 'window.__reached || null', 'the key');
   return `${await clipboard(session)}, the key reached a ${await evaluate(session, 'window.__reached')} input`;
 }
 const untouched = 'untouched, the key reached a password input';
@@ -153,21 +174,21 @@ async function main() {
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: holdScript });
     await session.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 160, deviceScaleFactor: 1, mobile: false });
     await session.send('Page.navigate', { url: `${origin}/plain/scenario.html?plan=live/clipboard-selection/plan.json` });
-    await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
+    await until(session, 'window.runner ? "x" : null', 'scenario page');
     const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
     if (opened) throw new Error(opened);
     await evaluate(session, 'window.runner.then((runner) => runner.messages("group-0.jsonl"))');
     await evaluate(session, 'document.getElementById("screen").focus()');
-    await until(session, 'window.runner.then((runner) => runner.focus().textarea || document.querySelector("[role=textbox]") ? "x" : null)', wait, 'the field');
+    await until(session, 'window.runner.then((runner) => runner.focus().textarea || document.querySelector("[role=textbox]") ? "x" : null)', 'the field');
     await key(session, 'Tab');
-    await until(session, 'document.activeElement === document.querySelector("textarea") ? "x" : null', wait, 'the field to edit');
+    await until(session, 'document.activeElement === document.querySelector("textarea") ? "x" : null', 'the field to edit');
     await session.send('Input.insertText', { text: 'alpha' });
     await value(session, 'alpha', 'typed', failures);
 
     await evaluate(session, 'window.__selectionHold.active = true');
     await key(session, 'a', control);
     await selected(session, 5);
-    await until(session, 'window.__selectionHold.seen.at(-1) === "alpha" ? "x" : null', wait, 'the held selection message');
+    await until(session, 'window.__selectionHold.seen.at(-1) === "alpha" ? "x" : null', 'the held selection message');
     await mark(session);
     await key(session, 'x', control);
     const cutValue = await value(session, '', 'cut deletes the selection', failures);
@@ -181,13 +202,13 @@ async function main() {
     const beforeOld = await evaluate(session, 'window.__selectionHold.seen.length');
     await key(session, 'a', control);
     await selected(session, 5);
-    await until(session, `window.__selectionHold.seen.length > ${beforeOld} && window.__selectionHold.seen.at(-1) === "alpha" ? "x" : null`, wait, 'the old selection message');
+    await until(session, `window.__selectionHold.seen.length > ${beforeOld} && window.__selectionHold.seen.at(-1) === "alpha" ? "x" : null`, 'the old selection message');
     await evaluate(session, 'window.__selectionHold.active = true');
     await session.send('Input.insertText', { text: 'bravo' });
     await value(session, 'bravo', 'typed over the selection', failures);
     await key(session, 'a', control);
     await selected(session, 5);
-    await until(session, 'window.__selectionHold.seen.at(-1) === "bravo" ? "x" : null', wait, 'the held new selection');
+    await until(session, 'window.__selectionHold.seen.at(-1) === "bravo" ? "x" : null', 'the held new selection');
     await mark(session);
     await key(session, 'c', control);
     const copyClipboard = await clipboard(session, 'bravo');
@@ -215,10 +236,10 @@ async function main() {
     await value(session, 'bravo', 'text put back after the idle cut', failures);
     await key(session, 'a', control);
     await selected(session, 5);
-    await until(session, 'window.__selectionHold.seen.at(-1) === "bravo" ? "x" : null', wait, 'the held bravo selection');
+    await until(session, 'window.__selectionHold.seen.at(-1) === "bravo" ? "x" : null', 'the held bravo selection');
 
     await session.send('Input.imeSetComposition', { text: 'delta', selectionStart: 0, selectionEnd: 5 });
-    await until(session, 'document.activeElement.value === "delta" ? "x" : null', wait, 'the active composition');
+    await until(session, 'document.activeElement.value === "delta" ? "x" : null', 'the active composition');
     await evaluate(session, 'document.activeElement.setSelectionRange(0, 5)');
     await selected(session, 5);
     await mark(session);
@@ -241,7 +262,7 @@ async function main() {
     const beforeIdle = await evaluate(session, 'window.__selectionHold.seen.length');
     await key(session, 'a', control);
     await selected(session, 5);
-    await until(session, `window.__selectionHold.seen.length > ${beforeIdle} && window.__selectionHold.seen.at(-1) === "bravo" ? "x" : null`, wait, 'the bravo selection message');
+    await until(session, `window.__selectionHold.seen.length > ${beforeIdle} && window.__selectionHold.seen.at(-1) === "bravo" ? "x" : null`, 'the bravo selection message');
     await evaluate(session, `document.activeElement.dispatchEvent(new CompositionEvent('compositionstart', { data: 'bravo' }))`);
     await mark(session);
     await key(session, 'c', control);
@@ -260,22 +281,34 @@ async function main() {
     await value(session, 'bravo', 'text put back after the unheld idle cut', failures);
 
     await key(session, 'Tab');
-    await until(session, 'document.activeElement.type === "password" && document.activeElement.getAttribute("aria-label") === "PIN" ? "x" : null', wait, 'the obscured field');
-    await until(session, '[...document.querySelectorAll("[data-jui-a11y] [data-id]")].some((element) => element.textContent === "1234") ? "x" : null', wait, 'the obscured value');
+    await until(session, 'document.activeElement.type === "password" && document.activeElement.getAttribute("aria-label") === "PIN" ? "x" : null', 'the obscured field');
+    await until(session, '[...document.querySelectorAll("[data-jui-a11y] [data-id]")].some((element) => element.textContent === "1234") ? "x" : null', 'the obscured value');
+    await evaluate(session, `(() => {
+      const target = document.activeElement;
+      window.__reached = '';
+      const onKey = ({ key, ctrlKey }) => {
+        if (key === 'a' && ctrlKey) {
+          window.__reached = target.type;
+          target.removeEventListener('keydown', onKey);
+        }
+      };
+      target.addEventListener('keydown', onKey);
+    })()`);
     await key(session, 'a', control);
-    await sleep(200);
+    await until(session, 'window.__reached === "password" ? "x" : null', 'select-all in the obscured field');
+    await settle(session);
     const maskedCopy = await leftAlone(session, 'c');
     check('copy in an obscured field leaves the clipboard as it is', maskedCopy === untouched,
       JSON.stringify({ clipboard: maskedCopy, old: 'alpha' }), failures);
     const maskedCut = await leftAlone(session, 'x');
     check('cut in an obscured field leaves the clipboard as it is', maskedCut === untouched,
       JSON.stringify({ clipboard: maskedCut, old: 'alpha' }), failures);
-    await sleep(300);
+    await settle(session);
     const maskedShown = await evaluate(session, '[...document.querySelectorAll("[data-jui-a11y] [data-id]")].some((element) => element.textContent === "1234")');
     check('cut in an obscured field deletes nothing it did not copy', maskedShown === true, JSON.stringify({ shown: maskedShown }), failures);
     for (const chord of ['c', 'x']) {
       await session.send('Input.imeSetComposition', { text: '9876', selectionStart: 4, selectionEnd: 4 });
-      await until(session, 'document.activeElement.value === "9876" ? "x" : null', wait, 'the composed letters');
+      await until(session, 'document.activeElement.value === "9876" ? "x" : null', 'the composed letters');
       await evaluate(session, 'document.activeElement.setSelectionRange(0, 4)');
       await selected(session, 4);
       const composedClipboard = await leftAlone(session, chord);
@@ -283,7 +316,7 @@ async function main() {
         JSON.stringify({ clipboard: composedClipboard }), failures);
       const eventName = commands[chord].toLowerCase();
       const shownValue = '[...document.querySelectorAll("[data-jui-a11y] [data-id]")].filter((element) => element.role !== "textbox" && !element.children.length).at(-1)?.textContent';
-      const beforeSynthetic = chord === 'x' && await until(session, `(${shownValue}) === "9876" ? "9876" : null`, wait, 'the shown composed value');
+      const beforeSynthetic = chord === 'x' && await until(session, `(${shownValue}) === "9876" ? "9876" : null`, 'the shown composed value');
       const synthetic = await evaluate(session, `(() => {
         const data = new DataTransfer();
         const event = new ClipboardEvent('${eventName}', { clipboardData: data, bubbles: true, cancelable: true });
@@ -293,7 +326,7 @@ async function main() {
       check(`${eventName} event while composing in an obscured field with a stale selection writes nothing`,
         !synthetic.prevented && synthetic.text === '', JSON.stringify(synthetic), failures);
       if (chord === 'x') {
-        await sleep(300);
+        await settle(session);
         const afterSynthetic = await evaluate(session, '[...document.querySelectorAll("[data-jui-a11y] [data-id]")].filter((element) => element.role !== "textbox" && !element.children.length).at(-1)?.textContent');
         check('cut event while composing in an obscured field deletes nothing',
           beforeSynthetic === '9876' && afterSynthetic === '9876', JSON.stringify({ before: beforeSynthetic, after: afterSynthetic }), failures);
@@ -302,18 +335,19 @@ async function main() {
     }
 
     await session.send('Page.navigate', { url: `${origin}/plain/scenario.html?plan=live/clipboard-selection/plan.json` });
-    await until(session, 'window.runner ? "x" : null', 20000, 'scenario page for read-only field');
+    await until(session, 'window.runner ? "x" : null', 'scenario page for read-only field');
     const readOnlyOpened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
     if (readOnlyOpened) throw new Error(readOnlyOpened);
     await evaluate(session, 'window.runner.then((runner) => runner.messages("read-only.jsonl"))');
     await evaluate(session, 'document.getElementById("screen").focus()');
-    await until(session, 'window.runner.then((runner) => runner.focus().textarea || document.querySelector("[role=textbox]") ? "x" : null)', wait, 'the field for read-only check');
+    await until(session, 'window.runner.then((runner) => runner.focus().textarea || document.querySelector("[role=textbox]") ? "x" : null)', 'the field for read-only check');
     await key(session, 'Tab');
-    await until(session, 'document.activeElement === document.querySelector("textarea") && document.activeElement.getAttribute("aria-label") === "Name" ? "x" : null', wait, 'the editable field before read-only');
-    const tabImeBefore = await evaluate(session, 'window.__selectionHold.ime');
+    await until(session, 'document.activeElement === document.querySelector("textarea") && document.activeElement.getAttribute("aria-label") === "Name" ? "x" : null', 'the editable field before read-only');
+    await frames(session, 1);
+    const tabSentBefore = await evaluate(session, 'window.__selectionHold.sent');
     await key(session, 'Tab');
-    await until(session, 'document.activeElement.id === "screen" && document.querySelector("textarea").readOnly ? "x" : null', wait, 'the read-only field');
-    await until(session, `window.__selectionHold.ime > ${tabImeBefore} && window.__selectionHold.seen.at(-1) === "1234" ? "x" : null`, wait, 'the read-only selection');
+    await until(session, 'document.activeElement.id === "screen" && document.querySelector("textarea").readOnly ? "x" : null', 'the read-only field');
+    await until(session, `window.__selectionHold.sent > ${tabSentBefore} && window.__selectionHold.ime >= window.__selectionHold.sent && window.__selectionHold.seen.at(-1) === "1234" ? "x" : null`, 'the read-only selection');
     await evaluate(session, 'window.__copyReached = 0; window.__cutReached = 0; const s = document.getElementById("screen"); s.addEventListener("copy", () => window.__copyReached++); s.addEventListener("cut", () => window.__cutReached++);');
     await mark(session);
     await key(session, 'c', control);
@@ -322,7 +356,8 @@ async function main() {
       JSON.stringify({ clipboard: noteCopy }), failures);
     await evaluate(session, 'window.__selectionHold.active = true; window.__selectionHold.both = true;');
     await mark(session);
-    const bareIme = await evaluate(session, 'window.__selectionHold.ime');
+    await frames(session, 1);
+    const bareSent = await evaluate(session, 'window.__selectionHold.sent');
     await session.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Control', code: 'ControlLeft', windowsVirtualKeyCode: 17, modifiers: control });
     await key(session, 'c', control);
     await session.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Control', code: 'ControlLeft', windowsVirtualKeyCode: 17, modifiers: 0 });
@@ -330,10 +365,9 @@ async function main() {
     check('copy in a read-only field after a bare Control keydown with ime and selection held still copies the selection', noteCtrlCopy === '1234',
       JSON.stringify({ clipboard: noteCtrlCopy }), failures);
     await evaluate(session, 'window.__selectionHold.active = false; window.__selectionHold.both = false; window.__selectionHold.flush();');
-    await until(session, `window.__selectionHold.ime >= ${bareIme} + 2 ? "x" : null`, wait, 'the answers to bare Control');
-    const selectAllIme = await evaluate(session, 'window.__selectionHold.ime');
-    await key(session, 'a', control);
-    await until(session, `window.__selectionHold.ime > ${selectAllIme} ? "x" : null`, wait, 'the answer to unchanged select-all');
+    await frames(session, 1);
+    await until(session, `window.__selectionHold.sent >= ${bareSent} + 2 && window.__selectionHold.ime >= window.__selectionHold.sent ? "x" : null`, 'the answers to bare Control');
+    await keyAnswered(session, 'a', control, 'the answer to unchanged select-all');
     await mark(session);
     await key(session, 'c', control);
     const noteCopyAgain = await clipboard(session, '1234');
@@ -342,49 +376,50 @@ async function main() {
     await mark(session);
     await key(session, 'x', control);
     const noteCut = await clipboard(session, '1234');
-    await sleep(300);
+    await settle(session);
     const noteAfterCut = await fieldText(session, 'Note');
     check('cut in a read-only field with the selection message flowing copies and deletes nothing', noteCut === '1234' && noteAfterCut === '1234',
       JSON.stringify({ clipboard: noteCut, text: noteAfterCut }), failures);
     await evaluate(session, 'window.__selectionHold.active = true');
     await key(session, 'Home');
     await key(session, 'ArrowRight', shift);
-    await until(session, 'window.__selectionHold.seen.at(-1) === "1" ? "x" : null', wait, 'the narrowed read-only selection');
+    await until(session, 'window.__selectionHold.seen.at(-1) === "1" ? "x" : null', 'the narrowed read-only selection');
     const copyBefore = await evaluate(session, 'window.__copyReached');
     await mark(session);
     await key(session, 'c', control);
-    await until(session, `window.__copyReached > ${copyBefore} ? "x" : null`, wait, 'the held copy event on the canvas');
+    await until(session, `window.__copyReached > ${copyBefore} ? "x" : null`, 'the held copy event on the canvas');
     const noteHeldCopy = await clipboard(session);
     check('copy in a read-only field with the selection message held does not copy the old selection', noteHeldCopy !== '1234',
       JSON.stringify({ clipboard: noteHeldCopy, old: '1234', current: '1' }), failures);
     const cutBefore = await evaluate(session, 'window.__cutReached');
     await mark(session);
     await key(session, 'x', control);
-    await until(session, `window.__cutReached > ${cutBefore} ? "x" : null`, wait, 'the held cut event on the canvas');
+    await until(session, `window.__cutReached > ${cutBefore} ? "x" : null`, 'the held cut event on the canvas');
     const noteHeldCut = await clipboard(session);
     const noteHeldAfterCut = await fieldText(session, 'Note');
     check('cut in a read-only field with the selection message held does not copy the old selection or delete text',
       noteHeldCut !== '1234' && noteHeldAfterCut === '1234', JSON.stringify({ clipboard: noteHeldCut, text: noteHeldAfterCut, old: '1234' }), failures);
 
     await evaluate(session, 'window.__selectionHold.active = false; window.__selectionHold.both = false; window.__selectionHold.flush();');
-    const restoreIme = await evaluate(session, 'window.__selectionHold.ime');
+    await frames(session, 1);
+    const restoreSent = await evaluate(session, 'window.__selectionHold.sent');
     await key(session, 'a', control);
-    await until(session, `window.__selectionHold.ime > ${restoreIme} && window.__selectionHold.seen.at(-1) === "1234" ? "x" : null`, wait, 'restored read-only selection');
+    await until(session, `window.__selectionHold.sent > ${restoreSent} && window.__selectionHold.ime >= window.__selectionHold.sent && window.__selectionHold.seen.at(-1) === "1234" ? "x" : null`, 'restored read-only selection');
     await evaluate(session, 'window.__selectionHold.active = true; window.__selectionHold.both = true;');
     await key(session, 'Home');
     await key(session, 'ArrowRight', shift);
-    await until(session, 'window.__selectionHold.seen.at(-1) === "1" ? "x" : null', wait, 'the narrowed read-only selection with ime held');
+    await until(session, 'window.__selectionHold.seen.at(-1) === "1" ? "x" : null', 'the narrowed read-only selection with ime held');
     const copyBothBefore = await evaluate(session, 'window.__copyReached');
     await mark(session);
     await key(session, 'c', control);
-    await until(session, `window.__copyReached > ${copyBothBefore} ? "x" : null`, wait, 'the both-held copy event on the canvas');
+    await until(session, `window.__copyReached > ${copyBothBefore} ? "x" : null`, 'the both-held copy event on the canvas');
     const noteBothCopy = await clipboard(session);
     check('copy in a read-only field with ime and selection held does not copy the old selection', noteBothCopy !== '1234',
       JSON.stringify({ clipboard: noteBothCopy, old: '1234', current: '1' }), failures);
     const cutBothBefore = await evaluate(session, 'window.__cutReached');
     await mark(session);
     await key(session, 'x', control);
-    await until(session, `window.__cutReached > ${cutBothBefore} ? "x" : null`, wait, 'the both-held cut event on the canvas');
+    await until(session, `window.__cutReached > ${cutBothBefore} ? "x" : null`, 'the both-held cut event on the canvas');
     const noteBothCut = await clipboard(session);
     const noteBothAfterCut = await fieldText(session, 'Note');
     check('cut in a read-only field with ime and selection held does not copy the old selection or delete text',
@@ -395,20 +430,20 @@ async function main() {
     server.before = (path) => (path.endsWith('/text_input.js') ? held : null);
     try {
       await session.send('Page.navigate', { url: `${origin}/plain/scenario.html?plan=live/clipboard-selection/plan.json` });
-      await until(session, 'window.runner ? "x" : null', 20000, 'scenario page before text_input.js');
+      await until(session, 'window.runner ? "x" : null', 'scenario page before text_input.js');
       const reopened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
       if (reopened) throw new Error(reopened);
       await evaluate(session, 'window.runner.then((runner) => runner.messages("group-0.jsonl"))');
       await evaluate(session, 'document.getElementById("screen").focus()');
-      await until(session, 'window.runner.then((runner) => runner.focus().textarea || document.querySelector("[role=textbox]") ? "x" : null)', wait, 'the field before text_input.js');
+      await until(session, 'window.runner.then((runner) => runner.focus().textarea || document.querySelector("[role=textbox]") ? "x" : null)', 'the field before text_input.js');
       await key(session, 'Tab');
-      await until(session, 'document.activeElement === document.querySelector("textarea") ? "x" : null', wait, 'the field to edit before text_input.js');
+      await until(session, 'document.activeElement === document.querySelector("textarea") ? "x" : null', 'the field to edit before text_input.js');
       check('text_input.js is held back before early clipboard checks', !await evaluate(session, textInputLoaded), '', failures);
 
       await typeKeys(session, 'alpha');
       check('typed before text_input.js', await waitFieldText(session, 'Name', 'alpha') === 'alpha', JSON.stringify({ text: await fieldText(session, 'Name') }), failures);
       await key(session, 'a', control);
-      await until(session, 'window.__selectionHold.seen.at(-1) === "alpha" ? "x" : null', wait, 'alpha selection before text_input.js');
+      await until(session, 'window.__selectionHold.seen.at(-1) === "alpha" ? "x" : null', 'alpha selection before text_input.js');
       await mark(session);
       await key(session, 'c', control);
       const earlyCopy = await clipboard(session, 'alpha');
@@ -426,16 +461,15 @@ async function main() {
       check('typed alpha again before text_input.js', await waitFieldText(session, 'Name', 'alpha') === 'alpha', JSON.stringify({ text: await fieldText(session, 'Name') }), failures);
       const beforeEarlyHold = await evaluate(session, 'window.__selectionHold.seen.length');
       await key(session, 'a', control);
-      await until(session, `window.__selectionHold.seen.length > ${beforeEarlyHold} && window.__selectionHold.seen.at(-1) === "alpha" ? "x" : null`, wait, 'old alpha selection before text_input.js');
+      await until(session, `window.__selectionHold.seen.length > ${beforeEarlyHold} && window.__selectionHold.seen.at(-1) === "alpha" ? "x" : null`, 'old alpha selection before text_input.js');
       await evaluate(session, 'window.__selectionHold.active = true');
       await typeKeys(session, 'bravo');
       check('typed bravo over alpha before text_input.js', await waitFieldText(session, 'Name', 'bravo') === 'bravo', JSON.stringify({ text: await fieldText(session, 'Name') }), failures);
       await key(session, 'a', control);
-      await until(session, 'window.__selectionHold.seen.at(-1) === "bravo" ? "x" : null', wait, 'held bravo selection before text_input.js');
+      await until(session, 'window.__selectionHold.seen.at(-1) === "bravo" ? "x" : null', 'held bravo selection before text_input.js');
       check('text_input.js is still held back during the held cut', !await evaluate(session, textInputLoaded), '', failures);
       await mark(session);
       await key(session, 'x', control);
-      await sleep(300);
       const earlyHeldCut = await clipboard(session);
       const earlyHeldText = await fieldText(session, 'Name');
       check('cut before text_input.js with the selection message held keeps the text or puts it on the clipboard',
@@ -447,48 +481,44 @@ async function main() {
         earlyHeldCopy !== 'alpha', JSON.stringify({ clipboard: earlyHeldCopy, old: 'alpha', current: 'bravo' }), failures);
 
       await evaluate(session, 'window.__selectionHold.active = false; window.__selectionHold.both = false; window.__selectionHold.flush();');
-      const clearBefore = await evaluate(session, 'window.__selectionHold.ime');
-      await key(session, 'a', control);
-      await until(session, `window.__selectionHold.ime > ${clearBefore} ? "x" : null`, wait, 'the answer to select-all before clearing');
+      await keyAnswered(session, 'a', control, 'the answer to select-all before clearing');
       await key(session, 'Backspace');
       await waitFieldText(session, 'Name', '');
       await typeKeys(session, 'alpha');
       check('typed alpha for both-held check before text_input.js', await waitFieldText(session, 'Name', 'alpha') === 'alpha', JSON.stringify({ text: await fieldText(session, 'Name') }), failures);
       const beforeBothHold = await evaluate(session, 'window.__selectionHold.seen.length');
-      const beforeBothIme = await evaluate(session, 'window.__selectionHold.ime');
+      await frames(session, 1);
+      const beforeBothSent = await evaluate(session, 'window.__selectionHold.sent');
       await key(session, 'a', control);
-      await until(session, `window.__selectionHold.ime > ${beforeBothIme} && window.__selectionHold.seen.length > ${beforeBothHold} && window.__selectionHold.seen.at(-1) === "alpha" ? "x" : null`, wait, 'alpha selection before both-held');
+      await until(session, `window.__selectionHold.sent > ${beforeBothSent} && window.__selectionHold.ime >= window.__selectionHold.sent && window.__selectionHold.seen.length > ${beforeBothHold} && window.__selectionHold.seen.at(-1) === "alpha" ? "x" : null`, 'alpha selection before both-held');
       await evaluate(session, 'window.__selectionHold.active = true; window.__selectionHold.both = true;');
       await evaluate(session, 'navigator.clipboard.writeText("pasted")');
       await key(session, 'v', control);
       check('pasted over alpha before text_input.js', await waitFieldText(session, 'Name', 'pasted') === 'pasted', JSON.stringify({ text: await fieldText(session, 'Name') }), failures);
       await evaluate(session, 'navigator.clipboard.writeText("mark")');
       await key(session, 'x', control);
-      await sleep(300);
       const earlyPasteCut = await clipboard(session);
       const earlyPasteText = await fieldText(session, 'Name');
       check('cut after paste before text_input.js with ime and selection held leaves clipboard and text alone',
         earlyPasteCut === 'mark' && earlyPasteText === 'pasted', JSON.stringify({ clipboard: earlyPasteCut, text: earlyPasteText, old: 'alpha' }), failures);
       await evaluate(session, 'window.__selectionHold.active = false; window.__selectionHold.both = false; window.__selectionHold.flush();');
-      const clearPasteIme = await evaluate(session, 'window.__selectionHold.ime');
-      await key(session, 'a', control);
-      await until(session, `window.__selectionHold.ime > ${clearPasteIme} ? "x" : null`, wait, 'the answer to select-all after paste check');
+      await keyAnswered(session, 'a', control, 'the answer to select-all after paste check');
       await key(session, 'Backspace');
       await waitFieldText(session, 'Name', '');
       await typeKeys(session, 'alpha');
       check('typed alpha again for both-held cut check before text_input.js', await waitFieldText(session, 'Name', 'alpha') === 'alpha', JSON.stringify({ text: await fieldText(session, 'Name') }), failures);
       const beforeBothCutHold = await evaluate(session, 'window.__selectionHold.seen.length');
-      const beforeBothCutIme = await evaluate(session, 'window.__selectionHold.ime');
+      await frames(session, 1);
+      const beforeBothCutSent = await evaluate(session, 'window.__selectionHold.sent');
       await key(session, 'a', control);
-      await until(session, `window.__selectionHold.ime > ${beforeBothCutIme} && window.__selectionHold.seen.length > ${beforeBothCutHold} && window.__selectionHold.seen.at(-1) === "alpha" ? "x" : null`, wait, 'alpha selection before both-held cut');
+      await until(session, `window.__selectionHold.sent > ${beforeBothCutSent} && window.__selectionHold.ime >= window.__selectionHold.sent && window.__selectionHold.seen.length > ${beforeBothCutHold} && window.__selectionHold.seen.at(-1) === "alpha" ? "x" : null`, 'alpha selection before both-held cut');
       await evaluate(session, 'window.__selectionHold.active = true; window.__selectionHold.both = true;');
       await typeKeys(session, 'bravo');
       await key(session, 'a', control);
-      await until(session, 'window.__selectionHold.seen.at(-1) === "bravo" ? "x" : null', wait, 'held bravo selection with ime held');
+      await until(session, 'window.__selectionHold.seen.at(-1) === "bravo" ? "x" : null', 'held bravo selection with ime held');
       check('text_input.js is still held back during the both-held cut', !await evaluate(session, textInputLoaded), '', failures);
       await mark(session);
       await key(session, 'x', control);
-      await sleep(300);
       const earlyBothCut = await clipboard(session);
       const earlyBothText = await fieldText(session, 'Name');
       check('cut before text_input.js with ime and selection held keeps the text or puts it on the clipboard',
@@ -500,9 +530,7 @@ async function main() {
         earlyBothCopy !== 'alpha', JSON.stringify({ clipboard: earlyBothCopy, old: 'alpha', current: 'bravo' }), failures);
 
       await evaluate(session, 'window.__selectionHold.active = false; window.__selectionHold.both = false; window.__selectionHold.flush();');
-      const clearDoubleIme = await evaluate(session, 'window.__selectionHold.ime');
-      await key(session, 'a', control);
-      await until(session, `window.__selectionHold.ime > ${clearDoubleIme} ? "x" : null`, wait, 'the answer to select-all before double-cut');
+      await keyAnswered(session, 'a', control, 'the answer to select-all before double-cut');
       await key(session, 'Backspace');
       await waitFieldText(session, 'Name', '');
       await typeKeys(session, 'abcdef');
@@ -510,9 +538,10 @@ async function main() {
       await key(session, 'Home');
       await key(session, 'ArrowRight', shift);
       await key(session, 'ArrowRight', shift);
-      const beforeDoubleCutIme = await evaluate(session, 'window.__selectionHold.ime');
+      await frames(session, 1);
+      const beforeDoubleCutSent = await evaluate(session, 'window.__selectionHold.sent');
       await key(session, 'ArrowRight', shift);
-      await until(session, `window.__selectionHold.ime > ${beforeDoubleCutIme} && window.__selectionHold.seen.at(-1) === "abc" ? "x" : null`, wait, 'abc selection before double cut');
+      await until(session, `window.__selectionHold.sent > ${beforeDoubleCutSent} && window.__selectionHold.ime >= window.__selectionHold.sent && window.__selectionHold.seen.at(-1) === "abc" ? "x" : null`, 'abc selection before double cut');
       const doubleCut = await evaluate(session, `(() => {
         const target = document.activeElement;
         return [0, 1].map(() => {
@@ -523,7 +552,7 @@ async function main() {
         });
       })()`);
       const doubleCutText = await waitFieldText(session, 'Name', 'def');
-      await sleep(300);
+      await settle(session);
       const doubleCutSettled = await fieldText(session, 'Name');
       check('two quick cuts before text_input.js delete only the first selection',
         doubleCut[0] === 'abc' && doubleCut[1] === '' && doubleCutText === 'def' && doubleCutSettled === 'def',
