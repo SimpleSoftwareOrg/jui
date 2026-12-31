@@ -207,20 +207,31 @@ wake({
 });
 assert.deepEqual(sent, [[7, 9]]);
 
+// Frames of one page, each a moment after the one before: what the browser gives with a frame, as milliseconds from the clock at that moment.
 const stamped = [];
-const stampedAt = performance.now() - 5;
-for (const given of [stampedAt, stampedAt + 4000, 0]) wake({
+const clocked = [];
+const walls = [];
+const stampPage = {
   memory,
-  scheduled: false, clockShift: 500, framesRun: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), recordSources: silent(),
-  frameBatch: { frame: (time) => stamped.push(time), take: () => new Uint8Array(0) },
+  scheduled: false, clockShift: 500, framesRun: 0, framedAt: 0, inboxUsed: 0, capacity: 64, inbox: new Uint8Array(64), recordSources: silent(),
+  frameBatch: { frame: (time, wall) => { stamped.push((time - 500) / 1000); walls.push(wall - performance.timeOrigin); }, take: () => new Uint8Array(0) },
   exports: { jui_web_inbox: () => 128, jui_web_frame: () => 0, jui_web_commands_take: () => 0, jui_web_outbox_take: () => 0 },
-  raf: (callback) => callback(given),
   recordsReader: { arm: nothing },
   inputReader: { arm: nothing },
-});
-assert.equal(stamped[0], Math.round(stampedAt * 1000) + 500, 'a frame goes by the time the browser gives it');
-const soon = (time) => time >= stamped[0] && time < stamped[0] + 3e6;
-assert.ok(soon(stamped[1]) && soon(stamped[2]), 'a time far off, or none, gives way to the clock');
+};
+const none = Infinity; // a frame taken without the browser's
+for (const off of [-5, none, -4, 4000, -300, -2]) {
+  for (const until = performance.now() + 3; performance.now() < until;);
+  stampPage.raf = (callback) => { clocked.push(performance.now()); callback(off === none ? 0 : clocked.at(-1) + off); };
+  wake(stampPage);
+}
+const byClock = (at) => stamped[at] > clocked[at] - 0.01 && stamped[at] < clocked[at] + 3000;
+assert.ok(Math.abs(stamped[0] - clocked[0] + 5) < 0.01, 'a frame goes by the time the browser gives it');
+assert.ok(byClock(1), 'a frame without a time goes by the clock');
+assert.ok(byClock(2), 'a time from before the last frame gives way to the clock (the picture would be the last one again)');
+assert.ok(byClock(3) && byClock(4), 'a time far off gives way to the clock');
+assert.ok(Math.abs(stamped[5] - clocked[5] + 2) < 0.01, 'the next good time is taken again');
+assert.ok(walls.every((wall, at) => Math.abs(wall - stamped[at]) < 1), 'the wall time of a frame and its clock are of one moment');
 
 const { run: debugRun } = await import('../js/debug.js');
 

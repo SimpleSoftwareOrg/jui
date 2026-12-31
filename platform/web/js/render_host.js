@@ -532,8 +532,10 @@ function frame(state, stamp) {
   state.scheduled = false;
   if (state.holdsFrame) return;
   const tick = now();
+  // The browser's time, unless it is far off or not a millisecond past the last frame, which may have gone by the clock: the glide would stand still.
   const clock = performance.now();
-  state.frameBatch.frame(Math.round((stamp && Math.abs(stamp - clock) < 100 ? stamp : clock) * 1000) + state.clockShift, Math.round(tick), ++state.framesRun);
+  state.framedAt = stamp <= clock && stamp > Math.max(state.framedAt + 1, clock - 100) ? stamp : clock;
+  state.frameBatch.frame(Math.round(state.framedAt * 1000) + state.clockShift, Math.round(tick - clock + state.framedAt), ++state.framesRun);
   put(state, state.frameBatch.take());
   collect(state);
   deliver(state);
