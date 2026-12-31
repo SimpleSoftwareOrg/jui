@@ -31,7 +31,7 @@ const commands = { c: 'Copy', x: 'Cut', v: 'Paste' };
 const holdScript = `(() => {
   const Native = window.Worker;
   const RealPost = MessagePort.prototype.postMessage;
-  const hold = { active: false, both: false, held: [], seen: [], ime: 0, sent: 0 };
+  const hold = { active: false, both: false, held: [], seen: [], ime: 0, deliveredIme: 0, sent: 0 };
   const keyKind = ${kind.key};
   const textKind = ${kind.text};
   const header = ${headerBytes};
@@ -53,7 +53,12 @@ const holdScript = `(() => {
   window.Worker = function (...args) {
     const worker = new Native(...args);
     let handler = null;
-    hold.flush = () => { for (const data of hold.held.splice(0)) if (handler) handler({ data }); };
+    hold.flush = () => {
+      for (const data of hold.held.splice(0)) {
+        if (data && data.type === 'ime') hold.deliveredIme = data.seen;
+        if (handler) handler({ data });
+      }
+    };
     worker.addEventListener('message', (event) => {
       const data = event.data;
       if (data && data.type === 'selection') {
@@ -63,6 +68,7 @@ const holdScript = `(() => {
       if (data && data.type === 'ime') {
         hold.ime = data.seen;
         if (hold.both) { hold.held.push(data); return; }
+        hold.deliveredIme = data.seen;
       }
       if (handler) handler(event);
     });
@@ -353,6 +359,21 @@ async function main() {
     const noteCopyAgain = await clipboard(session, '1234');
     check('copy in a read-only field after an unchanged select-all still copies the selection', noteCopyAgain === '1234',
       JSON.stringify({ clipboard: noteCopyAgain }), failures);
+    await evaluate(session, 'window.__selectionHold.active = true; window.__selectionHold.both = true;');
+    await mark(session);
+    const immediateSentBefore = await evaluate(session, 'window.__selectionHold.sent');
+    const immediateCopyBefore = await evaluate(session, 'window.__copyReached');
+    await key(session, 'a', control);
+    await key(session, 'c', control);
+    await until(session, `window.__copyReached > ${immediateCopyBefore} ? "x" : null`, 'the immediate copy event after select-all');
+    const immediateState = await evaluate(session, '({ sent: window.__selectionHold.sent, deliveredIme: window.__selectionHold.deliveredIme })');
+    const noteImmediateCopy = await clipboard(session);
+    check('copy in a read-only field right after select-all while ime is unanswered copies nothing (#2428)',
+      immediateState.sent > immediateSentBefore && immediateState.deliveredIme < immediateState.sent && noteImmediateCopy === 'untouched',
+      JSON.stringify({ ...immediateState, before: immediateSentBefore, clipboard: noteImmediateCopy, expected: '1234' }), failures);
+    await evaluate(session, 'window.__selectionHold.active = false; window.__selectionHold.both = false; window.__selectionHold.flush();');
+    await frames(session, 1);
+    await until(session, 'window.__selectionHold.deliveredIme >= window.__selectionHold.sent ? "x" : null', 'the answer to select-all for #2428');
     await mark(session);
     await key(session, 'x', control);
     const noteCut = await clipboard(session, '1234');
