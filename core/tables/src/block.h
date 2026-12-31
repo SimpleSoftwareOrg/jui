@@ -21,7 +21,6 @@ bool block_is_row(const JuiTables *tables, uint32_t row);
 JuiBytes block_of(const JuiTables *tables, uint32_t row);
 
 void bind_remove_row(JuiTables *tables, uint32_t row);
-uint32_t bind_slot(uint32_t value);
 bool bind_step_hash(JuiBytes path, uint32_t *offset, uint32_t *hash);
 bool bind_update_row(JuiTables *tables, uint32_t row);
 

@@ -366,7 +366,7 @@ static void index_overflow_falls_back_to_full_scan(ctest_t *test) {
     char path_buf[32];
     fresh();
     jui_surface_create(&tables, 1, jui_catalog_basic);
-    for (uint32_t slot = 0; slot < 400; slot++) {
+    for (uint32_t slot = 0; slot < 300; slot++) {
         uint32_t row = define(0, slot, 0);
         CHECK(test, row != jui_row_none);
         path_buf[0] = '/';
@@ -386,7 +386,7 @@ static void index_overflow_falls_back_to_full_scan(ctest_t *test) {
     CHECK_EQ_U64(test, tables.bind.fallbacks, before + 1);
     jui_surface_delete(&tables, 0);
     CHECK_EQ_U64(test, tables.bind.unindexed, 0);
-    uint32_t row = define(1, 600, 0);
+    uint32_t row = define(1, 500, 0);
     CHECK_EQ_U64(test, jui_component_set(&tables, row, 0, path_program("/ok/val")), jui_tables_ok);
     before = tables.bind.fallbacks;
     CHECK_EQ_U64(test, jui_tables_mark(&tables, 1, text("/ok/val")), 1);

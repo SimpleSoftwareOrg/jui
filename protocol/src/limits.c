@@ -7,10 +7,10 @@ const char limit_string[] = "A string holds at most 8192 bytes";
 const char limit_number[] = "A number holds at most 64 bytes";
 const char limit_index[] = "A list index is at most 4095";
 static const char identifier_message[] = "Identifier exceeds the atom caps";
-const char limit_components[] = "All surfaces together hold at most 640 components; show repeated items with a template";
+const char limit_components[] = "All surfaces together hold at most 512 components; show repeated items with a template";
 const char limit_data[] = "The data models hold at most 2047 values and 32768 bytes of keys and strings on all surfaces together; "
                           "send a long list in parts with juiWindow";
-const char limit_properties[] = "All surfaces together hold at most 98304 bytes of component properties; show repeated items with a template";
+const char limit_properties[] = "All surfaces together hold at most 81920 bytes of component properties; show repeated items with a template";
 const char limit_component[] = "One component holds at most 16384 bytes of properties; put a long text in the data model and bind it with @path";
 const char limit_value[] = "A property value holds at most 256 values, keys, lists and objects at once, 768 steps and 16 KiB of text";
 const char limit_window_length[] = "juiWindow length exceeds the window cap";
@@ -20,9 +20,9 @@ const char limit_message[] = "One message becomes at most 212992 bytes of record
 _Static_assert(protocol_depth_cap == 50, "limit_depth");
 _Static_assert(json_string_cap == 8192 && json_number_cap == 64, "limit_string");
 _Static_assert(protocol_list_index_cap == 4095, "limit_index");
-_Static_assert(records_cap_component_row == 640, "limit_components");
+_Static_assert(records_cap_component_row == 512, "limit_components");
 _Static_assert(records_cap_data_node == 2047 && records_cap_data_bytes == 32768, "limit_data");
-_Static_assert(records_cap_property_bytes == 98304, "limit_properties");
+_Static_assert(records_cap_property_bytes == 81920, "limit_properties");
 _Static_assert(records_cap_component_bytes == 16384, "limit_component");
 _Static_assert(protocol_record_outbox_bytes - protocol_record_reserve_bytes == 212992, "limit_message");
 _Static_assert(records_cap_program_ops == 768 && records_program_values == 256 && records_program_pool_bytes == 16 * 1024, "limit_value");

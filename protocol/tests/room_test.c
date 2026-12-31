@@ -228,7 +228,7 @@ static void a_message_too_long_is_told(ctest_t *test) {
 }
 
 static void put_exact_property_bytes(uint32_t extra) {
-    enum { full_count = 12, full_length = 8000, root_bytes = 36, row_head = 28 };
+    enum { full_count = 10, full_length = 8000, root_bytes = 36, row_head = 28 };
     open_page();
     input_put("{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"s\",\"components\":[{\"id\":\"root\",\"component\":\"Text\",\"text\":\"x\"}");
     for (uint32_t i = 0; i < full_count; i++) {
@@ -250,7 +250,7 @@ static void one_byte_over_property_bytes_is_refused(ctest_t *test) {
     CHECK_EQ_U64(test, errors_of(), 0);
     put_exact_property_bytes(1);
     CHECK_EQ_U64(test, errors_of(), 1);
-    CHECK(test, capture_has(&capture, "\"path\":\"/components\",\"message\":\"All surfaces together hold at most 98304 bytes of component properties"));
+    CHECK(test, capture_has(&capture, "\"path\":\"/components\",\"message\":\"All surfaces together hold at most 81920 bytes of component properties"));
 }
 
 static void put_components(uint32_t count, bool late) {
@@ -273,7 +273,7 @@ static void components_sent_again_count_once(ctest_t *test) {
         CHECK_EQ_U64(test, errors_of(), 0);
         put_components(records_cap_component_row + 1, late == 1);
         CHECK_EQ_U64(test, errors_of(), 1);
-        CHECK(test, capture_has(&capture, "\"path\":\"/components\",\"message\":\"All surfaces together hold at most 640 components"));
+        CHECK(test, capture_has(&capture, "\"path\":\"/components\",\"message\":\"All surfaces together hold at most 512 components"));
         CHECK(test, strstr(harness_describe(&capture), "error 0 1\n") != NULL);
         put_components(1, late == 1);
         CHECK_EQ_U64(test, errors_of(), 1);
