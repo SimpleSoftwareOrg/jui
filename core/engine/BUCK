@@ -53,7 +53,7 @@ c_library(
         "src/ways.c",
         "src/window.c",
     ],
-    headers = ["engine.h"],
+    headers = ["engine.h", "src/glide.h"],
     deps = [
         "//core/components/basic:basic",
         "//core/eval:eval",
@@ -1424,6 +1424,12 @@ c_test(
     ],
 )
 
+c_library(
+    name = "smooth_kit",
+    headers = ["tests/smooth.h"],
+    exported_deps = [":engine"],
+)
+
 c_test(
     name = "smooth_scroll_test",
     srcs = [
@@ -1433,6 +1439,7 @@ c_test(
     ],
     deps = [
         ":engine",
+        ":smooth_kit",
         "//core/components/basic:basic",
         "//core/draw:draw",
         "//core/host:host",
@@ -1450,6 +1457,7 @@ c_test(
     ],
     deps = [
         ":engine",
+        ":smooth_kit",
         "//core/components/basic:basic",
         "//core/draw:draw",
         "//core/host:host",
