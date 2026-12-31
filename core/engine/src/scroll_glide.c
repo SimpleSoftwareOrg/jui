@@ -54,7 +54,7 @@ static void fling_ios(JuiEngine *engine, bool dragged) {
     bool same = drag->carried > 0 && drag->carried_forward == drag->forward;
     uint32_t fling = parts_min(drag->velocity, ios_max_speed) * per_mille;
     drag->speed = parts_min(fling + (same ? drag->carried : 0), carried_max_speed * per_mille);
-    drag->travel = jui_signed_part((int64_t)(drag->forward ? drag->fine : -drag->fine) * travel_parts / glide_scale(engine));
+    drag->travel = jui_signed_part((int64_t)drag->fine * (drag->forward ? travel_parts : -travel_parts) / glide_scale(engine));
     drag->gliding = dragged && !reduced(engine) && drag->velocity >= ios_min_speed;
 }
 
@@ -100,9 +100,9 @@ static void bounce_at_edge(JuiEngine *engine, const JuiScroll *scroll) {
 static bool ios_glide_on(JuiEngine *engine, const JuiScroll *scroll, uint32_t way) {
     JuiDrag *drag = &engine->drag;
     drag->travel += (int32_t)way;
-    uint32_t step = drag->travel > 0 ? (uint32_t)drag->travel / per_million : 0;
-    drag->travel -= (int32_t)(step * per_million);
-    bool blocked = step > 0 && scroll_step(engine, scroll, step, drag->forward ? 0 : scroll_step_back) > 0;
+    int32_t step = drag->travel / per_million;
+    drag->travel %= per_million;
+    bool blocked = step > 0 && scroll_step(engine, scroll, (uint32_t)step, drag->forward ? 0 : scroll_step_back) > 0;
     if (blocked) {
         bounce_at_edge(engine, scroll);
     }
@@ -115,12 +115,11 @@ static bool ios_glide_step(JuiEngine *engine, const JuiScroll *scroll) {
         return false;
     }
     drag->speed = jui_unsigned_of((uint64_t)drag->speed * ios_keep / per_mille);
-    bool slow = drag->speed < ios_stop_speed * per_mille;
-    if (slow && engine->scale > jui_scale_unit) {
-        drag->speed = ios_stop_speed * per_mille;
-        return (uint32_t)drag->travel >= drag->speed;
+    if (drag->speed >= ios_stop_speed * per_mille) {
+        return true;
     }
-    return !slow;
+    drag->speed = ios_stop_speed * per_mille;
+    return engine->scale > jui_scale_unit && (uint32_t)drag->travel >= drag->speed;
 }
 
 static bool ios_glide_part(JuiEngine *engine, const JuiScroll *scroll, uint32_t part) {
@@ -128,7 +127,7 @@ static bool ios_glide_part(JuiEngine *engine, const JuiScroll *scroll, uint32_t 
     uint32_t way = drag->speed / per_mille * part;
     bool free = ios_glide_on(engine, scroll, way);
     uint32_t place = (uint32_t)(drag->forward ? drag->travel : -drag->travel) + travel_whole;
-    drag->fine = jui_signed_part((int64_t)((uint64_t)place * engine->scale / travel_parts) - engine->scale / halves);
+    drag->fine = (int32_t)(place / glide_raw_parts * engine->scale / per_million) - (int32_t)(engine->scale / halves);
     drag->travel -= (int32_t)way;
     return free;
 }
@@ -165,6 +164,7 @@ static void keep_with(JuiDrag *drag, bool shown) {
     drag->gliding = drag->gliding && shown;
     drag->springing = drag->springing && shown;
     drag->over = shown || drag->dragging ? drag->over : 0;
+    drag->fine = drag->pressed ? drag->fine : 0;
 }
 
 static void forget_stall(JuiEngine *engine, uint64_t time) {

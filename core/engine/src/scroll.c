@@ -185,8 +185,8 @@ static const JuiScroll *pressed_on(const JuiEngine *engine, SdkPoint point, bool
 
 static void come_to_rest(JuiEngine *engine) {
     JuiDrag *drag = &engine->drag;
-    const JuiScroll *scroll = drag->fine != 0 && (drag->fine > 0) == drag->forward ? scroll_of_place(&engine->frame, drag->place) : 0;
-    if (scroll != 0) {
+    const JuiScroll *scroll = scroll_of_place(&engine->frame, drag->place);
+    if (scroll != 0 && (drag->forward ? drag->fine : -drag->fine) > 0) {
         uint32_t left = scroll_step(engine, scroll, 1, drag->forward ? 0 : scroll_step_back);
         (void)left;
     }
@@ -202,9 +202,7 @@ void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time, bool finger)
     drag->motion_clock = time;
     anchor_hold(engine);
     if (scroll == 0) {
-        if (drag->gliding) {
-            come_to_rest(engine);
-        }
+        come_to_rest(engine);
         drag->gliding = false;
         return;
     }
@@ -274,7 +272,9 @@ static int64_t pulled(JuiEngine *engine) {
     uint32_t raw = drag->raw[drag->axis];
     uint32_t scale = glide_scale(engine);
     uint32_t travel = (drag->start - raw) * glide_raw_parts + scale * travel_whole;
-    drag->forward = raw != drag->last_raw ? raw < drag->last_raw : drag->forward;
+    if (raw != drag->last_raw) {
+        drag->forward = raw < drag->last_raw;
+    }
     drag->last_raw = raw;
     drag->fine = (int32_t)(travel % scale / glide_raw_parts);
     return (int64_t)(travel / scale) - travel_whole;
@@ -301,8 +301,9 @@ static void start_drag(JuiEngine *engine, uint32_t raw) {
     JuiDrag *drag = &engine->drag;
     if (drag->bar_hold) {
         bool down = raw > drag->start;
-        drag->start += down ? raw_of(engine, jui_scroll_slop) : 0u - raw_of(engine, jui_scroll_slop);
-        drag->last += down ? jui_scroll_slop : 0u - jui_scroll_slop;
+        uint32_t slop = down ? jui_scroll_slop : 0u - jui_scroll_slop;
+        drag->start += slop * (glide_scale(engine) / glide_raw_parts);
+        drag->last += slop;
     }
     drag->dragging = true;
 }

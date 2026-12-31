@@ -103,10 +103,8 @@ void jui_frame_scroll_clamp(JuiEngine *engine, JuiScroll *scroll) {
     scroll->remainder += scroll->offset > place ? scroll->offset - place : 0;
     bool same = jui_frame_stands(frame, scroll->node, engine->drag.place);
     scroll->over = same ? engine->drag.over : 0;
-    scroll->fine = same && (engine->drag.pressed || engine->drag.gliding) ? whole_pixels(engine->drag.fine) : 0;
-    if (scroll->fine < 0 ? scroll->offset == 0 : scroll->offset >= jui_scroll_limit(scroll)) {
-        scroll->fine = 0;
-    }
+    bool free = engine->drag.fine < 0 ? scroll->offset > 0 : scroll->offset < jui_scroll_limit(scroll);
+    scroll->fine = same && free ? whole_pixels(engine->drag.fine) : 0;
     jui_frame_scroll_to(engine, scroll->node, scroll->offset);
 }
 

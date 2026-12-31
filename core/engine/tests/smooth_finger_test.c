@@ -113,23 +113,23 @@ static void a_finger_that_lifts_leaves_whole_pixels_and_no_step_back(ctest_t *te
     check_rest(test, records_scroll_desktop, records_motion_full);
 }
 
-static void check_whole(ctest_t *test) {
-    smooth_draw();
+static void check_whole(ctest_t *test, uint64_t time) {
+    (void)smooth_show(time);
     double top = smooth_card(0.0, false);
     CHECK_EQ_I64(test, smooth_fine(), 0);
     CHECK(test, top >= 0.0 && smooth_part(top) == 0.0);
 }
 
 static void what_ends_a_glide_leaves_whole_pixels(ctest_t *test) {
-    (void)fine_glide(scale_three);
+    uint64_t now = fine_glide(scale_three);
     CHECK(test, smooth_fine() != 0);
     smooth_viewport(1);
-    check_whole(test);
-    uint64_t now = fine_glide(scale_three);
+    check_whole(test, now);
+    now = fine_glide(scale_three);
     send_thumb_down(test, now + 16000);
-    (void)smooth_show(now + 16000 + jui_scroll_bar_hold_us);
+    now = smooth_show(now + 16000 + jui_scroll_bar_hold_us);
     CHECK(test, smooth_engine.drag.thumb);
-    check_whole(test);
+    check_whole(test, now);
 }
 
 CTEST_SUITE("smooth_finger",
