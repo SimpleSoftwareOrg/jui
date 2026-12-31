@@ -12,14 +12,14 @@
 // The line of a page that does not start (start_line_test.mjs) is off: here an empty page is empty.
 // The files that the page itself imports (main.js and what it imports) are the host's to load, and are not spoiled for the page.
 // The clock, the timers and the frames are the test's, and the server is late by that clock: the pauses between the tries and the 10 s of a silent
-// one go by as soon as nothing is on its way. While something is, the time goes on by frames only.
+// one go by as soon as nothing is on its way. While something is, the time stands still.
 // Usage: node start_files_test.mjs STAGE PROFILE ICD
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 import { evaluate, installClock, launch, serve } from './browser.mjs';
-import { answers, behind, during } from './stepped.mjs';
+import { answers, behind, during, requests } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 process.setMaxListeners(0);
@@ -113,8 +113,8 @@ async function spoiler(inner, spoil) {
     const times = (state.asked.get(name) ?? 0) + (byPage ? 0 : 1); // a preload line of the page is not one of the driver's tries
     state.asked.set(name, times);
     const fate = byPage ? '' : state.spoil(name, times);
-    if (fate === 'never') return;
-    if (fate === 'late') await server.later(lateMs);
+    if (fate === 'never') { server.holds(response); return; }
+    if (fate === 'late') await server.later(lateMs, response);
     if (fate === 'refuse') { response.writeHead(503); response.end(); return; }
     if (fate === 'absent') { response.writeHead(404); response.end(); return; }
     // A kept connection that the inner server closes in the same moment fails the fetch: the second one opens its own.
@@ -125,11 +125,11 @@ async function spoiler(inner, spoil) {
     if (name === 'page.jsonl') bytes = Buffer.from(String(bytes).replace('ORIGIN', `http://${request.headers.host}`));
     for (; fate === 'held' && state.held && bytes.length > 1; bytes = bytes.subarray(1)) {
       response.write(bytes.subarray(0, 1));
-      await server.later(dropMs);
+      await server.later(dropMs, response);
     }
     for (let drop = 0; fate === 'drops' && drop < drops; drop++) {
       response.write(bytes.subarray(Math.floor(bytes.length * drop / drops), Math.floor(bytes.length * (drop + 1) / drops)));
-      await server.later(dropMs);
+      await server.later(dropMs, response);
     }
     response.end(fate === 'drops' ? '' : bytes);
   };
@@ -158,8 +158,9 @@ async function open(inner, spoil, page = 'spoiled_index.html', more = '', stream
   const { chrome, session } = await launch(`${profile}-${opened++}`, icd);
   await session.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 420, deviceScaleFactor: 1, mobile: false });
   const clock = await installClock(session, { ownFrames: true, lateFiles: true });
+  const sent = await requests(session);
   await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/${page}?debug&protocol=protocol.wasm&stream=start/${stream}.jsonl&render=worker&adapter=swiftshader&line=off${more}` });
-  return { session, clock, ...behind(clock, server), asked: state.asked, release: () => { state.held = false; }, close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
+  return { session, clock, ...behind(clock, server, sent), asked: state.asked, release: () => { state.held = false; }, close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
 }
 
 // The photo's red anywhere on the page: a picture that is still to come would make a wrong page the good one.

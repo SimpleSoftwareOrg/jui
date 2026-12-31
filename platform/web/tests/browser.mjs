@@ -94,11 +94,13 @@ function connect(url) {
   const pending = new Map();
   const events = [];
   const waiters = [];
+  const listeners = [];
   let next = 1;
   socket.onmessage = (message) => {
     const data = JSON.parse(message.data);
     if (data.id && pending.has(data.id)) { pending.get(data.id).resolve(data); pending.delete(data.id); } else {
       events.push(data);
+      for (const listener of listeners) listener(data);
       for (let index = waiters.length - 1; index >= 0; index--) {
         if (waiters[index].method === data.method && events.length - 1 >= waiters[index].from) {
           const [waiter] = waiters.splice(index, 1);
@@ -108,10 +110,11 @@ function connect(url) {
       }
     }
   };
-  const send = (method, params = {}) => new Promise((resolve) => {
+  // `sessionId`: a worker the browser has attached (Target.setAutoAttach, flat) in place of the page.
+  const send = (method, params = {}, sessionId = undefined) => new Promise((resolve) => {
     const id = next++;
     pending.set(id, { resolve, call: `${method} ${params.expression ?? ''}`.trim().slice(0, 160), since: Date.now() });
-    socket.send(JSON.stringify({ id, method, params }));
+    socket.send(JSON.stringify({ id, method, params, sessionId }));
   });
   const unanswered = () => [...pending.values()].map(({ call, since }) => `${call} (${Math.round((Date.now() - since) / 1000)} s)`).join('; ') || 'nothing';
   const waitEvent = (method, from = 0, what = method) => {
@@ -130,7 +133,7 @@ function connect(url) {
     for (const waiter of waiters.splice(0)) clearTimeout(waiter.timer);
     socket.close();
   };
-  return new Promise((resolve) => { socket.onopen = () => resolve({ send, events, unanswered, waitEvent, close }); });
+  return new Promise((resolve) => { socket.onopen = () => resolve({ send, events, listeners, unanswered, waitEvent, close }); });
 }
 
 async function startChrome(profile, env, flags) {
@@ -278,6 +281,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
     const workerId = isPage ? 0 : fixedId;
     const live = new Set();
     const pendingWorkers = new Set();
+    const workerUrls = new Map();
     const deadIds = new Set();
     const sentToWorker = new Map();
     const handledFromWorker = new Map();
@@ -444,6 +448,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       deadIds.add(id);
       live.delete(id);
       pendingWorkers.delete(id);
+      workerUrls.delete(id);
       sentToWorker.delete(id);
       handledFromWorker.delete(id);
       for (const ackId of [...pendingAcks.keys()]) settleAck(ackId, id);
@@ -532,7 +537,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         pendingRaf += state.pendingRaf;
         allTimers.push(...state.timers);
       }
-      return { now, pendingRaf, timers: allTimers, timerFires: pageState.timerFires };
+      return { now, pendingRaf, timers: allTimers, timerFires: pageState.timerFires, workers: [...workerUrls.values()] };
     };
     const waitIdle = async () => {
       let prev = null;
@@ -906,6 +911,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
           super(entryUrl, options);
           this.__clockWorkerId = id;
           this.__clockUrls = [bootUrl, entryUrl];
+          workerUrls.set(id, entryUrl);
           if (stepFrames) {
             pendingWorkers.add(id);
             if (realAddListener) {

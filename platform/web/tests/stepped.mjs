@@ -65,15 +65,79 @@ export async function arrives(session, clock, expression) {
   while (!await evaluate(session, expression)) await clock.frame();
 }
 
+const atOnce = 6; // so many requests a browser has with one server over HTTP/1.1, the next waits in the browser
+const addressOf = (url) => (url.startsWith('http') ? url.slice(new URL(url).origin.length) : url);
+
+// The requests of a page and its workers that the browser has not ended yet, by the browser's own events. A worker waits at its start until it is
+// listened to. To be called before the page is opened; a second page in the same tab is not followed.
+export async function requests(session) {
+  const [open, workers] = [new Map(), new Map()];
+  // `left`: what a worker had asked for when it was ended. The browser may keep the connection, so the server goes on holding its answer.
+  const all = { moves: 0, changed: () => {}, left: new Set() };
+  const told = {
+    'Target.attachedToTarget': ({ sessionId, targetInfo: { url } }) => {
+      let end;
+      const gone = new Promise((resolve) => { end = resolve; });
+      workers.set(sessionId, { url, gone, end });
+      session.send('Network.enable', {}, sessionId);
+      session.send('Runtime.runIfWaitingForDebugger', {}, sessionId);
+    },
+    'Target.detachedFromTarget': ({ sessionId }) => {
+      const { url, end } = workers.get(sessionId);
+      workers.delete(sessionId);
+      for (const [id, each] of open) {
+        if (each.by !== sessionId && each.url !== url) continue;
+        open.delete(id);
+        all.left.add(addressOf(each.url));
+      }
+      end();
+    },
+    // a redirect goes on under the same number
+    'Network.requestWillBeSent': ({ requestId, request: { url } }, by) => open.set(requestId, { url, by }),
+    'Network.loadingFinished': ({ requestId }) => open.delete(requestId),
+    'Network.loadingFailed': ({ requestId }) => open.delete(requestId),
+  };
+  session.listeners.push(({ method, params, sessionId }) => {
+    if (!told[method]) return;
+    told[method](params, sessionId);
+    all.moves++;
+    all.changed();
+  });
+  // `living`: the scripts of the workers the page has now. One that it ended before its start is told by nobody.
+  all.knows = (living) => living.every((script) => [...workers.values()].some(({ url }) => url === script));
+  all.addresses = (living) => new Set([...open.values()].filter(({ url, by }) => by || !url.startsWith('blob:') || living.includes(url)).map(({ url }) => addressOf(url)));
+  // A worker's events come by a way of their own: what it did before this question is told before its answer.
+  all.heard = () => Promise.all([...workers].map(([id, { gone }]) => Promise.race([session.send('Runtime.evaluate', { expression: '0' }, id), gone])));
+  await session.send('Network.enable');
+  await session.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: true });
+  return all;
+}
+
 // What a server in front of a page has to say about its answers, when it is late by the page's time: an answer lies between `begins` and `ends`,
-// `later` holds one back, and `quiet` comes when none is being given.
+// and `quiet` comes when none is being given. `later` and `until` hold one back, `holds` one that never comes: the time goes on without it, for as
+// long as the browser waits for it.
 export function answers() {
   let [now, running, waits, calm] = [0, 0, [], []];
-  const all = { moves: 0 };
-  all.begins = () => { running++; all.moves++; };
-  all.ends = () => { all.moves++; if (!--running) calm.splice(0).forEach((tell) => tell()); };
-  all.until = (promise) => { all.ends(); return promise.then(all.begins); };
-  all.later = (milliseconds) => { const due = now + milliseconds; return all.until(new Promise((go) => { waits.push({ due, go }); })); };
+  const [held, known] = [new Map(), new WeakSet()];
+  const all = { moves: 0, changed: () => {} };
+  const move = () => { all.moves++; all.changed(); };
+  all.begins = () => { running++; move(); };
+  all.ends = () => { move(); if (!--running) calm.splice(0).forEach((tell) => tell()); };
+  all.holds = (response) => {
+    if (response.closed) return;
+    held.set(response, response.req.url);
+    if (known.has(response)) return;
+    known.add(response);
+    response.once('close', () => { held.delete(response); move(); });
+  };
+  all.until = (promise, response) => {
+    all.holds(response);
+    all.ends();
+    return promise.then(() => { held.delete(response); all.begins(); });
+  };
+  all.later = (milliseconds, response) => { const due = now + milliseconds; return all.until(new Promise((go) => { waits.push({ due, go }); }), response); };
+  all.addresses = () => new Set(held.values());
+  all.full = () => held.size >= atOnce;
   all.quiet = () => (running ? new Promise((resolve) => { calm.push(resolve); }) : null);
   all.tick = (time) => {
     now = time;
@@ -84,17 +148,37 @@ export function answers() {
   return all;
 }
 
-// The time of a page behind such a server (installClock with `lateFiles`). A step is a frame while something is on its way or is to be drawn, or
-// a jump over the pauses in which nothing happens.
+// The time of a page behind such a server (installClock with `lateFiles`), whose `requests` are `sent`. It goes on only when the browser waits for
+// nothing but what the server holds back, so no request lies between the two (what waits in the browser behind `atOnce` others is not on its way).
+// A step is a frame while something is to be drawn or has just come, or a jump over the pauses in which nothing happens.
 const calmSteps = 10;
 const jumpMs = 250;
-export function behind(clock, server) {
+export function behind(clock, server, sent) {
   let [now, moves, calm] = [0, 0, 0];
+  let wake = () => {};
+  server.changed = sent.changed = () => wake();
+  const moved = () => server.moves + sent.moves;
+  // By address, not by number: of two requests for the same file the browser sends the second only when the first has its answer.
+  const onlyHeld = (workers) => {
+    const [waitedFor, held] = [sent.addresses(workers), server.addresses()];
+    return [...held].every((address) => waitedFor.has(address) || sent.left.has(address)) && (server.full() || [...waitedFor].every((address) => held.has(address)));
+  };
+  const nothingOnItsWay = async () => {
+    for (;;) {
+      await server.quiet();
+      const seen = moved();
+      const change = new Promise((resolve) => { wake = resolve; });
+      const state = await clock.idle();
+      await sent.heard();
+      if (moved() !== seen) continue;
+      if (sent.knows(state.workers) && onlyHeld(state.workers)) return state;
+      await change;
+    }
+  };
   const go = async () => {
-    await server.quiet();
-    const { pendingRaf } = await clock.idle();
-    calm = server.moves === moves ? calm + 1 : 0;
-    moves = server.moves;
+    const { pendingRaf } = await nothingOnItsWay();
+    calm = moved() === moves ? calm + 1 : 0;
+    moves = moved();
     if (pendingRaf || calm < calmSteps) await clock.frame();
     else await clock.advance(jumpMs);
     now = await clock.now();
