@@ -11,7 +11,7 @@ trap 'rm -rf "${work:?}"' EXIT
 export SAID="$work/said"
 script="$work/repo/tools/scenario/tests/self_test.sh"
 mkdir -p "$SAID" "$work/bin" "$(dirname "$script")"
-cp "$root"/tools/scenario/tests/{beside.sh,keep.py} "$(dirname "$script")/"
+cp "$root"/tools/scenario/tests/{beside.sh,keep.c} "$(dirname "$script")/"
 cat > "$work/head" <<'S'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -32,21 +32,57 @@ cat "$work/head" "$work/steps" "$work/tail" > "$script"
 printf '#!/bin/sh\ncat "$SAID/nproc"\n' > "$work/bin/nproc"
 # the limit of the box, which beside.sh finds with this one call of sed, comes from $SAID/cpu.max
 printf '#!/bin/sh\n[ "$2" != "s/^0:://p" ] || { echo "/../../..$SAID"; exit; }\nexec %s "$@"\n' "$(command -v sed)" > "$work/bin/sed"
-# keep.py as it is, but each signal that it sends is noted first: to whom, whose child that is, and who sends it
-cat > "$work/watch.py" <<'S'
-import os, runpy, sys
-real = os.kill
-def kill(pid, how):
-    try: parent = open(f'/proc/{pid}/stat').read().rpartition(')')[2].split()[1]
-    except OSError: parent = 'nobody'
-    with open(os.path.join(os.environ['SAID'], 'signals'), 'a') as file: file.write(f'{pid} {parent} {os.getpid()}\n')
-    real(pid, how)
-os.kill = kill
-sys.argv = sys.argv[1:]
-runpy.run_path(sys.argv[0], run_name='__main__')
+# keep.c as it is, but each signal that it sends is noted first: to whom, whose child that is, and who sends it
+cat > "$work/watch.c" <<'S'
+#define _POSIX_C_SOURCE 200809L
+#include <fcntl.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+extern int __real_kill(pid_t pid, int sig);
+int __wrap_kill(pid_t pid, int sig) {
+  char path[64], buf[512], parent[32] = "nobody", line[128];
+  snprintf(path, sizeof(path), "/proc/%ld/stat", (long)pid);
+  int handle = open(path, O_RDONLY);
+  if (handle >= 0) {
+    ssize_t got = read(handle, buf, sizeof(buf) - 1);
+    close(handle);
+    if (got > 0) {
+      buf[got] = '\0';
+      char *mark = strrchr(buf, ')');
+      if (mark && mark[1] == ' ' && mark[2] && mark[3] == ' ') {
+        char *end = strchr(mark + 4, ' ');
+        if (end) *end = '\0';
+        snprintf(parent, sizeof(parent), "%s", mark + 4);
+      }
+    }
+  }
+  const char *said = getenv("SAID");
+  if (said) {
+    char log[256];
+    snprintf(log, sizeof(log), "%s/signals", said);
+    int out = open(log, O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if (out >= 0) {
+      int len = snprintf(line, sizeof(line), "%ld %s %ld\n", (long)pid, parent, (long)getpid());
+      if (len > 0) (void)write(out, line, (size_t)len);
+      close(out);
+    }
+  }
+  return __real_kill(pid, sig);
+}
 S
-printf '#!/bin/sh\n[ "$1 ${2##*/}" != "-I keep.py" ] || { shift; exec %s -I "%s" "$@"; }\nexec %s "$@"\n' "$(command -v python3)" "$work/watch.py" "$(command -v python3)" > "$work/bin/python3"
-chmod +x "$script" "$work/bin/nproc" "$work/bin/sed" "$work/bin/python3"
+real_cc="$(command -v "${CC:-cc}")"
+cat > "$work/bin/cc" <<S
+#!/bin/sh
+case " \$* " in
+  *"/keep.c"*) exec "$real_cc" "\$@" -Wl,--wrap=kill "$work/watch.c" ;;
+  *) exec "$real_cc" "\$@" ;;
+esac
+S
+chmod +x "$script" "$work/bin/nproc" "$work/bin/sed" "$work/bin/cc"
+export CC="$work/bin/cc"
 echo 4 > "$SAID/nproc"
 echo "max 100000" > "$SAID/cpu.max"
 export PATH="$work/bin:$PATH"
@@ -172,22 +208,26 @@ os.execv(sys.argv[1], sys.argv[1:])' "$script" > "$work/told" 2>&1 &
   [ "$signal" = KILL ] || [ "$(tail -n 1 "$work/told")" = "self_test: RED: ended by a signal before its steps were played" ] || fail "the last line does not say that it was ended"
 done
 rm "${SAID:?}/one" "${SAID:?}/two" "${SAID:?}/three"
-[ -s "$SAID/signals" ] || fail "keep.py sent no signal, so the next line tries nothing"
+[ -s "$SAID/signals" ] || fail "keep.c sent no signal, so the next line tries nothing"
 awk '$1 <= 1 || $2 != $3 { exit 1 }' "$SAID/signals" || fail "a signal goes to a process that is no child of the sender: $(tr '\n' ',' < "$SAID/signals")"
-"$work/bin/python3" - "$(dirname "$script")" 2> "$work/told" <<'S' || fail "keep.py would send a signal to what is no number of a process"
-import os, sys
-sys.dont_write_bytecode = True
-sys.path.insert(0, sys.argv[1])
-import keep
-sent = []
-os.kill = lambda *words: sent.append(words)
-for wrong in ('', None, 0, 1, -1, -300, '300', 'x', 300.0, True):
-    try: keep.end(wrong)
-    except ValueError: continue
-    sys.exit(f'{wrong!r} is taken')
-keep.end(300)
-assert len(sent) == 1, sent
+cat > "$work/pid_unit.c" <<S
+#define _POSIX_C_SOURCE 200809L
+#include <limits.h>
+#define main keep_orig_main
+#include "$(dirname "$script")/keep.c"
+#undef main
+static int sent_count;
+int __wrap_kill(pid_t pid, int sig) { (void)pid; (void)sig; sent_count++; return 0; }
+int main(void) {
+  pid_t bad[] = {0, 1, -1, -300, INT_MIN};
+  for (size_t index = 0; index < sizeof(bad) / sizeof(bad[0]); index++) {
+    if (end_process(bad[index]) || sent_count != 0) return 1;
+  }
+  return end_process(300) && sent_count == 1 ? 0 : 1;
+}
 S
+"$real_cc" -std=c17 -O2 -Wall -Wextra -Werror -Wl,--wrap=kill -o "$work/pid_unit" "$work/pid_unit.c" 2> "$work/told" || fail "cannot build keep.c pid unit test"
+"$work/pid_unit" 2>> "$work/told" || fail "keep.c would send a signal to what is no number of a process"
 
 # two runs in one place: the first is red, the second green and wholly within the time of the first
 echo '[ -e "$SAID/second" ] || exit 1' > "$SAID/five"
