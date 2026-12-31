@@ -9,7 +9,7 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 
 | Party | Files | Does |
 |---|---|---|
-| main thread | `main.js` (records and the channels, input, the hidden textarea and the accessibility mirror), `text_input.js` (what a keyboard does in the textarea; loaded after the first picture) | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
+| main thread | `main.js` (records and the channels, input, the hidden textarea and accessibility helpers), `text_input.js` (what a keyboard does in the textarea; loaded after the first picture), `a11y.js` (the accessibility mirror; loaded after the first picture) | creates the workers, hands the canvas over, turns DOM events into platform records, owns the hidden textarea |
 | render worker | `render_host.js` (also the worker entry, WebGPU included) | owns the OffscreenCanvas and WebGPU, instantiates the core, runs the frame loop, uploads the display list |
 | protocol worker | `render_host.js` again, started with a `protocol` message, and `transport.js`; on a page without a protocol `record_stream.js` instead | the only party that touches JSON: streams a source into binary records, turns action records back out |
 
@@ -17,7 +17,7 @@ around the freestanding wasm core. The core never sees the DOM; the DOM never se
 the same code (`render_host` gets `post` and `raf` from its host). `debug.js` (stats and pixel readback for tests) is loaded only on
 request and does not ship. Both workers run the one module `render_host.js`, which imports the records and channels from `main.js`;
 `main.js` imports the generated `records_layout.js`. Every shipped file is gzipped on its own, so fewer files cost
-fewer bytes (the JS that a WebGPU page waits for is held to 20,273 B gz): `tools/web/minify.sh` puts that one into `main.js`, and it is not
+fewer bytes (the JS that a WebGPU page waits for is held to 19,380 B gz): `tools/web/minify.sh` puts that one into `main.js`, and it is not
 shipped as a file. **A host loads `js/main.js` and takes everything from there.** It must not import or preload `js/records_layout.js`:
 after `minify.sh` it does not exist, and a copy beside it would be a second module with a state of its own. What a page needs of it,
 `main.js` exports (`kind`, `keyCode`, `textPhase` and the other names). A host that ships the source files without `minify.sh` ships all of
@@ -41,9 +41,13 @@ the hidden field inside the tap itself, which is what an iPhone needs to open it
 that names them (a desk's) go to the core as they do from the canvas, and so does a paste. What a soft keyboard or an input method composes
 into the field before then is dropped, when the file comes and takes over with the text the core has.
 
-**WebGPU in a worker is probed before the canvas is handed over.** `startJui` starts the render worker, asks it for an adapter
-(`probe`), and only on success calls `transferControlToOffscreen()`; otherwise it terminates the worker and renders on the main thread
-(a canvas cannot be handed over once a context exists).
+**WebGPU and WebGL2 in a worker are probed before the canvas is handed over.** `startJui` starts the render worker, asks it to probe
+(`probe`): first WebGPU (`navigator.gpu.requestAdapter()`), then, unless `config.webgl === false`, WebGL2 on an `OffscreenCanvas` (released
+right away). On success it calls `transferControlToOffscreen()` and renders in the worker (with `gl.js` when WebGPU is absent); otherwise
+it terminates the worker and renders on the main thread (a canvas cannot be handed over once a context exists). `docs/spikes/workers.md`
+records `OffscreenCanvas` WebGL2 in Firefox 105+ and Chrome on Linux; Safari 26 worker WebGL2 is probed at runtime and has not been verified
+on a device here. If WebGPU is lost in the worker and can no longer be opened, `followDevice` falls back to `gl.js` on a fresh canvas in
+the worker before giving up.
 
 **Without WebGPU the driver falls back to WebGL2 (#73).** `render_host` asks WebGPU for an adapter; when there is none (Linux Chrome
 without WebGPU, older browsers) it imports `gl.js`, which has the same functions over a WebGL2 context: one program of
@@ -127,7 +131,7 @@ file a second time when it is asked for while it is still coming, by the page or
 (measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-`text_input.js`, `gl.js`, `signs.js`, `start_line.js`, `pictures.js`, `tile.js`, `replay.js` and `felt.js` are not named: every page asks for the first only after its first
+`text_input.js`, `a11y.js`, `gl.js`, `signs.js`, `start_line.js`, `pictures.js`, `tile.js`, `replay.js` and `felt.js` are not named: every page asks for the first two only after its first
 picture; of the others a page on WebGPU does not load the first, a page without an emoji not the
 second, a page that starts not the third, a page without an `Image` not the fourth, a canvas that fills the window not the fifth, a page that records nothing not the sixth, a page that does not measure not the last. A page without a
 protocol names `js/record_stream.js` in place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
@@ -192,7 +196,7 @@ field into view and lets the page scroll to its last button. When the keyboard g
 ## A file that does not come
 
 Everything the driver loads itself is asked for up to five times, with 0.5, 1, 2 and 4 s between the tries (`again` in `main.js`, `load` in
-`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js` or `record_stream.js`, `gl.js`, `signs.js`, `pictures.js`, `text_input.js` and the script of
+`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js` or `record_stream.js`, `gl.js`, `signs.js`, `pictures.js`, `text_input.js`, `a11y.js` and the script of
 the two workers. A try ends after 10 s **without a new byte**, so a file that comes slowly is never cut off. A worker's script and an
 imported module do not say how far they are: a slow one goes on while another is asked for, and the first that comes is taken. Each try asks
 for a script by another name (`render_host.js?1`), because Chrome lets a request for the same one wait for the one that hangs. A second try goes
@@ -200,12 +204,12 @@ past the browser's cache, which can keep a refusal (`force-cache` served a 503 o
 package four times). 400 to 499 end it at once, except 408 and 429; so do a wrong checksum and a package that does not compile. While the
 page is hidden or offline no further try begins (`setAway`), and after the last one nothing runs any more.
 
-What the page can live without (the list of the fonts, a font, a package, a picture, `pictures.js`, `signs.js`, `tile.js`, `text_input.js`) is asked for again when the person comes back to the page or the
+What the page can live without (the list of the fonts, a font, a package, a picture, `pictures.js`, `signs.js`, `tile.js`, `text_input.js`, `a11y.js`) is asked for again when the person comes back to the page or the
 network does (`whenBack`): up to five times more for each return, until it comes. In between nothing is asked for. A file that is gone (404), or a package that
 is broken, is not: its answer ends it for good. A script tells no status, so one that is gone is asked for five times at each return. What a start cannot do without ends the start, and
 the page says so (below).
 
-Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers, and for `text_input.js` from the page (source `render`, after each round of tries); when a worker's script never
+Then the host is told: `onMessage(source, { type: 'error', error })`, whose text names the file, from both workers, and for `text_input.js` and `a11y.js` from the page (source `render`, after each round of tries); when a worker's script never
 comes `startJui` rejects with that text; a package keeps its own message (`type: 'package'`, `reason: 'fetch'`); `signs.js` also posts `{ type: 'signs', state: 'failed' }` (below, Signs in colour). `main.js` and what it imports are the host's to load.
 
 > **Changed for everybody who serves the web driver (#1997): serve `js/text_input.js` too.** `minify.sh` writes it beside `main.js`, where it
@@ -415,6 +419,10 @@ All records are the platform records of [`records/records.tsv`](../records/recor
 cause), fixed fields, text tail by span (offset from the record start), length a multiple of 8. `main.js` writes them; a change of the
 table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of `event.timeStamp`.
 
+- `main.js` keeps a cached bounding box of the canvas for pointer coordinates, `alignHost` and `placeEditor` instead of calling
+  `getBoundingClientRect()` on every pointer move or coalesced event. It invalidates the cache on `document` capture `scroll`
+  (leaving `window`'s `scroll` listener count unchanged), `window` `resize`, `ResizeObserver`, `visualViewport` changes, empty
+  `a11y.apply` calls from `tile.js`, and `pointerdown`.
 - **pointer** (`pointerdown`, `up`, `move`, `cancel`, `wheel`): positions and deltas in 1/64 device pixel (CSS pixels times
   `devicePixelRatio` times 64), `buttons` (plus 256 for `pointerType` `touch`) and modifiers as DOM, the pointer is captured while pressed; a `pointerdown` of the middle, Back or Forward button (`event.button` 1, 3 or 4) is dropped before capture or sending. `pointerleave` of a mouse or pen
   goes in as `cancel`, so its hover ends when it leaves the canvas (#867); that of a touch is dropped, a lifted finger leaves too.
@@ -714,8 +722,13 @@ contrast, motion and text size still follow the device, and any other value leav
 
 ## Accessibility (#46)
 
-The core pushes a semantic update to the host as the `host_a11y(bytes, length)` command (op 9); the worker posts it to the page and
-`createA11y` in `js/main.js` keeps a parallel DOM from it, in a fixed host element over the canvas (the canvas and the IME textarea, whichever
+The core pushes a semantic update to the host as the `host_a11y(bytes, length)` command (op 9); the render worker decodes it, skips
+unchanged nodes, removes subtrees (keeping dialogs reparented out of buttons), computes whether the focused textbox is covered, and posts
+`{ type: 'a11y', nodes, focused, covered }` to the page. `createA11y` in `js/a11y.js` (loaded after the first picture; serve `js/a11y.js` beside `js/main.js`) keeps a parallel DOM from it (and still accepts a
+raw `Uint8Array` synchronously for direct tests), applying removals, focus changes, keyboard-critical updates (a pending Tab or a protected field) and dialogs/menus/menuitems immediately while deferring and coalescing non-urgent updates
+in a `Map` while a finger is down or the page glides. Non-urgent updates drain in pieces of at most 2 ms (under a quarter of a 60 Hz frame)
+via `setTimeout`, and a lookahead Tab or a non-gliding `mousedown` flushes pending updates first to keep the focus order of #1630, #1945 and
+#1916. Every mirror event listener checks `entries.get(id)` before acting so a screen reader never acts on a control that is gone. The host sits in a fixed element over the canvas (the canvas and the IME textarea, whichever
 has the focus, take the focused node's name as their label; the canvas is not `aria-hidden`, since it holds the focus while nothing edits). Update format, little endian, 32-bit words: `count`, then per node `id`, `parent`
 (0 = root), `order`, `role`, `flags`, `x`, `y`, `width`, `height` (device pixels), `name_length`, `value_length`, `description_length`, then, only when `flags` has `sdk_a11y_positioned`
 (a row entry, `sdk_a11y_row`), `row_index`, `row_count`, `column_index`, `column_count` and `level` (1-based, 0 = not given; `level` is a tree item's depth), then name,

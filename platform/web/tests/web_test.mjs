@@ -214,7 +214,7 @@ function rowUpdate() {
 
 async function rowsScenario(jui, label) {
   const bytes = JSON.stringify([...rowUpdate()]);
-  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+  const found = JSON.parse(await page(jui, `import('./js/a11y.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     const a11y = createA11y(canvas, () => {}, { element: document.createElement('textarea') });
     a11y.apply(new Uint8Array(${bytes}));
@@ -238,7 +238,7 @@ async function roleChangeScenario(jui, label) {
   const [busy, shortened] = [1 << 12, 1 << 24];
   const updates = JSON.stringify([roleUpdate([[911, 0, 3, busy], [912, 911, 3, 0], [913, 0, 3, busy], [914, 0, 3, busy], [915, 0, 6, 0]]),
     roleUpdate([[911, 0, 31, 0], [913, 0, 6, 0], [914, 0, 1, 0], [915, 0, 6, shortened]])]);
-  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+  const found = JSON.parse(await page(jui, `import('./js/a11y.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     const a11y = createA11y(canvas, () => {}, { element: document.createElement('textarea') });
     ${updates}.forEach((bytes) => a11y.apply(new Uint8Array(bytes)));
@@ -273,7 +273,7 @@ async function namesBesideChildrenScenario(jui, label) {
   const first = [[931, 0, alert, 0, 'Card declined'], [932, 931, button, 0, 'Retry'], [933, 0, status, 0, 'Sent'], [934, 0, button, 0, 'Favourite'], [935, 934, icon, 0, 'Star']];
   const second = [[931, 0, alert, 0, 'Card expired'], [933, 0, status, 0, 'Printed'], [934, 0, button, 0, 'Remove']];
   const updates = JSON.stringify([first, second, [[932, 931, button, removed, ''], [935, 934, icon, removed, '']]].map(namedUpdate));
-  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+  const found = JSON.parse(await page(jui, `import('./js/a11y.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     const a11y = createA11y(canvas, () => {}, { element: document.createElement('textarea') });
     const read = (id) => { const { textContent, ariaLabel } = document.getElementById('jui-node-' + id); return [textContent, ariaLabel]; };
@@ -292,7 +292,7 @@ async function listItemScenario(jui, label) {
   const [item, button, positioned, removed] = [8, 2, 1 << 21, 1 << 14];
   const updates = JSON.stringify([[[951, 0, item, positioned, 'Pay', '', [2, 3, 0, 0, 0]], [952, 0, item, 0, 'Latte'], [953, 952, button, 0, 'Remove one'], [954, 0, item, 0, '']],
     [[953, 952, button, removed, '']]].map(namedUpdate));
-  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+  const found = JSON.parse(await page(jui, `import('./js/a11y.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     const a11y = createA11y(canvas, () => {}, { element: document.createElement('textarea') });
     const read = (id) => { const { role, textContent, ariaLabel, ariaPosInSet, ariaSetSize } = document.getElementById('jui-node-' + id); return [role, textContent, ariaLabel, ariaPosInSet, ariaSetSize]; };
@@ -310,7 +310,7 @@ async function listItemScenario(jui, label) {
 async function groupLabelScenario(jui, label) {
   const group = 3;
   const updates = JSON.stringify(namedUpdate([[941, 0, group, 0, 'Pages'], [942, 0, group, 0, '', '2 of 3'], [943, 0, group, 0, 'Paid', '12']]));
-  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+  const found = JSON.parse(await page(jui, `import('./js/a11y.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     const a11y = createA11y(canvas, () => {}, { element: document.createElement('textarea') });
     a11y.apply(new Uint8Array(${updates}));
@@ -328,7 +328,7 @@ async function pressedNamesScenario(jui, label) {
   const [text, button, group, list, item, focusable] = [1, 2, 3, 7, 8, 1 << 8];
   const steps = [[[961, 0, button, 0, ''], [962, 961, group, 0, ''], [963, 962, group, 0, ''], [964, 963, text, 0, 'Sat 16'], [965, 962, text, 0, '21:30'],
     [966, 0, list, 0, 'Nights'], [967, 966, item, focusable, 'Entry list']], [[963, 962, group, 0, 'Date']], [[963, 962, group, 0, '']]].map(namedUpdate);
-  await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+  await page(jui, `import('./js/a11y.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     window.pressedNames = { canvas, a11y: createA11y(canvas, () => {}, { element: document.createElement('textarea') }) };
   })`);
@@ -349,7 +349,7 @@ async function saidValuesScenario(jui, label) {
   const [button, combobox, date, alert, focusable] = [2, 31, 26, 11, 1 << 8];
   const update = JSON.stringify(namedUpdate([[971, 0, button, focusable, 'Stay', '24 to 27 December'], [972, 0, combobox, focusable, 'Size', 'Large'],
     [973, 0, date, focusable, 'Date', '24.12.2026'], [974, 0, alert, focusable, 'Card declined']]));
-  await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+  await page(jui, `import('./js/a11y.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     window.saidValues = { canvas, a11y: createA11y(canvas, () => {}, { element: document.createElement('textarea') }) };
     window.saidValues.a11y.apply(new Uint8Array(${update}));
@@ -368,7 +368,7 @@ async function openedDialogScenario(jui, label) {
   const [text, button, dialog, focusable] = [1, 2, 12, 1 << 8];
   const opened = namedUpdate([[971, 0, button, 0, ''], [972, 971, button, focusable, ''], [973, 972, text, 0, 'Open it'], [974, 971, dialog, 0, 'Ask first'], [975, 974, text, 0, 'Long words'], [976, 974, button, focusable, 'Fine'],
     [977, 0, text, 0, 'Tail']]);
-  await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+  await page(jui, `import('./js/a11y.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     window.openedDialog = { canvas, a11y: createA11y(canvas, () => {}, { element: document.createElement('textarea') }) };
   })`);
@@ -383,7 +383,7 @@ async function openedDialogScenario(jui, label) {
 async function shortenedFieldScenario(jui, label) {
   const [focusable, shortened] = [1 << 8, 1 << 24];
   const updates = JSON.stringify([focusable | shortened, focusable].map((flags) => roleUpdate([[921, 0, 6, flags]])));
-  const found = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+  const found = JSON.parse(await page(jui, `import('./js/a11y.js').then(({ createA11y }) => {
     const canvas = document.body.appendChild(document.createElement('canvas'));
     canvas.tabIndex = 0;
     const [sent, values, holder] = [[], [], document.activeElement];
@@ -410,7 +410,7 @@ async function shortenedFieldScenario(jui, label) {
 async function closeWatcherScenario(jui, label) {
   const [dialog, menu, menuItem, button, removed, expanded, hasExpanded] = [12, 16, 17, 2, 1 << 14, 1 << 3, 1 << 4];
   const encode = (nodes) => JSON.stringify(roleUpdate(nodes));
-  const result = JSON.parse(await page(jui, `import('./js/main.js').then(({ createA11y }) => {
+  const result = JSON.parse(await page(jui, `import('./js/a11y.js').then(({ createA11y }) => {
     const saved = window.CloseWatcher;
     const live = [];
     const sent = [];

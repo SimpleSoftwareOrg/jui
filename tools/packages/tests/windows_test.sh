@@ -173,6 +173,8 @@ rm "$work/js/pictures.js"
 check "a release without a script that another one loads fails" fails scripts
 printf 'bring("text_input.js")' > "$work/js/main.js"
 check "a release without a script that another one asks for by its name fails" fails scripts
+printf 'bring("a11y.js")' > "$work/js/main.js"
+check "a release without a script whose name has a digit fails" fails scripts
 release
 check "a release whose manifest leaves out the regex fails" fails whole
 check "the committed generated files are current" "$here/../check.sh"

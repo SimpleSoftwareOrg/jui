@@ -113,7 +113,7 @@ async function live() {
     a11y: () => {
       const rects = new Map();
       for (const message of messages.filter((entry) => entry.type === 'a11y')) {
-        for (const node of decodeUpdate(message.bytes)) if (node.flags & removedFlag) rects.delete(node.id); else rects.set(node.id, node);
+        for (const node of message.nodes ?? decodeUpdate(message.bytes)) if (node.flags & removedFlag) rects.delete(node.id); else rects.set(node.id, node);
       }
       const present = (id) => id === 0 || (rects.has(id) && present(rects.get(id).parent));
       const canvas = document.getElementById('screen').getBoundingClientRect();
