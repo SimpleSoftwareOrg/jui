@@ -3,6 +3,8 @@
 
 #include "core/frame/frame.h"
 
+enum { jui_scroll_bar_least_touch = 44 };
+
 typedef struct {
     uint32_t track_start;
     uint32_t track;
@@ -39,7 +41,7 @@ JuiScroll *jui_frame_rows(JuiFrame *frame, uint32_t index);
 void jui_frame_told_rows(const JuiFrame *frame, uint32_t node, JuiToldRows *told);
 const JuiScroll *jui_frame_rows_at(const JuiFrame *frame, JuiPlace place, uint32_t axis);
 uint32_t jui_scroll_limit(const JuiScroll *scroll);
-bool jui_scroll_thumb(const JuiScroll *scroll, JuiThumb *thumb);
+bool jui_scroll_thumb(const JuiEngine *engine, const JuiScroll *scroll, JuiThumb *thumb);
 uint32_t jui_scroll_bar_room(const JuiEngine *engine);
 uint32_t jui_scroll_bar_shown(const JuiEngine *engine, const JuiScroll *scroll, uint64_t time);
 bool jui_scroll_bar_fading(const JuiEngine *engine);

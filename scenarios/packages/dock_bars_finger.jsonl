@@ -26,15 +26,15 @@
 {"pointer": ["move", 461, 400]}
 {"pointer": ["up", 461, 400]}
 {"frame": 1766000000000, "time": 6000000}
-{"frame": 1766000001400, "time": 7400000}
-{"pointer": ["down", 461, 70], "time": 7500000}
-{"pointer": ["up", 461, 70], "time": 7560000}
-{"expect": {"actions": [{"name": "run.open", "sourceComponentId": "runsC0"}], "a11y": {"runsC": {"box": [0, 48, 476, 312]}}}}
 {"frame": 1766000002000, "time": 8000000}
-{"pointer": ["down", 700, 160], "time": 8000000}
+{"pointer": ["down", 461, 70], "time": 8100000}
+{"pointer": ["up", 461, 70], "time": 8160000}
+{"expect": {"actions": [{"name": "run.open", "sourceComponentId": "runsC0"}], "a11y": {"runsC": {"box": [0, 48, 476, 312]}}}}
 {"frame": 1766000002600, "time": 8600000}
-{"pointer": ["move", 700, 190], "time": 8700000}
-{"pointer": ["move", 700, 180], "time": 8800000}
+{"pointer": ["down", 700, 160], "time": 8600000}
+{"frame": 1766000003200, "time": 9200000}
+{"pointer": ["move", 700, 190], "time": 9300000}
+{"pointer": ["move", 700, 180], "time": 9400000}
 {"expect": {"actions": [], "a11y": {"costC": {"box": [488, 48, 512, 146]}, "queueC": {"box": [488, 254, 512, 106]}}}}
-{"pointer": ["up", 700, 180], "time": 8900000}
+{"pointer": ["up", 700, 180], "time": 9500000}
 {"expect": {"actions": [{"name": "layout.change", "sourceComponentId": "Dock", "context": {"change": "share 2 686 at 8"}}]}}

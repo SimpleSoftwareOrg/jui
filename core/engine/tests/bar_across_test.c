@@ -140,7 +140,7 @@ static uint32_t list_passed(void) {
 static JuiThumb thumb_of(uint32_t slot) {
     JuiThumb thumb = {0, 0, 0, 0, 0};
     const JuiScroll *scroll = jui_frame_scroll_of(&engine.frame, kit_node_of(&engine, slot));
-    bool shown = scroll != 0 && jui_scroll_thumb(scroll, &thumb);
+    bool shown = scroll != 0 && jui_scroll_thumb(&engine, scroll, &thumb);
     (void)shown;
     return thumb;
 }

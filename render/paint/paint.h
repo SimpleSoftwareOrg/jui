@@ -34,7 +34,7 @@ struct paint_target {
     struct paint_images images;
 };
 
-enum { paint_bar_alpha = 0x66, paint_bar_wide_shift = 16 };
+enum { paint_bar_alpha = 0x66, paint_bar_touch = 1 << 15, paint_bar_wide_shift = 16 };
 
 struct paint_scroll {
     JuiRect viewport;

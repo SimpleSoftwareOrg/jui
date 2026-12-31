@@ -11,7 +11,7 @@ const [stage, profile, icd, pictures] = process.argv.slice(2);
 const wait = 20000;
 const [width, height] = [390, 700];
 const [inset, thicker, dotsPerPixel] = [2, 2, 2];
-const distances = [5, 12, 20, 28];
+const distances = [5, 15, 25, 35, 42];
 const phones = {
   android: 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',
   iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1',
@@ -80,7 +80,7 @@ async function start(session, address, agent) {
 async function pull(session, phone, distance) {
   await scrollABit(session, 60);
   const before = await page(session);
-  const name = phone === 'android' && distance === 20;
+  const name = phone === 'android' && distance === 25;
   const thin = await drawn(session, await shot(session, name && 'before-the-press'));
   if (!thin) return check(`${phone}, ${distance} px: the bar shows after a scroll`, false, JSON.stringify(before));
   const [x, y] = [width - distance, Math.round((thin.top + thin.bottom) / 2)];
@@ -111,7 +111,7 @@ async function tap(session, phone, held) {
   const before = await page(session);
   const thin = await drawn(session, await shot(session));
   const row = before.tops.map((top, index) => (top + (before.tops[index + 1] ?? top)) / 2).find((middle) => thin && middle > thin.top && middle < thin.bottom);
-  await touch(session, 'touchStart', width - distances[3], row ?? 100);
+  await touch(session, 'touchStart', width - distances[4], row ?? 100);
   await sleep(held);
   await touch(session, 'touchEnd');
   await sleep(300);
