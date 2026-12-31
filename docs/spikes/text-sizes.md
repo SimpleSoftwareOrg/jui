@@ -343,6 +343,8 @@ it was not measured here.
 
 ## Reproduce
 
+The study code was removed from the tree; it stays in the history at commit `b8595ef9e`.
+
 ```sh
 JUI_TEXT_CACHE=/some/empty/dir spikes/text/run.sh
 ```

@@ -125,6 +125,8 @@ Revisit if CI ever cannot run Chrome, or if JUI needs Tint's MSL output for Appl
 
 ## Reproduce
 
+The study code was removed from the tree; it stays in the history at commit `5e29ed0e4`.
+
 ```bash
 export JUI_CACHE=/path/on/a/big/disk/jui-render VKSC_ROOT=/path/to/vksc NAGA=/path/to/naga
 spikes/render/deps.sh        # once: Vulkan-Headers, SPIRV-Tools, validation layer

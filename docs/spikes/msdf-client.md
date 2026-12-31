@@ -290,6 +290,8 @@ fill 63% of it. That one atlas serves every size and zoom.
 
 ## Reproduce
 
+The study code was removed from the tree; it stays in the history at commit `01b92d512`.
+
 ```sh
 LUI_ROOT=/path/to/simple-business/lui JUI_MSDF_CACHE=/some/empty/dir spikes/msdf/run.sh
 ```
