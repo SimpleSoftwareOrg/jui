@@ -528,11 +528,14 @@ function sendActions(state) {
   urls.forEach((url) => state.post({ type: 'open_url', url }));
 }
 
-function frame(state) {
+function frame(state, stamp) {
   state.scheduled = false;
   if (state.holdsFrame) return;
   const tick = now();
-  state.frameBatch.frame(Math.round(performance.now() * 1000) + state.clockShift, Math.round(tick), ++state.framesRun);
+  // The browser's time, unless it is far off or not a millisecond past the last frame, which may have gone by the clock: the glide would stand still.
+  const clock = performance.now();
+  state.framedAt = stamp <= clock && stamp > Math.max(state.framedAt + 1, clock - 100) ? stamp : clock;
+  state.frameBatch.frame(Math.round(state.framedAt * 1000) + state.clockShift, Math.round(tick - clock + state.framedAt), ++state.framesRun);
   put(state, state.frameBatch.take());
   collect(state);
   deliver(state);
@@ -577,14 +580,14 @@ export function wake(state) {
   clearTimeout(state.wakeTimer);
   if (state.scheduled) return;
   state.scheduled = true;
-  state.raf((late) => late ? drained(state).then(() => frame(state)) : frame(state));
+  state.raf((stamp) => !stamp || stamp > 0 ? frame(state, stamp) : drained(state).then(frame));
 }
 
 // The browser holds its animation frames back while the graphics chip is behind: a frame taken without it waits for those already handed over,
 // or they would pile up. Not for longer than 500 ms: the answer too can fail to come.
 const drained = (state) => new Promise((resolve) => {
-  const late = setTimeout(resolve, 500);
-  Promise.resolve(state.gpu.device?.queue.onSubmittedWorkDone()).then(() => resolve(clearTimeout(late)));
+  const late = setTimeout(resolve, 500, state);
+  Promise.resolve(state.gpu.device?.queue.onSubmittedWorkDone()).then(() => resolve(state, clearTimeout(late)));
 });
 
 // Theme (docs/web-driver.md): config.theme (ant, material, work) and config.density (touch, comfortable, compact), before the first record.
@@ -835,15 +838,12 @@ const fromPage = (type, now) => {
 // The browser can fail to give a worker the frame it asked for, and as `wake` asks for one at a time the page would stand still for good (#1700).
 // So the page answers at once once `frameOwed` ms have passed (seen on phones), and then on its own frames until the worker's come again. Out of sight neither comes.
 const frameOwed = 40;
-let owed = false;
+let owed;
 
 function nextFrame(call) {
-  const give = (page) => call?.(page, clearTimeout(late), call = null); // `page`: not the worker's own frame
-  const late = owed ? (fromPage('raf').then(give), 0) : setTimeout(() => {
-    owed = true;
-    fromPage('raf', 1).then(give);
-  }, frameOwed);
-  requestAnimationFrame(() => give(owed = false));
+  const give = (page) => call?.(page, clearTimeout(late), call = null); // a stamp, or the page's message
+  const late = owed ? fromPage('raf').then(give) : setTimeout(() => fromPage('raf', owed = true).then(give), frameOwed);
+  requestAnimationFrame((stamp) => give(stamp, owed = false));
 }
 
 async function probe(webgl) {

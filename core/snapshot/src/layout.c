@@ -240,6 +240,9 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_FIELD(tag_drag, JuiDrag, start, LAYOUT_NAME_08("start")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, start_offset, LAYOUT_NAME_12("start_offset")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, last, LAYOUT_NAME_04("last")) +
+    LAYOUT_FIELD(tag_drag, JuiDrag, last_raw, LAYOUT_NAME_08("last_raw")) +
+    LAYOUT_FIELD(tag_drag, JuiDrag, raw, LAYOUT_NAME_04("raw")) +
+    LAYOUT_FIELD(tag_drag, JuiDrag, fine, LAYOUT_NAME_04("fine")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, velocity, LAYOUT_NAME_08("velocity")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, motion_clock, LAYOUT_NAME_12("motion_clock")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, fling_duration, LAYOUT_NAME_16("fling_duration")) +

@@ -3,12 +3,12 @@
 enum {
     curve_fewest = 3,
     line_fewest = 2,
-    place_reach = 2048,
+    place_reach = 2048 * jui_velocity_sub,
     us_per_ms = 1000,
     half_ms = 500,
     ms_per_second = 1000,
     speed_reach = 1000000,
-    turn_least = 4
+    turn_least = 4 * jui_velocity_sub
 };
 
 typedef struct {
@@ -72,7 +72,7 @@ static FitSums gather(const JuiVelocity *velocity) {
 }
 
 static int64_t per_second(int64_t numerator, int64_t denominator) {
-    int64_t whole = within(numerator / denominator, speed_reach);
+    int64_t whole = within(numerator / denominator, (int64_t)speed_reach * jui_velocity_sub);
     return whole * ms_per_second + numerator % denominator * ms_per_second / denominator;
 }
 
@@ -129,5 +129,5 @@ int64_t jui_velocity_estimate(const JuiVelocity *velocity, uint64_t now) {
         slope = fit_line(&sums);
     }
     bool thrown_back = against(slope, -sums.place) && against(slope, last_way(velocity));
-    return thrown_back ? 0 : within(slope, speed_reach);
+    return thrown_back ? 0 : within(slope / jui_velocity_sub, speed_reach);
 }

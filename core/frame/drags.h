@@ -42,6 +42,9 @@ typedef struct {
     uint32_t start;
     uint32_t start_offset;
     uint32_t last;
+    uint32_t last_raw;
+    uint32_t raw[2];
+    int32_t fine;
     uint32_t velocity;
     uint64_t motion_clock;
     uint32_t fling_duration;
@@ -56,7 +59,7 @@ typedef struct {
     int32_t over;
     int32_t rest;
     uint32_t speed;
-    uint32_t travel;
+    int32_t travel;
     uint32_t carried;
     bool carried_forward;
     bool springing;

@@ -23,7 +23,7 @@ static bool clipped(const JuiFrame *frame, const JuiDraw *draw) {
 
 static struct render_area shifted(const JuiFrame *frame, const JuiDraw *draw, struct render_area area, int32_t scale) {
     bool known = draw->node < frame->nodes && draw->node < jui_frame_node_cap;
-    return paint_moved(area, known ? jui_frame_content_shift(frame, draw->node) : (JuiShift){0, 0}, scale);
+    return paint_moved(area, known ? jui_frame_shift(frame, draw->node, true, (int32_t)paint_unit(scale)) : (JuiShift){0, 0});
 }
 
 bool paint_in_view(const JuiFrame *frame, const JuiDraw *draw, const struct render_surface *surface, int32_t scale) {
