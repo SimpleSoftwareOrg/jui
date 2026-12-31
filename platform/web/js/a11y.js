@@ -106,6 +106,7 @@ export function createA11y(canvas, send, editor, setValue, keys, boxOf = [() => 
   let watcher;
   let chunkTimer = 0;
   let moving = false;
+  let telling = false;
   let lastCovered = false;
   let lastAriaLabel;
   let scaleDirty = false;
@@ -283,7 +284,7 @@ export function createA11y(canvas, send, editor, setValue, keys, boxOf = [() => 
   // While a finger is down or the page glides, what waits is taken up once nothing has moved for `stillMs`: a finger may rest on the page for long.
   const plan = (wait) => {
     clearTimeout(chunkTimer);
-    chunkTimer = queued() ? setTimeout(() => drain(chunkMs, true), wait) : 0;
+    chunkTimer = queued() || telling ? setTimeout(() => drain(chunkMs, true), wait) : 0;
   };
   const drain = (budget = chunkMs, late = false) => {
     chunkTimer = 0;
@@ -305,7 +306,7 @@ export function createA11y(canvas, send, editor, setValue, keys, boxOf = [() => 
     });
     if (needArm) arm();
     if (queued()) plan(0);
-    else if (late) told();
+    else if (late) { telling = false; told(); }
   };
   const applyUrgentParent = (node, batchMap) => {
     const chain = [];
@@ -420,6 +421,7 @@ export function createA11y(canvas, send, editor, setValue, keys, boxOf = [() => 
       if (moving) plan(stillMs);
       else if (queued() && !chunkTimer) drain();
     },
+    tell: () => { telling = true; if (!chunkTimer) plan(0); },
     destroy: () => { clearTimeout(chunkTimer); chunkTimer = 0; pending.clear(); unmount.clear(); watcher?.destroy(); host.remove(); },
   };
 }

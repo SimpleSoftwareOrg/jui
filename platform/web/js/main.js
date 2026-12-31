@@ -629,16 +629,17 @@ export function decodeUpdate(bytes) {
 }
 
 function waitingA11y(load, ...given) {
-  const [,, editor,,, boxOf, told] = given;
+  const [,, editor,,, boxOf] = given;
   let real, scale, loading, dead = false, moving = false, queue = [];
   const start = () => loading ??= load().then(({ createA11y }) => {
     if (dead) return;
     real = createA11y(...given);
     if (scale) real.applyScale(scale);
     real.setMoving(true);
-    queue.splice(0).forEach((item) => real.apply(item));
+    const waited = queue.splice(0);
+    waited.forEach((item) => real.apply(item));
     real.setMoving(moving);
-    told();
+    if (waited.length) real.tell();
   });
   return {
     applyScale: (value) => (real ? real.applyScale(value) : (scale = value)),
