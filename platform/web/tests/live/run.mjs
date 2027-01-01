@@ -67,7 +67,7 @@ export async function runOne(session, server, path, excused = false) {
   await live.viewport(steps.find((step) => step.viewport)?.viewport ?? [480, 640]);
   await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/plain/${page}?plan=live/${name}/plan.json` });
   await until(session, 'window.runner ? "x" : null', 20000, 'scenario page');
-  const opened = await evaluate(session, 'window.runner.then((runner) => runner.error || "")');
+  const opened = await live.opens(evaluate(session, 'window.runner.then((runner) => runner.error || "")'));
   if (opened) throw new Error(opened);
   const adapter = await live.page('adapter()');
   const backend = webkit ? adapter.vendor === 'webgl2' : webgl === (adapter.vendor === 'webgl2') && /swiftshader/i.test(adapter.architecture);
@@ -75,6 +75,7 @@ export async function runOne(session, server, path, excused = false) {
   await evaluate(session, 'document.getElementById("screen").focus()');
   if (process.env.LIVE_TRACE) await evaluate(session, traceEvents);
   await live.preferences({});
+  await live.begins();
   const first = steps.find((step) => step.viewport);
   live.excused = excused;
   const over = await playSteps(live, steps.filter((item) => item !== first), async (step) => {
@@ -88,7 +89,7 @@ export async function runOne(session, server, path, excused = false) {
     await restHolds(live, await checkRing(live, server, name));
     liveFailures(await live.page('errors()'), header.refusedMessages).forEach((text) => live.fail(text));
   }
-  await live.page('quiet()');
+  await live.quiet();
   if (live.failures.length) await picture(session, name);
   await live.release();
   await session.send('Page.navigate', { url: 'about:blank' });

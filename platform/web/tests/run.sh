@@ -12,6 +12,7 @@
 # loading_test.mjs runs on both paths: the canvas is never black while the core loads, and the rounds of the network up to the first frame are counted (#668).
 # image_fit_test.mjs measures a circle in a portrait and a landscape picture for every Image.fit, on WebGPU and WebGL2 (#1155).
 # pictures_test.mjs: js/pictures.js comes with a page's first Image; held back, not there, and there again (#265).
+# clock_test.mjs holds the clock of the tests (browser.mjs) to what its parts promise, on a page of its own.
 # idle_test.mjs counts the drawn frames while the mouse moves inside one Button (none), enters the next (one) and the canvas resizes (#868).
 # rest_test.mjs: a page that rests runs nothing, in every state a scenario does not have (hidden, with and without shared memory), and the judge calls six loops busy (#1089).
 # bar_finger_test.mjs presses on the scrollbar with a finger and pulls at once, as an Android phone and as an iPhone: the page follows (#2213).
@@ -152,6 +153,7 @@ node "$here/a11y_chunk_test.mjs"
 node "$here/a11y_late_test.mjs"
 node "$here/drag_dom_test.mjs"
 node --experimental-websocket "$here/launch_test.mjs" "$stage" "$cache/chrome-profile-launch" "$icd"
+node --experimental-websocket "$here/clock_test.mjs" "$cache/chrome-profile-clock" "$icd"
 node --experimental-websocket "$here/web_test.mjs" "$stage" "$cache/chrome-profile" "$icd"
 node --experimental-websocket "$here/atlas/atlas_test.mjs" "$stage" "$cache/chrome-profile-atlas" "$icd"
 for which in plain recording; do

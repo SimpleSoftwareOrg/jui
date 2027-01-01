@@ -62,16 +62,13 @@ const restLeast = 250;
 const wakesOf = ({ native }) => native.rest.next !== null || native.rest.resting.turns > 0;
 
 async function restBegins(live) {
-  if (live.heldFrom !== undefined) {
-    await live.page(`hold(${(live.clock - live.heldFrom + restClock) / 1000})`);
-    await live.page('frame()');
-  }
-  return comeToRest(live.session, { wakes: wakesOf(live) });
+  live.resting = { wakes: wakesOf(live), ...await live.restBegins(restClock) };
+  return comeToRest(live.session, live.resting);
 }
 
 export async function restHolds(live, rest) {
   if (!rest) return live.fail('at rest: not judged, the page has the wrong core or its replay ring did not arrive');
-  for (const problem of await stayAtRest(live.session, rest, { wakes: wakesOf(live), least: restLeast })) live.fail(`at rest: ${problem}`);
+  for (const problem of await stayAtRest(live.session, rest, { ...live.resting, least: restLeast })) live.fail(`at rest: ${problem}`);
   live.rested = true;
   return undefined;
 }

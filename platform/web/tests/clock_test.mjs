@@ -1,0 +1,140 @@
+// The clock of the test (installClock, browser.mjs) on a page of its own, without JUI: what the browser does beside the page holds the time, a frame
+// comes at the time it is given and before or after the timers, an event has the time it is given, the accessibility mirror goes on where the time
+// stands, and a page and its worker read the same clock also past the one that was put in its place. Nothing here waits: what must not happen is looked
+// for after so many questions to the worker and back, and the same number is enough where nothing holds the time.
+// Usage: node clock_test.mjs PROFILE ICD
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { evaluate, installClock, launch, until } from './browser.mjs';
+import { realFrame } from './stepped.mjs';
+
+const [profile, icd] = process.argv.slice(2);
+const turns = 50;
+const beside = {
+  self: ['fetch', 'createImageBitmap'],
+  'Response.prototype': ['arrayBuffer', 'blob', 'json', 'text'],
+  WebAssembly: ['compile', 'instantiate', 'compileStreaming', 'instantiateStreaming'],
+  'ReadableStreamDefaultReader.prototype': ['read'],
+  'SubtleCrypto.prototype': ['digest'],
+  'OffscreenCanvas.prototype': ['convertToBlob'],
+  'GPUBuffer.prototype': ['mapAsync'],
+};
+const works = Object.entries(beside).flatMap(([owner, names]) => names.map((name) => [owner, name]));
+// In place of the browser's own: a work that is under way until the test says otherwise. And a way of messages that the clock does not count.
+const held = `{
+  const { port1, port2 } = new MessageChannel();
+  const post = port2.postMessage;
+  const { set } = Object.getOwnPropertyDescriptor(MessagePort.prototype, 'onmessage');
+  const echo = new BroadcastChannel('echo');
+  self.turn = () => new Promise((next) => { echo.onmessage = () => { set.call(port1, next); post.call(port2, 0); }; echo.postMessage(0); });
+}
+${works.map(([owner, name]) => `${owner}[${JSON.stringify(name)}] = () => new Promise((done) => { self.ends = done; });`).join('\n')}
+self.asked = (name) => (self.order ??= []).push(name);`;
+
+const ordered = `self.timers = self; self.clock = performance;
+self.both = (wait) => { self.order = []; timers.setTimeout(() => self.order.push('timer'), wait); requestAnimationFrame((stamp) => self.order.push('frame', stamp, clock.now())); };`;
+const files = {
+  '/': ['text/html', `<!doctype html><script type="module">import { mirrors } from './js/a11y.js'; self.mirrors = mirrors; self.ready = true;
+    self.worker = new Worker(new URL('/worker.js', location.href), { type: 'module' });
+    self.ask = (text) => new Promise((done) => { self.worker.onmessage = ({ data }) => done(data); self.worker.postMessage(text); });</script>`],
+  '/js/a11y.js': ['text/javascript', `export function mirrors(left) { timers.setTimeout(() => { self.asked('mirror'); if (left > 1) mirrors(left - 1); }, 100); }`],
+  '/worker.js': ['text/javascript', `${ordered}\nconst echo = new BroadcastChannel('echo');\necho.onmessage = () => echo.postMessage(0);\nself.onmessage = ({ data }) => self.postMessage((0, eval)(data) ?? null);`],
+};
+
+const server = createServer((request, response) => {
+  const [type, body] = files[request.url] ?? ['text/plain', ''];
+  response.writeHead(files[request.url] ? 200 : 404, { 'content-type': type }).end(body);
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const { chrome, session } = await launch(profile, icd);
+await session.send('Page.addScriptToEvaluateOnNewDocument', { source: `${held}\n${ordered}` });
+const clock = await installClock(session, { ownFrames: true, whole: true });
+await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
+await until(session, 'self.ready ?? null', 'the page');
+const page = (expression) => evaluate(session, expression);
+const worker = (expression) => page(`self.ask(${JSON.stringify(expression)})`);
+await clock.idle();
+
+// Whether the page has come to rest within so many questions while `begin` is under way, and that it does when that ends.
+const restsDuring = (begin) => page(`(async () => {
+  let calm = false;
+  ${begin};
+  const rest = self.__juiClock.idle().then(() => { calm = true; });
+  for (let turns = 0; turns < ${turns} && !calm; turns++) await self.turn();
+  const early = calm;
+  self.ends?.();
+  await rest;
+  return early;
+})()`);
+
+async function holdsTheTime() {
+  assert.equal(await restsDuring(''), true, 'a page that does nothing rests within the turns that are counted');
+  for (const [owner, name] of works) assert.equal(await restsDuring(`${owner}[${JSON.stringify(name)}]()`), false, `${owner}.${name} is under way, and the page is said to rest`);
+  console.log(`ok   clock: the page does not rest while the browser works for it (${works.length} ways)`);
+}
+
+async function framesAt() {
+  const start = await clock.advance(5);
+  const drawn = async (...given) => { await page('self.both(1000)'); await clock.frame(...given); return page('self.order'); };
+  assert.deepEqual(await drawn(start), ['frame', start, start], 'a frame at the time that it is');
+  assert.deepEqual(await drawn(start + 7), ['frame', start + 7, start + 7], 'a frame at a later time');
+  const beat = start + 7 + 1000 / 60;
+  assert.deepEqual(await drawn(), ['frame', beat, beat], 'the next frame of the screen counts from there');
+  await clock.advance(2000);
+  const wanted = { '': [['timer', 'frame'], ['timer', 'frame']], worker: [['timer', 'frame'], ['frame', 'timer']], all: [['frame', 'timer'], ['frame', 'timer']] };
+  for (const [before, orders] of Object.entries(wanted)) {
+    await page('self.both(10)');
+    await worker('self.both(10)');
+    await clock.frame(await clock.now() + 20, before);
+    const names = [await page('self.order'), await worker('self.order')].map((order) => order.filter((each) => typeof each === 'string'));
+    assert.deepEqual(names, orders, `a frame before the timers of '${before}': the page's order, the worker's order`);
+  }
+  console.log('ok   clock: a frame comes at the time it is given, before or after the timers');
+}
+
+async function stampsEvents() {
+  await page(`self.seen = []; self.addEventListener('pointermove', (event) => self.seen.push(event.timeStamp, clock.now(), ...event.getCoalescedEvents().map(({ timeStamp }) => timeStamp))); true`);
+  const now = await clock.now();
+  const sends = async (x) => {
+    await page('self.seen = []; true');
+    await session.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y: 20, button: 'none' });
+    await realFrame(session);
+    return [...new Set(await page('self.seen.map(Math.floor)'))];
+  };
+  await clock.stamps(now + 30);
+  assert.deepEqual(await sends(20), [Math.floor(now + 30)], 'an event has the time it is given');
+  assert.equal(await clock.now(), now, 'and the page\'s time stands');
+  await clock.stamps(null);
+  assert.deepEqual(await sends(40), [Math.floor(now)], 'then events come at the time that it is');
+  console.log('ok   clock: an event of a burst has its own time');
+}
+
+async function mirrorGoesOn() {
+  const now = await clock.now();
+  await page(`self.order = []; self.mirrors(3); timers.setTimeout(() => self.order.push('other'), 50); true`);
+  await clock.mirror();
+  assert.deepEqual(await page('self.order'), ['mirror', 'mirror', 'mirror'], 'all that the mirror waits with is done, and no other timer');
+  assert.equal(await clock.now(), now, 'at the same time');
+  console.log('ok   clock: the accessibility mirror goes on where the time stands');
+}
+
+async function oneClock() {
+  const read = 'Performance.prototype.now.call(clock)';
+  for (const ms of [40, 10]) {
+    const now = await clock.advance(ms);
+    assert.deepEqual([await page(read), await worker(read)], [now, now], 'the page and its worker read one clock past the one put in its place');
+  }
+  console.log('ok   clock: a page and its worker read one clock');
+}
+
+let code = 0;
+try {
+  for (const part of [holdsTheTime, framesAt, stampsEvents, mirrorGoesOn, oneClock]) await part();
+} catch (error) {
+  console.error(`FAIL clock: ${error.stack}`);
+  code = 1;
+}
+chrome.kill('SIGKILL');
+session.close();
+server.close();
+process.exit(code);
