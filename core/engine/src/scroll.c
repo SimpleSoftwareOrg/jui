@@ -33,9 +33,8 @@ static int64_t unrubber(int64_t past, uint32_t extent) {
 static void hold_from(JuiEngine *engine, uint32_t raw) {
     JuiDrag *drag = &engine->drag;
     int64_t pull = drag->over != 0 ? unrubber(glide_exact(engine, drag->over), drag->extent) : 0;
-    int64_t parts = pull % glide_million * glide_scale(engine) / (glide_raw_parts * glide_million);
     drag->start_pull = pull / glide_million;
-    drag->start = raw + (uint32_t)(drag->over != 0 ? (int32_t)parts : drag->fine);
+    drag->start = raw + (uint32_t)(drag->over != 0 ? glide_part(engine, pull % glide_million) : drag->fine);
 }
 
 uint32_t scroll_along(uint32_t packed, uint32_t axis) {
@@ -142,7 +141,7 @@ uint32_t scroll_shifted(JuiEngine *engine, uint32_t offset) {
         int64_t seen = glide_exact(engine, (int64_t)offset + drag->over);
         place = jui_unsigned_part(seen / glide_million);
         glide_past(engine, seen < 0 ? seen : 0);
-        drag->fine = seen < 0 ? drag->fine : (int32_t)(seen % glide_million * glide_scale(engine) / (glide_raw_parts * glide_million));
+        drag->fine = seen < 0 ? drag->fine : glide_part(engine, seen % glide_million);
     }
     drag->start_offset = place;
     hold_from(engine, drag->last_raw);

@@ -10,6 +10,7 @@ bool glide_bouncy(const JuiEngine *engine);
 bool glide_fling(JuiEngine *engine, bool dragged);
 void glide_rest(JuiEngine *engine);
 void glide_past(JuiEngine *engine, int64_t past);
+int32_t glide_part(const JuiEngine *engine, int64_t rest);
 int64_t glide_exact(const JuiEngine *engine, int64_t whole);
 void glide_to_clock(JuiEngine *engine, uint64_t time);
 

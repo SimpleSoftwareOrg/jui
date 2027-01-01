@@ -18,23 +18,40 @@ static uint64_t flung_to_the_top(uint32_t scale) {
     return now;
 }
 
+typedef struct {
+    double past;
+    double step;
+    double most;
+    uint32_t back;
+} WayBack;
+
+static WayBack one_frame_on(WayBack way) {
+    double past = drawn_past();
+    double step = past - way.past;
+    return (WayBack){past, step, past < way.most ? past : way.most, way.back + (step > 0.0 ? 1 : 0)};
+}
+
+static bool evenly(WayBack before, WayBack after) {
+    return before.step < 4.0 || smooth_size(after.step - before.step) <= 2.0;
+}
+
+static bool on_its_way(WayBack way) {
+    return way.back < longest && (smooth_engine.drag.springing || way.past < 0.0);
+}
+
 static void check_way_back(ctest_t *test, uint32_t scale) {
     uint64_t now = smooth_show(flung_to_the_top(scale) + frame_us);
-    double past = drawn_past();
-    double step = -1.0;
-    uint32_t back = 0;
-    double most = past;
-    while (back < longest && (smooth_engine.drag.springing || past < 0.0)) {
+    WayBack way = {.past = drawn_past(), .step = -1.0, .most = drawn_past()};
+    while (on_its_way(way)) {
         now = smooth_show(now);
-        double next = drawn_past() - past;
-        past += next;
-        most = past < most ? past : most;
-        CHECK(test, step < 4.0 || smooth_size(next - step) <= 2.0);
-        back += next > 0.0 ? 1 : 0;
-        step = next;
+        WayBack next = one_frame_on(way);
+        CHECK(test, evenly(way, next));
+        way = next;
     }
-    CHECK(test, most < -20.0 * scale && back > 20 && back < longest);
-    CHECK(test, past == 0.0 && step <= 1.0 && step >= 0.0);
+    CHECK(test, way.most < -20.0 * scale);
+    CHECK(test, way.back > 20 && way.back < longest);
+    CHECK(test, way.past == 0.0);
+    CHECK(test, way.step <= 1.0 && way.step >= 0.0);
 }
 
 static void a_bounce_comes_back_evenly_and_settles_without_a_jump(ctest_t *test) {

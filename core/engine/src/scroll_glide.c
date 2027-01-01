@@ -32,13 +32,17 @@ static bool reduced(const JuiEngine *engine) {
     return engine->preferences_record.motion == records_motion_reduced;
 }
 
+int32_t glide_part(const JuiEngine *engine, int64_t rest) {
+    return jui_signed_part(rest * glide_scale(engine) / travel_parts);
+}
+
 void glide_past(JuiEngine *engine, int64_t past) {
     JuiDrag *drag = &engine->drag;
     int64_t most = per_million - 1;
     bool parts = engine->scale > jui_scale_unit;
     int64_t whole = (past + (parts ? (past > 0 ? most : -most) : 0)) / per_million;
     drag->over = jui_signed_part(whole);
-    drag->fine = parts ? (int32_t)((past - whole * per_million) * engine->scale / travel_parts) : 0;
+    drag->fine = parts ? glide_part(engine, past - whole * per_million) : 0;
 }
 
 int64_t glide_exact(const JuiEngine *engine, int64_t whole) {
