@@ -50,7 +50,7 @@ function is_product(name) {
 function is_judged_rule(name) {
   if (name ~ /\.md$/ || name == "LICENSE" || name == ".gitignore" || name == "site/build.sh") return 1
   if (name ~ /^(prototypes|spikes|scenarios|tools\/fonts\/chunks|platform\/linux\/vulkan\/tools|platform\/linux\/wayland\/tools|tools\/agent_index)\//) return 1
-  if (name == "tools/fonts/marks.tsv" || name == "catalogs/sdk_short.tsv" || name == "tools/catalog/basic_extensions.json") return 1
+  if (name == "catalogs/sdk_short.tsv" || name == "tools/catalog/basic_extensions.json") return 1
   return name == "tools/catalog/basic_functions.json" || name == "tools/tokens/flatten.jq" || name ~ /^tools\/tokens\/.*\.(awk|sh)$/
 }
 function is_read_rule(name) {
