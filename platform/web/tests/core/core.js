@@ -145,9 +145,8 @@ async function run() {
   for (const op of ops.ops) {
     if (op.records) refused += deliver(state, decode(op.records));
     else {
-      const start = performance.now();
       frame(state);
-      frames.push({ expected: op.frame, actual: digestOf(state), ms: performance.now() - start });
+      frames.push({ expected: op.frame, actual: digestOf(state) });
     }
   }
   const rounds = settle(state);

@@ -10,7 +10,7 @@ ci="$root/.github/workflows/ci.yml"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 fail() { echo "parts_test: $*" >&2; exit 1; }
-list() { env -u SCENARIOS -u JUI_WEB_TIMING -u JUI_WEB_STAGE_ONLY LIVE_PART="$1" JUI_WEB_LIST=1 JUI_WEB_CACHE="$work/cache" "$here/run.sh"; }
+list() { env -u SCENARIOS -u JUI_WEB_STAGE_ONLY LIVE_PART="$1" JUI_WEB_LIST=1 JUI_WEB_CACHE="$work/cache" "$here/run.sh"; }
 
 read -r -a parts <<< "$(sed -n 's/^parts="\(.*\)"$/\1/p' "$here/run.sh")"
 [ "${#parts[@]}" -gt 1 ] || fail "run.sh names no parts"

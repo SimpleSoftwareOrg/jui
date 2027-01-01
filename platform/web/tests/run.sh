@@ -29,8 +29,6 @@
 # trouble_test.mjs does the same things on three hosts' pages with all well and in trouble (files refused, no frame, the device lost,
 # late answers, the line cut): what arrives at the agent, what the fields hold and the last picture must be equal.
 # busy_page_test.mjs flicks a List and holds a finger on it in a page slowed by 4: every flick glides, the held finger opens the menu (#1207).
-# JUI_WEB_TIMING=OUT.json writes the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl (median and max of the
-# replayed frames, WebGPU) as a record fragment, target web_frame (tools/budget/record.sh).
 # JUI_WEB_MINIFY=1 runs the JS as it ships (tools/web/minify.sh), otherwise the same files stay readable. JUI_WEB_CACHE is the scratch directory (default buck-out/jui-web, beside the build).
 # LIVE_PART runs one part, so that CI runs the parts side by side (ci.yml, jobs web_tests and web); unset, every part runs:
 #   mouse   the live scenarios by mouse on WebGPU, but for the touch pages ("pointer": "touch" or "device": "phone" in the header):
@@ -88,9 +86,6 @@ live_pass() {
 list="${JUI_WEB_LIST:-}"
 runner=""
 if [ -n "$list" ]; then node() { echo "node LIVE_TOUCH=${LIVE_TOUCH:-} JUI_WEBGL=${JUI_WEBGL:-} LIVE_CORE=${LIVE_CORE:-} $*"; }; fi
-timing="${JUI_WEB_TIMING:-}"
-unset JUI_WEB_TIMING
-[ -z "$timing" ] || mkdir -p "$(dirname "$timing")"
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
 cache="${JUI_WEB_CACHE:-$root/buck-out/jui-web}"
@@ -163,9 +158,8 @@ for which in plain recording; do
 LIVE_CORE=$which node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
   "$root/scenarios/demo/gallery.jsonl"
 done
-JUI_WEB_TIMING="$timing" node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
+node --experimental-websocket "$here/core/core_test.mjs" "$root" "$stage" "$cache/chrome-profile-core" "$icd" "$(awk '{ print $2 }' <<< "$runner")" \
   "$root/scenarios/demo/rows.jsonl"
-[ -z "$timing" ] || [ -z "${GITHUB_STEP_SUMMARY:-}" ] || jq -r '"Web core frame time over \(.scenario) (\(.frames) frames): median \(.frame_us_median) us, max \(.frame_us_max) us"' "$timing" >> "$GITHUB_STEP_SUMMARY"
 node --experimental-websocket "$here/clipboard_test.mjs" "$stage" "$cache/chrome-profile-clipboard" "$icd"
 node --experimental-websocket "$here/clipboard_selection_test.mjs" "$stage" "$cache/chrome-profile-clipboard-selection" "$icd"
 node --experimental-websocket "$here/touch_field_test.mjs" "$stage" "$cache/chrome-profile-touch-field" "$icd"

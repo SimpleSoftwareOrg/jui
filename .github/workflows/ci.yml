@@ -195,7 +195,6 @@ jobs:
           LIVE_PART: ${{ matrix.tests }}
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"
-          JUI_WEB_TIMING: ${{ runner.temp }}/budget/web_frame.json
         run: platform/web/tests/run.sh
       - name: The core's work for a message, a scroll, a mouse move and a typed letter, counted in instructions (tools/work, #1270)
         if: matrix.tests == 'page'
@@ -214,7 +213,7 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: matrix.tests != 'input'
+        if: matrix.tests == 'page'
         with:
           name: budget-web-${{ matrix.tests }}
           overwrite: true
