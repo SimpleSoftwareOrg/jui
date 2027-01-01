@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { consoleLines, evaluate, installClock, launch, serve, until, webgl } from './browser.mjs';
-import { observed } from './stepped.mjs';
+import { coreReady, observed } from './stepped.mjs';
 
 const [root, stage, profile, icd] = process.argv.slice(2);
 const { catalogId } = await import(join(root, 'demo/agent/till.mjs'));
@@ -420,7 +420,7 @@ async function openPage(session, clock, url, label, shown = `document.querySelec
   await session.send('Page.navigate', { url });
   await until(session, 'window.juiReady ? "x" : null', `${label} page`);
   await until(session, 'window.juiReady.then(() => true)', `${label} jui`);
-  await until(session, `window.juiMessages.some((m) => m.source === 'render' && m.type === 'ready') && window.juiMessages.some((m) => m.source === 'render' && m.type === 'fonts') && window.juiMessages.some((m) => m.source === 'protocol' && m.type === 'streamed') || null`, `${label} ready, fonts and stream`);
+  await until(session, `${coreReady} && window.juiMessages.some((m) => m.source === 'render' && m.type === 'fonts') && window.juiMessages.some((m) => m.source === 'protocol' && m.type === 'streamed') || null`, `${label} ready, fonts and stream`);
   for (let step = 0; step < maxStartFrames; step++) {
     await clock.frame();
     if (await evaluate(session, `window.juiMessages.some((m) => m.type === 'drawn')`)) break;

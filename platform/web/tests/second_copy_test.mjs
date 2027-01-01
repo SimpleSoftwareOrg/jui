@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { evaluate, installClock, launch, serve, until, webgl } from './browser.mjs';
-import { answers, behind, frameMs, has, realFrame, requests } from './stepped.mjs';
+import { answers, behind, coreReady, frameMs, realFrame, requests } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const catalogId = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
@@ -56,7 +56,7 @@ async function main() {
     await session.send('Page.navigate', { url: `http://127.0.0.1:${outer.address().port}/plain/index.html?debug&render=worker&protocol=protocol.wasm&stream=second/screen.jsonl${webgl ? '' : '&adapter=swiftshader'}` });
     await until(session, `self.__juiClock.idle().then(({ timers }) => timers.filter(({ delay }) => delay === ${pauseMs}).length === ${workers})`, 'the pause of both workers');
     await pass(pauseMs);
-    await until(session, `window.jui && ${has('ready')} || null`, 'the start');
+    await until(session, `window.jui && ${coreReady} || null`, 'the start');
     await pass(afterMs);
     if (!asked.some((name) => name.startsWith(lateFile))) throw new Error(`${lateFile} is not asked for`);
     check('the worker runs under the name of a second try', asked.some((name) => name.startsWith('render_host.js?')), asked.join(' '));

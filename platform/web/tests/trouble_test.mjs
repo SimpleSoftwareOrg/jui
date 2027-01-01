@@ -10,9 +10,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, join } from 'node:path';
 import { inflateSync } from 'node:zlib';
-import { evaluate, installClock, launch, serve } from './browser.mjs';
+import { evaluate, installClock, launch, serve, until } from './browser.mjs';
 import { coreFault, coreFiles, coreOf } from './live/core_file.mjs';
-import { arrives, during, has, pass, settle, touch } from './stepped.mjs';
+import { arrives, coreReady, during, has, pass, settle, touch } from './stepped.mjs';
 
 const [root, stage, profile, icd] = process.argv.slice(2);
 const pages = (process.env.PAGES || 'factory_start_form,factory_overview,posting_keys').split(',');
@@ -26,7 +26,7 @@ const readsMost = 20;
 const openFrames = 600; // the tries for a refused file have pauses between them
 const moveMs = 16; // one frame between two moves of a finger
 const frameCount = 'window.juiMessages.filter((message) => message.type === "frame").length';
-const isThere = `Boolean(window.juiMessages && ${has('ready')} && ${has('drawn')} && document.querySelector('[data-jui-a11y] [role=button]'))`;
+const isThere = `Boolean(${has('drawn')} && document.querySelector('[data-jui-a11y] [role=button]'))`;
 const core = coreOf(process.env.LIVE_CORE); // the pages set no `replay`, as most hosts
 const known = []; // { issue, page, trouble }
 
@@ -192,11 +192,11 @@ async function play(server, profileDir, trouble) {
     if (trouble === 'late') await session.send('Page.addScriptToEvaluateOnNewDocument', { source: inPage });
     server.refuse = trouble === 'refused';
     await session.send('Page.navigate', { url: `http://127.0.0.1:${server.port}/plain/index.html?debug&adapter=swiftshader&protocol=protocol.wasm&stream=trouble/stream&actions=trouble/actions` });
+    const onward = async () => { await server.quiet(); await clock.frame(); };
+    // Frames are counted from there on: how long the graphics take to get ready is the machine's.
+    await until(session, async () => { while (!await evaluate(session, `Boolean(window.juiMessages && ${coreReady})`)) await onward(); return true; }, 'the core');
     let left = openFrames;
-    for (; left && !await evaluate(session, isThere); left--) {
-      await server.quiet();
-      await clock.frame();
-    }
+    for (; left && !await evaluate(session, isThere); left--) await onward();
     if (!left) throw new Error(`the page is not there after ${openFrames} frames: ${await evaluate(session, 'JSON.stringify(window.juiMessages?.filter(({ type }) => type === "error"))')}`);
     await server.quiet();
     await steady(session, clock);

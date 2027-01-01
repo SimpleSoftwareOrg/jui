@@ -4,7 +4,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { evaluate, installClock, launch, serve, until } from './browser.mjs';
-import { framesUntil, has, pass } from './stepped.mjs';
+import { coreReady, framesUntil, has, pass } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const heldMs = 300;
@@ -17,8 +17,6 @@ const messages = [
     { id: 'label', component: 'Text', text: 'Early' },
   ] } },
 ];
-// The protocol worker says `ready` too, and its word is not the core's.
-const coreReady = "window.juiMessages.some(({ source, type }) => source === 'render' && type === 'ready')";
 const told = "window.juiMessages.some(({ type, nodes }) => type === 'a11y' && nodes?.length > 0)";
 const feed = `jui.protocol.postMessage({ type: 'stream', url: new URL('early/screen.jsonl', location.href).href, tag: 'early' })`;
 
