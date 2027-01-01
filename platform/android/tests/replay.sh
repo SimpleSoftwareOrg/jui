@@ -28,14 +28,20 @@ check() {
 
 holds() { "$@" > /dev/null 2>&1 && echo 1 || echo 0; }
 
-within() { # SECONDS COMMAND...: waits until the command holds
-  local left="$1"
-  shift
-  until "$@" > /dev/null 2>&1; do
-    left=$((left - 1))
-    [ "$left" -gt 0 ] || return 1
-    sleep 1
-  done
+comes() { # comes NUMBER PATTERN: NUMBER lines of the agent's log hold PATTERN, or do so within 20 s
+  local lines follower code=0
+  exec {lines}< <(exec tail -n +1 -f "$work/agent.log")
+  follower=$!
+  timeout 20 grep -E -m "$1" "$2" <&"$lines" > "$work/came" || code=1
+  kill "$follower"
+  exec {lines}<&-
+  return "$code"
+}
+
+within() { # within TRIES COMMAND...: asks at most so many times until COMMAND holds; the accessibility tree comes only when the screen has rested for a second
+  local left
+  for ((left = $1; left > 0; left--)); do "${@:2}" && return 0; done
+  return 1
 }
 
 app_says() { adb logcat -d > "$work/app.log" 2> /dev/null; grep -q "$1" "$work/app.log"; }
@@ -58,7 +64,7 @@ open_app() { adb logcat -c; adb shell am start -W -n "$activity" > /dev/null; }
 
 end_session() { # a change to night and back: the activity is ended and started anew, once each
   adb shell cmd uimode night yes > /dev/null
-  within 20 app_says "agent thread done"
+  timeout 20 adb logcat -m 1 -e "agent thread done" > /dev/null
 }
 
 install() {
@@ -66,7 +72,7 @@ install() {
   adb install -r "$1" > /dev/null
 }
 
-within 10 grep -q "^serve:" "$work/agent.log"
+comes 1 "^serve:" || { cat "$work/agent.log"; echo "FAIL android replay: the demo agent does not serve"; exit 1; }
 adb wait-for-device
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard > /dev/null 2>&1 || true
@@ -79,9 +85,11 @@ open_app
 check "the normal app draws the gallery" "$(holds within 40 button)"
 check "it says that it has no recorder" "$(holds app_says 'this build has no recorder')"
 check "its session ends" "$(holds end_session)"
+# the next session begins when the one before is wholly over, its upload included
+next="$(holds comes 2 '^GET /gallery.jsonl 200 session started')"
 adb shell am force-stop "$package"
 adb shell cmd uimode night no > /dev/null
-check "it uploads nothing" "$(grep -q 'replay ring' "$work/agent.log" && echo 0 || echo 1)"
+check "it uploads nothing" "$([ "$next" = 1 ] && ! grep -q 'replay ring' "$work/agent.log" && echo 1 || echo 0)"
 
 install "$recording"
 open_app
@@ -89,13 +97,14 @@ check "the recording app draws the gallery" "$(holds within 40 button)"
 check "it does not say that it has no recorder" "$(holds app_says 'this build has no recorder' | tr 01 10)"
 # shellcheck disable=SC2046
 adb shell input tap $(button || echo 1 1)
-check "the agent hears the tap" "$(holds within 20 grep -q 'action .*button_primary' "$work/agent.log")"
+check "the agent hears the tap" "$(holds comes 1 'action .*button_primary')"
 end_session || true
-check "the end of its session brings the ring" "$(holds within 20 compgen -G "$work/kept/*.log")"
+check "the end of its session brings the ring" "$(comes 1 'replay ring .*, kept$' && compgen -G "$work/kept/*.log" > /dev/null && echo 1 || echo 0)"
 kept=("$work/kept/"*.log)
 "$player" --theme material --fonts "$root/tools/fonts/chunks" --replay "${kept[0]}" --session "${kept[0]%.log}.jsonl" > "$work/player.log" 2>&1 && same=1 || same=0
 check "jui-replay reaches every recorded digest: $(grep -m 1 'jui: replay' "$work/player.log" || echo nothing)" "$same"
 if [ "$failed" = 1 ]; then
+  adb logcat -d > "$work/app.log" || true
   grep -iE 'jui|DEBUG' "$work/app.log" | tail -n 60 || true
   cat "$work/agent.log" "$work/player.log"
 fi

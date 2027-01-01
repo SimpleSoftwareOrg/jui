@@ -33,14 +33,27 @@ check() {
   results+=("$(printf '{"check": "%s", "ok": %s}' "$name" "$([ "$held" = 1 ] && echo true || echo false)")")
 }
 
-dump() {
-  local attempt
-  for attempt in 1 2 3; do
-    adb shell uiautomator dump /sdcard/jui-tree.xml > /dev/null 2>&1 && adb shell cat /sdcard/jui-tree.xml > "$work/tree.xml" 2> /dev/null && [ -s "$work/tree.xml" ] && return 0
-    sleep "$attempt"
-  done
+comes() { # comes NUMBER PATTERN: NUMBER lines of the agent's log hold PATTERN, or do so within 20 s
+  local lines follower code=0
+  exec {lines}< <(exec tail -n +1 -f "$work/agent.log")
+  follower=$!
+  timeout 20 grep -E -m "$1" "$2" <&"$lines" > "$work/came" || code=1
+  kill "$follower"
+  exec {lines}<&-
+  return "$code"
+}
+
+within() { # within TRIES COMMAND...: asks at most so many times until COMMAND holds; what it asks for may need the screen at rest, so a question waits
+  local left
+  for ((left = $1; left > 0; left--)); do "${@:2}" && return 0; done
   return 1
 }
+
+# the accessibility tree, when the screen has rested for a second
+tree() {
+  adb shell uiautomator dump /sdcard/jui-tree.xml > /dev/null 2>&1 && adb shell cat /sdcard/jui-tree.xml > "$work/tree.xml" 2> /dev/null && [ -s "$work/tree.xml" ]
+}
+dump() { within 5 tree || { echo "no accessibility tree in 5 tries" >&2; return 1; }; }
 
 centre_of() {
   python3 -I -c '
@@ -86,16 +99,22 @@ keyboard_shown() {
   grep -q 'mInputShown=true' <<< "$state"
 }
 
-wait_for() {
-  local want="$1" tries
-  for tries in $(seq 25); do
-    if keyboard_shown; then [ "$want" = shown ] && return 0; else [ "$want" = hidden ] && return 0; fi
-    sleep 0.4
-  done
-  return 1
+keyboard_is() { # keyboard_is shown|hidden: if it is not, the next question comes when the screen has rested
+  local now=hidden
+  ! keyboard_shown || now=shown
+  [ "$now" = "$1" ] || { tree || true; return 1; }
+}
+wait_for() { within 8 keyboard_is "$1" || { echo "the keyboard is not $1 in 8 tries" >&2; return 1; }; }
+keyboard_drawn() { adb shell dumpsys window InputMethod | grep -q 'isVisible=true' || { tree || true; return 1; }; }
+tree_has() { tree && grep -qE "$1" "$work/tree.xml"; }
+page() { # the gallery with what this test touches
+  tree || return 1
+  field="$(centre_of android.widget.EditText '')"
+  button="$(centre_of android.widget.Button Primary)"
+  [ -n "$field" ] && [ -n "$button" ]
 }
 
-for _ in $(seq 50); do grep -q "^serve:" "$work/agent.log" && break; sleep 0.1; done
+comes 1 "^serve:" || { cat "$work/agent.log"; echo "FAIL android keyboard: the demo agent does not serve"; exit 1; }
 adb wait-for-device
 adb uninstall "$package" > /dev/null 2>&1 || true
 adb install -r "$apk" > /dev/null
@@ -109,14 +128,7 @@ adb shell am start -W -n "$activity" > /dev/null
 
 field=""
 button=""
-for _ in $(seq 30); do
-  if dump; then
-    field="$(centre_of android.widget.EditText '')"
-    button="$(centre_of android.widget.Button Primary)"
-    [ -n "$field" ] && [ -n "$button" ] && break
-  fi
-  sleep 1
-done
+within 30 page || true
 check "the gallery's tree has a text field and the Primary button" "$([ -n "$field" ] && [ -n "$button" ] && echo 1 || echo 0)"
 inset="$(status_bar || true)"
 top="$(top_of_text)"
@@ -130,17 +142,12 @@ if [ -n "$field" ] && [ -n "$button" ]; then
   adb shell input tap $field
   check "a tap on the text field shows the keyboard" "$(wait_for shown && echo 1 || echo 0)"
   adb shell input text "$word"
-  typed=0
-  for _ in $(seq 20); do
-    sleep 1
-    dump && grep -q "$word" "$work/tree.xml" && typed=1 && break
-  done
-  check "typed text reaches the field" "$typed"
-  for _ in $(seq 25); do adb shell dumpsys window InputMethod | grep -q 'isVisible=true' && break; sleep 0.4; done
+  check "typed text reaches the field" "$(within 20 tree_has "$word" && echo 1 || echo 0)"
+  within 8 keyboard_drawn || echo "the window of the keyboard is not visible in 8 tries"
   # shellcheck disable=SC2046
   adb shell input tap $(done_key)
   check "Done hides the keyboard" "$(wait_for hidden && echo 1 || echo 0)"
-  check "the text is still there after Done" "$(sleep 1; dump && grep -q "$word" "$work/tree.xml" && echo 1 || echo 0)"
+  check "the text is still there after Done" "$(dump && grep -q "$word" "$work/tree.xml" && echo 1 || echo 0)"
   # the page may have moved for the keyboard: the field is where its text is now
   # shellcheck disable=SC2046
   adb shell input tap $(centre_of android.widget.EditText "$word")
@@ -150,20 +157,13 @@ if [ -n "$field" ] && [ -n "$button" ]; then
   button="$(centre_of android.widget.Button Primary)"
   # shellcheck disable=SC2086
   [ -z "$button" ] || adb shell input tap $button
-  check "a tap on the Primary button hides the keyboard" "$(sleep 1; wait_for hidden && echo 1 || echo 0)"
-  after="$before"
-  for _ in $(seq 25); do
-    after="$(grep -c '"sourceComponentId":"button_primary"' "$work/agent.log" || true)"
-    [ "$after" -gt "$before" ] && break
-    sleep 0.2
-  done
-  check "the Primary action reaches the agent" "$([ "$after" -gt "$before" ] && echo 1 || echo 0)"
+  check "a tap on the Primary button hides the keyboard" "$(wait_for hidden && dump && ! keyboard_shown && echo 1 || echo 0)"
+  check "the Primary action reaches the agent" "$(comes "$((before + 1))" '"sourceComponentId":"button_primary"' && echo 1 || echo 0)"
   dump || true
   # shellcheck disable=SC2046
   adb shell input tap $(centre_of android.widget.EditText '' true)
   wait_for shown || true
-  adb shell input text "$secret"
-  sleep 1
+  adb shell input text "$secret" # comes back when the app has taken every key
   dump || true
   check "the password goes into the obscured field, which has the focus" "$(grep -qE ' focused="true"[^>]* password="true"' "$work/tree.xml" && echo 1 || echo 0)"
   check "the app writes no typed word into the log of the device" "$([ "$(logged "$word")" = 0 ] && echo 1 || echo 0)"

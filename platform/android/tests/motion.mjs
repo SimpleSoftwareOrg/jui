@@ -12,7 +12,7 @@
 // every check holds.
 import { execFileSync, spawn } from 'node:child_process';
 import { dirname, join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
+import { setImmediate as turn, setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const [apk, only] = process.argv.slice(2);
@@ -39,13 +39,13 @@ const adb = (...words) => execFileSync('adb', words, { encoding: 'utf8', maxBuff
 const shell = (line) => adb('shell', line);
 const upMs = () => Number(shell('cat /proc/uptime').split(' ')[0]) * 1000;
 
-async function until(what, limitMs) {
-  const deadline = Date.now() + limitMs;
-  for (;;) {
-    const found = what();
-    if (found || Date.now() > deadline) return found;
-    await sleep(300);
+// Asks at most `tries` times; each question reads the tree, which comes only when the screen has rested for a second.
+async function until(what, tries) {
+  for (let left = tries; left > 0; left--) {
+    if (what()) return true;
+    await turn();
   }
+  return false;
 }
 
 // The nodes of the app as an accessibility service sees them: [text, top], or none while the dump fails.
@@ -79,7 +79,7 @@ async function open(screen, text) {
   shell(`setprop debug.jui.screen ${screen}`);
   adb('logcat', '-c');
   shell(`am start -W -n ${app}/android.app.NativeActivity`);
-  return until(() => shows(text), 60000);
+  return until(() => shows(text), 30);
 }
 
 function ask(...asked) {
@@ -169,36 +169,40 @@ async function rest() {
   shell(`setprop debug.jui.server 10.0.2.2:${port}`);
 }
 
+// The screen has rested for a second, and what the agent wrote until then is read.
+async function rested() {
+  tree();
+  await turn();
+}
+
 const presses = () => agentLog.split('"sourceComponentId":"button_primary"').length - 1;
 
 async function actions() {
   check('the gallery shows', await open('gallery', 'Primary'));
   const focused = ask('Primary', focus);
-  await sleep(2000);
+  await rested();
   check('ACTION_FOCUS on a Button is taken and presses nothing', focused === 'done' && presses() === 0, `${focused}, ${presses()} presses`);
   const before = presses();
   const clicked = ask('Primary', click);
-  await until(() => presses() > before, 5000);
-  await sleep(1000);
+  await until(() => tree() && presses() > before, 5);
+  await rested();
   check('ACTION_CLICK presses it once', clicked === 'done' && presses() === before + 1, `${clicked}, ${presses() - before} presses`);
   check('the form shows', await open('scenario_form_select', 'Drink'));
   const closed = ask("'Drink, Choose'", collapse);
   check('ACTION_COLLAPSE on a closed Select is refused and opens nothing', closed === 'refused' && !shows('Flat white'), closed);
   const opened = ask("'Drink, Choose'", expand);
-  check('ACTION_EXPAND opens it', opened === 'done' && await until(() => shows('Flat white'), 5000), opened);
+  check('ACTION_EXPAND opens it', opened === 'done' && await until(() => shows('Flat white'), 5), opened);
   const again = ask("'Drink, Choose'", expand);
   check('ACTION_EXPAND on the open one is refused and closes nothing', again === 'refused' && shows('Flat white'), again);
   check('the picker dialog shows', await open('picker', 'Trip'));
   const expanded = ask("'Stay, 2026-12-24 - 2026-12-27'", expand);
-  check('ACTION_EXPAND opens the DateRangePicker', expanded === 'done' && await until(() => shows('Stay, 2026-12-24') && !shows('Stay, 2026-12-24 - 2026-12-27'), 5000), expanded);
+  check('ACTION_EXPAND opens the DateRangePicker', expanded === 'done' && await until(() => shows('Stay, 2026-12-24') && !shows('Stay, 2026-12-24 - 2026-12-27'), 5), expanded);
   const collapsed = ask("'Stay, 2026-12-24'", collapse);
-  check('ACTION_COLLAPSE closes the open DateRangePicker and keeps its Dialog open', collapsed === 'done' && await until(() => shows('Stay, 2026-12-24 - 2026-12-27'), 5000) && shows('Trip'), collapsed);
+  check('ACTION_COLLAPSE closes the open DateRangePicker and keeps its Dialog open', collapsed === 'done' && await until(() => shows('Stay, 2026-12-24 - 2026-12-27'), 5) && shows('Trip'), collapsed);
   check('the collapse dialog shows', await open('collapse', 'Choices'));
   const treeCollapse = ask('Folder', collapse);
-  await sleep(1000);
   check('ACTION_COLLAPSE on an expanded TreeItem leaves its Dialog open', treeCollapse === 'done' && shows('Choices'), treeCollapse);
   const fixedCollapse = ask("'Fixed, 2026-12-10'", collapse);
-  await sleep(1000);
   check('ACTION_COLLAPSE on a read-only open DateRangePicker is refused and leaves its Dialog open', fixedCollapse === 'refused' && shows('Choices'), fixedCollapse);
 }
 
