@@ -121,7 +121,7 @@ jq -r '(select(.failed_frames != 0) | "\(.failed_frames) frames or attaches fail
   (select(.attached < 2 * (.cycles + .warmup) + 1) | "only \(.attached) surfaces in \(.cycles + .warmup) rounds"),
   (select(.attached != .released) | "\(.attached) surfaces were attached and \(.released) released"),
   (select(.after.fds > .before.fds) | "descriptors grow from \(.before.fds) to \(.after.fds)"),
-  (select(.after.driver_fds >= .before.driver_fds + .cycles) | "descriptors of the graphics driver grow from \(.before.driver_fds) to \(.after.driver_fds)"),
+  (select(.after.driver_fds > .before.driver_fds + 3) | "descriptors of the graphics driver grow from \(.before.driver_fds) to \(.after.driver_fds)"),
   (select(.after.threads > .before.threads) | "threads grow from \(.before.threads) to \(.after.threads)")
   | "FAIL android cycles: \(.)"' "$out" > "$work/faults"
 cat "$work/faults"
