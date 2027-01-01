@@ -32,7 +32,7 @@ exec {errors}>&2 # also for what runs with its own words thrown away
 adb() { # every call of adb ends, with its answer or after two minutes with a line
   local code=0
   timeout --foreground 120 adb "$@" < /dev/null || code=$?
-  [ "$code" != 124 ] || echo "FAIL android replay: no answer in 120 s from adb $*" >&"$errors"
+  [ "$code" != 124 ] || echo "FAIL android replay: no answer in 120 s from adb $*" | tee -a "$work/hung" >&"$errors"
   return "$code"
 }
 
@@ -112,6 +112,7 @@ check "the end of its session brings the ring" "$(comes 20 1 'replay ring .*, ke
 kept=("$work/kept/"*.log)
 "$player" --theme material --fonts "$root/tools/fonts/chunks" --replay "${kept[0]}" --session "${kept[0]%.log}.jsonl" > "$work/player.log" 2>&1 && same=1 || same=0
 check "jui-replay reaches every recorded digest: $(grep -m 1 'jui: replay' "$work/player.log" || echo nothing)" "$same"
+[ ! -e "$work/hung" ] || failed=1 # a call without an answer is red, whatever the checks made of it
 if [ "$failed" = 1 ]; then
   adb logcat -d > "$work/app.log" || true
   grep -iE 'jui|DEBUG' "$work/app.log" | tail -n 60 || true

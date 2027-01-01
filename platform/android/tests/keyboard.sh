@@ -37,7 +37,7 @@ exec {errors}>&2 # also for what runs with its own words thrown away
 adb() { # every call of adb ends, with its answer or after two minutes with a line
   local code=0
   timeout --foreground 120 adb "$@" < /dev/null || code=$?
-  [ "$code" != 124 ] || echo "FAIL android keyboard: no answer in 120 s from adb $*" >&"$errors"
+  [ "$code" != 124 ] || echo "FAIL android keyboard: no answer in 120 s from adb $*" | tee -a "$work/hung" >&"$errors"
   return "$code"
 }
 
@@ -184,6 +184,7 @@ if [ -n "$field" ] && [ -n "$button" ]; then
 fi
 
 adb logcat -d -s jui:V > "$out.log" 2>&1 || true
+[ ! -e "$work/hung" ] || failed=1 # a call without an answer is red, whatever the checks made of it
 {
   printf '{"target": "android_keyboard", "checks": ['
   (IFS=,; printf '%s' "${results[*]}")
