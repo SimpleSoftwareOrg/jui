@@ -29,7 +29,7 @@ const releaseMs = 2112;
 const rateShiftMs = 20;
 const pulls = [40, 200, 800];
 const tolerance = {
-  distance: 0.1, rest: 0.15, curve: 0.1, release: 0.1, rubber: 1, settleMinMs: 300, settleMaxMs: 600, carry: 0.15, rates: 1, spring: 2,
+  distance: 0.1, rest: 0.15, curve: 0.1, release: 0.1, rubber: 1, settleMinMs: 300, settleMaxMs: 700, carry: 0.15, rates: 1, spring: 2,
   jerkShare: 0.1, jerkPixels: 2,
 };
 

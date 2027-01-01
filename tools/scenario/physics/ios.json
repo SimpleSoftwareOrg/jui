@@ -3,7 +3,7 @@
   "sources": {
     "momentum": "UIScrollView.DecelerationRate.normal: the speed keeps 0.998 of itself per millisecond (Apple developer documentation). The glide ends when the speed falls under 20 px/s, which gives the 990 px over about 2.3 s of a 2000 px/s flick recorded in #263",
     "rubberBand": "(1 - 1 / (x * c / d + 1)) * d with c = 0.55 and d the view extent, the UIScrollView rubber band as commonly reproduced; JUI caps it at 30 % of the view (lead decision, #263)",
-    "spring": "a critically damped spring back at 12 /s (lead decision, #263)",
+    "spring": "a critically damped spring back at 11 /s: three bounces of an HTML page in Safari, fitted, give 10.5 to 11 (12 was a decision, #263)",
     "carry": "a flick in the same direction during a glide starts at the glide's speed plus the new flick's, up to 24,000 px/s (lead decision, #263)",
     "flickMax": "a single flick is capped at 8000 px/s before the carried speed is added (#263)"
   },
@@ -19,9 +19,9 @@
     "capShare": 0.3
   },
   "spring": {
-    "rate": 12,
+    "rate": 11,
     "settleMinMs": 300,
-    "settleMaxMs": 600
+    "settleMaxMs": 700
   },
   "carry": true,
   "known": {}

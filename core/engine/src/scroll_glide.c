@@ -15,7 +15,7 @@ enum {
     bounce_min_speed = 60,
     hundred = 100,
     over_percent = 30,
-    spring_rate = 12,
+    spring_rate = 11,
     settle_place = 500000,
     settle_age = 50,
     critical_factor = 2,

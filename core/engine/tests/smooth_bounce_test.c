@@ -1,7 +1,7 @@
 #include "ctest/ctest.h"
 #include "smooth.h"
 
-enum { bounce_wheels = 3, frame_us = 16667, longest = 120, half_ms = 500, finger_dev = 900, pull_from = 600, pull_moves = 200 };
+enum { bounce_wheels = 3, frame_us = 16667, longest = 120, half_ms = 500, finger_dev = 900, pull_from = 600, pull_moves = 200, phone_height = 774 };
 
 static double drawn_past(void) {
     const JuiScroll *scroll = &smooth_engine.frame.scrolls[0];
@@ -189,6 +189,57 @@ static void rows_that_come_above_a_pulled_list_leave_it_under_the_finger(ctest_t
     CHECK(test, smooth_size(smooth_card(card, true) - card) <= 1.0);
 }
 
+typedef struct {
+    uint32_t speed;
+    double height;
+    double quarter_ms;
+} Bounce;
+
+typedef struct {
+    double height;
+    uint32_t top_ms;
+    uint32_t quarter_ms;
+} Flight;
+
+static Flight bounce_at(uint32_t speed, uint32_t extent) {
+    smooth_page(scale_three);
+    uint64_t now = smooth_flick(smooth_go_down(bounce_wheels), scale_three);
+    JuiDrag *drag = &smooth_engine.drag;
+    drag->extent = extent;
+    drag->speed = (speed + 2 * smooth_engine.frame.scrolls[0].offset) * 1000;
+    for (uint32_t i = 0; i < 400 && !drag->springing; i++) {
+        now += 1000;
+        kit_tick(&smooth_engine, now);
+    }
+    Flight flight = {0};
+    for (uint32_t i = 1; i < 600 && flight.quarter_ms == 0; i++) {
+        now += 1000;
+        kit_tick(&smooth_engine, now);
+        smooth_draw();
+        double height = -drawn_past() / (double)scale_three;
+        bool higher = height > flight.height;
+        flight.height = higher ? height : flight.height;
+        flight.top_ms = higher ? i : flight.top_ms;
+        flight.quarter_ms = height < flight.height / 4.0 ? i - flight.top_ms : 0;
+    }
+    return flight;
+}
+
+static void a_bounce_goes_as_high_and_as_fast_as_that_of_a_page(ctest_t *test) {
+    static const Bounce known[] = {{840, 29.4, 256.0}, {1800, 61.0, 248.0}, {3000, 100.3, 245.0}};
+    for (uint32_t i = 0; i < sizeof known / sizeof *known; i++) {
+        Flight flight = bounce_at(known[i].speed, view_css_height);
+        CHECK(test, smooth_size(flight.height / known[i].height - 1.0) < 0.08);
+        CHECK(test, smooth_size((double)flight.quarter_ms / known[i].quarter_ms - 1.0) < 0.06);
+    }
+}
+
+static void a_flick_of_6000_points_a_second_turns_before_the_stop(ctest_t *test) {
+    Flight flight = bounce_at(6000, phone_height);
+    CHECK(test, flight.height > 180.0 && flight.height < (double)phone_height * 0.3 - 20.0);
+    CHECK(test, flight.top_ms > 80 && flight.top_ms < 100);
+}
+
 static void a_bounce_at_scale_1_has_whole_pixels_only(ctest_t *test) {
     uint64_t now = flung_to_the_top(1);
     for (uint32_t i = 0; i < longest && smooth_engine.drag.springing; i++) {
@@ -198,7 +249,9 @@ static void a_bounce_at_scale_1_has_whole_pixels_only(ctest_t *test) {
     CHECK(test, !smooth_engine.drag.springing && smooth_engine.drag.over == 0);
 }
 
-CTEST_SUITE("smooth_bounce", { "a_bounce_comes_back_evenly_and_settles_without_a_jump", a_bounce_comes_back_evenly_and_settles_without_a_jump },
+CTEST_SUITE("smooth_bounce", { "a_bounce_goes_as_high_and_as_fast_as_that_of_a_page", a_bounce_goes_as_high_and_as_fast_as_that_of_a_page },
+            { "a_flick_of_6000_points_a_second_turns_before_the_stop", a_flick_of_6000_points_a_second_turns_before_the_stop },
+            { "a_bounce_comes_back_evenly_and_settles_without_a_jump", a_bounce_comes_back_evenly_and_settles_without_a_jump },
             { "a_bounce_goes_on_between_two_milliseconds", a_bounce_goes_on_between_two_milliseconds },
             { "a_finger_past_the_edge_moves_by_single_pixels", a_finger_past_the_edge_moves_by_single_pixels },
             { "a_finger_that_catches_a_bounce_holds_the_picture", a_finger_that_catches_a_bounce_holds_the_picture },

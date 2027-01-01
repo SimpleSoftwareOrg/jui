@@ -1044,7 +1044,7 @@ The glide is compared from the release velocity the engine measured, so a wrong 
 | `rates` | ticks of 8, 16 and 33 ms give the same offsets every 528 ms | ±1 px |
 | `rubber:<x>` | ios: a pull of x px shows the rubber band, capped | ±1 px |
 | `spring:<x>` | ios: the spring back follows the critically damped curve, never crossing the bound | ±2 px |
-| `bounce`, `bounce settle` | ios: a fling into the top overshoots and settles within 1 px, between 300 and 600 ms after it hits | |
+| `bounce`, `bounce settle` | ios: a fling into the top overshoots and settles within 1 px, between 300 and 700 ms after it hits | |
 | `edge clamp` | no rubber band: a fling into the top shows no overscroll | exact |
 | `wheel clamp` | wheel steps past either end leave the offset exactly at the bound on every frame | exact |
 | `carry` | ios: the second flick starts at the glide's speed plus its own, up to `maxSpeed` | ±15 % |
