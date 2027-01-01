@@ -1,3 +1,4 @@
 platform/android/tests/emulator.sh	test-sleep	2	pause between two questions to the emulator while it starts; the answer decides
-platform/web/tests/browser.mjs	test-real-clock	15	outer guards against a hung browser and the time a request took in a failure message; no check compares a time
+platform/android/tests/motion.mjs	test-sleep	2	the rest is what it measures: no frame, no thread and a Toast that leaves while nobody asks the device; its vsync counter stands still at rest, so it cannot count one
+platform/web/tests/browser.mjs	test-real-clock	13	outer guards against a hung browser and the time a request took in a failure message; no check compares a time
 platform/web/tests/browser.mjs	test-sleep	4	short pause between two questions to a page that draws no frames; the answer decides, never the pause
