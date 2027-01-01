@@ -58,5 +58,12 @@ awk -v t0="$t0" -v t1="$t1" -v t2="$t2" -v t3="$t3" -v t4="$t4" 'BEGIN {
   printf "timing: shaders %.2fs, pipeline cache %.2fs, C compile %.2fs, run %.2fs, total %.2fs\n",
     t1 - t0, t2 - t1, t3 - t2, t4 - t3, t4 - t0
 }'
-python3 -I "$R/scripts/ppm2png.py" "$O/hello_sc.ppm" "$O/hello_sc.png" && echo "png: $O/hello_sc.png"
+node --input-type=module - "$R/../../tools/scenario/js/png.mjs" "$O/hello_sc.ppm" "$O/hello_sc.png" << 'PICTURE' &&
+import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+const [tools, from, to] = process.argv.slice(2);
+const { readPpm, encodePng } = await import(pathToFileURL(tools).href);
+writeFileSync(to, encodePng(readPpm(readFileSync(from))));
+PICTURE
+  echo "png: $O/hello_sc.png"
 exit $rc

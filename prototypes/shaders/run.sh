@@ -25,7 +25,7 @@ fi
 if [ "${REGENERATE_FONT:-0}" = 1 ]; then
     cc -O2 -o "$cache/gen_font" "$here/tools/gen_font.c" -lm
     "$cache/gen_font" /usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf "$here/font.wgsl"
-    python3 "$here/tools/gen_contrast.py" "$here/common.wgsl"
+    "$here/tools/gen_contrast.sh" "$here/common.wgsl"
 fi
 
 wgsl_dir="$here/out/wgsl"
@@ -68,7 +68,7 @@ emit_spv hit find_targets compute
 emit_spv hit fold_events compute
 emit_spv raster fullscreen_vertex vert
 emit_spv raster shade_pixel frag
-python3 "$here/tools/spv_caps.py" "$spv_dir"/*.spv
+"$here/tools/spv_caps.sh" "$spv_dir"/*.spv
 
 echo "== build host"
 (cd "$here/host" && cargo build --release -j "$jobs" --quiet)

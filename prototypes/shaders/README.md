@@ -29,7 +29,7 @@ is byte-equal to the CPU reference on the demo, the defect scene, 3 pathological
 | `font.wgsl` | 250 (generated) | DejaVu Sans Mono ASCII 32–126 coverage atlas as a `const` array |
 | **library total** | **1,752** (1,252 hand-written) | |
 | `host/src/` | 2,886 (Rust) | `gpu.rs` wgpu driver, `reference.rs` CPU twin, `scene.rs` scenes + fuzz, `contract.rs`, `main.rs` tests |
-| `tools/` | 185 | `gen_font.c` (stb_truetype), `gen_contrast.py`, `spv_caps.py` (all stdlib / vendored) |
+| `tools/` | 157 | `gen_font.c` (stb_truetype), `gen_contrast.sh`, `spv_caps.sh` (shell and awk / vendored) |
 | `run.sh` | 71 | validate, emit SPIR-V, build, test |
 
 Everything under `host/`, `tools/` and `run.sh` is test scaffolding, not the library.
@@ -213,7 +213,7 @@ The library is a pure module in Simple's sense; the GPU is a worker.
 - `run.sh` writes one SPIR-V module per entry point to `out/spv/` with naga 31 (`--spirv-version 1.0`,
   `--index-bounds-check-policy Restrict`). Every module needs only the `Shader` capability and the
   `SPV_KHR_storage_buffer_storage_class` extension (no Int64, Float64, Int16/8, atomics, image or subgroup
-  capabilities); modules are 22–55 KB each (`tools/spv_caps.py` lists them on every run).
+  capabilities); modules are 22–55 KB each (`tools/spv_caps.sh` lists them on every run).
 - No atomics, no subgroup operations, no workgroup memory, no barriers, no images or samplers (the font is a
   `const` array, the target is a plain colour attachment), no push constants, no dynamic offsets.
 
