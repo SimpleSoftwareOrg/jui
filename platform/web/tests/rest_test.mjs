@@ -124,7 +124,7 @@ async function states(session, clock, name) {
 
 // Only WebKit for iOS and macOS has this name. The timers of each worker are those of two seconds; a browser without the name has none at all in
 // the states above.
-const safari = 'window.GestureEvent = class {};';
+const safari = "const says = CSS.supports.bind(CSS); CSS.supports = (...all) => all[0] === 'font:-apple-system-body' || says(...all);";
 const beats = { ms: 500, seconds: 2 };
 const timersRun = (threads) => threads.map(({ timers }) => timers);
 

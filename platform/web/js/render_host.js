@@ -868,11 +868,11 @@ function nextFrame(call) {
 
 async function probe(webgl) {
   let gpu = !!(await navigator.gpu?.requestAdapter().catch(() => null));
-  if (!gpu && webgl !== false && typeof OffscreenCanvas < 'u') {
-    try {
+  if (!gpu && webgl !== false) {
+    try { // without such a canvas or its WebGL2 this fails, and there is none
       const ctx = new OffscreenCanvas(1, 1).getContext('webgl2');
-      gpu = !!ctx && !ctx.isContextLost();
-      ctx?.getExtension('WEBGL_lose_context')?.loseContext();
+      gpu = !ctx.isContextLost();
+      ctx.getExtension('WEBGL_lose_context')?.loseContext();
     } catch {}
   }
   postMessage({ type: 'probe', gpu });

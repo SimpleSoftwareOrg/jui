@@ -752,8 +752,8 @@ run while they are late by half a second at most. It is 500 ms because that was 
 Out of view it stands still. The message that says the page is in view again is the first round after that, so a second that is due then begins at
 once. A tap within it waits for what is left of it: that cannot be closed from a page, since the phone stops the workers and not their clock.
 
-`main.js` asks for `GestureEvent`, which every browser on WebKit for iOS, iPadOS and macOS has (Safari, a page from the home screen, other browsers on an
-iPhone) and no other engine, nor WebKit on Linux, whose workers have another loop. In every other browser nothing changes. Take it out (`awake` in `main.js` and
+`main.js` asks `CSS.supports('font:-apple-system-body')`. WebKit has that value in its builds for iOS, iPadOS and macOS only (Safari, a page from the home screen,
+other browsers on an iPhone), and there only the workers have this loop. Other engines say no, and so does WebKit on Linux, which does have `GestureEvent`. In every other browser nothing changes. Take it out (`awake` in `main.js` and
 `render_host.js`, this section and its states in `tests/rest_test.mjs`) when the oldest Safari in use no longer waits in `WorkerDedicatedRunLoop::runInMode`.
 
 ## Preferences and themes

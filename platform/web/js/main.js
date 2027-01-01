@@ -980,10 +980,10 @@ export async function startJui(canvas, options = {}) {
   const failed = (error) => listener('render', { type: 'error', start: true, error: String(error.stack || error) });
   const session = connect(canvas, config, listener);
   let helpers = [];
-  // Only the workers of WebKit for iOS and macOS are kept awake (render_host.js): every browser on it has `GestureEvent`, and no other.
+  // Only the workers of WebKit for iOS and macOS are kept awake (render_host.js): no other browser knows this font, nor does WebKit on Linux.
   const follow = session.follow = () => {
     setAway(document.hidden || !navigator.onLine);
-    helpers.forEach((each) => each.postMessage({ type: 'away', away: held.isAway, awake: self.GestureEvent && !document.hidden }));
+    helpers.forEach((each) => each.postMessage({ type: 'away', away: held.isAway, awake: !document.hidden && CSS.supports('font:-apple-system-body') }));
   };
   session.life = life;
   for (const type of ['visibilitychange', 'online', 'offline']) addEventListener(type, follow, life);
@@ -993,12 +993,11 @@ export async function startJui(canvas, options = {}) {
   const [protocol, render] = helpers;
   startProtocol(session, protocol);
   const inWorker = config.renderIn === 'worker' || (config.renderIn === 'auto' && await chooseRenderer(render, config.webgl));
-  let resize;
+  let resize = (w, h) => { canvas.width = w; canvas.height = h; };
   let mainState;
   const waiting = [];
   const [width, height] = sizeOf(canvas);
-  canvas.width = width;
-  canvas.height = height;
+  resize(width, height);
   if (inWorker) {
     const offscreen = canvas.transferControlToOffscreen();
     render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? nextFrame(() => render.postMessage(data), data.now) : data.id ? waiting[data.id - 1](data) : hostMessage(session, data));
@@ -1009,7 +1008,6 @@ export async function startJui(canvas, options = {}) {
     render.terminate();
     mainState = startOnMainThread(session, canvas);
     mainState.catch(failed);
-    resize = (w, h) => { canvas.width = w; canvas.height = h; };
   }
   session.ownInput.sendHello();
   session.ownInput.sendViewport(width, height);

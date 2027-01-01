@@ -203,6 +203,7 @@ Object.assign(globalThis, {
   top: globalThis,
   window: winTarget,
   crossOriginIsolated: false,
+  CSS: { supports: () => false },
   devicePixelRatio: 1,
   addEventListener: winTarget.addEventListener.bind(winTarget),
   removeEventListener: winTarget.removeEventListener.bind(winTarget),

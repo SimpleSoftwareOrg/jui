@@ -192,6 +192,7 @@ globalThis.history ??= { state: null, pushState() {}, replaceState() {} };
 globalThis.location = { href: 'http://127.0.0.1:8080/plain/index.html', hash: '' };
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: true, gpu: fakeGpu, userAgent: 'Test', platform: 'Linux' }, configurable: true });
 globalThis.crossOriginIsolated = true;
+globalThis.CSS = { supports: () => false };
 globalThis.devicePixelRatio = 1;
 globalThis.screen = { width: 400, height: 640 };
 globalThis.addEventListener = win.addEventListener;

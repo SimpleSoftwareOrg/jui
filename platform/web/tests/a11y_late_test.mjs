@@ -95,6 +95,7 @@ Object.assign(globalThis, {
   top: globalThis,
   window: listeners(),
   crossOriginIsolated: false,
+  CSS: { supports: () => false },
   devicePixelRatio: 1,
   addEventListener() {},
   removeEventListener() {},
