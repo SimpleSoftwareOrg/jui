@@ -90,21 +90,18 @@ export function hangGuard(milliseconds, hangs) {
   return () => clearTimeout(timer);
 }
 
-// Where Chrome listens, as it says itself on its stderr; null when it ends before that, or hangs.
+// Where Chrome listens, as it says itself on its stderr.
 function listens(chrome) {
   let said = '';
   return new Promise((resolve) => {
-    const release = hangGuard(outerWait, () => resolve(null));
     const hears = (text) => {
       said += text;
       const [, url] = /^DevTools listening on (ws:\S+)\s/m.exec(said) ?? [];
       if (!url) return;
       chrome.stderr.off('data', hears);
-      release();
       resolve(url);
     };
     chrome.stderr.on('data', hears);
-    chrome.once('exit', () => { release(); resolve(null); });
   });
 }
 
@@ -158,6 +155,17 @@ function connect(url) {
   });
 }
 
+// The page of a Chrome that has just started; null when it ends before it has one, or hangs on the way, whatever the way is then waiting for.
+function opens(chrome) {
+  return new Promise((resolve) => {
+    const ends = (session) => { release(); chrome.off('exit', gone); resolve(session); };
+    const gone = () => ends(null);
+    const release = hangGuard(outerWait, gone);
+    chrome.once('exit', gone);
+    listens(chrome).then(firstPage).then(ends, ({ message }) => { chrome.log.push(message); gone(); });
+  });
+}
+
 async function startChrome(profile, env, flags) {
   for (let attempt = 0; attempt < 2; attempt++) {
     await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
@@ -168,11 +176,11 @@ async function startChrome(profile, env, flags) {
     chrome.stderr.on('data', (text) => { chrome.log.push(...text.split('\n').filter(Boolean)); if (chrome.log.length > 200) chrome.log.splice(0, chrome.log.length - 200); });
     endWith(chrome);
     const asked = Date.now();
-    const url = await listens(chrome);
+    const session = await opens(chrome);
     // Printed for every start: what a day of CI logs says a start limit can be.
-    if (url) {
+    if (session) {
       console.log(`browser: chrome started in ${Date.now() - asked} ms`);
-      return { chrome, url };
+      return { chrome, session };
     }
     const tail = chrome.log.slice(-20).join('\n');
     if (attempt === 1) {
@@ -188,9 +196,9 @@ async function startChrome(profile, env, flags) {
 // Chrome may listen before it has its page: it tells of each target, those that are there already too.
 async function firstPage(url) {
   const browser = await connect(url);
-  await browser.send('Target.setDiscoverTargets', { discover: true, filter: [{ type: 'page' }] });
-  const { params } = await browser.waitEvent('Target.targetCreated', 0, 'the first page of the browser');
-  browser.close();
+  const first = browser.waitEvent('Target.targetCreated', 0, 'the first page of the browser').finally(browser.close);
+  browser.send('Target.setDiscoverTargets', { discover: true, filter: [{ type: 'page' }] });
+  const { params } = await first;
   return connect(`${new URL(url).origin}/devtools/page/${params.targetInfo.targetId}`);
 }
 
@@ -200,8 +208,7 @@ export async function launch(profile, icd, more = []) {
   // With a session bus Chrome moves itself into a scope of the desktop's, out of the caller's memory limit.
   const env = { ...process.env, ...pinned, LIBGL_ALWAYS_SOFTWARE: '1', DBUS_SESSION_BUS_ADDRESS: 'disabled:' };
   const flags = [...chromeFlags, ...(webgl ? withoutWebgpu : webgpuFlags), ...more];
-  const { chrome, url } = await startChrome(profile, env, flags);
-  const session = await firstPage(url);
+  const { chrome, session } = await startChrome(profile, env, flags);
   await session.send('Runtime.enable');
   await session.send('Log.enable');
   await session.send('Page.enable');

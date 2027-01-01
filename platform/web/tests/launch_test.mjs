@@ -26,16 +26,22 @@ const check = (what, ok, detail) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what} (${detail})`);
   failed ||= !ok;
 };
-const waits = async () => { while (!own.left().length) await turn(); };
+// Until launch() waits, or is over: a launch() that gives up too early is red and not a test that hangs.
+const waits = async (starting) => {
+  let over = false;
+  const ends = () => { over = true; };
+  starting.then(ends, ends);
+  while (!own.left().length && !over) await turn();
+};
 
 async function startsLate() {
   const starting = launch(profile, icd);
-  await waits();
+  await waits(starting);
   own.run(late);
   check(`after ${late} ms of a slow start launch() still waits`, own.left()[0] === longest - late, `${own.left()} ms more`);
   await writeFile(gate, 'go\n');
   const { chrome, session, version } = await starting;
-  check('and has the browser when it comes', /^Chrome\/\d/.test(version) && session.calls() > 0, version);
+  check('and has the browser when it comes', /^(Headless)?Chrome\/\d/.test(version) && session.calls() > 0, version);
   chrome.kill('SIGKILL');
   session.close();
 }
@@ -43,7 +49,7 @@ async function startsLate() {
 async function neverStarts() {
   const starting = launch(profile, icd).then(() => 'started', ({ message }) => message);
   for (const attempt of ['first', 'second']) {
-    await waits();
+    await waits(starting);
     own.run(longest - 1);
     check(`the ${attempt} try waits its whole time`, own.left()[0] === 1, `${own.left()} ms more`);
     own.run(1);
