@@ -1,4 +1,4 @@
-import { a11yCovered, a11yDrop, again, button, decodeUpdate, firstPause, flag, headerBytes, inLine, kind, now, openReader, openWriter, pointerPhase, query, RecordBatch, recordLength, setAway, whenBack, wholePrefix } from './main.js';
+import { a11yCovered, a11yDrop, again, button, decodeUpdate, firstPause, flag, headerBytes, inLine, kind, now, openReader, openWriter, query, RecordBatch, recordLength, setAway, whenBack, wholePrefix } from './main.js';
 
 // A file of the start: `read` makes of the answer what is wanted, and may keep it, so that the browser can cache it compiled; a clone tells
 // that bytes come. A second try goes past the cache, which can hold a refusal.
@@ -486,37 +486,43 @@ const partWait = 250;
 // two touches around it; what comes later waits for the next frame. So the lines go as the finger does, whatever the beat in which the browser hears
 // it, and a glide goes on from the picture of the last touch. A press and a tap never wait. Nothing is guessed beyond the last touch: the core
 // would take the guess for a touch, and the glide would have another speed.
-const leaves = 1024; // in the units of a record: 5 points on a phone, less than where a tap ends
+const leaves = 1024; // in the units of a record: 16 pixels, 5 points at 3x and 8 at 2x, where a list does not follow yet and a tap is still one
 let finger; // when and where the core has it, where it came down, and whether it has left that place
-let between; // its record for the frame's time, as a source
 let heldBack; // something is later than the frame
 
-// Whether this pointer's record (records_layout.js) is later than the frame.
+// Whether this pointer's record (records_layout.js) is later than the frame: then it waits, and for a move there is one for the frame's time.
 function isLater(time, bytes) {
   const when = new BigUint64Array(bytes.buffer, 16);
   const words = new Int32Array(bytes.buffer, 16);
   const [, , phase, id, x, y, , , buttons] = words;
+  if (id) return;
   const touch = [Number(when[0]), x, y];
-  if (!id && phase === pointerPhase.down) finger = buttons & button.touch && [...touch, x, y];
-  if (id || !finger) return;
+  if (phase < 2) finger = buttons & button.touch && [...touch, x, y];
+  if (!finger) return;
   const part = (finger[5] ||= Math.hypot(x - finger[3], y - finger[4]) > leaves) && touch[0] > time ? (time - finger[0]) / (touch[0] - finger[0]) : 1;
   if (part <= 0) return true;
-  touch.forEach((to, index) => { finger[index] = Math.round(finger[index] + part * (to - finger[index])); });
+  touch.forEach((to, index) => { finger[index] += Math.round(part * (to - finger[index])); });
   when[0] = BigInt(finger[0]);
   [, words[4], words[5]] = finger;
-  if (part < 1 && phase === pointerPhase.move) between = { sourceBuffer: bytes, used: bytes.length };
-  return part < 1;
+  if (phase % 2) return part < 1 && bytes;
+  if (part < 1) return true;
+  finger = 0; // up or cancel: what comes now may be a mouse
 }
 
 function collect(state, time, goesOn) {
   const [agent, person] = state.recordSources;
-  let pointers = 0, messages = 0, others = false, until = 0;
-  state.recordSources.forEach((source) => fill(state, source));
+  let others, pointers = 0, messages = 0, until = 0;
+  fill(state, agent);
+  fill(state, person);
   state.felt?.hear(person);
-  between = null;
   each(person, (is, sequence, end, at) => {
     heldBack = behind && is === kind.pointer && isLater(time, person.sourceBuffer.slice(at, end));
-    if (heldBack) return true;
+    if (heldBack === true) return true;
+    if (heldBack) {
+      person.sourceBuffer.copyWithin(end, at);
+      person.sourceBuffer.set(heldBack, at);
+      person.used += end - at;
+    }
     until = end;
     state.seenSeq = sequence;
     state.unanswered ||= is === kind.text || is === kind.key;
@@ -529,7 +535,6 @@ function collect(state, time, goesOn) {
   const clock = () => put(state, state.frameBatch.take());
   if (!goesOn) clock();
   hand(state, person, pointers);
-  if (between) hand(state, between);
   if (goesOn) {
     deliver(state);
     clock();

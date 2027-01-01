@@ -90,7 +90,23 @@ const { compile, instantiate } = WebAssembly;
 globalThis.fetch = (url) => load(readFile(join(stage, new URL(url).pathname)).then((bytes) => new Response(bytes)));
 WebAssembly.compile = (bytes) => load(compile(bytes));
 WebAssembly.compileStreaming = async (response) => WebAssembly.compile(await response.arrayBuffer());
-WebAssembly.instantiate = (module, imports) => load(instantiate(module, imports));
+WebAssembly.instantiate = (module, imports) => load(instantiate(module, imports)).then((core) => (core.exports?.jui_web_accept ? { exports: overheard(core.exports, imports) } : core));
+
+// The person's records that the core is given, in their order.
+const handed = [];
+function overheard(core, imports) {
+  const memory = core.memory ?? Object.values(imports.env).find((each) => each instanceof WebAssembly.Memory);
+  const jui_web_accept = (length) => {
+    const view = new DataView(memory.buffer, core.jui_web_inbox(), length);
+    for (let offset = 0; offset < length; offset += view.getUint32(offset, true)) {
+      const [is, number] = [view.getUint32(offset + 4, true), view.getUint32(offset + 8, true)];
+      if (is === kind.key) handed.push({ number });
+      if (is === kind.pointer) handed.push({ number, time: Number(view.getBigUint64(offset + 16, true)), phase: view.getUint32(offset + 24, true), y: view.getInt32(offset + 36, true) });
+    }
+    return core.jui_web_accept(length);
+  };
+  return { ...core, jui_web_accept };
+}
 
 // The page's side: its frames, and the two ways to the worker.
 const port = () => {
@@ -102,7 +118,7 @@ const port = () => {
 };
 const page = { frames: 0, asked: 0, hangsUntil: 0, touches: [], told: [] };
 globalThis.postMessage = (data) => { page.told.push(data); if (data.type === 'raf') page.asked++; };
-const { button, inLine, kind, openWriter, pointerPhase, RecordBatch } = await import('../js/main.js');
+const { button, inLine, keyPhase, kind, openWriter, pointerPhase, RecordBatch } = await import('../js/main.js');
 await import('../js/render_host.js');
 const worker = globalThis.onmessage;
 const tell = (data) => worker({ data });
@@ -115,17 +131,25 @@ const sendInput = inLine(openWriter(inputOut));
 inputOut.ownWay = { postMessage: (data) => at(world.now + straight, () => tell(data)) };
 const unit = 64;
 
+const shiftKey = 16;
+function tellInput(heard) {
+  for (const { time, phase, y, x = 200, mouse } of heard) {
+    const when = Math.round(time * 1000);
+    if (phase === 'key') batch.key(when, keyPhase.down, shiftKey, 0, 0);
+    else batch.pointer(when, pointerPhase[phase], 0, x * scale * unit, Math.round(y * scale * unit), 0, 0, mouse ? 0 : button.touch | (phase === 'up' ? 0 : 1), 0);
+  }
+  if (batch.length) sendInput(batch.take());
+}
+
 function pageFrame() {
   const stamp = world.now;
   at(1000 + ++page.frames * frameMs, pageFrame);
   if (stamp < page.hangsUntil) return;
-  const heard = page.touches.filter(({ time }) => time + heardAfter <= stamp + 0.001);
+  const heard = page.touches.filter(({ time, mouse }) => time + (mouse ? 3 : heardAfter) <= stamp + 0.001);
   page.touches = page.touches.filter((touch) => !heard.includes(touch));
-  for (const { time, phase, y, x = 200 } of heard) batch.pointer(Math.round(time * 1000), pointerPhase[phase], 0, x * scale * unit, Math.round(y * scale * unit), 0, 0, button.touch | (phase === 'up' ? 0 : 1), 0);
-  if (batch.length) sendInput(batch.take());
-  if (!page.asked) return;
+  tellInput(heard);
+  if (page.asked) at(stamp + straight, () => tell({ type: 'raf', stamp: Math.floor(stamp) + origin }));
   page.asked = 0;
-  at(stamp + straight, () => tell({ type: 'raf', stamp: Math.floor(stamp) + origin }));
 }
 
 // A page of numbered lines, as records.
@@ -182,12 +206,14 @@ await runTo(world.now + 1500);
 
 // The finger comes down, goes `speed` points a ms and leaves the glass `lift` ms after the last of its `beats`, which count the page's frames. Gives the
 // steps of the lines, picture by picture, in the finger's direction; a frame without a picture is a step of none.
-async function flick({ beats, lift, speed, from = 600, rest = 400, hangs }) {
+async function flick({ beats, lift, speed, from = 600, rest = 400, hangs, keys = [] }) {
   const down = 1000 + (Math.ceil((world.now + heardAfter - 1000) / frameMs) + 1) * frameMs - heardAfter;
   const times = beats.map((beat) => down + beat * frameMs);
   const time = times.at(-1);
   page.touches.push({ time: down, phase: 'down', y: from });
   for (const each of times) page.touches.push({ time: each, phase: 'move', y: from - speed * (each - down) });
+  for (const beat of keys) page.touches.push({ time: down + beat * frameMs, phase: 'key' });
+  page.touches.sort((one, other) => one.time - other.time);
   const up = time + lift;
   page.touches.push({ time: up, phase: 'up', y: from - speed * (time - down) });
   if (hangs) at(time - hangs[0], () => { page.hangsUntil = time + hangs[1]; });
@@ -286,6 +312,27 @@ for (const hangs of [null, [5, 20], [5, 45], [5, 80], [25, 20], [25, 45], [25, 8
 }
 console.log(`a page that hangs at the lift: the list goes ${far.map((each) => each.toFixed(0)).join(', ')} points`);
 assert.ok(far.every((each) => Math.abs(each / far[0] - 1) < 0.02), 'a lift that is heard late costs the glide no speed');
+// What the person does reaches the core in the order of its arrival, also where a key stands between the touches, and the list goes as far.
+for (const keys of [[0.5], [2.6], [3.1], [4.5], [5.5], [1.5, 3.5, 4.6]]) {
+  handed.length = 0;
+  const { went } = await flick({ beats: [1, 2, 2.5, 3, 4, 4.5, 5, 6], lift: 1, speed: 2, rest: 4000, keys });
+  const wrong = handed.filter(({ number, time }, index) => handed.slice(0, index).some((before) => before.number > number || before.time > time));
+  assert.deepEqual(wrong, [], `keys ${keys} beats after the finger came down: the core is given each record after all that came before it`);
+  const steps = went.map(({ step }) => step);
+  const moves = steps.slice(steps.findIndex((step) => step > leastMove), steps.findLastIndex((step) => step > leastMove));
+  assert.ok(moves.every((step) => step > pixel), `no picture stands still for a key: ${moves.map((step) => step.toFixed(0)).join(' ')}`);
+  const way = steps.reduce((sum, step) => sum + step, 0);
+  assert.ok(Math.abs(way / far[0] - 1) < 0.02, `a key costs the glide no speed: ${way.toFixed(0)} points`);
+  await flick({ beats: [1, 2, 3, 4, 5, 6], lift: 1, speed: -2, from: 60, rest: 4000 });
+}
+
+// The finger has gone: a mouse that comes then is where it is, and nowhere between.
+handed.length = 0;
+const places = [300, 340, 420].map((y, index) => ({ time: world.now + 20 + index * 21, phase: 'move', y, mouse: true }));
+page.touches.push(...places);
+await runTo(world.now + 400);
+assert.deepEqual(handed.map(({ y }) => y / scale / unit), places.map(({ y }) => y), 'a mouse after a finger is given as it came');
+
 const late = await behind();
 console.log(`the lines lie ${late.mean.toFixed(1)} ms behind the finger, ${late.most.toFixed(1)} at most, in ${late.pictures} pictures`);
 assert.ok(late.mean < 13 && late.most < 13, 'the lines are no further behind the finger than the newest touch is old');
