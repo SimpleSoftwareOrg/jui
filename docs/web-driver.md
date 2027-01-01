@@ -107,7 +107,10 @@ screen reader activates still counts: its nodes are there and say what they are.
 
 Three one-way links carry binary records and nothing else: input (main to render), records (protocol to render), actions (render to
 protocol). Each is a SharedArrayBuffer ring when the page is cross-origin isolated (`canShare()`), else a MessagePort with pooled,
-transferred ArrayBuffers. Both sides sit behind the same `openWriter(end).send(bytes)` and `openReader(end).drain(target)`/`arm(callback)`.
+transferred ArrayBuffers. A port is slower than the worker's own messages by a millisecond or two: a page's frame came before the touches that the page had
+heard by then, and each was drawn a frame late. So input goes the frame's way, as a message to the render worker, once its port has brought
+the first buffers back: a worker that only starts would draw its first picture before it takes its messages, without the size of the page
+(`tests/sharp_scroll_test.mjs`). Both sides sit behind the same `openWriter(end).send(bytes)` and `openReader(end).drain(target)`/`arm(callback)`.
 Nothing blocks: readers use `Atomics.waitAsync`, and what does not fit into a full channel waits in its writer's line (`inLine`), in its order,
 until the reader has made room: input, records and actions alike, none is dropped (`tests/full_channel_test.mjs`). Records are drained once per frame; a reader
 keeps a partial record until the rest arrives and hands the core whole records only.

@@ -30,13 +30,13 @@ const codes = { Home: 36, ArrowRight: 39, a: 65, c: 67, v: 86, x: 88, z: 90, End
 const commands = { c: 'Copy', x: 'Cut', v: 'Paste' };
 const holdScript = `(() => {
   const Native = window.Worker;
-  const RealPost = MessagePort.prototype.postMessage;
   const hold = { active: false, both: false, held: [], seen: [], ime: 0, sent: 0 };
   const keyKind = ${kind.key};
   const textKind = ${kind.text};
   const header = ${headerBytes};
   window.__selectionHold = hold;
-  MessagePort.prototype.postMessage = function (data, ...rest) {
+  // Input goes to the worker through a port at first, then by the worker's own messages.
+  const count = (data) => {
     if (data && typeof data === 'object') {
       const values = Object.values(data);
       const buffer = values.find((item) => item instanceof ArrayBuffer);
@@ -53,8 +53,14 @@ const holdScript = `(() => {
         }
       }
     }
-    return RealPost.call(this, data, ...rest);
   };
+  for (const { prototype } of [MessagePort, Native]) {
+    const real = prototype.postMessage;
+    prototype.postMessage = function (data, ...rest) {
+      count(data);
+      return real.call(this, data, ...rest);
+    };
+  }
   window.Worker = function (...args) {
     const worker = new Native(...args);
     let handler = null;

@@ -19,6 +19,7 @@
 # busy_test.mjs taps while the page's main thread hangs for up to 1.5 s: each is a tap, and a press that stays is a long press (#1125).
 # fling_test.mjs flings a long list of Button rows as an iPhone with the render worker started a second late and no runner clock: the glide
 # starts at the release (frame times on the document's time base), and no frame has the picture of the frame before (#1090).
+# sharp_scroll_test.mjs plays sharp flicks of an iPhone through the worker's host and the core, without a browser: what stands still, jumps or goes back.
 # first_picture_test.mjs holds a package back: the first picture waits for it, 200 ms at most, and for one that is not there not at all (#1664).
 # felt_test.mjs: with the option `felt` each answered press tells its times, in a worker and on the page; without it nothing is loaded (#1692).
 # keyboard_test.mjs stops glides over text fields with a finger: no keyboard; a tap at rest or on a field that streaming pushes opens it (#1098).
@@ -149,6 +150,7 @@ node "$here/unit.mjs"
 node "$here/live_unit.mjs" "$root"
 node "$here/frame_lost_test.mjs"
 node "$here/worker_gl_test.mjs"
+node "$here/sharp_scroll_test.mjs" "$stage"
 node "$here/pointer_box_test.mjs"
 node "$here/passive_touch_test.mjs"
 node "$here/a11y_chunk_test.mjs"

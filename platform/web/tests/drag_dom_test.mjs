@@ -59,6 +59,13 @@ let activeEl = null;
 let canvasY = 0;
 let created = 0;
 let renderWorker = null;
+let inputPort = null;
+
+// Input comes through the port at first, then by the worker's own messages.
+function hearInput({ portBuffer, portLength }) {
+  sentActions.push(new Uint8Array(portBuffer, 0, portLength).slice());
+  inputPort.postMessage({ portBuffer }, [portBuffer]);
+}
 const sentActions = [];
 
 function makeNode(tag) {
@@ -224,15 +231,11 @@ Object.assign(globalThis, {
       if (data.type === 'probe') queueMicrotask(() => this.onmessage?.({ data: { type: 'probe', gpu: true } }));
       if (data.type === 'start') {
         renderWorker = this;
-        const port = data.inputIn;
-        port.onmessage = ({ data: msg }) => {
-          if (msg.portBuffer) {
-            sentActions.push(new Uint8Array(msg.portBuffer, 0, msg.portLength).slice());
-            port.postMessage({ portBuffer: msg.portBuffer }, [msg.portBuffer]);
-          }
-        };
-        port.start?.();
+        inputPort = data.inputIn;
+        inputPort.onmessage = ({ data: message }) => hearInput(message);
+        inputPort.start?.();
       }
+      if (data.portBuffer) hearInput(data);
     }
     terminate() {}
   },

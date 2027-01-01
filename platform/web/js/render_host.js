@@ -934,6 +934,7 @@ const reply = (data, command) => start.then(command).catch((error) => ({ type: d
 // gl.js, signs.js and debug.js import './render_host.js', which after a failed first try is not the name the worker runs under: that second
 // copy of this module must not take the messages (#1751).
 if (!self.document && !onmessage) onmessage = ({ data }) => {
+  if (data.portBuffer) start.then((state) => state.inputReader.portEnd.onmessage({ data }));
   if (data.type === 'probe') probe(data.webgl);
   if (data.type === 'loaded') postMessage(data);
   if (data.type === 'start') {

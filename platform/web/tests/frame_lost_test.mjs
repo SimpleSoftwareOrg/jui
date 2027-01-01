@@ -338,7 +338,9 @@ recordKindIds = kind;
 
 let activeRenderWorker = null;
 const realFakePost = FakeWorker.prototype.postMessage;
+let straight = 0; // what the worker got of the channels' by its own messages
 FakeWorker.prototype.postMessage = function (data) {
+  if (data.portBuffer) straight++;
   if (data.type === 'start') activeRenderWorker = this;
   return realFakePost.call(this, data);
 };
@@ -705,7 +707,10 @@ virtual.wholeStamps = true;
 virtual.workerStart = 7;
 const screen60 = 1000 / 59.94;
 globalThis.CSS = { supports: () => true };
+globalThis.crossOriginIsolated = false;
 const appleSession = await startSession('worker');
+assert.equal(straight, 0, 'what the page says before the worker runs is there for its first picture');
+for (let round = 0; round < 5; round++) await settled(); // the port brings the buffer back
 const safari = (pageFrame) => {
   let last = -Infinity;
   virtual.autoRaf = { worker: true, page: true };
@@ -717,7 +722,9 @@ const safari = (pageFrame) => {
 const glide = async (frames, until, during) => {
   virtual.resetLogs();
   virtual.coreMode.againFrames = frames;
+  const before = straight;
   const from = await sendPointer(appleSession, pointerPhase.down);
+  assert.equal(straight, before + 1, 'a touch goes the way of the page\'s frames, and is there before the one that follows it');
   await during?.(from);
   await advanceTo(from + until);
   assert.equal(virtual.coreMode.againFrames, 0, 'the glide came to its end');
