@@ -258,6 +258,7 @@ function inputRecord(input, entry) {
     record('frame', { time, wall: entry.frame, frame: 0 });
   } else if (entry.hover) {
     const [x, y] = entry.hover;
+    input.tapped = false;
     record('pointer', { time, phase: table.enums.pointer_move, pointer: 0, pos_x: x * pointerUnit, pos_y: y * pointerUnit });
   } else if (entry.leave) {
     record('pointer', { time, phase: table.enums.pointer_cancel, pointer: 0, pos_x: 0, pos_y: 0 });

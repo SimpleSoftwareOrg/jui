@@ -252,8 +252,8 @@ export async function until(session, expression, third, fourth, fifth = outerWai
     : `timeout waiting for ${what} after ${Date.now() - started} ms: ${state}, last console error: ${error}`);
 }
 
-function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11yStep = 0, workerOrigins = false, lateFiles = false) {
-  function bootClock(name, baseOrigin, startNow, fixedId, stepFrames, a11yNowStep = 0, ownOrigins = false, filesWait = false) {
+function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11yStep = 0, workerOrigins = false, lateFiles = false, whole = false) {
+  function bootClock(name, baseOrigin, startNow, fixedId, stepFrames, a11yNowStep = 0, ownOrigins = false, filesWait = false, wholeClock = false) {
     // A worker counts from its own start when `ownOrigins` says so: `born` is that moment on the page's clock, which `now` is everywhere.
     const born = ownOrigins && !self.document ? startNow : 0;
     let now = startNow;
@@ -272,6 +272,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
     let portSent = 0;
     let portHandled = 0;
     let changeSeq = 0;
+    let eventTime = null;
     const timers = new Map();
     const rafCallbacks = new Map();
     const ringWaits = new Set();
@@ -370,7 +371,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
     const schedule = (fn, delay, args, every) => {
       const wait = Math.max(0, Number(delay) || 0);
       const id = nextId++;
-      const entry = { due: now + wait, delay: wait, fn: typeof fn === 'function' ? fn : () => {}, args, every };
+      const entry = { due: now + wait, delay: wait, fn: typeof fn === 'function' ? fn : () => {}, args, every, mirror: wholeClock && isPage && wait > 0 && /\/a11y\.js/.test(new Error().stack) };
       timers.set(id, entry);
       if (every === null && wait === 0) {
         if (stepFrames) pendingAsync += 1;
@@ -583,8 +584,10 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       } else if (data.type === 'frame') {
         inRaf += 1;
         try {
-          advanceTo(data.to);
+          if (data.before) now = Math.max(now, data.to);
+          else advanceTo(data.to);
           runRaf(data.to);
+          if (data.before) advanceTo(data.to);
         } finally {
           afterMicrotasks(function juiClockOnFrameDone() {
             inRaf -= 1;
@@ -604,15 +607,15 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         if (a11yNowStep > 0) {
           const caller = (new Error().stack || '').split('\n')[2] || '';
           if (/\/a11y\.js(?:\?|:|$)/.test(caller)) {
-            const stamp = now + a11yCalls * a11yNowStep;
+            const stamp = (eventTime ?? now) + a11yCalls * a11yNowStep;
             a11yCalls += 1;
             return stamp;
           }
         }
-        return now - born;
+        return (eventTime ?? now) - born;
       },
     });
-    if (typeof Event === 'function') Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => now - born });
+    if (typeof Event === 'function') Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: () => (eventTime ?? now) - born });
     const stampEvents = (items, stamp) => Array.from(items || [], (item) => {
       if (item && typeof item === 'object') {
         Object.defineProperty(item, 'timeStamp', { configurable: true, get: () => stamp });
@@ -624,7 +627,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         const realMethod = self.PointerEvent.prototype[method];
         if (typeof realMethod === 'function') {
           self.PointerEvent.prototype[method] = function () {
-            return stampEvents(realMethod.call(this), now);
+            return stampEvents(realMethod.call(this), (eventTime ?? now) - born);
           };
         }
       }
@@ -810,6 +813,36 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         };
       }
     }
+    // The work that the browser does beside the page and its workers: what a file holds, a module that is compiled, a picture that is read. While one
+    // of them is under way the page is not idle, so no time passes in it. A file that never comes would hold the time for good.
+    const countWork = (owner, name) => {
+      const real = owner?.[name];
+      if (typeof real !== 'function') return;
+      owner[name] = function (...args) {
+        const work = real.apply(this, args);
+        if (typeof work?.then !== 'function') return work;
+        pendingAsync += 1;
+        const done = () => afterMicrotasks(function juiClockOnWorkDone() {
+          pendingAsync -= 1;
+          notifyState();
+        });
+        work.then(done, done);
+        return work;
+      };
+    };
+    if (stepFrames && wholeClock) {
+      // what is asked of a server that holds files back is counted by who knows the requests (stepped.mjs)
+      if (!filesWait) countWork(self, 'fetch');
+      countWork(self, 'createImageBitmap');
+      for (const name of ['arrayBuffer', 'blob', 'json', 'text']) countWork(self.Response?.prototype, name);
+      for (const name of ['compile', 'instantiate', 'compileStreaming', 'instantiateStreaming']) countWork(self.WebAssembly, name);
+      countWork(self.ReadableStreamDefaultReader?.prototype, 'read');
+      countWork(self.SubtleCrypto?.prototype, 'digest');
+      countWork(self.OffscreenCanvas?.prototype, 'convertToBlob');
+      countWork(self.GPUBuffer?.prototype, 'mapAsync');
+    }
+    // Who reads the clock past the page's own `performance.now` (js/debug.js) has the time of the test too.
+    self.Performance.prototype.now = () => now - born;
     const clockApi = {
       now: () => now,
       ...(stepFrames ? {
@@ -822,7 +855,19 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
           frameBase = now = end;
           frameIndex = 0;
         },
+        // The page comes to the events from here on as if it were that time; null: as they come.
+        stamps(at) { eventTime = at; },
         idle: () => waitIdle(),
+        // The accessibility mirror waits until nothing moves on the page. Where the time stands it never would: what it waits with is done now.
+        async mirror() {
+          for (;;) {
+            await waitIdle();
+            const next = [...timers].find(([, entry]) => entry.mirror);
+            if (!next) return;
+            timers.delete(next[0]);
+            next[1].fn(...next[1].args);
+          }
+        },
         events: () => ({ ...eventCounts }),
         waitEvents(targets, rejectIf = null) {
           const entries = Object.entries(targets || {});
@@ -836,20 +881,26 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
             eventWaiters.push({ targets: entries, rejectIf, resolve, reject });
           });
         },
-        async frame() {
+        // The next frame of a screen of 60 Hz, or one at the time `at`: at the time that it is, nothing moves and what waits to be drawn is drawn.
+        // `before`: who has it before the timers that are due by then: 'worker', as after a pause without frames, or 'all', as after one in
+        // which the page was busy.
+        async frame(at = null, before = '') {
           await waitIdle();
-          frameIndex += 1;
-          const dest = frameBase + (frameIndex * 1000) / 60;
+          frameIndex += at === null ? 1 : 0;
+          const dest = at === null ? frameBase + (frameIndex * 1000) / 60 : Math.max(now, at);
+          if (at !== null) [frameBase, frameIndex] = [dest, 0];
           // what a timer of the page sends is with the workers before they have their frame, or which of the two comes first is chance
-          if ([...timers.values()].some(({ due }) => due <= dest)) {
+          if (before !== 'all' && [...timers.values()].some(({ due }) => due <= dest)) {
             advanceTo(dest);
             await waitIdle();
           }
-          const workersPromise = sendToWorkers({ type: 'frame', to: dest });
+          const workersPromise = sendToWorkers({ type: 'frame', to: dest, before: before !== '' });
           inRaf += 1;
           try {
-            advanceTo(dest);
+            if (before === 'all') now = Math.max(now, dest);
+            else advanceTo(dest);
             runRaf(dest);
+            if (before === 'all') advanceTo(dest);
           } finally {
             await waitMicrotasks();
             inRaf -= 1;
@@ -904,7 +955,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       self.Worker = class extends RealWorker {
         constructor(url, options) {
           const id = nextWorker++;
-          const boot = `(${bootClock.toString()})(${JSON.stringify(name)}, ${JSON.stringify(baseOrigin)}, ${now}, ${id}, ${stepFrames}, 0, ${ownOrigins}, ${filesWait});`;
+          const boot = `(${bootClock.toString()})(${JSON.stringify(name)}, ${JSON.stringify(baseOrigin)}, ${now}, ${id}, ${stepFrames}, 0, ${ownOrigins}, ${filesWait}, ${wholeClock});`;
           const bootUrl = URL.createObjectURL(new Blob([boot], { type: 'text/javascript' }));
           const entry = `import ${JSON.stringify(bootUrl)};\nimport ${JSON.stringify(String(url))};\n`;
           const entryUrl = URL.createObjectURL(new Blob([entry], { type: 'text/javascript' }));
@@ -938,15 +989,16 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       channel.postMessage({ type: 'hello', from: workerId });
     }
   }
-  return `(${bootClock.toString()})(${JSON.stringify(channelName)}, ${JSON.stringify(origin)}, ${Number(initialNow)}, ${Number(assignedId)}, ${Boolean(ownFrames)}, ${Number(a11yStep)}, ${Boolean(workerOrigins)}, ${Boolean(lateFiles)});\n//# sourceURL=jui-test-clock`;
+  return `(${bootClock.toString()})(${JSON.stringify(channelName)}, ${JSON.stringify(origin)}, ${Number(initialNow)}, ${Number(assignedId)}, ${Boolean(ownFrames)}, ${Number(a11yStep)}, ${Boolean(workerOrigins)}, ${Boolean(lateFiles)}, ${Boolean(whole)});\n//# sourceURL=jui-test-clock`;
 }
 
 // `startedAt`: the page's scripts run that many ms after its document began, as on a slow line. `workerOrigins`: a worker's times count from its
 // own start, as a browser has it; without it they are the page's.
 // `lateFiles`: a server refuses or holds back files, for as long as the time says. A worker that waits for one is not there yet, or it or the page does
 // not listen to a port: neither is then something the page still does, or the time could never go on.
-export async function installClock(session, { origin = 1766000000000, channel = 'jui-test-clock', ownFrames = false, a11yStep = ownFrames ? 0.25 : 0, startedAt = 0, workerOrigins = false, lateFiles = false } = {}) {
-  const source = clockSource(channel, origin, startedAt, 0, ownFrames, a11yStep, workerOrigins, lateFiles);
+// `whole`: no time passes either while a file is read, a module compiled or a picture decoded.
+export async function installClock(session, { origin = 1766000000000, channel = 'jui-test-clock', ownFrames = false, a11yStep = ownFrames ? 0.25 : 0, startedAt = 0, workerOrigins = false, lateFiles = false, whole = false } = {}) {
+  const source = clockSource(channel, origin, startedAt, 0, ownFrames, a11yStep, workerOrigins, lateFiles, whole);
   const added = await session.send('Page.addScriptToEvaluateOnNewDocument', { source });
   const tag = ownFrames ? '\n//# sourceURL=jui-test-clock' : '';
   return {
@@ -956,8 +1008,10 @@ export async function installClock(session, { origin = 1766000000000, channel = 
     advance: (ms) => evaluate(session, `self.__juiClock.advance(${Number(ms)})${tag}`),
     advanceTo: (target) => evaluate(session, `self.__juiClock.advanceTo(${Number(target)})${tag}`),
     ...(ownFrames ? {
-      frame: () => evaluate(session, `self.__juiClock.frame()${tag}`),
+      frame: (at = null, before = '') => evaluate(session, `self.__juiClock.frame(${at === null ? null : Number(at)}, '${before}')${tag}`),
       idle: () => evaluate(session, `self.__juiClock.idle()${tag}`),
+      stamps: (at) => evaluate(session, `self.__juiClock.stamps(${at})${tag}`),
+      mirror: () => evaluate(session, `self.__juiClock.mirror()${tag}`),
       events: () => evaluate(session, `self.__juiClock.events()${tag}`),
       waitEvents: (targets, rejectIf = null) => evaluate(session, `self.__juiClock.waitEvents(${JSON.stringify(targets)}, ${JSON.stringify(rejectIf)})${tag}`),
     } : {}),

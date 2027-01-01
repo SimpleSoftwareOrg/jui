@@ -20,6 +20,13 @@ export class Live extends LiveChecks {
     Object.assign(this, { session, native, name, scale: 1, touch, clock: 0, gaps: new Pace(), taps: 0, nodes: 0, checks: 0, seen: 0, opened: 0, buttons: 0, edited: 0, failures: [], fingers: new Fingers(), excused: false });
   }
 
+  opens(answer) {
+    return answer;
+  }
+
+  // The page is open, its first message not sent yet.
+  begins() {}
+
   fail(message) {
     this.firstFailed ??= this.checks;
     this.failures.push(failureLine(this.name, this.touch, this.checks, this.firstFailed, message));
@@ -65,6 +72,17 @@ export class Live extends LiveChecks {
     await this.page('hold(null)');
   }
 
+  quiet() {
+    return this.page('quiet()');
+  }
+
+  async restBegins(restClock) {
+    if (this.heldFrom === undefined) return {};
+    await this.page(`hold(${(this.clock - this.heldFrom + restClock) / 1000})`);
+    await this.page('frame()');
+    return {};
+  }
+
   async frame(wall, line) {
     this.wall = wall;
     if (!(await this.page(`frame(${wall})`))) this.fail(`line ${line}: the page drew no frame for the frame tick`);
@@ -84,9 +102,13 @@ export class Live extends LiveChecks {
     }
     await this.reads(latest);
     this.busy = false;
-    const kinds = (await this.page(`still(false, ${wall})`)).filter((kind) => eventKinds.includes(kind));
+    const kinds = (await this.endsBurst(wall)).filter((kind) => eventKinds.includes(kind));
     const events = entries.filter((entry) => entry.frame === undefined && entry.preferences === undefined);
     if (kinds.length < events.length) this.fail(`line ${line}: ${kinds.length} records of the ${events.length} events of the burst came with its frame`);
+  }
+
+  endsBurst(wall) {
+    return this.page(`still(false, ${wall})`);
   }
 
   keepsHold(step) {

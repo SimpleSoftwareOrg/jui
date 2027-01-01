@@ -129,3 +129,9 @@ await wheel.act({ record: 'pointer', values: { phase: 5, pos_x: 6208, pos_y: 231
 assert.deepEqual(turned, [['Input.dispatchMouseEvent', 'mouseWheel', 97, 362, 0, 60, 8]], 'Shift and the wheel');
 await assert.rejects(wheel.act({ record: 'pointer', values: { phase: 1 } }, 7), /line 7: unknown step/);
 console.log('ok   a raw record is played as what makes it: the way back, and a wheel with a modifier');
+
+// What a check waits for with `holds`: true when the page says so, false when it does not by the limit, and never a throw.
+const says = (...values) => new Live({ events: [], send: async () => ({ result: { result: { value: values.length > 1 ? values.shift() : values[0] } } }) }, null, 'planted');
+assert.equal(await says(true).holds('it', 'it', 1), true);
+assert.equal(await says(false).holds('it', 'it', 1), false, 'what does not hold by the limit is told');
+console.log('ok   a wait for the page tells whether it came');

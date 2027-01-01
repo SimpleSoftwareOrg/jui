@@ -19,6 +19,53 @@ export class LiveChecks extends LiveInput {
     const index = this.checks++;
     const wanted = this.native.digests[index];
     await this.firstFrame(line, wanted);
+    const digest = await this.reachDigest(wanted);
+    if (digest !== wanted) this.fail(`line ${line}: digest ${digest}, native ${wanted}`);
+    await this.keyboardFollows(line);
+    // More than one update holds comes in several, a few frames apart: a row can be there again before the end of its old cells is told (#1677).
+    const mirror = await this.becomes(() => this.page('a11y()'), ({ wrong, roled }) => wrong.length + roled.length === 0);
+    if (mirror.wrong.length) this.fail(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
+    if (mirror.roled.length) this.fail(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`);
+    await this.namesHold(line);
+    await this.openedAre(value.opened ?? [], line);
+    const expected = value.actions ?? [];
+    const sent = await this.becomes(() => this.sent(), (all) => all.length - this.seen >= expected.length);
+    const fresh = sent.slice(this.seen);
+    this.seen = sent.length;
+    if (fresh.length !== expected.length || !expected.every((action, at) => subset(action, fresh[at]))) {
+      this.fail(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`);
+    }
+    const now = this.wall ?? await this.wallNow();
+    const stale = fresh.find((action) => !(Math.abs(Date.parse(action.timestamp) - now) < dayMilliseconds));
+    if (stale) this.fail(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`);
+    await this.multilineFollows(value.a11y ?? {}, line);
+    await this.attributesFollow(value.a11y ?? {}, line);
+    await this.textsFollow(value.a11y ?? {}, line);
+    await this.boxesFollow(value.a11y ?? {}, line);
+    if (value.keyboard !== undefined) await this.keyboardIs(value.keyboard, line);
+    if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(this.native.pointed[index])], line);
+  }
+
+  // Every wait for an answer of the page: asks until it holds, and gives the last answer.
+  async becomes(read, holds, limit = digestWait) {
+    const deadline = Date.now() + limit;
+    let answer = await read();
+    while (!holds(answer) && Date.now() < deadline) {
+      await sleep(25);
+      answer = await read();
+    }
+    return answer;
+  }
+
+  holds(expression, what, limit = digestWait) {
+    return until(this.session, expression, limit, what).catch(() => false);
+  }
+
+  wallNow() {
+    return Date.now();
+  }
+
+  async reachDigest(wanted) {
     const deadline = Date.now() + digestWait;
     // A held clock runs nothing, so a wake-up the core asked for never comes by itself: one that still differs after a
     // second gets one frame at the held clock, as a running clock would have given it (the look a press leaves for one frame).
@@ -32,45 +79,13 @@ export class LiveChecks extends LiveInput {
       await sleep(25);
       digest = await this.page('digest()');
     }
-    if (digest !== wanted) this.fail(`line ${line}: digest ${digest}, native ${wanted}`);
-    await this.keyboardFollows(line);
-    // More than one update holds comes in several, a few frames apart: a row can be there again before the end of its old cells is told (#1677).
-    const mirrorBy = Date.now() + digestWait;
-    let mirror = await this.page('a11y()');
-    while (mirror.wrong.length + mirror.roled.length > 0 && Date.now() < mirrorBy) {
-      await sleep(25);
-      mirror = await this.page('a11y()');
-    }
-    if (mirror.wrong.length) this.fail(`line ${line}: ${mirror.wrong.length} of ${mirror.nodes} accessibility boxes off their nodes, first ${JSON.stringify(mirror.wrong[0])}`);
-    if (mirror.roled.length) this.fail(`line ${line}: ${mirror.roled.length} of ${mirror.nodes} accessibility elements not in their node's role, first ${JSON.stringify(mirror.roled[0])}`);
-    await this.namesHold(line);
-    await this.openedAre(value.opened ?? [], line);
-    const expected = value.actions ?? [];
-    const actionsBy = Date.now() + digestWait;
-    let sent = await this.sent();
-    while (sent.length - this.seen < expected.length && Date.now() < actionsBy) {
-      await sleep(25);
-      sent = await this.sent();
-    }
-    const fresh = sent.slice(this.seen);
-    this.seen = sent.length;
-    if (fresh.length !== expected.length || !expected.every((action, at) => subset(action, fresh[at]))) {
-      this.fail(`line ${line}: actions ${JSON.stringify(fresh)}, expected ${JSON.stringify(expected)}`);
-    }
-    const stale = fresh.find((action) => !(Math.abs(Date.parse(action.timestamp) - (this.wall ?? Date.now())) < dayMilliseconds));
-    if (stale) this.fail(`line ${line}: action timestamp ${stale.timestamp} is not the wall clock (the frame record's wall is Unix ms)`);
-    await this.multilineFollows(value.a11y ?? {}, line);
-    await this.attributesFollow(value.a11y ?? {}, line);
-    await this.textsFollow(value.a11y ?? {}, line);
-    await this.boxesFollow(value.a11y ?? {}, line);
-    if (value.keyboard !== undefined) await this.keyboardIs(value.keyboard, line);
-    if (value.cursor) await this.cursorFollows(cssCursor[cursors.indexOf(this.native.pointed[index])], line);
+    return digest;
   }
 
   // Only Chrome says which name it computed.
   async namesHold(line) {
     if (webkit) return;
-    const holds = await until(this.session, `${wrongNamesQuery}.length === 0`, digestWait, 'the names').catch(() => false);
+    const holds = await this.holds(`${wrongNamesQuery}.length === 0`, 'the names');
     if (holds) return;
     const wrong = await evaluate(this.session, wrongNamesQuery);
     this.fail(`line ${line}: ${wrong.length} that can be pressed or focused without all of its name in Chrome's tree, first ${JSON.stringify(wrong[0])}`);
@@ -81,7 +96,7 @@ export class LiveChecks extends LiveInput {
     if (webkit) return;
     const wanted = addresses.map((address) => [address, '_blank', 'noopener,noreferrer']);
     const all = () => evaluate(this.session, 'window.liveOpened');
-    await until(this.session, `window.liveOpened.length >= ${this.opened + wanted.length}`, wanted.length ? digestWait : 1, 'the opened tabs').catch(() => false);
+    await this.holds(`window.liveOpened.length >= ${this.opened + wanted.length}`, 'the opened tabs', wanted.length ? digestWait : 1);
     const fresh = (await all()).slice(this.opened);
     this.opened += fresh.length;
     if (JSON.stringify(fresh) !== JSON.stringify(wanted)) this.fail(`line ${line}: opened ${JSON.stringify(fresh)}, expected ${JSON.stringify(wanted)}`);
@@ -94,7 +109,7 @@ export class LiveChecks extends LiveInput {
       const boxes = [...document.querySelectorAll('[data-jui-a11y] *')].map((box) => [(${named})(box) || box.textContent, box.getBoundingClientRect()]);
       return wanted.filter(([name, [x, y, width, height]]) => !boxes.some(([text, box]) => text === name && Math.abs(box.left - canvas.left - x) <= 1
         && Math.abs(box.top - canvas.top - y) <= 1 && Math.abs(box.width - width) <= 1 && Math.abs(box.height - height) <= 1)); })(${JSON.stringify(wanted)})`;
-    const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y boxes').catch(() => false);
+    const holds = await this.holds(`${query}.length === 0`, 'a11y boxes');
     if (!holds) this.fail(`line ${line}: no mirror element named so has the box ${JSON.stringify(await evaluate(this.session, query))}`);
   }
 
@@ -106,8 +121,8 @@ export class LiveChecks extends LiveInput {
   }
 
   async cursorFollows(wanted, line) {
-    const query = 'document.getElementById("screen").style.cursor || "default"';
-    const holds = await until(this.session, `${query} === "${wanted}"`, digestWait, 'the cursor').catch(() => false);
+    const query = '(document.getElementById("screen").style.cursor || "default")';
+    const holds = await this.holds(`${query} === "${wanted}"`, 'the cursor');
     if (!holds) this.fail(`line ${line}: the canvas has the cursor ${await evaluate(this.session, query)}, expected ${wanted}`);
   }
 
@@ -120,7 +135,7 @@ export class LiveChecks extends LiveInput {
       + 'box.matches("[role=listitem][aria-posinset]") ? box.textContent.split(", ").slice(1).join(", ") : null] }';
     const query = `((wanted, read) => { const boxes = [...document.querySelectorAll('[data-jui-a11y] *')];
       return wanted.filter(([key, text]) => !boxes.some((box) => read[key](box).includes(text))); })(${JSON.stringify(wanted)}, ((own) => (${read}))(${own}))`;
-    const holds = await until(this.session, `${query}.length === 0`, digestWait, 'a11y texts').catch(() => false);
+    const holds = await this.holds(`${query}.length === 0`, 'a11y texts');
     if (!holds) this.fail(`line ${line}: no mirror element carries ${JSON.stringify(await evaluate(this.session, query))}`);
   }
 
@@ -130,7 +145,7 @@ export class LiveChecks extends LiveInput {
       const wanted = Object.values(nodes).filter((node) => node.flags?.[flag]).length;
       if (!wanted) continue;
       const query = `document.querySelectorAll('[${attribute}="${text}"]').length`;
-      const holds = await until(this.session, `${query} >= ${wanted}`, digestWait, attribute).catch(() => false);
+      const holds = await this.holds(`${query} >= ${wanted}`, attribute);
       if (!holds) this.fail(`line ${line}: ${await evaluate(this.session, query)} elements ${attribute}="${text}", expected at least ${wanted}`);
     }
   }
@@ -142,7 +157,7 @@ export class LiveChecks extends LiveInput {
     const one = flags.length - many;
     const count = (multiline) => `[...document.querySelectorAll('[role="textbox"]')].filter((box) => (box.getAttribute('aria-multiline') === 'true') === ${multiline}).length`;
     const query = `[${count(true)}, ${count(false)}]`;
-    const holds = await until(this.session, `(([m, o]) => m >= ${many} && o >= ${one})(${query})`, digestWait, 'aria-multiline').catch(() => false);
+    const holds = await this.holds(`(([m, o]) => m >= ${many} && o >= ${one})(${query})`, 'aria-multiline');
     if (!holds) this.fail(`line ${line}: [multi-line, one-line] textboxes ${JSON.stringify(await evaluate(this.session, query))}, expected at least [${many}, ${one}]`);
   }
 
@@ -156,12 +171,7 @@ export class LiveChecks extends LiveInput {
   // The digest of a page that has drawn no frame yet is that of an empty list: a comparison then would read as a wrong picture.
   async firstFrame(line, wanted) {
     if (wanted === nothingDrawn) return;
-    const deadline = Date.now() + firstFrameWait;
-    let digest = await this.page('digest()');
-    while (digest === nothingDrawn && Date.now() < deadline) {
-      await sleep(25);
-      digest = await this.page('digest()');
-    }
+    const digest = await this.becomes(() => this.page('digest()'), (got) => got !== nothingDrawn, firstFrameWait);
     if (digest === nothingDrawn) throw new NothingDrawn(`${line ? `line ${line}: ` : ''}nothing drawn in ${firstFrameWait / 1000} s, so there is no picture to compare`);
   }
 
@@ -186,12 +196,7 @@ export class LiveChecks extends LiveInput {
   // or more later (#1917). In between the two belong to different fields, so all that is compared is waited for.
   async keyboardFollows(line, counted = true) {
     if (!counted) await this.settle();
-    const deadline = Date.now() + digestWait;
-    let focus = await this.focusNow();
-    while (focusProblems(focus).length && Date.now() < deadline) {
-      await sleep(25);
-      focus = await this.focusNow();
-    }
+    const focus = await this.becomes(() => this.focusNow(), (now) => !focusProblems(now).length);
     this.scroll ??= focus.scroll;
     this.edited += counted && focus.textarea ? 1 : 0;
     const problems = [...focusProblems(focus), String(focus.scroll) !== String(this.scroll) && `the page scrolled to ${focus.scroll}`].filter(Boolean);

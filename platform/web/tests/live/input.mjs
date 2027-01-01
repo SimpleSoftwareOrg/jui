@@ -34,7 +34,7 @@ export class LiveInput {
   async pointer(fields) {
     const phase = fields[0];
     if (phase === 'down') await this.press();
-    if (phase === 'down' && !this.busy) await this.page('frame()');
+    if (phase === 'down' && !this.busy) await this.drawsFirst();
     await this.dispatch([phase, ...this.css(fields[1], fields[2]), ...fields.slice(3)]);
   }
 
@@ -96,18 +96,26 @@ export class LiveInput {
     return this.touch || this.buttons ? this.cancel() : this.mouse('mouseMoved', this.width + 1, 1, [], { button: 'none' });
   }
 
+  // The native runner draws before a press, and a held clock draws nothing by itself.
+  drawsFirst() {
+    return this.page('frame()');
+  }
+
   async tap() {
     const [x, y] = this.native.taps[this.taps++] ?? [];
     if (x === undefined) throw new Error('tap: the native runner made no such press');
     const [cssX, cssY] = this.css(x / pointerUnit, y / pointerUnit);
     await this.press();
-    // the native runner draws before a press, and a held clock draws nothing by itself
-    await this.page('frame()');
+    await this.drawsFirst();
     this.buttons = 1;
     await (this.touch ? this.finger('touchStart', cssX, cssY) : this.mouse('mousePressed', cssX, cssY));
-    await sleep(stepMicroseconds / 1000);
+    await this.stays();
     this.buttons = 0;
     await (this.touch ? this.finger('touchEnd', cssX, cssY) : this.mouse('mouseReleased', cssX, cssY));
+  }
+
+  stays() {
+    return sleep(stepMicroseconds / 1000);
   }
 
   async a11y([name, , argument = 0]) {
@@ -181,7 +189,11 @@ export class LiveInput {
     // headless Chrome tells a media query of a new pixel ratio only when it renders; a screenshot makes it
     await this.session.send('Page.captureScreenshot', { format: 'png' });
     if (this.touch) await this.session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-    await sleep(200);
+    await this.resized();
+  }
+
+  resized() {
+    return sleep(200);
   }
 
   async preferences(value) {
