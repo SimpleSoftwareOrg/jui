@@ -935,12 +935,15 @@ A pass fails when the page turns out to have the other core, and names its file 
 
 With the option `felt: true` the host hears once about each press that the agent has answered with [`juiAnswered`](records.md#jui-extensions):
 
-`{ type: 'felt', input, down, up, reacted, drawn }`
+`{ type: 'felt', input, down, up, reacted, taken, given, drawn }`
 
 - `input`: the number of the press, the part of the action's `org_simplesoftware_jui_press` behind the minus.
 - `down`, `up`: when the finger or the mouse button came down, and when the record came that made the action: the lift, for a long press the one that says the
   finger is still there. A key and an act of a screen reader have one time for both, but for a key that acts when it is let go.
 - `reacted`: the first picture drawn after `down`, such as the ring of a Button. On a page where something moves by itself it can be that movement.
+- `taken`: the frame that read the record of `up`. Long after `up`: the record, or the frame, came late.
+- `given`: when the core's action went out to the protocol worker. What passes from then until the host hears of the action lies in that worker or in the
+  messages to it and from it. So a delay that the host cannot explain has a place.
 - `drawn`: the first picture that holds the whole answer. An answer that changes nothing has one too.
 
 All times are in milliseconds on the clock of the other messages (`at`), the page's `performance.timeOrigin + performance.now()`. "Drawn" is when the

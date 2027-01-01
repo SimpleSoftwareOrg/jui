@@ -22,12 +22,13 @@ export function open(state, each) {
     hear(source) {
       if (!source.used) return;
       const view = new DataView(source.sourceBuffer.buffer);
+      const taken = now();
       let start = 0;
       each(source, (is, sequence, end) => {
         if (end - start >= phaseAt) {
           const time = at(view, start);
           if (begins(is, view, start)) unseen = [...unseen, begun = { down: time }].slice(-waiting);
-          inputs[sequence % remembered] = { sequence, up: time, begun };
+          inputs[sequence % remembered] = { sequence, up: time, begun, taken };
         }
         start = end;
       });
@@ -38,7 +39,7 @@ export function open(state, each) {
       for (let start = 0; start < bytes.length; start += Math.max(headerBytes, view.getUint32(start, true))) {
         const input = view.getUint32(start + causeAt, true);
         const from = inputs[input % remembered];
-        if (view.getUint32(start + kindAt, true) === action && from?.begun && from.sequence === input) presses = [...presses, from].slice(-waiting);
+        if (view.getUint32(start + kindAt, true) === action && from?.begun && from.sequence === input) presses = [...presses, { ...from, given: now() }].slice(-waiting);
       }
     },
     drawn() {
@@ -48,7 +49,7 @@ export function open(state, each) {
       unseen = [];
       const answered = state.exports.jui_web_answered?.() >>> 0;
       const press = presses.find(({ sequence }) => sequence === answered);
-      if (press) state.post({ type: 'felt', input: answered, down: press.begun.down, up: press.up, reacted: press.begun.reacted, drawn: time });
+      if (press) state.post({ type: 'felt', input: answered, down: press.begun.down, up: press.up, reacted: press.begun.reacted, taken: press.taken, given: press.given, drawn: time });
       // An answer to a later press ends the wait for the ones before it: the numbers go on past the largest, as in the core.
       if (answered) presses = presses.filter(({ sequence }) => (sequence - answered | 0) > 0);
     },
