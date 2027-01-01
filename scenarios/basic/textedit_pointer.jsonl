@@ -55,15 +55,6 @@
 {"expect": {"data": {"/name": "alpha V gamma"}}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "-"}}
 {"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
-{"pointer": ["down", 60, 44], "time": 12000000}
-{"pointer": ["move", 60, 44], "time": 12250000}
-{"pointer": ["move", 60, 44], "time": 12600000}
-{"expect": {"data": {"/name": "alpha beta gamma"}, "edit": {"selection": [6, 10]}}}
-{"pointer": ["up", 60, 44], "time": 12650000}
-{"type": "U"}
-{"expect": {"data": {"/name": "alpha U gamma"}}}
-{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "-"}}
-{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
 {"pointer": ["down", 60, 44], "time": 14000000}
 {"pointer": ["up", 60, 44]}
 {"pointer": ["down", 60, 44]}
@@ -160,3 +151,15 @@
 {"expect": {"edit": {"selection": [11, 12]}}}
 {"type": "V"}
 {"expect": {"data": {"/note": "Hello thereV\nNext line"}}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "-"}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "path": "/name", "value": "alpha beta gamma"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}]}}
+{"pointer": ["down", 30, 44], "time": 33000000}
+{"pointer": ["up", 30, 44]}
+{"pointer": ["down", 60, 44], "time": 34000000}
+{"pointer": ["move", 60, 44], "time": 34250000}
+{"pointer": ["move", 60, 44], "time": 34600000}
+{"expect": {"data": {"/name": "alpha beta gamma"}, "edit": {"selection": [6, 10]}}}
+{"pointer": ["up", 60, 44], "time": 34650000}
+{"type": "U"}
+{"expect": {"data": {"/name": "alpha U gamma"}}}

@@ -203,7 +203,8 @@ async function main() {
       const { hung = false, thrown = false } = outcome;
       // No line excuses a hang. A `sometimes:` line excuses a difference only: a run that throws is red.
       const broke = hung || (sometimes && thrown);
-      const still = excuse !== undefined && outcome.failures.length > 0 && !broke;
+      const elsewhere = excuse?.at !== undefined && outcome.failures.length > 0 && outcome.firstFailed !== excuse.at;
+      const still = excuse !== undefined && outcome.failures.length > 0 && !broke && !elsewhere;
       known += still && !sometimes ? 1 : 0;
       if (sometimes && !broke) varying[outcome.failures.length ? 'failed' : 'passed'] += 1;
       if (still) rmSync(join(failedRoot, `${basename(path, '.jsonl')}-${modeOf(outcome.touch)}`), { recursive: true, force: true });
@@ -213,6 +214,7 @@ async function main() {
       if (broke) console.log(`${summary.replace(/^ok  /, 'FAIL')}, mode ${modeLabel(outcome.touch)}, ${failedAt}`);
       else if (sometimes) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, fails sometimes (${excuse.why}); ${still ? `failed this time, ${failedAt}` : 'passed this time'}`);
       else if (still) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, still fails (${excuse.why}); ${failedAt}`);
+      else if (elsewhere) console.log(`${summary}, mode ${modeLabel(outcome.touch)}, ${failedAt}, where ${excuse.from} says ${excuse.at} (${excuse.why})`);
       else if (excuse !== undefined) console.log(`FAIL live scenario ${outcome.name} in ${browserName} passes now: take ${excuse.name} out of ${excuse.from ?? 'the notLive in its header'} (${excuse.why})`);
       else console.log(outcome.failures.length ? `${summary}, mode ${modeLabel(outcome.touch)}, ${failedAt}` : summary);
       if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);

@@ -290,8 +290,8 @@ LIVE_CORE=plain node --experimental-websocket "$here/trouble_test.mjs" "$root" "
 fi
 fi
 if part own; then
-LIVE_CORE=recording LIVE_CLOCK=test LIVE_LATE=100 live_pass chrome-profile-live-own "${mouse[@]}"
-LIVE_CORE=recording LIVE_CLOCK=test LIVE_TOUCH=1 live_pass chrome-profile-live-own "${touch[@]}"
+LIVE_CORE=recording LIVE_RETRY=0 LIVE_CLOCK=test LIVE_LATE=100 live_pass chrome-profile-live-own "${mouse[@]}"
+LIVE_CORE=recording LIVE_RETRY=0 LIVE_CLOCK=test LIVE_TOUCH=1 live_pass chrome-profile-live-own "${touch[@]}"
 fi
 if part webgl; then
 if first_shard; then

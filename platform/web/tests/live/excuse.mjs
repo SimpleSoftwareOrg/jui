@@ -20,9 +20,9 @@ export function excuseOf(header, { webkit, webgl, touch }) {
 export function ownRules(text, scenario, finger) {
   const rows = text.split('\n').filter((line) => line && !line.startsWith('#')).map((line) => line.split('\t'));
   const mine = rows.filter(([name, by]) => name === scenario && by.split(',').includes(finger ? 'touch' : 'mouse'));
-  const fails = mine.find(([, , what]) => what === 'fails');
+  const fails = mine.find(([, , what]) => what.startsWith('fails at '));
   const [, count, by] = mine.map(([, , what]) => /^late (\d+) by (\d+)$/.exec(what)).find(Boolean) ?? [0, 0, 0];
-  return { excuse: fails && { why: fails[3], sometimes: false, name: 'this line', from: 'live/own_time.tsv' }, late: { count: Number(count), by: Number(by) } };
+  return { excuse: fails && { why: fails[3], sometimes: false, at: Number(fails[2].slice('fails at '.length)), name: 'this line', from: 'live/own_time.tsv' }, late: { count: Number(count), by: Number(by) } };
 }
 
 // An excused page has shown that it still fails: only its first failing check is told, so nothing after it is waited for.

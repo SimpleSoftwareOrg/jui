@@ -1,0 +1,14 @@
+{"scenario": {"title": "A finger that rests on the field being edited is the browser's (#290): after 400 ms the page takes the press back, the browser selects its word and the page tells the core; typing goes over it", "matrix": ["ant-light-touch"], "pointer": "touch"}}
+{"viewport": [360, 120]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["name"]}, {"id": "name", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}]}}
+{"version": "1.0", "updateDataModel": {"surfaceId": "main", "value": {"name": "one two three"}}}
+{"tap": "name"}
+{"expect": {"focus": "name"}}
+{"pointer": ["down", 71, 54], "time": 3000000}
+{"pointer": ["cancel", 71, 54], "time": 3400000}
+{"expect": {"focus": "name"}}
+{"ime": {"phase": "selection", "start": 4, "end": 7}, "time": 3500000}
+{"expect": {"focus": "name", "edit": {"selection": [4, 7]}}}
+{"type": "2"}
+{"expect": {"data": {"/name": "one 2 three"}}}

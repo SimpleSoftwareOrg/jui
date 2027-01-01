@@ -48,14 +48,14 @@ await assert.rejects(playSteps(Object.assign(thrown, { excused: true, step: asyn
 assert.ok(new StillFails('x') instanceof Error);
 console.log('ok   an excused page ends at its first failing check, any other one plays to its end');
 
-const ruled = 'some/page\ttouch\tfails\tthe reason\nsome/page\tmouse,touch\tlate 2 by 30\tit waits\n';
-assert.deepEqual(ownRules(ruled, 'some/page', true), { excuse: { why: 'the reason', sometimes: false, name: 'this line', from: 'live/own_time.tsv' }, late: { count: 2, by: 30 } });
+const ruled = 'some/page\ttouch\tfails at 3\tthe reason\nsome/page\tmouse,touch\tlate 2 by 30\tit waits\n';
+assert.deepEqual(ownRules(ruled, 'some/page', true), { excuse: { why: 'the reason', sometimes: false, name: 'this line', at: 3, from: 'live/own_time.tsv' }, late: { count: 2, by: 30 } });
 assert.deepEqual([ownRules(ruled, 'some/page', false), ownRules(ruled, 'some/other', true)], [{ excuse: undefined, late: { count: 2, by: 30 } }, { excuse: undefined, late: { count: 0, by: 0 } }]);
 const rows = readFileSync(new URL('./live/own_time.tsv', import.meta.url), 'utf8').split('\n').filter((line) => line && !line.startsWith('#')).map((line) => line.split('\t'));
 for (const row of rows) {
   const [name, by, what, why, more] = row;
   assert.ok(existsSync(join(root, 'scenarios', `${name}.jsonl`)), `own_time.tsv: no scenario ${name}`);
-  assert.ok(/^(mouse|touch|mouse,touch)$/.test(by) && /^(fails|late [1-9]\d* by [1-9]\d*)$/.test(what) && why && more === undefined, `own_time.tsv: ${row}`);
+  assert.ok(/^(mouse|touch|mouse,touch)$/.test(by) && /^(fails at [1-9]\d*|late [1-9]\d* by [1-9]\d*)$/.test(what) && why && more === undefined, `own_time.tsv: ${row}`);
 }
 const names = rows.flatMap(([name, by, what]) => by.split(',').map((each) => `${name} ${each} ${what.split(' ')[0]}`));
 assert.equal(new Set(names).size, names.length, 'own_time.tsv says one thing once');
@@ -101,13 +101,33 @@ waiting.rest = null;
 assert.equal((await waiting.calm()).next, 105, 'the file comes after its time');
 
 Object.assign(resting.told, { late: 2, latest: 30 });
-resting.lateHolds({ count: 2, by: 30 });
+await resting.lateHolds({ count: 2, by: 30 });
 assert.equal(resting.failures.length, 1);
-resting.lateHolds({ count: 1, by: 30 });
-resting.lateHolds({ count: 2, by: 29 });
+await resting.lateHolds({ count: 1, by: 30 });
+await resting.lateHolds({ count: 2, by: 29 });
 assert.equal(resting.failures.length, 3);
 assert.match(resting.failures[1], /2 answers came after their time/);
-console.log('ok   by the clock of the test: the list of scenarios, when the page is asked again, a picture that nobody draws, answers that are late');
+for (const [last, failures] of [[{ key: 'Enter' }, 3], [{ expect: {} }, 4]]) {
+  Object.assign(resting, { seen: 1, steps: [last], sent: async () => [{ name: 'pay' }, { name: 'pay' }] });
+  await resting.lateHolds({ count: 2, by: 30 });
+  assert.equal(resting.failures.length, failures, 'an action sent after the last check is red');
+}
+// The first frame of a moment shows all that there is to show; before the first check the page is still coming.
+// A file that lands between two frames excuses the second one; where no file is told (WebKit) nobody can say.
+const none = () => 3;
+let at = 0;
+for (const [checks, shown, failures, moves = none] of [[1, 'bbb', 0], [1, 'abbb', 1], [1, 'abab', 1], [0, 'abbb', 0], [1, 'abbb', 0, () => at], [1, 'abbb', 1, () => Number(at > 1)], [1, 'abbb', 0, () => undefined]]) {
+  const drawing = new OwnTimeLive({}, null, 'planted', { clock, sent: null, files });
+  at = 0;
+  const asks = async () => {
+    drawing.rest = { moves: moves(at) };
+    return { now: 5, pendingRaf: shown.length - at };
+  };
+  Object.assign(drawing, { checks, line: 7, calm: asks, frameAt: asks, page: async () => shown[at++] });
+  await drawing.drawn();
+  assert.equal(drawing.failures.length, failures, `${checks} checks, the pictures ${shown}, files ${[0, 1, 2].map(moves)}`);
+}
+console.log('ok   by the clock of the test: the list of scenarios, when the page is asked again, a picture that nobody draws, answers that are late or a frame late');
 
 const fingers = new Fingers();
 const sent = (type, x, y) => fingers.send(type, x, y).map((event) => `${event.type} ${event.touchPoints.map((point) => `${point.id}@${point.x},${point.y}`).join(' ')}`.trim());

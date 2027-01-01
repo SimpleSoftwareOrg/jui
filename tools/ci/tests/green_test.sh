@@ -86,11 +86,13 @@ expect "all green" true true "every job succeeded" "$green"
 for end in failure cancelled skipped timed_out neutral action_required; do
   expect "a job ended $end" false true "web live 3 ended $end, not success" "$(one "web live 3" ".conclusion = \"$end\"")"
 done
-for end in failure cancelled skipped; do
+for end in failure cancelled timed_out skipped; do
   expect "a job beside the others ended $end" true true "every job succeeded" "$(one "web own 2" ".conclusion = \"$end\"")"
 done
-expect "a job beside the others failed: a warning" true true "::warning title=ci green::web own 2 ended failure" "$(one "web own 2" '.conclusion = "failure"')"
-within=0 expect "a job beside the others has not ended" true true "every job succeeded" "$(one "web own 2" '.status = "in_progress" | .conclusion = null')"
+for end in failure cancelled timed_out; do
+  expect "a job beside the others ended $end: a warning" true true "::warning title=ci green::web own 2 ended $end" "$(one "web own 2" ".conclusion = \"$end\"")"
+done
+within=0 expect "a job beside the others has not ended" true true "::notice title=ci green::web own 2 had not ended" "$(one "web own 2" '.status = "in_progress" | .conclusion = null')"
 within=0 expect "a job beside the others is not there" true true "every job succeeded" "$(without "web own 2")"
 expect "a measuring job failed: not judged" false false "build wasm32 ended failure" "$(one "build wasm32" '.conclusion = "failure"')"
 expect "a job not named" false true "surprise is not named" "$(listing '. + [{name: "surprise", status: "completed", conclusion: "success"}]')"

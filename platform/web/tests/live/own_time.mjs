@@ -61,11 +61,12 @@ export async function ownTime(session, server) {
 
 // A finger that comes down on the field that is edited is the browser's.
 const onField = (x, y) => `document.activeElement?.tagName === 'TEXTAREA' && document.elementFromPoint(${x}, ${y}) === document.activeElement`;
-// Headless Chrome selects nothing at a long press. The word is the one that the browser itself finds under the point.
+// Headless Chrome selects nothing at a long press. The word is the one that the browser itself finds under the point, also when the nearest
+// place for the caret is the one behind it.
 const selectsWord = (x, y) => `(() => {
   const field = document.activeElement;
   const { offset } = document.caretPositionFromPoint(${x}, ${y});
-  const word = [...new Intl.Segmenter('en', { granularity: 'word' }).segment(field.value)].find(({ index, segment }) => offset < index + segment.length);
+  const word = [...new Intl.Segmenter('en', { granularity: 'word' }).segment(field.value)].find(({ index, segment, isWordLike }) => isWordLike && offset <= index + segment.length);
   if (word) HTMLTextAreaElement.prototype.setSelectionRange.call(field, word.index, word.index + word.segment.length);
   return true;
 })()`;
@@ -172,18 +173,27 @@ export class OwnTimeLive extends Live {
     return state;
   }
 
-  // What is asked for now is drawn now, until the picture stays: a glide goes on asking, and moves only with the time.
+  // What is asked for now is drawn now, until the picture stays: a glide goes on asking, and moves only with the time. So the first frame shows all
+  // that there is to show; one after it with another picture is an answer a frame late,
+  // unless a file came in between, which WebKit does not tell. Until the first check the page is still coming.
   async drawn() {
     let state = await this.calm();
+    const files = this.rest?.moves;
     let [last, same] = [null, 0];
     for (let count = 0; state.pendingRaf && same < settleReads - 1 && count < stillMost; count++) {
       this.told.still++;
       state = await this.frameAt(state.now);
       const digest = await this.page('digest()');
+      if (count && this.checks && digest !== last && files !== undefined && this.rest.moves === files) this.frameLate(count);
       same = digest === last ? same + 1 : 0;
       last = digest;
     }
     return state;
+  }
+
+  frameLate(count) {
+    if (!this.slow) this.fail(`line ${this.line}: the picture changed again ${count} frames after the first one of the same moment`);
+    this.slow = true;
   }
 
   // Asks, draws what waits, and asks again; then the time goes on, to the next frame or timer. Nothing left to come: the answer stays as it is.
@@ -204,8 +214,11 @@ export class OwnTimeLive extends Live {
   }
 
   // The page itself may wait (own_time.tsv); any other late answer is a page that did not ask for a frame, or too late.
-  lateHolds({ count, by }) {
+  async lateHolds({ count, by }) {
     const { late, latest } = this.told;
+    // the time at rest has passed by now: what the page sent in it, no check after the last one would see
+    const more = this.steps?.at(-1).expect ? (await this.sent()).slice(this.seen) : [];
+    if (more.length) this.fail(`actions ${JSON.stringify(more)} after the last check, when nobody did anything`);
     if (late > count || latest > by) this.fail(`${late} answers came after their time, the latest by ${latest.toFixed(1)} ms; ${count} may, by ${by} ms (live/own_time.tsv)`);
   }
 

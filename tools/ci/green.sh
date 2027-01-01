@@ -5,7 +5,7 @@
 # ended otherwise or is not named here. A job that is not there yet, has not ended, or cannot be read is waited for, GREEN_LIMIT seconds
 # (3600) at most: then red. Reads GITHUB_REPOSITORY, GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT and GH_TOKEN (actions: read). Writes to
 # GITHUB_OUTPUT `ok=true` or `ok=false`, and `judge=true` when the jobs that measure succeeded, so their budget numbers can be judged.
-# The jobs of `beside` are played for the record: nobody waits for them, and one that failed by then is a warning.
+# The jobs of `beside` are played for the record: nobody waits for them, and one that ended by then without success is a warning.
 # The calls: the workflow's token has 1,000 an hour for the whole repository, so it looks every 120 s while more than four jobs are waited
 # for, and every 30 s for the last four, to see the end soon.
 # A second attempt ("Re-run failed jobs"): attempts/2/jobs lists every job of the run, those not run again too, with run_attempt 2 and the
@@ -68,7 +68,9 @@ for name in "${!state[@]}"; do
   [ -z "${state[$name]}" ] || { echo "::error title=ci green::$name ${state[$name]}${late:+ $late}"; ok=false; }
 done
 for name in "${!told[@]}"; do
-  [ "${told[$name]}" != failure ] || echo "::warning title=ci green::$name ended failure; it decides nothing yet"
+  case "${told[$name]}" in success | skipped) ;;
+    none) echo "::notice title=ci green::$name had not ended; it decides nothing yet" ;;
+    *) echo "::warning title=ci green::$name ended ${told[$name]}; it decides nothing yet" ;; esac
 done
 judge=false
 if [ -z "${REUSED:-}" ]; then

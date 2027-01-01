@@ -90,7 +90,7 @@ export async function runOne(session, server, path, excused = false, { time = nu
     Object.assign(live, { steps, path });
     await restHolds(live, await checkRing(live, server, name));
     liveFailures(await live.page('errors()'), header.refusedMessages).forEach((text) => live.fail(text));
-    live.lateHolds(late);
+    await live.lateHolds(late);
   }
   const drawn = await live.page('drawn()');
   await live.quiet();
