@@ -175,7 +175,7 @@ JuiShift jui_frame_shift(const JuiFrame *frame, uint32_t node, bool own, int32_t
     JuiShift shift = {0, 0};
     for (uint32_t i = 0; i < frame->scroll_count; i++) {
         const JuiScroll *scroll = &frame->scrolls[i];
-        int64_t moved = ((int64_t)scroll->remainder + scroll->over) * unit + (unit != jui_shift_css ? scroll->fine * jui_shift_fine : 0);
+        int64_t moved = ((int64_t)scroll->remainder + scroll->over) * unit + (unit != jui_shift_css ? (int64_t)scroll->fine * jui_shift_fine : 0);
         if (moved == 0 || (scroll->node == node && !own) || !encloses(frame, scroll, node)) {
             continue;
         }

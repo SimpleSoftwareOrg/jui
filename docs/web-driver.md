@@ -88,6 +88,14 @@ screen reader activates still counts: its nodes are there and say what they are.
   The page's own frames (all of them on the main thread, and a worker's after a loss or after the first missed frame) are taken without the browser
   after 40 ms too; out of sight no timer waits, the wait starts again when the page is shown, and a frame that comes late does nothing (#1980,
   `device_lost_test.mjs`).
+- **In Safari the page's frames are the worker's.** There a worker's own animation frames are a timer of 15 ms from its last one, not tied to the
+  screen (WebKit, `WorkerAnimationController`): of 60 pictures a second every tenth is never shown, and a glide makes a double step there. So the
+  worker asks the page for each frame, before it draws the one it has, and the page answers on its own next frame with the stamp. While nothing
+  moves nobody asks. The stamps are whole milliseconds: the worker goes on by even steps of a screen and follows them slowly. A page that is busy
+  for 40 ms does not stop the drawing: the worker goes by its own frames until the page answers again. In Low Power Mode Safari gives the page half the
+  frames and the worker as many as ever: after eleven steps in a row of 25 ms or more the worker goes by its own, until eleven shorter ones came. The
+  page knows Safari by a system font that only Apple's engine has (`font: -apple-system-body`), as for the workers that stay awake. Other browsers
+  are as before. `frame_lost_test.mjs` counts all this on a screen of its own.
 - **Tries.** At once, then after 1, 2, 4 and 8 s, and sooner when WebGL2 says `webglcontextrestored`. A device that lasts a minute starts
   the count anew. After that the host gets `{type: 'error', error: 'graphics: lost'}` once, and nothing goes on until the page comes to the
   front again (or `online`), or the person taps anywhere on the page: then the tries begin anew. The host

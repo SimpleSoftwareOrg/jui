@@ -683,7 +683,7 @@ export async function reopenDevice(state, message, primary = webgpu, fallback = 
   const fault = driver.createPipeline(gpu, src);
   if (fault?.message) throw Error(fault.message);
   message.canvas = target;
-  if (hasCanvas && (moved || next.device)) state.raf = (call) => ask('raf').then(call);
+  if (hasCanvas && !byPage && (moved || next.device)) state.raf = (call) => ask('raf').then(call);
   [state.driver, state.wgslSource, state.gpu] = [driver, src, gpu];
 }
 
@@ -860,9 +860,55 @@ const fromPage = (type, now) => {
 const frameOwed = 40;
 let owed;
 
+// In Safari a worker's animation frames are a timer of 15 ms of its own (WebKit, WorkerAnimationController): of a screen's 60 pictures a second every
+// tenth is never shown, and what glides makes a double step. There the page's frames are the worker's, and its own only the way out. The next
+// one is asked for before this one is drawn: a picture that takes long misses no more than itself.
+let byPage;
+let waits;
+let pageAsked;
+
+// Low Power Mode halves the page's frames but not the worker's: after eleven steps in a row of half the speed the worker goes by its own, and back
+// after eleven whole ones. A page busy for once makes one long step, and so does a rest.
+let halved = false;
+let [against, before, evened] = [0, 0, 0];
+
+function askPage() {
+  pageAsked ??= fromPage('raf').then((stamp) => {
+    pageAsked = null;
+    against = stamp - before < 25 === halved ? against + 1 : 0; // without a stamp it is not
+    if (against > 10) halved = !halved, against = 0;
+    before = stamp;
+    owed = halved;
+    if (!waits) return;
+    askPage();
+    waits(stamp);
+  });
+}
+
+// Safari's stamps are whole milliseconds: of 16 and 17 a glide is not even. They go on by whole steps of a screen of 120 Hz, and follow slowly.
+const screenStep = 25 / 3;
+
+function even(stamp) {
+  const past = stamp - performance.timeOrigin - evened;
+  const near = Math.round(past / screenStep) * screenStep;
+  return evened += past < 100 ? near + (past - near) / 16 : past;
+}
+
 function nextFrame(call) {
-  const give = (page) => call?.(page, clearTimeout(late), call = null); // a stamp, or the page's message
-  const late = owed ? fromPage('raf').then(give) : setTimeout(() => fromPage('raf', owed = true).then(give), frameOwed);
+  let late;
+  const give = (page) => call?.(page, clearTimeout(late), call = waits = null); // a stamp, or the page's message
+  if (byPage) {
+    if (owed) requestAnimationFrame(give);
+    else late = setTimeout(() => requestAnimationFrame(give, owed = true), frameOwed);
+    waits = (stamp) => {
+      if (!(stamp > 0)) give(stamp); // the page got no frame either
+      else if (!owed || call.due) give(even(stamp));
+      else call.due = true; // its own frame did not come between two of the page
+    };
+    askPage();
+    return;
+  }
+  late = owed ? fromPage('raf').then(give) : setTimeout(() => fromPage('raf', owed = true).then(give), frameOwed);
   requestAnimationFrame((stamp) => give(stamp, owed = false));
 }
 
@@ -899,7 +945,7 @@ if (!self.document && !onmessage) onmessage = ({ data }) => {
     [data.canvas.width, data.canvas.height] = [canvas.width, canvas.height];
     canvas = data.canvas;
   }
-  asked[data.type]?.(canvas);
+  asked[data.type]?.(byPage && data.stamp || canvas);
   asked[data.type] = null;
   if (data.type === 'resize' && canvas) {
     [canvas.width, canvas.height] = [data.width, data.height];
@@ -913,6 +959,7 @@ if (!self.document && !onmessage) onmessage = ({ data }) => {
   if (data.type === 'faces') start.then(sendFaces, () => {});
   if (data.type === 'away') {
     setAway(data.away);
+    byPage ||= data.awake;
     clearInterval(beat);
     beat = data.awake && setInterval(() => {}, 500);
   }
