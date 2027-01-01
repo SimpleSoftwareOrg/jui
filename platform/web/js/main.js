@@ -833,7 +833,7 @@ function connect(canvas, config, listener) {
   const [recordsOut, recordsIn] = link(shared);
   const [actionsOut, actionsIn] = link(shared);
   const input = createInput(canvas, inLine(openWriter(inputOut)), config);
-  return { ownCanvas: canvas, isShared: shared, ownInput: input, ends: { inputIn, recordsIn, actionsOut, recordsOut, actionsIn }, hostListener: listener, ownConfig: config };
+  return { ownCanvas: canvas, isShared: shared, ownInput: input, ends: [{ recordsOut, actionsIn }, { recordsIn, inputIn, actionsOut }], hostListener: listener, ownConfig: config };
 }
 
 export function openLink(host, url) {
@@ -901,10 +901,9 @@ function save(session, { mime, name, bytes, end }) {
 }
 
 function startProtocol(session, protocol) {
-  const { recordsOut, actionsIn } = session.ends;
   protocol.onmessage = ({ data }) => session.hostListener('protocol', data);
-  protocol.postMessage({ type: 'protocol', config: session.ownConfig, records: recordsOut, actions: actionsIn },
-    transferables(recordsOut, actionsIn));
+  const [ends] = session.ends;
+  protocol.postMessage({ type: 'protocol', config: session.ownConfig, ...ends }, transferables(...Object.values(ends)));
 }
 
 // The browser can fail to give the frame asked for, and only one is asked for at a time (#1980): after 40 ms it is taken without the browser.
@@ -918,10 +917,7 @@ function nextFrame(call, now) {
 
 async function startOnMainThread(session, canvas) {
   const { startRender, uploadReplay, sendFaces } = await import('./render_host.js');
-  const { inputIn, recordsIn, actionsOut } = session.ends;
-  const state = await startRender({ canvas, config: session.ownConfig, records: recordsIn, input: inputIn, actions: actionsOut },
-    (data) => hostMessage(session, data), nextFrame);
-  return Object.assign(state, { uploadReplayFn: uploadReplay, sendFacesFn: sendFaces });
+  return Object.assign(await startRender({ canvas, config: session.ownConfig, ...session.ends[1] }, (data) => hostMessage(session, data), nextFrame), { uploadReplayFn: uploadReplay, sendFaces });
 }
 
 // The canvas is measured in device pixels, so it follows its CSS box and the device pixel ratio. A change of the ratio alone (a window
@@ -984,9 +980,10 @@ export async function startJui(canvas, options = {}) {
   const failed = (error) => listener('render', { type: 'error', start: true, error: String(error.stack || error) });
   const session = connect(canvas, config, listener);
   let helpers = [];
+  // Only the workers of WebKit for iOS and macOS are kept awake (render_host.js): every browser on it has `GestureEvent`, and no other.
   const follow = session.follow = () => {
     setAway(document.hidden || !navigator.onLine);
-    helpers.forEach((each) => each.postMessage({ type: 'away', away: held.isAway }));
+    helpers.forEach((each) => each.postMessage({ type: 'away', away: held.isAway, awake: self.GestureEvent && !document.hidden }));
   };
   session.life = life;
   for (const type of ['visibilitychange', 'online', 'offline']) addEventListener(type, follow, life);
@@ -996,7 +993,6 @@ export async function startJui(canvas, options = {}) {
   const [protocol, render] = helpers;
   startProtocol(session, protocol);
   const inWorker = config.renderIn === 'worker' || (config.renderIn === 'auto' && await chooseRenderer(render, config.webgl));
-  const { inputIn, recordsIn, actionsOut } = session.ends;
   let resize;
   let mainState;
   const waiting = [];
@@ -1006,8 +1002,8 @@ export async function startJui(canvas, options = {}) {
   if (inWorker) {
     const offscreen = canvas.transferControlToOffscreen();
     render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? nextFrame(() => render.postMessage(data), data.now) : data.id ? waiting[data.id - 1](data) : hostMessage(session, data));
-    render.postMessage({ type: 'start', canvas: offscreen, config, records: recordsIn, input: inputIn, actions: actionsOut },
-      [offscreen, ...transferables(recordsIn, inputIn, actionsOut)]);
+    const ends = session.ends[1];
+    render.postMessage({ type: 'start', canvas: offscreen, config, ...ends }, [offscreen, ...transferables(...Object.values(ends))]);
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
   } else {
     render.terminate();
@@ -1022,7 +1018,7 @@ export async function startJui(canvas, options = {}) {
   session.ownInput.editor.sync = (wait) => session.a11yMirror.setMoving(session.ownInput.fingers.size > 0 || !!(session.ownInput.editor.word & 256), wait);
   // Without a worker the page makes them itself: after the field's first frame.
   session.ownInput.editor.askFaces = () => (inWorker ? render.postMessage({ type: 'faces' })
-    : mainState.then((state) => requestAnimationFrame(() => setTimeout(state.sendFacesFn, 0, state))));
+    : mainState.then((state) => requestAnimationFrame(() => setTimeout(state.sendFaces, 0, state))));
   session.a11yMirror.applyScale(dpr());
   const preferences = watchPreferences(session.ownInput.sendPreferences, life, config.scheme);
   const observer = watchSize(canvas, session, resize);

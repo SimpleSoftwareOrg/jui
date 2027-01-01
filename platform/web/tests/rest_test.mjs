@@ -4,12 +4,13 @@
 // cross-origin isolation (shared memory or messages between the threads); JUI_WEBGL=1 plays them on WebGL2. scenario_live.mjs judges the
 // rest of every live scenario; this test has the states that no scenario has.
 // The frames, the timers and the clock are the test's (stepped.mjs); out of sight the time goes on and no frame comes, as in a browser.
+// As Safari, whose workers fall asleep with a message in hand, each worker in view has one timer that does nothing, and out of view none.
 // Then the judge itself: a page or a worker that runs on in one of six ways must be called busy, each time with the reason.
 // Usage: node rest_test.mjs ROOT STAGE PROFILE ICD. The last line says how many states and faults were judged.
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { evaluate, installClock, launch, serve, until, webgl } from './browser.mjs';
-import { browserFrame, comeToRest, outstanding, stayAtRest, watchedPage } from './rest.mjs';
+import { browserFrame, comeToRest, look, outstanding, stayAtRest, watchedPage } from './rest.mjs';
 import { frameMs, framesUntil, has, open as openPage, step, tap, touch } from './stepped.mjs';
 
 const [root, stage, profile, icd] = process.argv.slice(2);
@@ -24,8 +25,8 @@ const glideBegun = 5;
 const faultFrames = 30;
 // site/watch.js asks a worker again after this time.
 const askedAgain = 50;
-const wantedJudged = { states: 32, faults: 6 };
-const judged = { states: 0, faults: 0 };
+const wantedJudged = { states: 34, awake: 8, faults: 6 };
+const judged = { states: 0, awake: 0, faults: 0 };
 let failures = 0;
 
 function check(name, ok, detail = '') {
@@ -121,6 +122,40 @@ async function states(session, clock, name) {
   await rests(session, clock, `${name}, shown again`, { least: pageLeast });
 }
 
+// Only WebKit for iOS and macOS has this name. The timers of each worker are those of two seconds; a browser without the name has none at all in
+// the states above.
+const safari = 'window.GestureEvent = class {};';
+const beats = { ms: 500, seconds: 2 };
+const timersRun = (threads) => threads.map(({ timers }) => timers);
+
+async function awake(session, clock, name, workers) {
+  await clock.idle();
+  const before = await look(session);
+  for (let past = 0; past < beats.seconds * 1000; past += beats.ms) await clock.advance(beats.ms);
+  const after = await look(session);
+  const waiting = outstanding(after).join('; ');
+  const run = timersRun(after).map((timers, index) => timers - timersRun(before)[index]);
+  judged.awake++;
+  check(`${name}: each worker has its empty timer, twice a second, and the page none`,
+    waiting === workers.map((worker) => `${worker}: setInterval of ${beats.ms} ms to run`).join('; ') && String(run) === String([0, ...workers.map(() => beats.seconds * 1000 / beats.ms)]),
+    `outstanding: ${waiting || 'nothing'}; timers run: ${run}`);
+}
+
+const online = (is) => `Object.defineProperty(navigator, 'onLine', { configurable: true, value: ${is} }); dispatchEvent(new Event('${is ? 'online' : 'offline'}')); true`;
+
+async function keptAwake(session, clock, name, workers) {
+  await comeToRest(session, { limit: glideBegun, step: () => clock.frame() });
+  await awake(session, clock, `${name}, started`, workers);
+  const other = await hide(session, 'of Safari');
+  await rests(session, clock, `${name}, hidden`, { hidden: true, least: pageLeast });
+  await show(session, other);
+  await awake(session, clock, `${name}, shown again`, workers);
+  await evaluate(session, online(false));
+  await awake(session, clock, `${name}, in view without a network`, workers);
+  await evaluate(session, online(true));
+  await awake(session, clock, `${name}, with the network back`, workers);
+}
+
 // Each starts a loop that ends when window.enough is set, and is called busy for its reason. `timers` is the page or the worker itself, whose
 // timers the test's clock runs. A worker is judged once it says that it is there.
 const timers = 'const timers = self;';
@@ -212,6 +247,12 @@ async function main() {
         await states(session, clock, name);
       }
     }
+    const { result: { identifier } } = await session.send('Page.addScriptToEvaluateOnNewDocument', { source: safari });
+    for (const render of ['worker', 'main']) {
+      await open(session, clock, base, page, 'plain', render);
+      await keptAwake(session, clock, `as Safari, drawn ${render === 'main' ? 'on the page' : 'in the worker'}`, render === 'main' ? ['protocol'] : ['protocol', 'renderer']);
+    }
+    await session.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
     await clock.uninstall();
     clock = await installClock(session);
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: listens });
@@ -225,7 +266,7 @@ async function main() {
     server.close();
   }
   check('every state and every fault was judged', Object.entries(wantedJudged).every(([key, count]) => judged[key] === count), JSON.stringify(judged));
-  console.log(`rest ${label}: ${judged.states} states and ${judged.faults} faults judged`);
+  console.log(`rest ${label}: ${judged.states} states, ${judged.awake} looks at workers kept awake and ${judged.faults} faults judged`);
   process.exit(failures === 0 ? 0 : 1);
 }
 

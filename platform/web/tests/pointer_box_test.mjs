@@ -111,7 +111,7 @@ Object.assign(globalThis, {
     postMessage(data) {
       if (data.type === 'loaded') queueMicrotask(() => this.onmessage?.({ data }));
       if (data.type === 'probe') queueMicrotask(() => this.onmessage?.({ data: { type: 'probe', gpu: true } }));
-      if (data.type === 'start') port = data.input;
+      if (data.type === 'start') port = data.inputIn;
     }
     terminate() {}
   },

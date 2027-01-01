@@ -721,7 +721,7 @@ refreshes once a second and leaves its own timer and the time of its comparing o
 
 ## At rest (#1089)
 
-A page that rests must cost nothing: no animation frame, no timer, no message from one thread to another. Three places look at it, all with
+A page that rests must cost nothing: no animation frame, no timer (but one in Safari, below), no message from one thread to another. Three places look at it, all with
 the count of [`site/watch.js`](../site/watch.js), which wraps the browser's functions on the page and in both workers before the driver starts:
 
 - `scenario_live.mjs`, after the last line of every live scenario;
@@ -738,6 +738,23 @@ In a hidden tab the browser holds back animation frames, so one that waits there
 own, and each must be called busy for its reason.
 
 Not judged: the browser's own work, an animation of the page around the canvas, the graphics chip, and iOS Safari itself.
+
+### Kept awake in Safari
+
+Safari 26.4 and later (WebKit 7624 to 7626, and its main branch on 1 January 2027; [WebKit bug 301665](https://bugs.webkit.org/show_bug.cgi?id=301665))
+can hold a worker still for one second. A worker looks at the engine's own timers, such as those of its garbage collector, only when it goes
+round its loop, and a few of them wake nobody. After a rest the first message makes it go round; if such a timer is then late by a second or more, the
+worker waits for a second, and what the person just did with it. On an iPhone 20 of 99 answers after rests of 1.5 to 8 s came 1002 ms late, and none of 99
+from a worker with an empty timer every 500 ms.
+
+So there, and only there, both workers have a timer that does nothing while the page is in view: two rounds a second for each, where the late timers
+run while they are late by half a second at most. It is 500 ms because that was proven, and because one round may come 500 ms late itself before it is too late.
+Out of view it stands still. The message that says the page is in view again is the first round after that, so a second that is due then begins at
+once. A tap within it waits for what is left of it: that cannot be closed from a page, since the phone stops the workers and not their clock.
+
+`main.js` asks for `GestureEvent`, which every browser on WebKit for iOS, iPadOS and macOS has (Safari, a page from the home screen, other browsers on an
+iPhone) and no other engine, nor WebKit on Linux, whose workers have another loop. In every other browser nothing changes. Take it out (`awake` in `main.js` and
+`render_host.js`, this section and its states in `tests/rest_test.mjs`) when the oldest Safari in use no longer waits in `WorkerDedicatedRunLoop::runInMode`.
 
 ## Preferences and themes
 
