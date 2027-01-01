@@ -121,7 +121,7 @@ export class LiveChecks extends LiveInput {
   }
 
   async cursorFollows(wanted, line) {
-    const query = 'document.getElementById("screen").style.cursor || "default"';
+    const query = '(document.getElementById("screen").style.cursor || "default")';
     const holds = await this.holds(`${query} === "${wanted}"`, 'the cursor');
     if (!holds) this.fail(`line ${line}: the canvas has the cursor ${await evaluate(this.session, query)}, expected ${wanted}`);
   }

@@ -5,7 +5,7 @@
 // Usage: node clock_test.mjs PROFILE ICD
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { evaluate, installClock, launch, until } from './browser.mjs';
+import { evaluate, installClock, launch, outerWait, until } from './browser.mjs';
 import { realFrame } from './stepped.mjs';
 
 const [profile, icd] = process.argv.slice(2);
@@ -41,7 +41,10 @@ const files = {
   '/worker.js': ['text/javascript', `${ordered}\nconst echo = new BroadcastChannel('echo');\necho.onmessage = () => echo.postMessage(0);\nself.onmessage = ({ data }) => self.postMessage((0, eval)(data) ?? null);`],
 };
 
+let asked;
+const late = new Promise((resolve) => { asked = resolve; });
 const server = createServer((request, response) => {
+  if (request.url === '/held') { asked(response); return; }
   const [type, body] = files[request.url] ?? ['text/plain', ''];
   response.writeHead(files[request.url] ? 200 : 404, { 'content-type': type }).end(body);
 });
@@ -53,6 +56,7 @@ await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().
 await until(session, 'self.ready ?? null', 'the page');
 const page = (expression) => evaluate(session, expression);
 const worker = (expression) => page(`self.ask(${JSON.stringify(expression)})`);
+const hung = setTimeout(() => { console.error(`FAIL clock: hung: unanswered: ${session.unanswered()}`); process.exit(1); }, outerWait);
 await clock.idle();
 
 // Whether the page has come to rest within so many questions while `begin` is under way, and that it does when that ends.
@@ -70,6 +74,15 @@ const restsDuring = (begin) => page(`(async () => {
 async function holdsTheTime() {
   assert.equal(await restsDuring(''), true, 'a page that does nothing rests within the turns that are counted');
   for (const [owner, name] of works) assert.equal(await restsDuring(`${owner}[${JSON.stringify(name)}]()`), false, `${owner}.${name} is under way, and the page is said to rest`);
+  await worker(`fetch('http://127.0.0.1:${server.address().port}/held'); 0`);
+  assert.equal(await page(`(async () => {
+    let calm = false;
+    self.rest = self.__juiClock.idle().then(() => { calm = true; });
+    for (let turns = 0; turns < ${turns} && !calm; turns++) await self.turn();
+    return calm;
+  })()`), false, 'a file of the worker is under way, and the page is said to rest');
+  (await late).end();
+  await page('self.rest');
   console.log(`ok   clock: the page does not rest while the browser works for it (${works.length} ways)`);
 }
 
@@ -134,6 +147,7 @@ try {
   console.error(`FAIL clock: ${error.stack}`);
   code = 1;
 }
+clearTimeout(hung);
 chrome.kill('SIGKILL');
 session.close();
 server.close();
