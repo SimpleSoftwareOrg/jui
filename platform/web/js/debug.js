@@ -9,6 +9,7 @@ const frameTries = 400;
 const frameWait = 5;
 const headerBytes = 16;
 const kindAt = 4;
+const [headSlot, tailSlot] = [0, 16]; // of the ring in main.js
 
 async function readTexture(state) {
   const { width, height } = state.gpu.context.canvas;
@@ -186,7 +187,11 @@ function watchPackages(state) {
   };
 }
 
+// Input that the page has sent and no frame has taken: until one does, the picture stands still and is not yet the answer to it.
+const untaken = ({ ringControl: ring, portQueue: queue }) => (ring ? Atomics.load(ring, headSlot) !== Atomics.load(ring, tailSlot) : queue.length > 0);
+
 function busy(state) {
+  if (untaken(state.inputReader)) return true;
   const packages = state.packages;
   if (!packages || packages.landed === undefined) return packages?.pending > 0;
   const settling = state.framesRun <= packages.landed || (state.framesRun === packages.landed + 1 && state.scheduled);
