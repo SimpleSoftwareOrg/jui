@@ -1,0 +1,11 @@
+{"scenario": {"title": "A tap shorter than a frame: the press and the lift are there when the page draws next, and it is a tap", "matrix": ["ant-light-comfortable"]}}
+{"viewport": [320, 200]}
+{"version": "1.0", "createSurface": {"surfaceId": "main", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "Column", "children": ["add", "pay"]}, {"id": "add", "component": "Button", "child": "add_words", "action": {"event": {"name": "add"}}}, {"id": "add_words", "component": "Text", "text": "Add"}, {"id": "pay", "component": "Button", "child": "pay_words", "action": {"event": {"name": "pay"}}}, {"id": "pay_words", "component": "Text", "text": "Pay"}]}}
+{"expect": {}}
+{"burst": [{"pointer": ["down", 20, 16], "time": 1000000}, {"pointer": ["up", 20, 16], "time": 1006000}]}
+{"expect": {"actions": [{"name": "add"}]}}
+{"burst": [{"pointer": ["down", 20, 56], "time": 3000000}, {"pointer": ["up", 20, 56], "time": 3009000}]}
+{"expect": {"actions": [{"name": "pay"}]}}
+{"tap": "add"}
+{"expect": {"actions": [{"name": "add"}]}}

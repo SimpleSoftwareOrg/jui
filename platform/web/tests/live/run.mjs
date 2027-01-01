@@ -5,10 +5,11 @@ import { motionOf, readScenario } from '../../../../tools/scenario/js/compile.mj
 import { liveFailures } from '../../../../tools/scenario/js/refusals.mjs';
 import { consoleEvents, consoleLines, evaluate, until, webgl } from '../browser.mjs';
 import { watchedPage } from '../rest.mjs';
-import { root, stage, offsite, sharedImageWarnings, webkit, browserName, touch } from './config.mjs';
+import { root, stage, offsite, sharedImageWarnings, webkit, browserName, touch, ownClock } from './config.mjs';
 import { summaryOf } from './report.mjs';
 import { nativeRun, timedSteps, planOf } from './native.mjs';
 import { Live } from './player.mjs';
+import { OwnTimeLive } from './own_time.mjs';
 import { checkRing, restHolds } from './ring.mjs';
 import { byFinger, playSteps } from './excuse.mjs';
 
@@ -51,13 +52,14 @@ export let running = null;
 const page = watchedPage(root, stage, 'scenario.html');
 
 // `excused`: the header says that this page fails here, and it is over at its first failing check.
-export async function runOne(session, server, path, excused = false) {
+export async function runOne(session, server, path, excused = false, { time = null, late } = {}) {
   const name = basename(path, '.jsonl');
   mkdirSync(join(stage, 'live', name), { recursive: true });
   const native = nativeRun(name, path);
   const steps = planOf(name, path);
-  const live = new Live(session, native, name);
+  const live = ownClock ? new OwnTimeLive(session, native, name, time) : new Live(session, native, name);
   running = live;
+  const before = session.calls?.() ?? 0;
   if (timedSteps(steps)) Object.assign(live, { timed: true, heldFrom: 0 });
   const header = readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
   live.motion = motionOf(header);
@@ -88,7 +90,9 @@ export async function runOne(session, server, path, excused = false) {
     Object.assign(live, { steps, path });
     await restHolds(live, await checkRing(live, server, name));
     liveFailures(await live.page('errors()'), header.refusedMessages).forEach((text) => live.fail(text));
+    live.lateHolds(late);
   }
+  const drawn = await live.page('drawn()');
   await live.quiet();
   if (live.failures.length) await picture(session, name);
   await live.release();
@@ -98,5 +102,5 @@ export async function runOne(session, server, path, excused = false) {
   const tolerated = webgl ? consoleEvents(session).filter((line) => sharedImageWarnings.test(line)).length : 0;
   if (live.failures.length) keep(name, modeOf(live.touch), live.failures, consoleEvents(session));
   session.events.length = 0;
-  return { ...summaryOf(live), tolerated };
+  return { ...summaryOf(live), tolerated, drawn, told: live.told, calls: (session.calls?.() ?? 0) - before };
 }

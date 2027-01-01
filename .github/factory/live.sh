@@ -8,7 +8,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 [ "$#" -gt 0 ] || { echo "usage: .github/factory/live.sh SCENARIO.jsonl..." >&2; exit 1; }
-unset LIVE_ALL LIVE_SHARD LIVE_RETRY LIVE_RENDER_MAIN LIVE_LAG LIVE_TOUCH JUI_WEBGL JUI_WEBKIT # the words of other passes
+unset LIVE_ALL LIVE_SHARD LIVE_RETRY LIVE_RENDER_MAIN LIVE_LAG LIVE_TOUCH LIVE_CLOCK LIVE_LATE JUI_WEBGL JUI_WEBKIT # the words of other passes
 root="$PWD" place="$PWD/buck-out/factory-live" run=platform/web/tests/run.sh passes=(mouse touch)
 shown() { echo "${1//[[:cntrl:]]/?}"; } # a file's name in one line
 files=()

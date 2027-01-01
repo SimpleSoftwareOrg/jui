@@ -1,13 +1,15 @@
 // The live player's own rules, without a browser (#1875): how a page is excused, where an excused one ends, which finger a line moves, and
-// what the check of the element that takes the keys waits for (#1917), and the steps of a burst and of raw records (#1163).
+// what the check of the element that takes the keys waits for (#1917), and the steps of a burst and of raw records (#1163). And the
+// player with the clock of the test: what its list says of a scenario, and when it asks again whether the page is at rest.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.argv[2];
-const { byFinger, excuseOf, playSteps, StillFails } = await import('./live/excuse.mjs');
+const { byFinger, excuseOf, ownRules, playSteps, StillFails } = await import('./live/excuse.mjs');
 const { Fingers } = await import('./live/fingers.mjs');
 const { Live } = await import('./live/player.mjs');
+const { HeldFiles, OwnTimeLive } = await import('./live/own_time.mjs');
 
 const mouse = { webkit: false, webgl: false, touch: false };
 const passes = { mouse, touch: { ...mouse, touch: true }, webgl: { ...mouse, webgl: true }, webglTouch: { ...mouse, webgl: true, touch: true }, webkit: { webkit: true, webgl: false, touch: true } };
@@ -45,6 +47,67 @@ const thrown = new Live(null, null, 'planted');
 await assert.rejects(playSteps(Object.assign(thrown, { excused: true, step: async () => { throw new Error('hung'); } }), [1], async () => {}), /^Error: hung$/);
 assert.ok(new StillFails('x') instanceof Error);
 console.log('ok   an excused page ends at its first failing check, any other one plays to its end');
+
+const ruled = 'some/page\ttouch\tfails\tthe reason\nsome/page\tmouse,touch\tlate 2 by 30\tit waits\n';
+assert.deepEqual(ownRules(ruled, 'some/page', true), { excuse: { why: 'the reason', sometimes: false, name: 'this line', from: 'live/own_time.tsv' }, late: { count: 2, by: 30 } });
+assert.deepEqual([ownRules(ruled, 'some/page', false), ownRules(ruled, 'some/other', true)], [{ excuse: undefined, late: { count: 2, by: 30 } }, { excuse: undefined, late: { count: 0, by: 0 } }]);
+const rows = readFileSync(new URL('./live/own_time.tsv', import.meta.url), 'utf8').split('\n').filter((line) => line && !line.startsWith('#')).map((line) => line.split('\t'));
+for (const row of rows) {
+  const [name, by, what, why, more] = row;
+  assert.ok(existsSync(join(root, 'scenarios', `${name}.jsonl`)), `own_time.tsv: no scenario ${name}`);
+  assert.ok(/^(mouse|touch|mouse,touch)$/.test(by) && /^(fails|late [1-9]\d* by [1-9]\d*)$/.test(what) && why && more === undefined, `own_time.tsv: ${row}`);
+}
+const names = rows.flatMap(([name, by, what]) => by.split(',').map((each) => `${name} ${each} ${what.split(' ')[0]}`));
+assert.equal(new Set(names).size, names.length, 'own_time.tsv says one thing once');
+
+// A page that is asked whether it rests: after a look at it, after a file, after something was done to it, and with a picture undrawn.
+let [calls, asked, page] = [0, 0, { now: 5, pendingRaf: 0, undrawn: 0, timers: [{ due: 9 }], workers: [] }];
+const requested = { moves: 0, heard: async () => {}, knows: () => true, addresses: () => [] };
+const files = { now: null, endsPage() {}, next: () => Infinity };
+const clock = { idle: async () => { calls += 1; asked += 1; return page; } };
+const resting = new OwnTimeLive({ calls: () => calls }, null, 'planted', { clock, sent: requested, files });
+const rests = async (times, why) => {
+  const { next } = await resting.calm();
+  assert.deepEqual([asked, next], [times, 9], why);
+};
+await rests(1, 'the first time');
+await resting.looks(async () => { calls += 1; });
+await rests(1, 'what only looked changed nothing');
+requested.moves += 1;
+await rests(2, 'a file came');
+calls += 1;
+await rests(3, 'something was done to the page');
+assert.deepEqual(resting.failures, []);
+for (const [pendingRaf, failures] of [[1, 0], [0, 1], [0, 1]]) {
+  page = { ...page, undrawn: 1, pendingRaf };
+  calls += 1;
+  await resting.calm();
+  assert.equal(resting.failures.length, failures, 'a picture is told once, when no frame was asked for');
+}
+// The browser tells of a request before the server has it: the page is asked again when the server holds the file, and the file's time is known.
+const server = {};
+const slow = new HeldFiles(server, 100);
+const waiting = new OwnTimeLive({ calls: () => calls }, null, 'planted', { clock: { idle: async () => ({ ...page, undrawn: 0 }) }, sent: { ...requested, addresses: () => ['/file'] }, files: slow });
+slow.now = 5;
+let rested = null;
+const rest = waiting.calm().then((state) => { rested = state; });
+for (let turns = 0; turns < 20; turns++) await null;
+assert.equal(rested, null, 'a page does not rest while a file is on its way to the server');
+server.before('/file');
+await rest;
+assert.equal(rested.next, 9);
+page = { ...page, timers: [] };
+waiting.rest = null;
+assert.equal((await waiting.calm()).next, 105, 'the file comes after its time');
+
+Object.assign(resting.told, { late: 2, latest: 30 });
+resting.lateHolds({ count: 2, by: 30 });
+assert.equal(resting.failures.length, 1);
+resting.lateHolds({ count: 1, by: 30 });
+resting.lateHolds({ count: 2, by: 29 });
+assert.equal(resting.failures.length, 3);
+assert.match(resting.failures[1], /2 answers came after their time/);
+console.log('ok   by the clock of the test: the list of scenarios, when the page is asked again, a picture that nobody draws, answers that are late');
 
 const fingers = new Fingers();
 const sent = (type, x, y) => fingers.send(type, x, y).map((event) => `${event.type} ${event.touchPoints.map((point) => `${point.id}@${point.x},${point.y}`).join(' ')}`.trim());

@@ -32,7 +32,8 @@ function bundledSwiftshader() {
   return icd;
 }
 
-// `cacheable` answers as a static host does (GitHub Pages: ten minutes), where the default makes every load fetch anew.
+// `cacheable` answers as a static host does (GitHub Pages: ten minutes), where the default makes every load fetch anew
+// but for the files named by their content, which a browser keeps; `server.fresh`: those too.
 // `tls` ({ key, cert }) serves HTTPS with HTTP/2, as a static host does: HTTP/1.1 holds a browser to six requests at once. A test may set
 // server.absent (what answers 404) and server.before (awaited before a file is answered: a promise holds it back).
 export function serve(root, { cacheable = false, tls = null } = {}) {
@@ -56,7 +57,7 @@ export function serve(root, { cacheable = false, tls = null } = {}) {
     try {
       await server.before?.(url);
       const body = await readFile(path);
-      response.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'cache-control': /\.[0-9a-f]{12}\.wasm$/.test(path) ? 'public, max-age=31536000, immutable' : cacheable ? 'max-age=600' : 'no-store',
+      response.writeHead(200, { 'content-type': types[extname(path)] || 'application/octet-stream', 'cache-control': !server.fresh && /\.[0-9a-f]{12}\.wasm$/.test(path) ? 'public, max-age=31536000, immutable' : cacheable ? 'max-age=600' : 'no-store',
         ...(isolated ? isolation : {}) });
       response.end(body);
     } catch (error) {
@@ -133,7 +134,7 @@ function connect(url) {
     for (const waiter of waiters.splice(0)) clearTimeout(waiter.timer);
     socket.close();
   };
-  return new Promise((resolve) => { socket.onopen = () => resolve({ send, events, listeners, unanswered, waitEvent, close }); });
+  return new Promise((resolve) => { socket.onopen = () => resolve({ send, events, listeners, unanswered, waitEvent, close, calls: () => next - 1 }); });
 }
 
 async function startChrome(profile, env, flags) {
@@ -409,6 +410,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       }
     };
     const listTimers = () => [...timers.values()].map((entry) => ({ from: workerId, due: entry.due, delay: entry.delay, repeat: entry.every !== null }));
+    let undrawn = 0; // pictures that the graphics have since the last time something was drawn
     const localState = () => {
       const ringPending = hasPendingRing();
       if (pendingAsync === 0 && inRaf === 0 && !ringPending) flushGl();
@@ -423,6 +425,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         inRaf,
         ringPending,
         pendingRaf: rafCallbacks.size,
+        undrawn,
         timers: listTimers(),
       };
     };
@@ -490,6 +493,7 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
         sentToWorker: new Map(sentToWorker),
         handledFromWorker: new Map(handledFromWorker),
         pendingRaf: rafCallbacks.size,
+        undrawn,
         timers: listTimers(),
       };
       return { pageState, workerStates };
@@ -531,14 +535,15 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       return true;
     };
     const summaryOf = ({ pageState, workerStates }) => {
-      let pendingRaf = pageState.pendingRaf;
+      let { pendingRaf, undrawn: pictures } = pageState;
       const allTimers = [...pageState.timers];
       for (const id of pageState.liveIds) {
         const state = workerStates.get(id);
         pendingRaf += state.pendingRaf;
+        pictures += state.undrawn;
         allTimers.push(...state.timers);
       }
-      return { now, pendingRaf, timers: allTimers, timerFires: pageState.timerFires, workers: [...workerUrls.values()] };
+      return { now, pendingRaf, undrawn: pictures, timers: allTimers, timerFires: pageState.timerFires, workers: [...workerUrls.values()] };
     };
     const waitIdle = async () => {
       let prev = null;
@@ -840,6 +845,18 @@ function clockSource(channelName, origin, initialNow, assignedId, ownFrames, a11
       countWork(self.SubtleCrypto?.prototype, 'digest');
       countWork(self.OffscreenCanvas?.prototype, 'convertToBlob');
       countWork(self.GPUBuffer?.prototype, 'mapAsync');
+      const counts = (owner, name, next) => {
+        const real = owner?.[name];
+        if (!real) return;
+        owner[name] = function (...args) {
+          undrawn = next(args);
+          return real.apply(this, args);
+        };
+      };
+      counts(self.GPUQueue?.prototype, 'copyExternalImageToTexture', () => undrawn + 1);
+      counts(self.WebGL2RenderingContext?.prototype, 'texSubImage2D', (args) => undrawn + (args.at(-1) instanceof ImageBitmap ? 1 : 0));
+      counts(self.GPUQueue?.prototype, 'submit', () => 0);
+      counts(self.WebGL2RenderingContext?.prototype, 'drawArraysInstanced', () => 0);
     }
     // Who reads the clock past the page's own `performance.now` (js/debug.js) has the time of the test too.
     self.Performance.prototype.now = () => now - born;

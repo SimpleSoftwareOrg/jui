@@ -72,6 +72,8 @@ export class Live extends LiveChecks {
     await this.page('hold(null)');
   }
 
+  lateHolds() {}
+
   quiet() {
     return this.page('quiet()');
   }

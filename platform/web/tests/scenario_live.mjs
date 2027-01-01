@@ -51,22 +51,28 @@
 // scenario that has not ended after LIVE_LIMIT seconds (300) fails with the line it was at, and the next one gets a new browser.
 // After its last line each live scenario must come to rest in the browser too (rest.mjs, #1089): no animation frame and no timer waits in the
 // page or a worker, and a second look finds nothing drawn and no message sent since. The last lines say how many were judged.
+// LIVE_CLOCK=test: the page's time is the test's and waits for nothing (live/own_time.mjs); live/own_time.tsv names what fails or is late there.
+// LIVE_LATE=MS: with it each file that the page asks for comes that much later.
 // Usage: RING_CHECK=... node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
-import { appendFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { readScenario } from '../../../tools/scenario/js/compile.mjs';
 import { consoleEvents, launch, serve, webgl } from './browser.mjs';
 import { launchWebkit, Unsupported } from './webkit.mjs';
 import { stagedFontFailures, webFontGap } from './font_gap.mjs';
-import { root, stage, profile, icd, paths, stubOpen, nothingDrawnRuns, NothingDrawn, webkit, browserName, touch, scenarioLimit, core } from './live/config.mjs';
+import { root, stage, profile, icd, paths, stubOpen, nothingDrawnRuns, NothingDrawn, webkit, browserName, touch, scenarioLimit, core, ownClock } from './live/config.mjs';
 import { coreFiles } from './live/core_file.mjs';
 import { modeLabel, summaryOf, failureLine } from './live/report.mjs';
 import { Live } from './live/player.mjs';
-import { excuseOf } from './live/excuse.mjs';
+import { byFinger, excuseOf, ownRules } from './live/excuse.mjs';
+import { ownTime } from './live/own_time.mjs';
 import { failedRoot, picture, keep, modeOf, running, runOne } from './live/run.mjs';
 
 const headerOf = (path) => readScenario(path).find((entry) => entry.value.scenario)?.value.scenario ?? {};
+
+const nameOf = (path) => relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, '');
+const ownList = ownClock ? readFileSync(new URL('./live/own_time.tsv', import.meta.url), 'utf8') : '';
 
 async function within(limit, name, run) {
   let timer;
@@ -91,11 +97,12 @@ async function main() {
   const open = async () => {
     const browser = await (webkit ? launchWebkit() : launch(profile, icd));
     await browser.session.send('Page.addScriptToEvaluateOnNewDocument', { source: stubOpen });
-    return browser;
+    return { ...browser, time: ownClock ? await ownTime(browser.session, server) : null };
   };
-  let { chrome, session } = await open();
+  let { chrome, session, time } = await open();
   let known = 0;
   const varying = { passed: 0, failed: 0 };
+  const late = { count: 0, latest: 0, scenarios: 0 };
   let failed = fontFailures.length;
   let ran = 0;
   let taken = 0;
@@ -118,10 +125,10 @@ async function main() {
   const flaky = [];
   try {
     // One run of one scenario in a new page; a hung one leaves a new browser behind.
-    const play = async (path, excused = false) => {
+    const play = async (path, excused, mostLate) => {
       let outcome;
       try {
-        outcome = await within(scenarioLimit, basename(path, '.jsonl'), runOne(session, server, path, excused));
+        outcome = await within(scenarioLimit, basename(path, '.jsonl'), runOne(session, server, path, excused, { time, late: mostLate }));
       } catch (error) {
         const hung = Boolean(error.hung);
         const nothing = error instanceof NothingDrawn;
@@ -139,7 +146,7 @@ async function main() {
         if (hung) {
           chrome.kill('SIGKILL');
           await sleep(1000);
-          ({ chrome, session } = await open());
+          ({ chrome, session, time } = await open());
         }
       }
       return outcome;
@@ -153,10 +160,11 @@ async function main() {
         console.log(`left out: live scenario ${basename(path, '.jsonl')} by touch, a page of the mouse ("pointer": "mouse")`);
         continue;
       }
-      const excuse = excuseOf(headerOf(path), { webkit, webgl, touch });
+      const own = ownRules(ownList, nameOf(path), byFinger(headerOf(path), touch));
+      const excuse = excuseOf(headerOf(path), { webkit, webgl, touch }) ?? own.excuse;
       const sometimes = excuse?.sometimes === true;
       const started = Date.now();
-      let outcome = await play(path, excuse !== undefined && !sometimes);
+      let outcome = await play(path, excuse !== undefined && !sometimes, own.late);
       let once = null;
       // A run that fails by chance must not turn the job red: it is played twice more, and red when either of them fails. What
       // passed both is named in the job summary and its first failure kept. A hang is red at once.
@@ -167,18 +175,19 @@ async function main() {
         const aside = `${kept}-first`;
         rmSync(aside, { recursive: true, force: true });
         if (existsSync(kept)) renameSync(kept, aside);
-        const reruns = [await play(path), await play(path)];
+        const reruns = [await play(path, false, own.late), await play(path, false, own.late)];
         const bad = reruns.find((run) => run.failures.length);
         outcome = bad ?? reruns[1];
         if (!bad) once = first;
         // for the nightly, which repeats what is listed (flaky.sh)
-        const listed = relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, '');
         const browser = webkit ? 'webkit' : webgl ? 'webgl' : 'chrome';
         const wrong = /digest ([0-9a-f]{16}), native/.exec(first.failures[0])?.[1] ?? '-';
-        if (!bad) appendFileSync(join(dirname(failedRoot), 'flaky.tsv'), `${listed}\t${browser}\t${process.env.LIVE_TOUCH ? 1 : 0}\t${wrong}\n`);
+        if (!bad && !ownClock) appendFileSync(join(dirname(failedRoot), 'flaky.tsv'), `${nameOf(path)}\t${browser}\t${process.env.LIVE_TOUCH ? 1 : 0}\t${wrong}\n`);
       }
+      // the work of a run, the same on every machine when the clock is the test's
+      if (outcome.calls) console.log(`work: ${nameOf(path)} ${outcome.calls} calls, ${outcome.drawn} frames drawn${outcome.told ? ` ${JSON.stringify(outcome.told)}` : ''}`);
       // what the shards are dealt out by (live_seconds.tsv)
-      console.log(`time: ${relative(join(root, 'scenarios'), path).replace(/\.jsonl$/, '')} ${((Date.now() - started) / 1000).toFixed(1)} s`);
+      console.log(`time: ${nameOf(path)} ${((Date.now() - started) / 1000).toFixed(1)} s`);
       if (outcome.skipped) {
         console.log(`skip live scenario ${outcome.name} in ${browserName}: ${outcome.skipped}`);
         continue;
@@ -186,6 +195,11 @@ async function main() {
       ran += 1;
       rested += outcome.rested ? 1 : 0;
       cores += outcome.coreSeen ? 1 : 0;
+      if (excuse === undefined && outcome.told?.late) {
+        late.count += outcome.told.late;
+        late.scenarios += 1;
+        late.latest = Math.max(late.latest, outcome.told.latest);
+      }
       const { hung = false, thrown = false } = outcome;
       // No line excuses a hang. A `sometimes:` line excuses a difference only: a run that throws is red.
       const broke = hung || (sometimes && thrown);
@@ -199,7 +213,7 @@ async function main() {
       if (broke) console.log(`${summary.replace(/^ok  /, 'FAIL')}, mode ${modeLabel(outcome.touch)}, ${failedAt}`);
       else if (sometimes) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, fails sometimes (${excuse.why}); ${still ? `failed this time, ${failedAt}` : 'passed this time'}`);
       else if (still) console.log(`ok   live scenario ${outcome.name} in ${browserName}: excluded, still fails (${excuse.why}); ${failedAt}`);
-      else if (excuse !== undefined) console.log(`FAIL live scenario ${outcome.name} in ${browserName} passes now: take ${excuse.name} out of the notLive in its header (${excuse.why})`);
+      else if (excuse !== undefined) console.log(`FAIL live scenario ${outcome.name} in ${browserName} passes now: take ${excuse.name} out of ${excuse.from ?? 'the notLive in its header'} (${excuse.why})`);
       else console.log(outcome.failures.length ? `${summary}, mode ${modeLabel(outcome.touch)}, ${failedAt}` : summary);
       if (outcome.tolerated) console.log(`  note: ${outcome.tolerated} Chrome shared-image warnings tolerated`);
       for (const failure of still ? outcome.failures.slice(0, 1) : outcome.failures) console.log(`  ${still ? 'excluded: ' : ''}${failure}`);
@@ -220,10 +234,11 @@ async function main() {
   }
   console.log(`core file: ${coreFiles[core]} (${core}), which ${cores} of the ${ran} that ran were seen to have`);
   console.log(`at rest: ${rested} of the ${ran} that ran were judged after their last line`);
-  console.log(`live scenarios: ${ran} of ${queue ? taken : paths.length} ran in ${browserName}, ${known} of them excluded by their notLive and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed; ${mice} pages of the mouse left out`);
+  console.log(`live scenarios: ${ran} of ${queue ? taken : paths.length} ran in ${browserName}, ${known} of them excluded by their notLive${ownClock ? ' or own_time.tsv' : ''} and still failing; of the ones that fail sometimes, ${varying.passed} passed and ${varying.failed} failed; ${mice} pages of the mouse left out`);
   // a player that came when the others had taken everything ran nothing, and that is no failure
   const none = !ran && !mice && (!queue || taken > 0);
   if (none) console.log('FAIL live scenarios: none ran');
+  if (ownClock) summarize(`live scenarios by the clock of the test${touch ? ' by touch' : ''}: ${late.count} answers late in ${late.scenarios} of ${ran}, the latest by ${late.latest.toFixed(1)} ms`, []);
   summarize(`live scenarios in ${browserName}${process.env.LIVE_TOUCH ? ' by touch' : ''}${webgl ? ' on WebGL2' : ''}: ${flaky.length} of ${ran} failed once and passed twice after`, flaky);
   process.exit(failed || none ? 1 : 0);
 }

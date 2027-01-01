@@ -1,0 +1,19 @@
+# What the live player with the clock of the test (own_time.mjs) knows of single scenarios. SCENARIO, by what it is played (mouse,touch), WHAT, WHY.
+# fails: the page shows something else than the native runner; it is played, must still fail, and is red once it passes.
+# late N by MS: so many answers may come after their time, by so many ms at most, when the page itself waits. One more or a later one is red, and in
+# any other scenario the first one is.
+packages/cart_hold	touch	fails	a finger that stays on the minus after a key: the page's own message takes the keyboard's ring away, native keeps it
+packages/cart_hold_list	touch	fails	the same as cart_hold
+packages/cart_hold_min	touch	fails	the same as cart_hold
+packages/overlay_tooltip_mouse	mouse	fails	a button held for 700 ms without a move before it: the page's own message brings the tooltip, native has none
+packages/press_late_frame	mouse,touch	fails	means a page that hangs while a finger is down, and says so only for the lift; this page is never busy there
+basic/textedit_pointer	touch	fails	a finger that stays on the field being edited is the browser's: it selects the word, the core hears of no long press (#290)
+basic/touch_field	touch	fails	the same as textedit_pointer
+basic/touch_first_long_press	touch	fails	the same as textedit_pointer
+packages/late_line_goes	mouse,touch	late 1 by 217	the first picture waits up to 200 ms for a package (js/render_host.js)
+packages/nav_rail_late	mouse,touch	late 1 by 217	the same wait for a package
+packages/package_hint	mouse,touch	late 1 by 217	the same wait for a package
+packages/package_loading	mouse,touch	late 1 by 217	the same wait for a package
+packages/bar_across	touch	late 1 by 65	the accessibility mirror waits a moment after a finger has moved the page (js/a11y.js)
+packages/form_long_lists	touch	late 1 by 65	the same wait of the mirror
+packages/form_range_grey_day	touch	late 1 by 65	the same wait of the mirror

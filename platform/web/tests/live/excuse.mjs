@@ -16,6 +16,15 @@ export function excuseOf(header, { webkit, webgl, touch }) {
   return undefined;
 }
 
+// What own_time.tsv says of a scenario that is played by the clock of the test: the reason why it fails there, and how many answers may be late, by how many ms.
+export function ownRules(text, scenario, finger) {
+  const rows = text.split('\n').filter((line) => line && !line.startsWith('#')).map((line) => line.split('\t'));
+  const mine = rows.filter(([name, by]) => name === scenario && by.split(',').includes(finger ? 'touch' : 'mouse'));
+  const fails = mine.find(([, , what]) => what === 'fails');
+  const [, count, by] = mine.map(([, , what]) => /^late (\d+) by (\d+)$/.exec(what)).find(Boolean) ?? [0, 0, 0];
+  return { excuse: fails && { why: fails[3], sometimes: false, name: 'this line', from: 'live/own_time.tsv' }, late: { count: Number(count), by: Number(by) } };
+}
+
 // An excused page has shown that it still fails: only its first failing check is told, so nothing after it is waited for.
 export class StillFails extends Error {}
 

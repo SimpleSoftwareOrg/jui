@@ -23,6 +23,10 @@ export const tapSequence = 0x7fffffff;
 export const offsite = /https?:\/\/(?!127\.0\.0\.1[:/])/;
 export const sharedImageWarnings = /GL_INVALID_OPERATION: (invalid mailbox name\.|texture is not a shared image|glCopySubTextureCHROMIUM: The destination level of the destination texture must be defined\.)$/;
 export const ring = { magic: 0x5249554a, headerBytes: 224, fontsAt: 152, fontSlots: 8, droppedAt: 220, frame: 3 };
+// The page's clock, frames and timers are the test's (own_time.mjs), not the browser's.
+export const ownClock = process.env.LIVE_CLOCK === 'test';
+// So many ms of that time a file takes that the page asks for once it is there: a package, a picture, signs. 0: they come at once.
+export const fileMs = ownClock ? Number(process.env.LIVE_LATE || 0) : 0;
 export const settleWait = 2000;
 export const digestWait = 5000;
 export const nothingDrawn = 'cbf29ce484222325';
