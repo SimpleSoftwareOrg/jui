@@ -1,18 +1,17 @@
 #!/usr/bin/env bash
 # tools/catalog/tests/gen_test.sh [A2UI_DIR]: each package catalog catalogs/<name>/catalog.json has its checked-in table
-# protocol/catalogs/<name>.c, as tools/catalog/gen.py makes it with the package layout of tools/packages/catalog.sh, with that file's
-# hash, its property slots those of packages/<name>/src/catalog.h (slots.py), listed in protocol/catalogs/known.c, and no table is
+# protocol/catalogs/<name>.c, as tools/catalog/gen.sh makes it with the package layout of tools/packages/catalog.sh, with that file's
+# hash, its property slots those of packages/<name>/src/catalog.h (slots_ok), listed in protocol/catalogs/known.c, and no table is
 # left without its catalog; a small catalog gives the expected tables, Child-typed locations and hash; leaf $defs give
-# their bounds and member rows, and a constraint below a property's members stops gen.py. With A2UI_DIR, an
-# a2ui checkout (at the commit of conformance/a2ui.version), also the checked-in protocol/catalogs/basic.c is what gen.py makes of its
-# basic catalog, with that file's hash. catalogs/names.tsv is what names.sh makes of the catalogs, and names_test.sh holds. Also runs tools/agent_index/tests/agent_index_test.py. PYTHON overrides python3. Exit 0: all hold; 1: one failed (printed); 2: usage.
+# their bounds and member rows, and a constraint below a property's members stops gen.sh. With A2UI_DIR, an
+# a2ui checkout (at the commit of conformance/a2ui.version), also the checked-in protocol/catalogs/basic.c is what gen.sh makes of its
+# basic catalog, with that file's hash. catalogs/names.tsv is what names.sh makes of the catalogs, and names_test.sh holds. Also runs tools/agent_index/tests/agent_index_test.sh. Exit 0: all hold; 1: one failed (printed); 2: usage.
 set -euo pipefail
 export LC_ALL=C
 [ $# -le 1 ] || { echo "usage: gen_test.sh [A2UI_DIR]" >&2; exit 2; }
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(git -C "$here" rev-parse --show-toplevel)"
-python="${PYTHON:-python3}"
-gen="$root/tools/catalog/gen.py"
+gen="$root/tools/catalog/gen.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 failures=0
@@ -36,17 +35,32 @@ extensions_ok() { # extensions_ok BASIC_C EXTENSIONS_JSON FUNCTIONS_JSON
   [ -n "$listed" ] && [ "$listed" = "$wanted" ]
 }
 
-current() { # current SCHEMA NAME [LAYOUT]: protocol/catalogs/NAME.c is what gen.py makes of SCHEMA (with LAYOUT), with SCHEMA's hash
+current() { # current SCHEMA NAME [LAYOUT]: protocol/catalogs/NAME.c is what gen.sh makes of SCHEMA (with LAYOUT), with SCHEMA's hash
   local table="$root/protocol/catalogs/$2.c" hash
-  "$python" -I "$gen" "$1" "$work/$2.c" "$2" ${3:+"$3"} > "$work/$2.txt" || { fail "the $2 catalog does not generate"; return; }
+  "$gen" "$1" "$work/$2.c" "$2" ${3:+"$3"} > "$work/$2.txt" || { fail "the $2 catalog does not generate"; return; }
   local schema="${1#"$root/"}" layout=""
   [ -z "${3:-}" ] || layout=" <(tools/packages/catalog.sh json $schema)"
   cmp -s "$work/$2.c" "$table" ||
-    fail "protocol/catalogs/$2.c is stale or missing: run python3 -I tools/catalog/gen.py $schema protocol/catalogs/$2.c $2$layout (the catalog lane may, in the pull request that edits the schema)"
+    fail "protocol/catalogs/$2.c is stale or missing: run tools/catalog/gen.sh $schema protocol/catalogs/$2.c $2$layout (the catalog lane may, in the pull request that edits the schema)"
   hash="$(digest "$1")"
   tr -d ' 
 ' < "$table" 2> /dev/null | grep -qE "(protocol_catalog_$2_locations|NULL),0x${hash}u," || fail "protocol/catalogs/$2.c does not carry the hash of its catalog, $hash"
   echo "$2: $(sed 's/^[^:]*: //' "$work/$2.txt")" >> "$work/summary"
+}
+
+slots_ok() { # slots_ok SCHEMA LAYOUT HEADER NAME: the property slots of the tables are those of the package's C header, weight is 7, every other one has none
+  jq -rn -L "$root/tools/catalog" --slurpfile schema "$1" --slurpfile layout "$2" --rawfile header "$3" --arg name "$4" '
+    include "gen";
+    def snake: gsub("(?<low>[a-z0-9])(?<high>[A-Z])"; "\(.low)_\(.high)") | ascii_downcase;
+    ($header / "\n" | map({(gsub("^\\s+|\\s+$"; "")): true}) | add) as $lines
+    | [$schema[0] | catalog_tables(null; null; ""; $layout[0]).types[] | .name as $type | [[.properties[][0]], .slots] | transpose[] | {type: $type, name: .[0], slot: .[1]}] as $all
+    | [$all[] | select(.name != "weight" and .slot != slot_none)] as $slotted
+    | [$layout[0].components[].properties[] | select(.name != "weight")] as $listed
+    | ($all[] | select(.name == "weight" and .slot != weight_slot) | "\(.type).weight has slot \(.slot)"),
+      ($slotted[] | select($lines["\($name)_\(.type | snake)_\(.name | snake) = \(.slot),"] | not) | "\(.type).\(.name): slot \(.slot) is not in the header"),
+      (select(($slotted | length) != ($listed | length)) | "\($slotted | length) slotted properties, the layout has \($listed | length)")' > "$work/slots" || return 1
+  sed 's/^/slots: /' "$work/slots" >&2
+  [ ! -s "$work/slots" ]
 }
 
 : > "$work/summary"
@@ -56,7 +70,7 @@ for schema in "$root"/catalogs/*/catalog.json; do
   current "$schema" "$name" "$work/$name.layout"
   header="$root/packages/$name/src/catalog.h"
   if [ -f "$header" ]; then
-    "$python" -I "$here/slots.py" "$gen" "$schema" "$work/$name.layout" "$header" "$name" || fail "the $name slots are not those of packages/$name/src/catalog.h"
+    slots_ok "$schema" "$work/$name.layout" "$header" "$name" || fail "the $name slots are not those of packages/$name/src/catalog.h"
   fi
   grep -qF "&protocol_catalog_$name" "$root/protocol/catalogs/known.c" || fail "protocol/catalogs/known.c does not list protocol_catalog_$name: add &protocol_catalog_$name to protocol_catalog_known"
 done
@@ -110,7 +124,7 @@ cat > "$work/small.json" <<'JSON'
   }
 }
 JSON
-"$python" -I "$gen" "$work/small.json" "$work/small.c" small > "$work/small.txt" || fail "a small catalog does not generate"
+"$gen" "$work/small.json" "$work/small.c" small > "$work/small.txt" || fail "a small catalog does not generate"
 grep -q ": 2 components, 1 functions, hash $(digest "$work/small.json"), " "$work/small.txt" ||
   fail "the small catalog does not count two components and one function, or its hash is not that of its bytes"
 grep -q '"Note" "\\000"' "$work/small.c" || fail "the small catalog does not name Note"
@@ -128,20 +142,20 @@ cat > "$work/bound.json" <<'JSON'
   "selection": {"$ref": "common_types.json#/$defs/DataBinding"},
   "either": {"oneOf": [{"type": "array"}, {"$ref": "common_types.json#/$defs/DataBinding"}]}}}}}
 JSON
-"$python" -I "$gen" "$work/bound.json" "$work/bound.c" bound > /dev/null || fail "a catalog with a DataBinding property does not generate"
+"$gen" "$work/bound.json" "$work/bound.c" bound > /dev/null || fail "a catalog with a DataBinding property does not generate"
 grep -q 'protocol_catalog_bound_properties\[\] = {{[0-9]*, catalog_kind_binding, 0, 0, 0, 0}, {[0-9]*, catalog_kind_any, 0, 0, 0, 1}};' "$work/bound.c" ||
   fail "a DataBinding property is not of kind binding, or a DataBinding branch of a union is not widened"
 if grep -q '_extensions\[\]' "$work/bound.c"; then fail "a catalog other than basic lists the Basic extensions"; fi
 jq '.components |= (to_entries | .[0].value.metadata.extensions.juiSizeHint = {"height": 48} | from_entries)' \
   "$root/catalogs/nav/catalog.json" > "$work/hinted.json"
-"$python" -I "$gen" "$work/hinted.json" "$work/hinted.c" hinted <("$root/tools/packages/catalog.sh" json "$work/hinted.json") > /dev/null ||
+"$gen" "$work/hinted.json" "$work/hinted.c" hinted <("$root/tools/packages/catalog.sh" json "$work/hinted.json") > /dev/null ||
   fail "a catalog with a juiSizeHint does not generate"
 grep -q 'protocol_catalog_hinted_size_hints\[\] = {0, 48, 0, 0' "$work/hinted.c" || fail "the first component's juiSizeHint is not 0 wide and 48 high"
 if grep -q 'size_hints' "$work/small.c"; then fail "a catalog without a juiSizeHint has size hints"; fi
 if grep -q '_defaults' "$work/small.c"; then fail "a catalog without argument defaults has a defaults table"; fi
 if grep -q '_type_metadata' "$work/small.c"; then fail "a catalog without component metadata has a metadata table"; fi
 jq '.components.Deck.metadata = {"extensions": {"com_example_trace": 1}}' "$work/small.json" > "$work/meta.json"
-"$python" -I "$gen" "$work/meta.json" "$work/meta.c" meta > /dev/null || fail "a catalog with component metadata does not generate"
+"$gen" "$work/meta.json" "$work/meta.c" meta > /dev/null || fail "a catalog with component metadata does not generate"
 grep -q 'protocol_catalog_meta_type_metadata\[\] = {0, [1-9][0-9]*};' "$work/meta.c" &&
   grep -qF '"{\"extensions\":{\"com_example_trace\":1}}" "\000"' "$work/meta.c" || fail "Deck does not carry its metadata"
 cat > "$work/quote.json" <<'JSON'
@@ -149,7 +163,7 @@ cat > "$work/quote.json" <<'JSON'
   "args": {"type": "object", "properties": {"symbol": {"type": "string"}, "currency": {"type": "string", "default": "USD"},
   "options": {"type": "object", "properties": {"extendedHours": {"type": "boolean", "default": false}}}}}}}}}
 JSON
-"$python" -I "$gen" "$work/quote.json" "$work/quote.c" quote > /dev/null || fail "a catalog with argument defaults does not generate"
+"$gen" "$work/quote.json" "$work/quote.c" quote > /dev/null || fail "a catalog with argument defaults does not generate"
 grep -q 'protocol_catalog_quote_properties\[\] = {{[0-9]*, catalog_kind_string, 0, 0, 0, [0-9]*}, {[0-9]*, catalog_kind_string, 0, 0, 0, [0-9]*},' "$work/quote.c" &&
   grep -q '{[0-9]*, catalog_kind_object, 0, 3, 1, [0-9]*}, {[0-9]*, catalog_kind_any, 0, 0, 0, 255}};' "$work/quote.c" ||
   fail "options does not link its one member row after the arguments"
@@ -157,7 +171,7 @@ grep -q 'protocol_catalog_quote_defaults\[\] = {0, [1-9][0-9]*, 0, [1-9][0-9]*};
   grep -q '"false" "\\000"' "$work/quote.c" || fail "currency and options.extendedHours do not carry their defaults"
 jq '.functions.quote.properties.args.properties.options.properties.extendedHours = {"type": "object", "properties": {"deep": {"default": 1}}}' \
   "$work/quote.json" > "$work/deep.json"
-if "$python" -I "$gen" "$work/deep.json" "$work/deep.c" deep > /dev/null 2>&1; then fail "a default below an argument's members is accepted"; fi
+if "$gen" "$work/deep.json" "$work/deep.c" deep > /dev/null 2>&1; then fail "a default below an argument's members is accepted"; fi
 if grep -q '_bounds' "$work/small.c" || ! tr -d ' \n' < "$work/small.c" | grep -qF 'NULL,NULL,NULL,NULL,0};'; then
   fail "a catalog without minimum or maximum has a bounds table"
 fi
@@ -170,7 +184,7 @@ cat > "$work/leaf.json" <<'JSON'
     "Composite": {"type": "object", "allOf": [{"$ref": "#/$defs/Option"}, {"properties": {"disabled": {"type": "boolean"}}}],
       "unevaluatedProperties": false}}}
 JSON
-"$python" -I "$gen" "$work/leaf.json" "$work/leaf.c" leaf > /dev/null || fail "a catalog with leaf \$defs does not generate"
+"$gen" "$work/leaf.json" "$work/leaf.c" leaf > /dev/null || fail "a catalog with leaf \$defs does not generate"
 grep -q 'protocol_catalog_leaf_bounds\[\] = {{0, 11, 1.0, 10.0}};' "$work/leaf.c" &&
   tr -d ' \n' < "$work/leaf.c" | grep -qF 'protocol_catalog_leaf_bounds,1};' ||
   fail "weight does not carry its minimum 1 and exclusive maximum 10 in the bounds table"
@@ -180,12 +194,12 @@ grep -q '{[0-9]*, catalog_kind_string, 1, 0, 0, 255}, {[0-9]*, catalog_kind_bool
   fail "the composite's member rows do not keep the required value and the optional disabled"
 jq '."$defs".Composite.allOf[1].properties.nested = {"type": "object", "properties": {"x": {"type": "string"}}, "required": ["x"]}' \
   "$work/leaf.json" > "$work/nested.json"
-if "$python" -I "$gen" "$work/nested.json" "$work/nested.c" nested > /dev/null 2>&1; then fail "a required member below a property's members is accepted"; fi
+if "$gen" "$work/nested.json" "$work/nested.c" nested > /dev/null 2>&1; then fail "a required member below a property's members is accepted"; fi
 sed 's/"cards"/"a\/b"/' "$work/small.json" > "$work/slash.json"
-if "$python" -I "$gen" "$work/slash.json" "$work/slash.c" 2> /dev/null; then fail "a Child-typed location under a key with / generated"; fi
-if "$python" -I "$gen" "$work/missing.json" "$work/missing.c" 2> /dev/null; then fail "a missing schema generated"; fi
+if "$gen" "$work/slash.json" "$work/slash.c" 2> /dev/null; then fail "a Child-typed location under a key with / generated"; fi
+if "$gen" "$work/missing.json" "$work/missing.c" 2> /dev/null; then fail "a missing schema generated"; fi
 
-"$python" -I "$root/tools/agent_index/tests/agent_index_test.py" || fail "tools/agent_index"
+"$root/tools/agent_index/tests/agent_index_test.sh" > /dev/null || fail "tools/agent_index"
 [ "$failures" = 0 ] || exit 1
 echo "gen_test: the catalog tables are current"
 cat "$work/summary"

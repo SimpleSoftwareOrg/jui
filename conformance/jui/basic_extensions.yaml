@@ -1,5 +1,5 @@
 # JUI's own conformance cases for its Basic extension properties (tools/catalog/basic_extensions.json, docs/records.md#jui-extensions):
-# the format of the a2ui suites; conformance/tools/gen_cases.py runs them against the protocol's own basic table.
+# the format of the a2ui suites; conformance/tools/gen_cases.sh runs them against the protocol's own basic table.
 
 - name: test_jui_basic_extensions_accepted_in_strict_mode
   description: Strict mode accepts the JUI extension properties of Basic and passes each through as a property record of its name.

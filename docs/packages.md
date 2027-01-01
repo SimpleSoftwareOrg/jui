@@ -60,7 +60,7 @@ loads it. Android and Linux have it built in.
   only to a catalog whose hash has the same low word, so a package built for another version of the schema is never bound.
 
 The protocol's validation tables of each catalog are generated from `catalogs/<name>/catalog.json` with this layout's slots
-([records.md](records.md#catalog-tables)): `python3 -I tools/catalog/gen.py catalogs/<name>/catalog.json protocol/catalogs/<name>.c
+([records.md](records.md#catalog-tables)): `tools/catalog/gen.sh catalogs/<name>/catalog.json protocol/catalogs/<name>.c
 <name> <(tools/packages/catalog.sh json catalogs/<name>/catalog.json)`. A pull request of the catalog lane that edits a schema
 regenerates them with that command (the `<name>.c` file, and the `&protocol_catalog_<name>` entry of `protocol/catalogs/known.c`);
 that covers generated output only, the generator stays the protocol lane's. `tools/catalog/tests/gen_test.sh` (CI `gate` job) fails

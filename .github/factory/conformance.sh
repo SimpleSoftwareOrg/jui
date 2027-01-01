@@ -4,7 +4,7 @@
 # to conformance/baseline.txt and to that of COMMIT. The suites run in a copy, buck-out/conformance/tree, with a build server of its own: they write a
 # file into the tree, and build with a setting that the other builds do not have.
 # It needs the files of a2ui at the commit of conformance/a2ui.version in a folder a2ui-<that commit>, and looks for it in FACTORY_A2UI, else in
-# gate/toolchains/prefetched/jui-tools. Without them it says that it did not run, and ends with 0. PYTHON is a python3 with PyYAML.
+# gate/toolchains/prefetched/jui-tools. Without them it says that it did not run, and ends with 0.
 # Exit 0: all holds, or nothing to judge, or not run; 1: a case or a table is red, or they do not build.
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1

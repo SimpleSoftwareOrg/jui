@@ -412,7 +412,7 @@ key is a sibling of `"1.0"` at the root, which the schema leaves open. An agent 
 member is a capability name of the table above with its value as a JSON number. The other JUI extensions follow the same rule
 ([records.md](records.md#jui-extensions)): `org_simplesoftware_jui_window` (`{}`, no parameters) says the protocol takes `juiWindow`;
 `org_simplesoftware_jui_basic`, written only when the configuration holds the protocol's basic table, names each Basic
-component's JUI extension properties, the text `protocol_catalog_basic_extensions` that `tools/catalog/gen.py` writes from
+component's JUI extension properties, the text `protocol_catalog_basic_extensions` that `tools/catalog/gen.sh` writes from
 `tools/catalog/basic_extensions.json`.
 
 ## RAM
