@@ -361,8 +361,11 @@ static bool is_dialog(uint32_t raw) {
 
 static void pump_outbox(void) {
     JuiBytes outbox = jui_engine_outbox(&engine);
-    if (outbox.length > 0) {
-        (void)protocol_receive(&runner.protocol, outbox.bytes, outbox.length);
+    uint32_t refused = runner.protocol.refused;
+    uint32_t taken = outbox.length == 0 ? 0 : protocol_receive(&runner.protocol, outbox.bytes, outbox.length);
+    if (taken < outbox.length || runner.protocol.refused != refused) {
+        runner_say("the protocol did not take what the page sent");
+        runner.model.refused++;
     }
     jui_engine_outbox_clear(&engine);
 }
