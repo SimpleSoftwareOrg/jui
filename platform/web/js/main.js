@@ -309,14 +309,14 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     schedule();
   };
   let box;
-  const resetBox = () => { box = null; };
+  const resetBox = () => (box = null);
   const getBox = () => (box ??= canvas.getBoundingClientRect());
   const fingers = new Set();
   const input = { ownBatch: batch, inputState: state, addRecord: add, box: [getBox, resetBox],
     mark: (event, on) => { if (event.pointerType === 'touch') { fingers[on ? 'add' : 'delete'](event.pointerId); editor.sync?.(on ? 0 : 64); } } };
   const life = new AbortController();
   document.addEventListener('scroll', resetBox, { capture: true, passive: true, signal: life.signal });
-  addEventListener('resize', resetBox, { passive: true, signal: life.signal });
+  addEventListener('resize', resetBox, life);
   let come;
   const textInput = new Promise((resolve) => { come = resolve; });
   const listen = (target) => [listenPointer, listenKeys, listenClipboard].forEach((each) => each(target, input, canvas));
@@ -333,6 +333,10 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     if (document.activeElement !== editor.element && !editor.caught) canvas.focus(still);
   });
   canvas.addEventListener('focus', () => editor.isEditing && editor.element.focus(still));
+  // Chrome glides after a flick even where nothing of its own scrolls, and a tap within that glide gives no mousedown: no focus, no keyboard. So the
+  // moves of a finger that has left its place are ours. In a longer page tile.js decides. Not in Safari on iOS, which glides only where something
+  // scrolls and may lose a tap by it: only WebKit for iOS, so every browser there, has this property.
+  if (!('webkitTouchCallout' in canvas.style)) canvas.addEventListener('touchmove', (event) => state.lastPress || canvas.tile || event.preventDefault());
   return {
     editor,
     fills,
@@ -341,10 +345,10 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     inject: (write) => add(() => write(batch)),
     sendHello: () => add(() => batch.hello(role.platform)),
     sendViewport: (width, height) => add(() => batch.viewport(clock(), width, height, Math.round(dpr() * scaleUnit), bits())),
-    sendPreferences: (prefs) => add(() => batch.preferences(clock(), prefs.prefScheme, prefs.prefContrast, prefs.prefMotion, prefs.textScale, prefs.prefScroll)),
+    sendPreferences: (prefs) => add(() => batch.preferences(clock(), ...Object.values(prefs))),
     sendA11y: (node, kindOfAction, argument) => add(() => batch.a11yAction(clock(), node, kindOfAction, argument)),
     sendSetValue: (node, value) => add(() => batch.setValue(clock(), node, value)),
-    setSelection: (text) => { state.lastSelection = text; },
+    setSelection: (text) => (state.lastSelection = text),
     handleClipboard: (requests, text) => {
       // A scroll key that moved nothing here moves the page (#1756), by what browsers take for a line and a page. Each is a bit, by its number in
       // sdk_types.h: Home 7, End 8, Page Up 14, Page Down 15 (Space too), Up 16, Down 17.
@@ -495,7 +499,7 @@ function listenPointer(target, input, canvas) {
     event.preventDefault();
     const unit = event.deltaMode === 1 ? wheelLineScale : 1;
     send(pointerPhase.scroll, event, units(event.deltaX * unit), units(event.deltaY * unit));
-  }, { passive: false });
+  });
   target.addEventListener(target === canvas ? 'contextmenu' : 'mousedown', (event) => event.preventDefault());
 }
 
@@ -689,6 +693,7 @@ function createProbe() {
   return probe;
 }
 
+// In the order of the record's fields.
 function readPreferences(lists, probe, fixed) {
   return {
     prefScheme: scheme[fixed] >= 0 ? scheme[fixed] : lists.darkQuery.matches ? scheme.dark : scheme.light,

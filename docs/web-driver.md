@@ -446,7 +446,10 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   Button or a list item must not focus it. A press over an enabled text box of the accessibility tree focuses the textarea at once
   (inside the gesture, so the keyboard opens), unless the press came while the core said that a list glides (`cursor`): a finger that stops a glide
   types nowhere (#1098), however slowly the mirror's boxes arrive, and a field that streamed text pushes opens as any other; after that the edit state moves the focus between the canvas and the textarea. While
-  nothing edits the textarea is also read-only. Read-only, disabled and unfocused editors count as not editing; a masked one edits.
+  nothing edits the textarea is also read-only. Chrome glides after a flick, for up to a second, even where its page cannot scroll, and the tap that
+  ends this glide has no `mousedown`. So the canvas cancels each `touchmove` of a finger that has left its place (in a longer page `tile.js` does).
+  Not in Safari on iOS, which does not glide so and gives up its own tap for a cancelled move: there the style has `webkitTouchCallout`, which WebKit
+  builds for iOS only (`GestureEvent` is in Safari on a Mac too) (`tests/touch_field_test.mjs`). Read-only, disabled and unfocused editors count as not editing; a masked one edits.
   Every focus call passes `preventScroll`. While editing, the textarea's `inputMode` is `decimal` when the edit state's flags carry the
   number bit (8; the core's TextField does not set it yet) and `text` otherwise; `autocomplete`, `autocorrect` and `autocapitalize` are
   always off. While an obscured field is edited, an `<input type="password">` takes the textarea's place
