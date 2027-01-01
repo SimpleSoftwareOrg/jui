@@ -9,7 +9,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 globalThis.self ??= globalThis;
 globalThis.document ??= {};
-globalThis.performance ??= { now: () => Date.now() };
+globalThis.performance = { now: () => 0 };
 const { createPackageLoader, createWindows } = await import(pathToFileURL(join(root, 'platform/web/js/render_host.js')).href);
 
 const windowsTable = join(work, 'mismatch_windows.tsv');

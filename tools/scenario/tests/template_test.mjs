@@ -80,7 +80,6 @@ let scenarios = 0;
 let compared = 0;
 let failures = 0;
 let skipped = 0;
-const started = Date.now();
 const files = readdirSync(join(root, 'scenarios'), { recursive: true }).filter((name) => name.endsWith('.jsonl')).sort();
 const played = files.map((file) => [file, compileScenario(table, readScenario(join(root, 'scenarios', file)), createAgent).messages.map((each) => each.message)]);
 for (const [file, messages] of [['its own texts', [own]], ...played]) {
@@ -103,5 +102,5 @@ for (const [file, messages] of [['its own texts', [own]], ...played]) {
     if (failures <= 20) console.log(`FAIL ${file}: ${name}\n  protocol: ${protocol.get(name)}\n  compiler: ${ops}`);
   }
 }
-console.log(`template_test: ${scenarios} scenarios, ${compared} programs, ${failures} differ, ${skipped} that the protocol has no program for, ${((Date.now() - started) / 1000).toFixed(1)} s`);
+console.log(`template_test: ${scenarios} scenarios, ${compared} programs, ${failures} differ, ${skipped} that the protocol has no program for`);
 process.exit(failures > 0 || compared === 0 ? 1 : 0);

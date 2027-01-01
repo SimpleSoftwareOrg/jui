@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # tools/ci/tests/factory_live_test.sh: .github/factory/live.sh tells what a browser saw in a few short lines, each with the file and the line, and is
 # never green when a scenario was not played, for want of time or of a Chrome. A small repository with stand-ins for platform/web/tests/run.sh
-# and the player, which says what the real one said of jui#2263; nothing is built. factory_check_test.sh calls it.
+# and the player, which says what the real one said of jui#2263; nothing is built. The seconds of live.sh are those of this test. What is waited for
+# writes into a FIFO. factory_check_test.sh calls it.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 work="$(mktemp -d)"
@@ -12,6 +13,31 @@ cp "$root/.github/factory/live.sh" .github/factory/
 echo '{"type":"module"}' > package.json
 export SAID="$work" CHROME=/bin/true
 unset LIVE_WITHIN
+# Every bash started here reads this first. A pause lasts until the players have ended; but where $SAID/slow-one names a second, a pause is one
+# second, and the scenario "one" goes on when that second has come.
+cat > "$work/clock" <<'S'
+now=0
+unset SECONDS
+printf -v SECONDS '%d' "$now"
+sleep() {
+  local second=never
+  [ ! -e "$SAID/slow-one" ] || second="$(< "$SAID/slow-one")"
+  if [ "$second" != never ]; then
+    [ "$now" != 0 ] || timeout 60 head -n 2 <> "$SAID/begun" > "$SAID/came" || echo "the players do not begin" >&2
+    now=$((now + $1))
+    printf -v SECONDS '%d' "$now"
+    [ "$now" -ge "$second" ] || return 0
+    timeout 60 tee "$SAID/go-mouse" "$SAID/go-touch" <<< go > "$SAID/came" || echo "the players are gone" >&2
+  fi
+  builtin wait
+}
+wait() { # live.sh waits for a player when it has written its number into a file
+  [ "$#" = 0 ] || [ ! -p "$SAID/players" ] || echo "$1" > "$SAID/players"
+  builtin wait "$@"
+}
+S
+export BASH_ENV="$work/clock"
+mkfifo "$work/begun" "$work/go-mouse" "$work/go-touch"
 cat > platform/web/tests/run.sh <<'S'
 #!/usr/bin/env bash
 cd "$(dirname "$0")/../../.."
@@ -29,7 +55,7 @@ mkdir -p "$JUI_WEB_CACHE/stage"
 printf '/bin/true\n/bin/true\n' > "$JUI_WEB_STAGE_ONLY"
 S
 cat > platform/web/tests/scenario_live.mjs <<'S'
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 const said = process.env.SAID;
@@ -42,7 +68,10 @@ for (const [index, path] of paths.entries()) {
   try { mkdirSync(join(process.env.LIVE_QUEUE, String(index))); } catch { continue; }
   const name = basename(path, '.jsonl');
   if (existsSync(join(said, `breaks-${name}`))) throw new Error('the page is gone');
-  if (existsSync(join(said, `slow-${name}`))) await new Promise((done) => { setTimeout(done, 3500); });
+  if (existsSync(join(said, `slow-${name}`))) {
+    appendFileSync(join(said, 'begun'), `${pass}\n`);
+    readFileSync(join(said, `go-${pass}`));
+  }
   const red = join(said, `red-${name}`);
   const bad = existsSync(red);
   console.log(`time: ${path.slice(`${root}/scenarios/`.length).replace(/\.jsonl$/, '')} 1.0 s`);
@@ -93,8 +122,10 @@ grep -qx "FAIL $at/finger_only.jsonl:4: by touch: wrong" "$work/said" || fail "t
 grep -qx 'FAIL and 23 more places' "$work/said" || fail "it does not say that it left some out"
 rm "$work/red-two" "$work/red-finger_only"
 
-# what had no time is named, and nothing of it is green
-touch "$work/slow-one"
+# what had no time is named, and nothing of it is green; what begins in the last second has its time
+echo 2 > "$work/slow-one"
+LIVE_WITHIN=2 judge 0 "$(last 3 0 0)" "$at/one.jsonl" "$at/two.jsonl" "$at/a b.jsonl"
+echo 3 > "$work/slow-one"
 LIVE_WITHIN=2 judge 3 "NOT PLAYED by mouse, no time left: $at/two.jsonl $at/a b.jsonl
 NOT PLAYED by touch, no time left: $at/two.jsonl $at/a b.jsonl
 $(last 3 0 2)" "$at/one.jsonl" "$at/two.jsonl" "$at/a b.jsonl"
@@ -130,22 +161,23 @@ exec 7> buck-out/factory-live.lock && flock 7
 judge 1 "FAIL another live.sh runs in this tree, or buck-out/ cannot be written" "$at/one.jsonl"
 exec 7>&-
 # a signal to live.sh ends the players too, which are in groups of their own
-touch "$work/slow-one"
+echo never > "$work/slow-one"
+mkfifo "$work/players" "$work/alive"
+exec {told}<> "$work/players" {writes}<> "$work/alive" {alive}< "$work/alive"
 setsid .github/factory/live.sh "$at/one.jsonl" > "$work/said" 2>&1 &
 script=$!
-for _ in {1..100}; do [ ! -s buck-out/factory-live/touch/player ] || break; sleep 0.1; done
-sleep 0.5
-players="$(cat buck-out/factory-live/{mouse,touch}/player)"
+exec {writes}>&- # now only live.sh and what it started can write into "alive"
+timeout 60 head -n 2 <> "$work/begun" > "$work/came" && players="$(timeout 60 head -n 2 <&"$told")" || fail "the players do not begin"
+[ "$(sort <<< "$players")" = "$(sort buck-out/factory-live/{mouse,touch}/player)" ] || fail "the files name other players than live.sh waits for"
 kill -TERM "$script"
-! wait "$script" || fail "a run that was ended is green"
-for _ in {1..30}; do
+if ! timeout 60 cat <&"$alive"; then
   left=""
-  for each in $players; do ! kill -0 "$each" 2> /dev/null || left="$left $each"; done
-  [ -n "$left" ] || break
-  sleep 0.1
-done
-[ -n "$players" ] && [ -z "$left" ] || fail "players still run after the script was ended:$left"
-rm "$work/slow-one"
+  for each in $players; do [[ ! "$each" =~ ^[0-9]+$ || "$each" -le 1 ]] || ! kill -TERM "$each" 2> /dev/null || left="$left $each"; done
+  for each in mouse touch; do echo go 1<> "$work/go-$each"; done # whoever ignores the signal goes on and ends
+  fail "players still run after the script was ended:$left"
+fi
+! wait "$script" || fail "a run that was ended is green"
+rm "$work/slow-one" "$work/players"
 mkdir scenarios/other && echo '{}' > scenarios/other/one.jsonl
 judge 3 "NOT PLAYED, run.sh gives them to no pass: scenarios/other/one.jsonl
 $(last 1 0 1)" scenarios/other/one.jsonl

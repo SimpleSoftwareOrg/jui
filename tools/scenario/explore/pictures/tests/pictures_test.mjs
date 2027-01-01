@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { mock } from 'node:test';
 import { createAgent } from '../../../../../demo/agent/agent.mjs';
 import { compileScenario } from '../../../js/compile.mjs';
 import { decodePng, readPpm } from '../../../js/png.mjs';
@@ -59,6 +60,36 @@ function changePixels(picture, count, delta) {
 
 function fakeTried(draws, digest = 'abcd') {
   return { status: 0, stderr: '', results: [{ draws, digest }] };
+}
+
+// Plays with clocks of the test: the time, its timers and the processor time of this process stand still but for the ms that `pass` adds.
+async function inTestTime(played) {
+  let waited = 1e9;
+  let worked = 1e9;
+  const clocks = [
+    [performance, { now: () => waited }],
+    [process, {
+      hrtime: Object.assign((since = [0, 0]) => [waited / 1000 - since[0], 0], { bigint: () => BigInt(waited) * 1000000n }),
+      uptime: () => waited / 1000,
+      cpuUsage: (since) => ({ user: worked * 1000 - (since?.user ?? 0), system: 0 }),
+    }],
+  ];
+  const kept = clocks.flatMap(([owner, fakes]) => Object.keys(fakes).map((name) => [owner, name, Object.getOwnPropertyDescriptor(owner, name)]));
+  for (const [owner, fakes] of clocks) Object.assign(owner, fakes);
+  mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: waited });
+  try {
+    return await played((wait, work) => {
+      waited += wait + work;
+      worked += work;
+      mock.timers.tick(wait + work);
+    });
+  } finally {
+    mock.timers.reset();
+    for (const [owner, name, own] of kept) {
+      delete owner[name];
+      if (own) Object.defineProperty(owner, name, own);
+    }
+  }
 }
 
 {
@@ -403,41 +434,24 @@ function readJsonl(path) {
   assert.equal(firstFreshIndex, 2, 'first fresh frame must run immediately after the first two_ways pair');
   assert.ok(secondFreshIndex > firstFreshIndex + 2, 'further fresh frames must run after remaining two_ways pairs');
 
-  const waitBudgetWatcher = new PictureWatcher({ table, runner, ids, out: join(out, 'wait-budget-found') }, {
-    freshEvery: 0,
-    async render() {
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      return base;
-    },
-  });
-  waitBudgetWatcher.onStep([{ step: 1 }, { expect: {} }], fakeTried(['k1']));
-  waitBudgetWatcher.onStep([{ step: 2 }, { expect: {} }], fakeTried(['k1']));
-  waitBudgetWatcher.onStep([{ step: 3 }, { expect: {} }], fakeTried(['k1']));
-  waitBudgetWatcher.onStep([{ step: 4 }, { expect: {} }], fakeTried(['k2']));
-  waitBudgetWatcher.onStep([{ step: 5 }, { expect: {} }], fakeTried(['k2']));
-  const waitBudgetSummary = await waitBudgetWatcher.finish({ exploreCpuMs: 3000 });
-  assert.equal(waitBudgetSummary.compared, 3, 'waiting render must not spend CPU share');
-  assert.equal(waitBudgetSummary.leftOut, 0, 'waiting render must leave no pairs out');
-
-  const realCpuUsage = process.cpuUsage;
-  let steadyCpu = 1e9;
-  process.cpuUsage = (since) => ({ user: steadyCpu - (since?.user ?? 0), system: 0 });
-  try {
-    const steadyWatcher = new PictureWatcher({ table, runner, ids, out: join(out, 'steady-budget-found') }, {
+  const fivePairs = (name, wait, work, exploreCpuMs) => inTestTime((pass) => {
+    const watcher = new PictureWatcher({ table, runner, ids, out: join(out, name) }, {
       freshEvery: 0,
       async render() {
-        await new Promise((resolve) => setTimeout(resolve, 60));
-        steadyCpu += 5000;
+        pass(wait, work);
         return base;
       },
     });
-    for (let step = 1; step <= 5; step += 1) steadyWatcher.onStep([{ step }, { expect: {} }], fakeTried([step < 4 ? 'k1' : 'k2']));
-    const steadySummary = await steadyWatcher.finish({ exploreCpuMs: 300 });
-    assert.equal(steadySummary.compared, 3, 'only the processor time a render uses may spend CPU share');
-    assert.equal(steadySummary.leftOut, 0, 'a small steady cost must leave no pairs out');
-  } finally {
-    process.cpuUsage = realCpuUsage;
-  }
+    for (let step = 1; step <= 5; step += 1) watcher.onStep([{ step }, { expect: {} }], fakeTried([step < 4 ? 'k1' : 'k2']));
+    return watcher.finish({ exploreCpuMs });
+  });
+  const waitBudgetSummary = await fivePairs('wait-budget-found', 600, 0, 3000);
+  assert.equal(waitBudgetSummary.compared, 3, 'waiting render must not spend CPU share');
+  assert.equal(waitBudgetSummary.leftOut, 0, 'waiting render must leave no pairs out');
+
+  const steadySummary = await fivePairs('steady-budget-found', 60, 5, 300);
+  assert.equal(steadySummary.compared, 3, 'only the processor time a render uses may spend CPU share');
+  assert.equal(steadySummary.leftOut, 0, 'a small steady cost must leave no pairs out');
 
   const childBudgetWatcher = new PictureWatcher({ table, runner, ids, out: join(out, 'child-budget-found') }, {
     freshEvery: 0,
