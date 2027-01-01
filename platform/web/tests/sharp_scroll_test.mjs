@@ -147,9 +147,10 @@ function pageFrame() {
   if (stamp < page.hangsUntil) return;
   const heard = page.touches.filter(({ time, mouse }) => time + (mouse ? 3 : heardAfter) <= stamp + 0.001);
   page.touches = page.touches.filter((touch) => !heard.includes(touch));
-  tellInput(heard);
+  tellInput(heard.filter(({ afterFrame }) => !afterFrame));
   if (page.asked) at(stamp + straight, () => tell({ type: 'raf', stamp: Math.floor(stamp) + origin }));
   page.asked = 0;
+  tellInput(heard.filter(({ afterFrame }) => afterFrame));
 }
 
 // A page of numbered lines, as records.
@@ -206,12 +207,12 @@ await runTo(world.now + 1500);
 
 // The finger comes down, goes `speed` points a ms and leaves the glass `lift` ms after the last of its `beats`, which count the page's frames. Gives the
 // steps of the lines, picture by picture, in the finger's direction; a frame without a picture is a step of none.
-async function flick({ beats, lift, speed, from = 600, rest = 400, hangs, keys = [] }) {
+async function flick({ beats, lift, speed, from = 600, rest = 400, hangs, keys = [], afterFrame }) {
   const down = 1000 + (Math.ceil((world.now + heardAfter - 1000) / frameMs) + 1) * frameMs - heardAfter;
   const times = beats.map((beat) => down + beat * frameMs);
   const time = times.at(-1);
   page.touches.push({ time: down, phase: 'down', y: from });
-  for (const each of times) page.touches.push({ time: each, phase: 'move', y: from - speed * (each - down) });
+  for (const [index, each] of times.entries()) page.touches.push({ time: each, phase: 'move', y: from - speed * (each - down), afterFrame: index === afterFrame });
   for (const beat of keys) page.touches.push({ time: down + beat * frameMs, phase: 'key' });
   page.touches.sort((one, other) => one.time - other.time);
   const up = time + lift;
@@ -333,6 +334,14 @@ page.touches.push(...places);
 await runTo(world.now + 400);
 assert.deepEqual(handed.map(({ y }) => y / scale / unit), places.map(({ y }) => y), 'a mouse after a finger is given as it came');
 
+// A touch that the page hears right after its frame is in that frame all the same.
+for (const afterFrame of [1, 2, 3, 4, 5]) {
+  const { went, up } = await flick({ beats: [1, 2, 3, 4, 5, 6], lift: 4, speed: 2, rest: 4000, afterFrame });
+  const steps = went.map(({ step }) => step);
+  const moves = went.slice(steps.findIndex((step) => step > leastMove) + 1).filter(({ at: time }) => time < up);
+  assert.ok(moves.every(({ step }) => step > leastMove), `touch ${afterFrame} comes after the frame: ${moves.map(({ step }) => step.toFixed(0)).join(' ')}`);
+  await flick({ beats: [1, 2, 3, 4, 5, 6], lift: 1, speed: -2, from: 60, rest: 4000 });
+}
 const late = await behind();
 console.log(`the lines lie ${late.mean.toFixed(1)} ms behind the finger, ${late.most.toFixed(1)} at most, in ${late.pictures} pictures`);
 assert.ok(late.mean < 13 && late.most < 13, 'the lines are no further behind the finger than the newest touch is old');

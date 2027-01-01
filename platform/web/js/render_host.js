@@ -914,6 +914,7 @@ let behind = 0;
 const touchAge = 12;
 let waits;
 let pageAsked;
+let heard; // input came since the last frame
 
 // Low Power Mode halves the page's frames but not the worker's: after eleven steps in a row of half the speed the worker goes by its own, and back
 // after eleven whole ones. A page busy for once makes one long step, and so does a rest.
@@ -929,7 +930,10 @@ function askPage() {
     owed = halved;
     if (!waits) return;
     askPage();
-    waits(stamp);
+    // The touch for this frame can be right behind it.
+    if (finger && !heard) setTimeout(() => waits?.(stamp), 1);
+    else waits(stamp);
+    heard = false;
   });
 }
 
@@ -982,7 +986,7 @@ const reply = (data, command) => start.then(command).catch((error) => ({ type: d
 // gl.js, signs.js and debug.js import './render_host.js', which after a failed first try is not the name the worker runs under: that second
 // copy of this module must not take the messages (#1751).
 if (!self.document && !onmessage) onmessage = ({ data }) => {
-  if (data.portBuffer) start.then((state) => state.inputReader.portEnd.onmessage({ data }));
+  if (data.portBuffer) heard = start.then((state) => state.inputReader.portEnd.onmessage({ data }));
   if (data.type === 'probe') probe(data.webgl);
   if (data.type === 'loaded') postMessage(data);
   if (data.type === 'start') {
