@@ -75,11 +75,19 @@ function controlClock() {
   Object.defineProperty(Event.prototype, 'timeStamp', { get() { return clock.at ?? realStamp.call(this) - clock.behind; } });
 }
 
+const tellWorker = (jui) => jui.debug({ command: 'clock', at: clock.at, behind: clock.behind, origin: performance.timeOrigin });
+
 async function hold(jui, elapsed) {
+  const starts = elapsed !== null && clock.anchor === null;
   if (elapsed === null && clock.at !== null) clock.behind = realNow() - clock.at;
   clock.anchor = elapsed === null ? null : clock.anchor ?? realNow() - clock.behind;
   clock.at = elapsed === null ? null : clock.anchor + elapsed;
-  await jui.debug({ command: 'clock', at: clock.at, behind: clock.behind, origin: performance.timeOrigin });
+  await tellWorker(jui);
+  if (!starts) return true;
+  // The worker may have drawn a frame after that moment, before it heard of it. The held time begins after that frame: the core's never goes back.
+  clock.anchor = realNow() - clock.behind;
+  clock.at = clock.anchor + elapsed;
+  await tellWorker(jui);
   return true;
 }
 
