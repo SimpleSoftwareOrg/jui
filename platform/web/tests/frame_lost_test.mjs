@@ -858,6 +858,9 @@ virtual.rafs = { worker: [], page: [] };
 virtual.autoRaf = { worker: false, page: false };
 const lost = await glide(3, 400);
 assert.ok(lost.length === 4 && lost[3].at - lost[0].at <= 3 * owedAfter, `${lost.map(({ at }) => at)}`);
+// Nor do they come back: no picture waits for two of the page's 40 ms.
+const none = await glide(12, 1100);
+assert.ok(none.slice(1).every(({ at }, index) => at - none[index].at <= owedAfter + 1), `no frames at all: ${none.map(({ at }) => at)}`);
 
 appleSession.jui.stop();
 console.log('ok   frame_lost_test');

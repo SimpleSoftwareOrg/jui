@@ -901,7 +901,8 @@ function nextFrame(call) {
     if (owed) requestAnimationFrame(give);
     else late = setTimeout(() => requestAnimationFrame(give, owed = true), frameOwed);
     waits = (stamp) => {
-      if (!owed || call.due) give(stamp > 0 ? even(stamp) : stamp);
+      if (!(stamp > 0)) give(stamp); // the page got no frame either
+      else if (!owed || call.due) give(even(stamp));
       else call.due = true; // its own frame did not come between two of the page
     };
     askPage();
