@@ -390,11 +390,11 @@ def emit($symbol; $storage; $public; $definition; $shared): # of the tables: {li
 # --- the basic catalog
 
 def extend($extensions; $functions): # JUI's properties and functions added to the basic catalog's document
-  reduce ($extensions | to_entries[]) as $entry (.;
-    def owner: (.properties | type) == "object" and (.properties | has("component"));
-    if .components[$entry.key].allOf != null
-    then ([.components[$entry.key].allOf | to_entries[] | select(.value | owner) | .key] | first) as $at | .components[$entry.key].allOf[$at].properties += $entry.value
-    else .components[$entry.key].properties += $entry.value end)
+  def parts($name): ["components", $name] as $at | if getpath($at + ["allOf"]) != null then getpath($at + ["allOf"]) | keys[] | $at + ["allOf", .] else $at end;
+  reduce ($extensions | to_entries[]) as $entry (.; . as $document
+    | ([parts($entry.key) | . + ["properties"] | select(. as $path | $document | getpath($path) | type == "object" and has("component"))] | first) as $path
+    | if $path == null then "\($entry.key) of basic_extensions.json is no component with properties of the Basic catalog" | refuse
+      else setpath($path; getpath($path) + $entry.value) end)
   | if .functions as $own | any($functions | keys_unsorted[]; in($own)) then "a function of basic_functions.json is one of the Basic catalog now" | refuse else . end
   | .functions += $functions
   | ."$defs".anyFunction.oneOf += [$functions | keys_unsorted[] | {"$ref": "#/functions/\(.)"}];

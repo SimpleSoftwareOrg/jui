@@ -4,9 +4,10 @@ include "gen";
 include "cases";
 include "nodes";
 include "calls";
+include "shape";
 
-def build_case($set): # of {suite, case}
-  .case as $case | $case.action as $action | {suite, name: $case.name, action: $action, status: "run", reason: null} as $record
+def built($set): # of {suite, case}
+  (.case | check_shape) as $case | $case.action as $action | {suite, name: $case.name, action: $action, status: "run", reason: null} as $record
   | ($case | case_version | if truthy then . elif $action == "resolve_nodes" and ($case.fixture | truthy) then $set.fixtures[$case.fixture].catalog // "" | path_version else null end) as $version
   | {case: $case, record: $record}
   | if $version != null and $version != "1.0" and $action != "data_model" then $record | skip("protocol version \($version)")
@@ -33,6 +34,8 @@ def build_case($set): # of {suite, case}
     elif $action | IN("from_json", "to_json", "round_trip", "validation_schema", "derive") then build_catalog($set)
     elif $action == "validate_common_type" then build_common_type($set)
     else $record | notimpl("action \($action // "None")") end;
+
+def build_case($set): .case as $case | try built($set) catch error("the case \($case | objects | .name): \(if type == "object" then tojson else . end)");
 
 # --- C
 

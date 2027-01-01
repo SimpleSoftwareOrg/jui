@@ -198,8 +198,18 @@ if "$gen" "$work/nested.json" "$work/nested.c" nested > /dev/null 2>&1; then fai
 sed 's/"cards"/"a\/b"/' "$work/small.json" > "$work/slash.json"
 if "$gen" "$work/slash.json" "$work/slash.c" 2> /dev/null; then fail "a Child-typed location under a key with / generated"; fi
 if "$gen" "$work/missing.json" "$work/missing.c" 2> /dev/null; then fail "a missing schema generated"; fi
+jq '{catalogId: "basic", functions: {}, "$defs": {anyFunction: {oneOf: []}},
+  components: (map_values({type: "object", properties: {component: {type: "string"}}}) | .TextField |= {allOf: [{type: "object"}, .]})}' \
+  "$root/tools/catalog/basic_extensions.json" > "$work/whole.json"
+"$gen" "$work/whole.json" "$work/whole.c" > /dev/null || fail "a Basic catalog with all the components that JUI extends does not generate"
+for without in 'del(.components.Text)' 'del(.components.Text.properties)' 'del(.components.Text.properties.component)'; do
+  jq "$without" "$work/whole.json" > "$work/part.json"
+  if "$gen" "$work/part.json" "$work/part.c" 2> "$work/said"; then fail "a Basic catalog after $without generated"; fi
+  grep -q 'Text of basic_extensions.json' "$work/said" || fail "a Basic catalog after $without is not refused by the component's name"
+done
 
 "$root/tools/agent_index/tests/agent_index_test.sh" > /dev/null || fail "tools/agent_index"
+"$root/conformance/tools/tests/shape_test.sh" > /dev/null || fail "conformance/tools"
 [ "$failures" = 0 ] || exit 1
 echo "gen_test: the catalog tables are current"
 cat "$work/summary"

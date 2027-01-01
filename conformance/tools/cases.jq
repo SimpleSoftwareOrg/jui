@@ -292,7 +292,7 @@ def build_evaluate($set):
         mode: (if ($case.function | IN("required", "regex", "length", "numeric", "email")) and ($case.expect | type) == "boolean" then "validity" else "exact" end)}] end
   | . as $step | $record + {action: "validate", catalogs: ($catalogs + [probe_catalog("DynamicValue")]), steps: [$step], strict: true};
 
-def template_part: if type != "object" then . elif has("path") then {"@path": .path} else {"@call": .call, args: (.args | dict | map_values(template_part))} end;
+def template_part: if type != "object" then . elif has("path") then {"@path": .path} elif has("call") | not then error("a part has neither path nor call") else {"@call": .call, args: (.args | dict | map_values(template_part))} end;
 def build_template($set):
   . as {$case, $record} | ($case | .expect_error | alt($case.expectError)) as $error
   | step_of([surface_message("main"; "basic"; {components: [{id: "root", component: "Text", text: {"@call": "formatString", args: {value: $case.input}}}]})]; -1)

@@ -8,7 +8,7 @@
 # repository is the protocol's generated table of that JUI package, &protocol_catalog_<name>, with its package layout. A get_renderer_capabilities case
 # expects each root member it lists, null for a member that must be absent. Last, conformance/stored/<name>.json as suite jui_stored: screens as an
 # application keeps them, each a list of components; strict mode takes each of them, for a screen that is stored may be years old.
-# cases.jq, nodes.jq and calls.jq read the cases, emit.jq writes them. $set there: basic, basic_id, files (the catalogs by path, {document, hash}), fixtures,
+# shape.jq looks at the kinds of their fields, cases.jq, nodes.jq and calls.jq read them, emit.jq writes them. $set there: basic, basic_id, files (the catalogs by path, {document, hash}), fixtures,
 # packages (the catalogIds by path), extensions, functions, own (JUI's own suites).
 set -euo pipefail
 export LC_ALL=C.UTF-8
