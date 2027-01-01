@@ -62,7 +62,7 @@ async function main() {
     check('the worker runs under the name of a second try', asked.some((name) => name.startsWith('render_host.js?')), asked.join(' '));
     await session.send('Emulation.setDeviceMetricsOverride', { width: 300, height: 500, deviceScaleFactor: 1, mobile: false });
     await realFrame(session);
-    const sized = await becomes(() => evaluate(session, '(() => { const canvas = document.querySelector("canvas"); return canvas.width === 300 && canvas.height === 500; })()'), 1, frameMs);
+    const sized = await becomes(() => evaluate(session, '(() => { const canvas = document.querySelector("canvas"); return canvas.width === 300 && canvas.height === 500; })()'), 1, frameMs).catch(() => false);
     check('a resize after the late file sizes the drawing', sized, await evaluate(session, '(() => { const canvas = document.querySelector("canvas"); return canvas.width + " x " + canvas.height; })()'));
     for (const [what, command] of [['a debug command', 'jui.debug({ command: "busy" })'], ['a replay command', 'jui.uploadReplay(false, "")']]) {
       // Waited for by the page's own answer alone: a worker that breaks off at a message leaves the test's clock waiting for good.

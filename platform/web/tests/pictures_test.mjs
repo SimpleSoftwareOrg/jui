@@ -18,6 +18,7 @@ import { answers, behind, has, picture, requests } from './stepped.mjs';
 const [stage, profile, icd] = process.argv.slice(2);
 const rest = 30000; // longer than all the pauses between the tries
 const answerMs = 50;
+const shownMs = 1000; // two frames, and the time in which the browser decodes
 const refusedMs = 9000; // five tries, and the pauses between them
 const triesInAll = 5;
 const pictureSide = 40;
@@ -127,7 +128,7 @@ async function held(inner, render) {
   it.check('on its way: the places are empty', await it.reds() === 0, `${await it.reds()} red`);
   const before = await it.places();
   it.state.free();
-  it.check('it has come: both pictures are there', await it.becomes(async () => await it.reds() > pictureSide * pictureSide * 2), `${await it.reds()} red`);
+  it.check('it has come: both pictures are there', await it.becomes(async () => await it.reds() > pictureSide * pictureSide * 2, shownMs), `${await it.reds()} red`);
   it.check('it has come: nothing has moved', JSON.parse(before).length === 2 && await it.places() === before, `${before} ${await it.places()}`);
   it.check('asked for once', it.state.asked === 1, `${it.state.asked} times`);
   it.check('the host hears no error', (await it.told()).length === 0, JSON.stringify(await it.told()));
@@ -147,7 +148,7 @@ async function absent(inner, render, size) {
   it.check('not there: the button acts', await it.press());
   it.state.fate = '';
   await evaluate(it.session, 'dispatchEvent(new Event("online"))');
-  it.check('the person comes back and the file is there: so are the pictures', await it.becomes(async () => await it.reds() > pictureSide * pictureSide * 2), `${await it.reds()} red, ${JSON.stringify(it.state)}`);
+  it.check('the person comes back and the file is there: so are the pictures', await it.becomes(async () => await it.reds() > pictureSide * pictureSide * 2, shownMs), `${await it.reds()} red, ${JSON.stringify(it.state)}`);
   it.close();
 }
 

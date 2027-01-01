@@ -114,8 +114,8 @@ async function main() {
     await session.send('Network.setCacheDisabled', { cacheDisabled: true });
     await session.send('Fetch.enable', { patterns: [{ urlPattern: '*/render_host.js', requestStage: 'Response' }, { urlPattern: '*/window/go', requestStage: 'Request' }] });
     const url = `http://127.0.0.1:${server.address().port}/plain/index.html?debug&adapter=swiftshader&protocol=protocol.wasm&stream=window/screen.jsonl`;
-    const free = await play(session, clock, url, false);
-    const held = await play(session, clock, url, true, free.point);
+    const free = await until(session, () => play(session, clock, url, false), 'the page that nothing holds');
+    const held = await until(session, () => play(session, clock, url, true, free.point), 'the page whose start is held');
     // the window is real: nothing is answered before the start has ended
     check('the start was held while the page sent its messages', held.early === 0, `${held.early} commands answered at once`);
     const inOrder = (answers) => JSON.stringify(Object.fromEntries(Object.keys(expected).map((name) => [name, answers[name]])));

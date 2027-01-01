@@ -73,7 +73,7 @@ const addressOf = (url) => (url.startsWith('http') ? url.slice(new URL(url).orig
 export async function requests(session) {
   const [open, workers] = [new Map(), new Map()];
   // `left`: what a worker had asked for when it was ended. The browser may keep the connection, so the server goes on holding its answer.
-  const all = { moves: 0, changed: () => {}, left: new Set() };
+  const all = { session, moves: 0, changed: () => {}, left: new Set() };
   const told = {
     'Target.attachedToTarget': ({ sessionId, targetInfo: { url } }) => {
       let end;
@@ -175,7 +175,7 @@ export function behind(clock, server, sent) {
       await change;
     }
   };
-  const go = async () => {
+  const step = async () => {
     const { pendingRaf } = await nothingOnItsWay();
     calm = moved() === moves ? calm + 1 : 0;
     moves = moved();
@@ -183,7 +183,10 @@ export function behind(clock, server, sent) {
     else await clock.advance(jumpMs);
     now = await clock.now();
     server.tick(now);
+    return true;
   };
+  // A worker that does not answer any more, or a request that never ends, is told by name.
+  const go = () => until(sent.session, step, 'a step of the time of the test');
   return {
     pass: async (milliseconds) => { for (const end = now + milliseconds; now < end;) await go(); },
     // `every`: a question that takes the browser long is asked once in so many steps. `wait` is of the page's time: a red run ends there.

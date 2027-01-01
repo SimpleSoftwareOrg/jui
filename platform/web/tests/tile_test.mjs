@@ -13,7 +13,6 @@ const [stage, profile, icd] = process.argv.slice(2);
 const pause = 300; // longer than tile.js waits for the next event of a turn, and a few frames
 const between = 40;
 const rest = 100;
-const blinkMs = 100;
 const answerFrames = 1;
 const allTries = 20000; // a file that is refused is asked for five times in 7.5 s
 const above = 300; // px of page above the tile

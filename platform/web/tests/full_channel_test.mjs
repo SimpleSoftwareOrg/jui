@@ -77,7 +77,7 @@ async function comes(session, clock, expression) {
 
 async function press(session, { protocol, render }) {
   await evaluate(session, `for (const worker of ['protocol', 'render']) jui[worker].postMessage({ still: new URL('full_channel/' + worker + '.gate', location.href).href })`);
-  await Promise.all([protocol.asked, render.asked]);
+  await until(session, () => Promise.all([protocol.asked, render.asked]), 'both workers stand still');
   for (const name of pressed) {
     const [x, y] = await evaluate(session, `(() => { const { x, y, width, height } = [...document.querySelectorAll('[role=button]')].find((each) => (each.ariaLabel || each.textContent) === '${name}').getBoundingClientRect(); return [x + width / 2, y + height / 2]; })()`);
     for (const type of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });

@@ -4,7 +4,16 @@ import assert from 'node:assert/strict';
 import { receiveMessageOnPort } from 'node:worker_threads';
 import { ownTimers, turn } from './own_timers.mjs';
 
-ownTimers().install();
+const timers = ownTimers();
+timers.install();
+const answerMs = 10;
+
+// What an event has set going is done, with a timer that it has set.
+async function settled() {
+  await turn();
+  timers.run(answerMs);
+  await turn();
+}
 
 const listeners = (store = new Map()) => ({
   listeners: store,
@@ -149,18 +158,18 @@ const move = (samples) => ({
   getCoalescedEvents: () => samples.map(([clientX, clientY, timeStamp]) => ({ clientX, clientY, timeStamp })),
 });
 
-await turn();
+await settled();
 takePointers();
 
 canvas.dispatch('pointermove', move([[110, 120, 1], [112, 122, 2], [114, 124, 3], [116, 126, 4]]));
-await turn();
+await settled();
 let first = takePointers();
 assert.equal(first.length, 4, 'each coalesced move emits one record');
 assert.deepEqual(first.map(({ x, y, time }) => [x, y, time]), [[100, 100, 1000], [102, 102, 2000], [104, 104, 3000], [106, 106, 4000]]);
 
 canvas.resetReads();
 canvas.dispatch('pointermove', move([[120, 130, 5], [122, 132, 6], [124, 134, 7], [126, 136, 8]]));
-await turn();
+await settled();
 assert.equal(canvas.reads(), 0, 'steady coalesced pointermove performs no getBoundingClientRect');
 assert.equal(takePointers().length, 4);
 
@@ -172,7 +181,7 @@ canvas.setRect(50, 80);
 docTarget.dispatch('scroll');
 canvas.resetReads();
 canvas.dispatch('pointermove', move([[150, 180, 9], [160, 190, 10], [170, 200, 11]]));
-await turn();
+await settled();
 assert.equal(canvas.reads(), 1, 'after scroll, coalesced pointermove reads box once for the batch');
 assert.deepEqual(takePointers().map(({ x, y }) => [x, y]), [[100, 100], [110, 110], [120, 120]]);
 
@@ -180,7 +189,7 @@ canvas.setRect(15, 25);
 winTarget.dispatch('resize');
 canvas.resetReads();
 canvas.dispatch('pointermove', move([[115, 125, 12]]));
-await turn();
+await settled();
 assert.equal(canvas.reads(), 1, 'after window resize, box is renewed once');
 assert.deepEqual(takePointers().map(({ x, y }) => [x, y]), [[100, 100]]);
 
@@ -188,7 +197,7 @@ canvas.setRect(30, 40);
 canvas.resetReads();
 resizeCallback?.();
 canvas.dispatch('pointermove', move([[130, 140, 13]]));
-await turn();
+await settled();
 assert.equal(canvas.reads(), 1, 'after ResizeObserver, box is renewed once');
 assert.deepEqual(takePointers().map(({ x, y }) => [x, y]), [[100, 100]]);
 
@@ -196,7 +205,7 @@ canvas.setRect(5, 60);
 canvas.resetReads();
 viewTarget.dispatch('resize');
 canvas.dispatch('pointermove', move([[105, 160, 14]]));
-await turn();
+await settled();
 assert.equal(canvas.reads(), 1, 'after visualViewport resize, box is renewed once');
 assert.deepEqual(takePointers().map(({ x, y }) => [x, y]), [[100, 100]]);
 
@@ -205,7 +214,7 @@ canvas.resetReads();
 canvas.dispatch('pointerdown', { pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0, buttons: 1, clientX: 170, clientY: 190, timeStamp: 15, offsetX: 100 });
 canvas.dispatch('pointermove', move([[172, 192, 16], [174, 194, 17]]));
 canvas.dispatch('pointerup', { pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0, buttons: 0, clientX: 174, clientY: 194, timeStamp: 18 });
-await turn();
+await settled();
 assert.equal(canvas.reads(), 1, 'pointerdown refreshes box once; subsequent moves reuse it');
 assert.deepEqual(takePointers().map(({ phase, x, y }) => [phase, x, y]), [[pointerPhase.down, 100, 100], [pointerPhase.move, 102, 102], [pointerPhase.move, 104, 104], [pointerPhase.up, 104, 104]]);
 
