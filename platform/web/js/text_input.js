@@ -98,15 +98,18 @@ export function createTextInput(textarea, batch, add, life, last) {
     const wraps = !field || flags & linesEdit;
     const height = `${high / zoom}px`;
     const width = `${wide / zoom}px`;
+    line.laid = field;
     line.down = field ? down / zoom : 0;
     line.next = line.down && [line.down, zoom, width, begin, families].join();
     return { transform: `scale(${zoom})`, width, height, lineHeight: height, whiteSpace: wraps ? 'pre-wrap' : 'pre', textIndent: wraps ? '0px' : begin, padding: wraps ? `0px ${begin}` : '0px' };
   };
 
   // To scroll makes the browser lay out the page at once: only when the line or the wrap is another, or when the browser has scrolled by itself,
-  // as it does for a letter that does not fit and for a handle that is pulled.
+  // as it does for a letter that does not fit and for a handle that is pulled. While no finger edits, the scroll offset is the browser's: an input
+  // method opens its window at the browser's caret. What was scrolled to before counts for nothing then.
   const showLine = () => {
-    if (line.key === line.next && !line.moved) return;
+    if (!line.laid) line.key = null;
+    if (!line.laid || (line.key === line.next && !line.moved)) return;
     textarea.scrollTo(0, line.down);
     Object.assign(line, { key: line.next, moved: false });
   };

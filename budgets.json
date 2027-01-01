@@ -59,7 +59,7 @@
         "pictures_gz_bytes": 900,
         "tile_gz_bytes": 770,
         "replay_gz_bytes": 450,
-        "text_input_gz_bytes": 2280,
+        "text_input_gz_bytes": 2300,
         "felt_gz_bytes": 800,
         "faces_gz_bytes": 560,
         "a11y_gz_bytes": 4100

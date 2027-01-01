@@ -44,6 +44,12 @@ const selected = `(({ value, selectionStart, selectionEnd }) => value.slice(sele
 const deafness = `for (const type of ['pointerdown', 'pointerup', 'pointermove', 'mousedown', 'mouseup', 'selectionchange']) addEventListener(type, (event) => self.deaf && event.stopImmediatePropagation(), true)`;
 const nextFrame = `new Promise((done) => { const { realRaf } = self.__juiClock; realRaf(() => realRaf(() => done(true))); })`;
 
+async function mouseClick(session, x, y) {
+  if (webkit) return session.page.mouse.click(x, y);
+  for (const type of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
+  return null;
+}
+
 async function doubleClick(session, x, y) {
   if (webkit) return session.page.mouse.dblclick(x, y);
   for (const clickCount of [1, 2]) for (const type of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount });
@@ -80,16 +86,23 @@ async function beforeTheFonts(session, clock, finger, server, check) {
   const isEdited = `document.activeElement?.tagName === 'TEXTAREA' && document.activeElement.value === ${JSON.stringify(text)}`;
   const asked = () => server.requests.filter((url) => url.includes('/faces.js')).length;
   check('nobody asks for the fonts at the start', asked() || await evaluate(session, fontsOf));
-  if (webkit) await session.page.mouse.click(...other);
-  else for (const type of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type, x: other[0], y: other[1], button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
+  await mouseClick(session, ...other);
   await arrives(session, clock, isEdited);
   await settle(clock);
   check('nor for a mouse', asked() || await evaluate(session, fontsOf));
+  if (!webkit) {
+    await session.send('Input.insertText', { text: 'x' });
+    await evaluate(session, nextFrame);
+    await settle(clock);
+    check('by mouse the textarea stays scrolled to the browser\'s caret, where an input method opens its window', await evaluate(session, `document.querySelector('textarea').scrollTop`) > 0 ? '' : 'it is scrolled back');
+    for (const type of ['rawKeyDown', 'keyUp']) await session.send('Input.dispatchKeyEvent', { type, key: 'Backspace', code: 'Backspace', windowsVirtualKeyCode: 8 });
+    await settle(clock);
+  }
   let give;
   const held = new Promise((resolve) => { give = resolve; });
   server.before = (url) => url.endsWith('/faces.js') && held;
   await finger(session, clock, ...place);
-  for (let frames = 0; frames < mostFrames && !asked(); frames++) await step(clock);
+  await within(session, clock, asked);
   check('for a finger the renderer asks for the file that makes them', asked() ? '' : `not in ${mostFrames} frames, the page has ${await evaluate(session, fontsOf) || 'none'}`);
   if (!asked()) return give();
   const area = `document.querySelector('textarea')`;
@@ -107,11 +120,50 @@ async function beforeTheFonts(session, clock, finger, server, check) {
   await evaluate(session, `self.writes = 0; ${area}.setSelectionRange = function (...range) { self.writes++; HTMLTextAreaElement.prototype.setSelectionRange.apply(this, range); }`);
   check('the fonts are still held back', await evaluate(session, fontsOf));
   give();
-  await arrives(session, clock, `${fontsOf} === '${loaded}'`);
+  const came = await within(session, clock, async () => await evaluate(session, fontsOf) === loaded);
+  check('the fonts come when the file does', came ? '' : `not in ${mostFrames} frames, the page has ${await evaluate(session, fontsOf) || 'none'}`);
   await settle(clock);
   const after = await evaluate(session, `[${selected}, self.writes].join()`);
   check('a word selected before the fonts came stays selected, and nobody writes the selection again', after === 'coffee,0' ? '' : after);
   await evaluate(session, `delete ${area}.setSelectionRange`);
+}
+
+// Frames of the test, each with two of the browser's own beside it, until the page says so; false when it does not in `mostFrames`.
+async function within(session, clock, holds) {
+  for (let frames = 0; frames < mostFrames; frames++) {
+    if (await holds()) return true;
+    await step(clock);
+    await evaluate(session, nextFrame);
+  }
+  return false;
+}
+
+// The third line of a wrapped field under a finger; the browser scrolls by itself; then the same line by mouse and by a finger again.
+async function thirdLine(session, clock, finger, check) {
+  const [left, top, width, height] = await evaluate(session, boxOf(0));
+  const place = [left + 60, top + height - line - line];
+  const scrolled = (to) => evaluate(session, `((area) => { ${to === undefined ? '' : `area.scrollTop = ${to};`} return Math.round(area.scrollTop); })(document.querySelector('textarea'))`);
+  const isLaid = (wanted) => within(session, clock, () => evaluate(session, `(document.querySelector('textarea').style.pointerEvents === 'auto') === ${wanted}`));
+  await finger(session, clock, ...place);
+  await isLaid(true);
+  await settle(clock);
+  const there = await scrolled();
+  await scrolled(0);
+  const back = await within(session, clock, async () => await scrolled() === there);
+  check('when the browser scrolls by itself under a finger, the line comes back', there > line && back ? '' : `at ${await scrolled()}, not ${there}`);
+  await goOn(clock, restMs);
+  await mouseClick(session, place[0] + 120, place[1]);
+  const byMouse = await isLaid(false);
+  await settle(clock);
+  // What is left of the scroll offset is the browser's affair: it may cut it to nothing.
+  await scrolled(0);
+  await evaluate(session, nextFrame);
+  await goOn(clock, restMs);
+  await finger(session, clock, place[0] + 60, place[1]);
+  const again = await isLaid(true);
+  await settle(clock);
+  const now = await scrolled();
+  check('a finger, the mouse and a finger again on one line: the line is there', byMouse && again && now === there ? '' : `at ${now}, not ${there}; by mouse ${byMouse}, laid again ${again}`);
 }
 
 async function press(session, clock, key) {
@@ -158,6 +210,7 @@ async function main() {
     await settle(clock);
     check('the page is scrolled', (await evaluate(session, boxOf(0)))[1] < before[1] - 20 ? '' : `from ${before}`);
     await beforeTheFonts(session, clock, finger, server, check);
+    await thirdLine(session, clock, finger, check);
     for (const [index, [label, , { scrolled, variant }]] of fields.entries()) {
       const box = await evaluate(session, boxOf(index));
       await finger(session, clock, box[0] + box[2] / 2, box[1] + box[3] - line);

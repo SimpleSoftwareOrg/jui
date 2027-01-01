@@ -727,6 +727,7 @@ async function main() {
     const fontsAfter = await evaluate(session, '[...document.fonts].map(({ status }) => status).join()');
     check('the fonts of the field come with the first tap of a finger, not with the page', fontsBefore === 0 && fontsAfter === 'loaded,loaded,loaded', `${fontsBefore} -> ${fontsAfter}`);
     await waitRest(clock);
+    await evaluate(session, `((area) => { self.scrolls = 0; area.scrollTo = function (...to) { self.scrolls++; Element.prototype.scrollTo.apply(this, to); }; })(document.querySelector('textarea'));\n//# sourceURL=${clockScript}`);
     const letterReport = await tracePhase(session, clock, 'letter', async () => {
       await session.send('Input.insertText', { text: 'a' });
       for (let step = 0; step < tapFrames; step++) await clock.frame();
@@ -734,6 +735,9 @@ async function main() {
     });
     const typed = await evaluate(session, `document.querySelector('textarea').value`);
     check('the letter reached the field', typed.length === fieldText.length + 1, typed);
+    // A scroll lays the page out at once when something has changed before it, so it is counted itself and not only what it cost here.
+    const scrolls = await evaluate(session, 'self.scrolls');
+    check('a letter that changes neither the line nor the wrap scrolls nothing', scrolls === 0, `${scrolls} scrolls, ${letterReport.forced} forced layouts`);
     for (const report of [fieldReport, letterReport]) {
       const problems = workProblems(report);
       check(`${report.name}: page thread runs only allowed input/a11y work`, problems.length === 0, problems.join('; ') || `frames=${report.frames}, totalBlock=${report.coverage.totalBlockCount}`);

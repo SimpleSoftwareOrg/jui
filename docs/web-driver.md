@@ -298,9 +298,11 @@ pointers into the core's memory valid until the core runs again):
 | `cursor` | the mouse cursor (`JuiCursor`: 0 none, so the browser's default, 1 `pointer`, 2 `text`, 3 `col-resize`), plus `jui_core_cursor_gliding` (256) while a list glides or springs back (#1098), sent only when it changes, so once when a glide begins and once when it ends, plus the closed directions of a canvas inside a longer page (from `jui_core_cursor_closed_shift` on: 1024 up, 2048 down, 4096 left, 8192 right; [below](#a-canvas-inside-a-longer-page-1738)): the core derives the cursor after each frame from the role of the target under the pointer (`jui_engine_cursor`, #868), and no component declares it |
 | `log` | debug text |
 
-`jui_web_edit_state()` is the address of eleven words, valid until the core runs again: the focused text editor's text (address and
+`jui_web_edit_state()` is the address of fifteen words, valid until the core runs again: the focused text editor's text (address and
 byte length, both 0 with no editor and length 0 when masked), selection start (the anchor) and end (the caret) and composing region
-start and end in bytes of that text, the caret box in device pixels (x, y, width, height) and the `sdk_editor_*` flags. An IME that
+start and end in bytes of that text, the caret box in device pixels (x, y, width, height), the `sdk_editor_*` flags, a number that
+changes with the text, how far the caret is from where the text begins (across and down) and the size of the letters, these three in
+CSS pixels. An IME that
 asks for the surrounding text, a platform autocorrect or an accessibility tree reads it there.
 
 A core may also export `jui_web_digest(part)` (0 and 1: the two halves of the display-list digest) for the scenario runner.
@@ -557,7 +559,8 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   beside them, so the textarea's letters lie under JUI's (`layText` in `text_input.js`, `tests/field_word_test.mjs`). The edit state
   says how far the caret is from the start of the text, across and down, and how large the letters are; the textarea's indent,
   padding (a field of several lines wraps at the same width), line height and scroll offset come from that. To scroll lays out the page at
-  once, so it is done only when the line, the wrap or the fonts are others, or when the browser has scrolled by itself. The letters stay
+  once, so it is done only when the line, the wrap or the fonts are others, or when the browser has scrolled by itself; with a mouse the
+  offset is the browser's, which keeps its caret in view for an input method's window. The letters stay
   16 px because iOS zooms in on smaller ones, and it asks for the font size alone; `transform: scale()` makes the whole textarea as small
   as the drawn text. Its fonts are the core's own. When a finger edits a field for the first time, and never before or for a mouse, the page
   sends the renderer `{ type: 'faces' }`. That loads `faces.js`, which copies the regular chunks out of the core's memory, adds the three
@@ -565,7 +568,9 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   transferred; a chunk that comes later follows in the same way. The page only makes each a `FontFace`. A renderer on the main thread does
   it after the field's first frame. Until they are there, or when `faces.js` does not come, the letters are the system's: the field is
   edited as always, and only the word under a finger can be a neighbour. A letter that JUI's fonts lack is as wide as the browser's, so the
-  words after it on its line can be a little off. With a mouse the
+  words after it on its line can be a little off. **Not cured:** in a field of several lines JUI breaks a line after a slash, in a link or in a
+  range of numbers at other places than the browser. Behind such a break the two texts stand on different lines, and a long press there can
+  select a wrong word (in one text with links at 15 of 23 places; at 21 to 22 before the letters lay under the drawn ones). With a mouse the
   textarea stays the caret's size, under the canvas. When the field is scrolled out below the canvas, the textarea stays at the lower
   edge and takes no pointer events (#1087). An overlay over the field (an option list, a menu, a toast: any accessibility box
   that overlaps the field and is neither its ancestor nor its descendant) turns the textarea's pointer events off, so a tap on the
