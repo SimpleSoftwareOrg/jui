@@ -71,13 +71,14 @@ console.log('ok   a second finger comes down, moves and lifts beside the first')
 
 // What the page says of its focus, one answer after the other, the last one again and again; the clock moves with every question.
 const plainField = { editing: true, textarea: true, keyboard: true, flags: 0, field: [10, 10, 1, 20], caret: [10, 10, 1, 20], visible: [0, 0, 300, 300], scroll: [0, 0], inputMode: 'text', type: 'textarea', autocomplete: 'off' };
+const startedAt = 1766000000000;
 async function follows(...answers) {
   const live = new Live(null, null, 'planted');
-  const [now, start] = [Date.now, Date.now()];
+  const saved = Date.now;
   let asked = 0;
   live.focusNow = async () => answers[Math.min(asked++, answers.length - 1)];
-  Date.now = () => start + asked * 500;
-  try { await live.keyboardFollows(9); } finally { Date.now = now; }
+  Date.now = () => startedAt + asked * 500;
+  try { await live.keyboardFollows(9); } finally { Date.now = saved; }
   return { asked, failures: live.failures.map((failure) => failure.replace(/^.*line 9: /, '')) };
 }
 const between = { ...plainField, flags: 1 };

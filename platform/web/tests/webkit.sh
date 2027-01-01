@@ -16,7 +16,6 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
 cache="${JUI_WEB_CACHE:-$root/buck-out/jui-web}"
 port="${WEBKIT_PORT:-39334}"
-start=$SECONDS
 JUI_WEB_STAGE_ONLY="$cache/stage.paths" env -u LIVE_SHARD "$here/run.sh"
 mapfile -t built < "$cache/stage.paths"
 playwright="$cache/playwright"
@@ -29,7 +28,12 @@ server="jui-webkit-$$"
 docker run -d --rm --init --network host --name "$server" --memory 6g -v "$playwright:/pw:ro" -u "$(id -u):$(id -g)" -e HOME=/tmp "$image" \
   node /pw/node_modules/playwright-core/cli.js run-server --port "$port" --host 127.0.0.1 > /dev/null
 trap 'docker rm -f "$server" > /dev/null 2>&1 || true' EXIT
-for _ in $(seq 60); do docker logs "$server" 2>&1 | grep -q Listening && break; sleep 1; done
+exec {words}< <(exec docker logs -f "$server" 2>&1)
+follower=$!
+said="$(timeout 60 sed -u '/Listening/q' <&"$words")" || true
+kill "$follower" 2> /dev/null || true
+exec {words}<&-
+[[ "$said" == *Listening* ]] || { echo "$said"; echo "FAIL webkit.sh: the WebKit server ended, or did not say in 60 s that it listens"; exit 1; }
 shard="${LIVE_SHARD:-1/1}"
 mapfile -t live < <(find "$root/scenarios" -name '*.jsonl' | LC_ALL=C sort | awk -v k="${shard%/*}" -v n="${shard#*/}" '(NR - 1) % n == k - 1')
 others=1
@@ -51,5 +55,4 @@ if [ -n "$others" ]; then for each in touch_field password; do node --experiment
 RING_CHECK="${built[0]}" node --experimental-websocket "$here/scenario_live.mjs" "$root" "$cache/stage" "$cache/webkit-profile" "" "${built[1]}" "${live[@]}" || code=$?
 # A busy page, by mouse: a release that waits behind the hang, handed over before the timers that are due and after them (#1125).
 if [ -n "$others" ]; then node --experimental-websocket "$here/busy_test.mjs" "$root" "$cache/stage" "$cache/webkit-profile" "" || code=$?; fi
-echo "webkit.sh: $((SECONDS - start)) s"
 exit "$code"

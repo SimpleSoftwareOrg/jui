@@ -7,4 +7,5 @@ stage="$(realpath "$1")" out="$(realpath -m "$2")"
 cd "$(dirname "$0")/../.."
 listing="$("${BUCK2:-gate/tools/buck2}" build --config-file "${BUCK2_CONFIG:-.github/ci/local.buckconfig}" --console none --show-full-output \
   --target-platforms toolchains//:linux_release //tools/scenario:runner)"
+mkdir -p "$(dirname "$out")"
 node tools/work/measure.mjs "$stage" "$(awk '$1 == "jui//tools/scenario:runner" { print $2 }' <<< "$listing")" "$out"

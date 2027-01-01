@@ -60,12 +60,6 @@
         "a11y_gz_bytes": 4100
       }
     },
-    "web_frame": {
-      "measured_by": "platform/web/tests/run.sh in the build wasm32 job (JUI_WEB_TIMING): the web core's frame time over the 100,000 rows of scenarios/demo/rows.jsonl in headless Chrome, median of the replayed frames; the budget is one frame at 60 Hz",
-      "budgets": {
-        "frame_us_median": 16667
-      }
-    },
     "native_frame": {
       "measured_by": "platform/linux/smoke.sh in the vulkan job (JUI_NATIVE_TIMING, #55): jui-linux's frame time (the driver's frame and its draw, read back into the window's buffer) while the wheel scrolls the demo agent's 100,000 rows on Vulkan (lavapipe on the free runner), median and max over the run; the budget is one frame at 60 Hz",
       "budgets": {
@@ -496,6 +490,8 @@
         "work_window_end": 2.27,
         "work_window_arrives": 6.97,
         "work_window_leaves": 5.43,
+        "work_rows_scroll": 3.28,
+        "work_rows_arrives": 9.79,
         "work_lines_scroll": 11.40,
         "work_till_stream": 4.85,
         "work_till_move": 1.86,

@@ -205,6 +205,14 @@ export const pages = {
       leaves: { steps: [{ key: 'ArrowUp' }, rowsOf(0)] },
     },
   },
+  rows: {
+    open: 'scenarios/demo/rows.jsonl',
+    expect: { data: { '/rows': { $count: rowsInAll }, '/rows/120/name': 'Row 121' } },
+    actions: {
+      scroll: { steps: wheel(160, 3) },
+      arrives: { steps: [{ scroll: [195, 400, 3000], then: asks(116, 28) }, { agent: 'respond' }] },
+    },
+  },
   lines: {
     messages: lines,
     expect: {},
