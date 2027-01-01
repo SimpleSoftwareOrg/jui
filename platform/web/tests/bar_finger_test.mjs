@@ -10,7 +10,8 @@ import { frameMs, pass, picture, realFrame, stands } from './stepped.mjs';
 
 const [stage, profile, icd, pictures] = process.argv.slice(2);
 const barFrames = 7;
-const flickFrames = 51;
+// The boxes are told when the list rests: an iPhone's bounce at the end takes five frames longer than Android's stop.
+const flickFrames = { android: 51, iphone: 56 };
 const [width, height] = [390, 700];
 const [inset, thicker, dotsPerPixel] = [2, 2, 2];
 const distances = [5, 15, 25, 35, 42];
@@ -152,13 +153,17 @@ async function tap(session, clock, phone, held) {
 
 async function flicks(session, clock, phone) {
   const from = (await page(session)).offset;
+  let shown = await picture(session);
   for (let time = 0; time < 4; time++) {
     await touch(session, clock, 'touchStart', width - distances[1], 500);
     await glide(session, clock, Array.from({ length: 5 }, (unused, step) => [width - distances[1], 500 - (step + 1) * 40]));
     await touch(session, clock, 'touchEnd');
     await pass(clock, 60);
+    const after = await picture(session);
+    check(`${phone}: flick ${time + 1} moves the picture`, after !== shown, 'the same picture as before it');
+    shown = after;
   }
-  const to = (await settled(session, clock, ({ offset }) => offset > from + 500, flickFrames)).offset;
+  const to = (await settled(session, clock, ({ offset }) => offset > from + 500, flickFrames[phone])).offset;
   check(`${phone}: flicks one after the other beside the bar scroll the page`, to > from + 500, `from ${from} to ${to}`);
 }
 
