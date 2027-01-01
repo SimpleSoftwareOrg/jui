@@ -63,6 +63,11 @@ const pageWorkNames = new Set([
 ]);
 const topLevelNames = new Set(['RunTask', 'ThreadControllerImpl::RunTask']);
 const rowsSelector = '[data-jui-a11y] [role=button]';
+// What the page calls by this name of OWNER: the function that the test's clock (installClock) put there. The browser's own one is refused.
+const clocked = (name, owner) => `((found) => {
+  if (Function.prototype.toString.call(found).includes('[native code]')) throw new Error('the page has the browser\\'s own ${name}, not that of the test');
+  return found;
+})(${owner}.${name})`;
 const firstRowBox = `(() => { const box = document.querySelector(${JSON.stringify(rowsSelector)})?.getBoundingClientRect(); return box ? [box.x + box.width / 2, box.y + box.height / 2] : null; })()`;
 const lowestRow = `(() => {
   const rows = [...document.querySelectorAll(${JSON.stringify(rowsSelector)})].map((row) => [row.getBoundingClientRect().bottom, row.getAttribute('aria-label') || row.textContent]);
@@ -711,18 +716,19 @@ async function main() {
 
     await waitRest(clock);
     const timerStart = (await clock.idle()).timerFires;
-    await evaluate(session, 'setTimeout(() => {}, 0); setTimeout(() => {}, 10); true');
+    await evaluate(session, `{ const timer = ${clocked('setTimeout', 'self')}; timer(() => {}, 0); timer(() => {}, 10); } true`);
     const timerAfterImmediate = (await clock.idle()).timerFires;
     const timerAfterFrame = (await clock.frame()).timerFires;
     check('self-test: stepped clock counts immediate and delayed timers',
       timerAfterImmediate - timerStart === 1 && timerAfterFrame - timerAfterImmediate === 1,
       JSON.stringify({ immediate: timerAfterImmediate - timerStart, delayed: timerAfterFrame - timerAfterImmediate }));
     const a11yStamps = await evaluate(session, `(() => {
-      const readA11y = new Function('return [performance.now(), performance.now()];\\n//# sourceURL=http://127.0.0.1/plain/js/a11y.js');
-      const readMain = new Function('return [performance.now(), performance.now()];\\n//# sourceURL=http://127.0.0.1/plain/js/main.js');
-      return { a11y: readA11y(), main: readMain(), now: self.__juiClock.now() };
+      const stamp = ${clocked('now', 'performance')};
+      const readA11y = new Function('stamp', 'return [stamp(), stamp()];\\n//# sourceURL=http://127.0.0.1/plain/js/a11y.js');
+      const readMain = new Function('stamp', 'return [stamp(), stamp()];\\n//# sourceURL=http://127.0.0.1/plain/js/main.js');
+      return { a11y: readA11y(stamp), main: readMain(stamp), now: self.__juiClock.now() };
     })()`);
-    check('self-test: performance.now advances by 0.25 for a11y.js and stays frozen for main.js',
+    check('self-test: the time of the page advances by 0.25 for a11y.js and stays frozen for main.js',
       a11yStamps.a11y[1] - a11yStamps.a11y[0] === 0.25
         && a11yStamps.main[0] === a11yStamps.now
         && a11yStamps.main[1] === a11yStamps.now,

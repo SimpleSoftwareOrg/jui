@@ -20,7 +20,6 @@ async function trial(variant, extra) {
   const manifest = await (await fetch('manifest.json', { cache: 'no-store' })).json();
   variants[variant](manifest);
   const windows = createWindows(manifest.layout);
-  const started = performance.now();
   const module = await WebAssembly.compileStreaming(fetch(new URL(manifest.packages.core, location.href)));
   const { exports } = await WebAssembly.instantiate(module, windows.imports);
   exports.core_scene(48, 4, 24);
@@ -34,7 +33,7 @@ async function trial(variant, extra) {
   exports.core_frame();
   const after = { placeholders: exports.core_placeholders(), quads: exports.core_quad_count(), digest: exports.core_digest() >>> 0 };
   const again = await loader.load(manifest.surface.catalogs[0]);
-  return { variant, results, before, after, readyMs: performance.now() - started, memoised: again === results[0] };
+  return { variant, results, before, after, memoised: again === results[0] };
 }
 
 self.onmessage = async ({ data }) => {
