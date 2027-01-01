@@ -15,8 +15,8 @@
 # JUI_NATIVE_TIMING=OUT.json also scrolls the demo agent's 100,000 rows by the wheel on Vulkan (lavapipe) and writes the frame time (the
 # driver's frame and its draw, median and max over the run) as a record fragment, target native_frame (tools/budget/record.sh).
 # JUI_ATSPI_CHECK=1 also runs the gallery under a private session bus (dbus-run-session) and reads and clicks it over AT-SPI
-# (platform/linux/atspi/tests/live.py: python3 with gi and the Atspi typelib, PYTHON overrides; at-spi2-core for the bus), then sets a
-# text field over AT-SPI and checks the value the Save button's action sends (atspi/tests/live_value.py), and presses a button under an open dialog (atspi/tests/live_covered.py).
+# (platform/linux/atspi/tests/live.sh with busctl and jq; at-spi2-core for the bus), then sets a
+# text field over AT-SPI and checks the value the Save button's action sends (live.sh value), and presses a button under an open dialog (live.sh covered).
 # Needs weston (WESTON overrides), Xvfb (XVFB overrides), node and JUI_RENDER_CACHE; JUI_AGENT_PORT picks the agent's port (default 8147).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -64,12 +64,12 @@ timing() { # the rows screen (100,000 rows) scrolled by the wheel on Vulkan: the
   grep -E "^jui: (Vulkan|[0-9]+ frames|frame time)" "$out/rows.log"
   jq -c '. + {scenario: "rows"}' "$out/rows-timing.json" > "$JUI_NATIVE_TIMING"
 }
-atspi_check() { # the gallery under a private session bus with the AT-SPI bus, read and clicked as a screen reader does (atspi/tests/live.py)
+atspi_check() { # the gallery under a private session bus with the AT-SPI bus, read and clicked as a screen reader does (atspi/tests/live.sh tree)
   local before after
   before="$(grep -c '"sourceComponentId":"button_primary"' "$out/agent.log" || true)"
   dbus-run-session -- bash -c '"$1" --agent "$2" --actions "$3" --replay-upload none --frames 1000000 2> "$4" & app=$!
-    "$5" -I "$6"; code=$?; sleep 1; kill "$app"; wait "$app" 2> /dev/null; exit "$code"' atspi "$out/jui-linux" \
-    "http://127.0.0.1:$port/gallery.jsonl" "http://127.0.0.1:$port/gallery/actions" "$out/atspi.log" "${PYTHON:-python3}" "$here/atspi/tests/live.py" \
+    "$5" "$6" "$7"; code=$?; kill "$app"; wait "$app" 2> /dev/null; exit "$code"' atspi "$out/jui-linux" \
+    "http://127.0.0.1:$port/gallery.jsonl" "http://127.0.0.1:$port/gallery/actions" "$out/atspi.log" "$here/atspi/tests/live.sh" tree "$out/agent.log" \
     || { cat "$out/atspi.log" >&2; echo "smoke: the AT-SPI check failed" >&2; exit 1; }
   after="$(grep -c '"sourceComponentId":"button_primary"' "$out/agent.log" || true)"
   [ "$after" -gt "$before" ] || { echo "smoke: the AT-SPI click did not reach the agent" >&2; exit 1; }
@@ -79,9 +79,9 @@ atspi_value_check() { # the edit screen under a private session bus: set a text 
   local before after
   before="$(grep -F -c '"name":"Bus value"' "$out/agent.log" || true)"
   dbus-run-session -- bash -c '"$1" --agent "$2" --actions "$3" --replay-upload none --frames 1000000 2> "$4" & app=$!
-    "$5" -I "$6" "$7"; code=$?; sleep 1; kill "$app"; wait "$app" 2> /dev/null; exit "$code"' atspi "$out/jui-linux" \
+    "$5" "$6" "$7"; code=$?; kill "$app"; wait "$app" 2> /dev/null; exit "$code"' atspi "$out/jui-linux" \
     "http://127.0.0.1:$port/gallery_edit.jsonl" "http://127.0.0.1:$port/gallery_edit/actions" "$out/atspi-value.log" \
-    "${PYTHON:-python3}" "$here/atspi/tests/live_value.py" "$out/agent.log" \
+    "$here/atspi/tests/live.sh" value "$out/agent.log" \
     || { cat "$out/atspi-value.log" >&2; echo "smoke: the AT-SPI set value check failed" >&2; exit 1; }
   after="$(grep -F -c '"name":"Bus value"' "$out/agent.log" || true)"
   [ "$after" -gt "$before" ] || { echo "smoke: the AT-SPI set value did not reach the agent" >&2; exit 1; }
@@ -89,31 +89,29 @@ atspi_value_check() { # the edit screen under a private session bus: set a text 
 }
 atspi_covered_check() { # the overlay screen: a button under an open dialog is not pressed over AT-SPI, and is once the dialog is closed
   dbus-run-session -- bash -c '"$1" --agent "$2" --actions "$3" --replay-upload none --frames 1000000 2> "$4" & app=$!
-    "$5" -I "$6" "$7"; code=$?; sleep 1; kill "$app"; wait "$app" 2> /dev/null; exit "$code"' atspi "$out/jui-linux" \
+    "$5" "$6" "$7"; code=$?; kill "$app"; wait "$app" 2> /dev/null; exit "$code"' atspi "$out/jui-linux" \
     "http://127.0.0.1:$port/gallery_overlay.jsonl" "http://127.0.0.1:$port/gallery_overlay/actions" "$out/atspi-covered.log" \
-    "${PYTHON:-python3}" "$here/atspi/tests/live_covered.py" "$out/agent.log" \
+    "$here/atspi/tests/live.sh" covered "$out/agent.log" \
     || { cat "$out/atspi-covered.log" >&2; echo "smoke: the AT-SPI covered button check failed" >&2; exit 1; }
 }
 pictures() { # the two saved frames against each other, and where they differ
-python3 -I - "$out/vulkan.ppm" "$out/cpu.ppm" <<'PY'
-import sys
-def read(path):
-    data = open(path, "rb").read()
-    head, rest = data.split(b"\n", 1)
-    return head, rest
-first, second = read(sys.argv[1]), read(sys.argv[2])
-assert first[0] == second[0], f"smoke: sizes differ: {first[0]} {second[0]}"
-differences = [abs(a - b) for a, b in zip(first[1], second[1])]
-largest = max(differences)
-share = sum(1 for value in differences if value > 2) / len(differences)
-print(f"smoke: {first[0].decode()} Vulkan against CPU, largest difference {largest}, {share:.5%} of channels more than 2 apart")
-width = int(first[0].split()[1])
-apart = [divmod(index // 3, width) for index, value in enumerate(differences) if value > 2]
-if apart:
-    rows, columns = zip(*apart)
-    print(f"smoke: the pictures differ from {min(columns)},{min(rows)} to {max(columns)},{max(rows)}")
-sys.exit(0 if largest <= 8 and share < 0.001 else 1)
-PY
+  local one="$out/vulkan.ppm" two="$out/cpu.ppm" head
+  head="$(head -n 1 "$one")"
+  [ "$head" = "$(head -n 1 "$two")" ] && [ "$(stat -c %s "$one")" = "$(stat -c %s "$two")" ] || { echo "smoke: sizes differ: $head, $(head -n 1 "$two")"; return 1; }
+  { cmp -l "$one" "$two" || true; } | awk -v head="$head" -v bytes="$(stat -c %s "$one")" '
+    function number(octal) { return int(octal / 100) * 64 + int(octal % 100 / 10) * 8 + octal % 10 }
+    BEGIN { split(head, size, " "); width = size[2]; first = length(head) + 1; left = top = 1e9 }
+    { apart = number($2) - number($3); if (apart < 0) apart = -apart; if (apart > largest) largest = apart }
+    apart > 2 {
+      count++; point = int(($1 - 1 - first) / 3); column = point % width; row = int(point / width)
+      if (column < left) left = column; if (column > right) right = column; if (row < top) top = row; if (row > bottom) bottom = row
+    }
+    END {
+      share = count / (bytes - first)
+      printf "smoke: %s Vulkan against CPU, largest difference %d, %.5f%% of channels more than 2 apart\n", head, largest, share * 100
+      if (count) printf "smoke: the pictures differ from %d,%d to %d,%d\n", left, top, right, bottom
+      exit !(largest <= 8 && share < 0.001)
+    }'
 }
 JUI_VALIDATE=1 gallery vulkan
 JUI_RASTER=cpu gallery cpu
