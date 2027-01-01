@@ -472,9 +472,13 @@ const working = (answers) => {
   } };
 };
 assert.equal(await until(working({ after: 24, progress: (asked) => asked }), 'ready', 500, 'a late page', 5000), 'x');
-await assert.rejects(until(working({ after: 1000, progress: () => 1 }), 'ready', 100, 'the field'),
+await assert.rejects(until(working({ after: Infinity, progress: () => 1 }), 'ready', 100, 'the field'),
   /timeout waiting for the field after \d+ ms: frames drawn 3, last console error: error: boom/);
-console.log('ok   a wait follows the page\'s progress and names what the page did when it gives up');
+// What answers without the browser, as a frame that is not there yet, must not keep the browser's own word from coming in.
+let heard = false;
+setImmediate(() => { heard = 'x'; });
+assert.equal(await until({ events: [], send: async () => ({ result: { result: { value: heard } } }) }, 'ready', 100, 'a word of the browser'), 'x');
+console.log('ok   a wait follows the page\'s progress, hears the browser meanwhile, and names what the page did when it gives up');
 
 const opened = new RecordBatch(256);
 assert.equal(opened.hello(3), true);

@@ -29,6 +29,8 @@ const quick = 20;
 const slow = 200;
 const flickMoves = 8;
 const restMs = 1200;
+const yieldMs = 400;
+const aFrame = 20;
 const values = ['two cups of tea', 'one coffee'];
 const basic = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 const messages = [
@@ -86,15 +88,15 @@ async function flick(session, clock) {
   return left ? `${left} of ${flickMoves} moves are left to the browser` : '';
 }
 
-// What the page tells the core of a finger, each with its time after the press, and of a selection; and what is written into the textarea.
+// What the page tells the core of a finger, each with the time in its record, counted from the press, and of a selection; and what is written into the textarea.
 const listening = `import('./js/main.js').then(({ RecordBatch: { prototype } }) => {
   const names = ${JSON.stringify(Object.fromEntries(Object.entries(pointerPhase).map(([name, phase]) => [phase, name])))};
   const { pointer, text } = prototype;
   let pressed = 0;
   Object.assign(window, { told: [], writes: [] });
   prototype.pointer = function (time, phase, ...more) {
-    if (names[phase] === 'down') pressed = performance.now();
-    told.push(names[phase] + ' ' + Math.round(performance.now() - pressed));
+    if (names[phase] === 'down') pressed = time;
+    told.push(names[phase] + ' ' + Math.round((time - pressed) / 1000));
     return pointer.call(this, time, phase, ...more);
   };
   prototype.text = function (time, phase, start, end, ...more) {
@@ -127,9 +129,14 @@ async function restsOnEdited(session, clock, finger, [x], check) {
   check('a short tap on the edited field stays the core\'s', short === 'down,up' ? '' : `the core is told ${short}`);
   await evaluate(session, afresh);
   await resting(session, clock, 'touchStart', x + 60, line);
+  // The record says 400 ms, and it comes then: the page could write that time at any other.
+  await goOn(clock, yieldMs - aFrame);
+  const before = await evaluate(session, 'told.join()');
+  await goOn(clock, 2 * aFrame);
+  const then = await evaluate(session, 'told.join()');
   await goOn(clock, restMs);
   const told = await evaluate(session, 'told.join()');
-  check('a finger that rests on the edited field is taken from the core at 400 ms, once', told === 'down 0,cancel 400' ? '' : `the core is told ${told}`);
+  check('a finger that rests on the edited field is taken from the core at 400 ms, once', before === 'down 0' && then === told && told === 'down 0,cancel 400' ? '' : `the core is told ${told}; ${yieldMs - aFrame} ms after the press ${before}, ${yieldMs + aFrame} ms after it ${then}`);
   // Not the word under the finger, which would be the core's. The browser tells of it in a frame of its own.
   await evaluate(session, `new Promise((resolve) => {
     document.addEventListener('selectionchange', () => resolve(true), { once: true });
