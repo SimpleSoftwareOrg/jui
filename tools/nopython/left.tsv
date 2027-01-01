@@ -1,21 +1,13 @@
 # kind	file	count
-calls	.github/workflows/ci.yml	2
-calls	conformance/run.sh	1
 calls	platform/android/tests/keyboard.sh	2
 calls	platform/android/tests/replay.sh	1
 calls	prototypes/shaders/run.sh	2
 calls	prototypes/vksc/build_stack.sh	1
 calls	prototypes/vksc/run.sh	1
-calls	tools/catalog/tests/gen_test.sh	2
 calls	tools/fonts/cut.sh	1
 calls	tools/frame_cost/measure.sh	3
-lines	conformance/tools/gen_cases.py	2079
 lines	prototypes/shaders/tools/gen_contrast.py	50
 lines	prototypes/shaders/tools/spv_caps.py	58
 lines	prototypes/vksc/scripts/ppm2png.py	11
-lines	tools/agent_index/__main__.py	208
-lines	tools/agent_index/tests/agent_index_test.py	239
-lines	tools/catalog/gen.py	801
-lines	tools/catalog/tests/slots.py	44
 lines	tools/fonts/cut.py	342
 lines	tools/fonts/marks.py	62
