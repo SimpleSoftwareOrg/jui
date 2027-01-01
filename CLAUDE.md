@@ -13,3 +13,6 @@ Repository-specific additions:
 5. **GPU.** Vulkan runs on lavapipe only unless the owner says otherwise (`prototypes/vksc/env.sh` pins it).
 6. **This repository is public.** No token, key, password, real address, hostname, machine path, account identifier or personal data
    in the repo, its tests, fixtures, logs or reports.
+7. **No deploy waits for a time.** A deploy, a release or a merge follows an event: a finished and green change, a report of a user, a metric. Never
+   the clock: no quiet hours, no window, no closed days, no scheduled deploy, no hold until a date. Do not propose such a wait, and do not build or
+   keep code, workflows or settings for it. What may refuse a deploy or take it back is what is seen of it: a red check, the rehearsal, health, the watch.
