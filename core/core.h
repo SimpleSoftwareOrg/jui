@@ -21,7 +21,7 @@ enum {
     jui_core_font_window_bytes = 163840,
     jui_core_cursor_gliding = 256,
     jui_core_cursor_closed_shift = 10,
-    jui_core_edit_words = 11
+    jui_core_edit_words = 15
 };
 
 typedef enum {

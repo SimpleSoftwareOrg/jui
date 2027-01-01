@@ -318,7 +318,7 @@ function answer(state, changed) {
   state.post({ type: 'ime', x, y, width, height, edit: editOf(state), seen: state.seenSeq, changed });
 }
 
-const editWords = 11;
+const editWords = 15;
 const editHeight = 9;
 const editFlags = 10;
 const editLocked = 6;
@@ -326,7 +326,7 @@ const editLocked = 6;
 function editOf(state) {
   const read = state.exports.jui_web_edit_state;
   const words = read && new Uint32Array(state.memory.buffer, read(), editWords);
-  return !words || (words[0] | words[editHeight] | words[editFlags]) && !(words[editFlags] & editLocked) && { text: textOf(state, words[0], words[1]), start: words[2], end: words[3], flags: words[editFlags] };
+  return !words || (words[0] | words[editHeight] | words[editFlags]) && !(words[editFlags] & editLocked) && { text: textOf(state, words[0], words[1]), start: words[2], end: words[3], flags: words[editFlags], inside: [...words.subarray(12)] };
 }
 
 function writeTile(state, pointer, origin, size) {
@@ -598,6 +598,8 @@ const densities = { touch: 0, comfortable: 1, compact: 2 };
 // order with jui_web_font_reserve / _commit. One { file, status } per chunk: 0 committed, 1 nothing reserved, 2 not a font,
 // 'refused' no room or already present, 'fetch' not served.
 const refused = 'refused';
+// A family has three files for each of its two weights; what a field shows is regular.
+const [scripts, weightFiles, iconFont] = [3, 6, 12];
 
 const json = (response) => response.json();
 const readBytes = async (response) => new Uint8Array(await response.arrayBuffer());
@@ -607,7 +609,18 @@ function handOne(state, file, bytes) {
   const address = exports.jui_web_font_reserve(file, bytes.length);
   if (!address) return { file, status: refused };
   bytesOf(state, address, bytes.length).set(bytes);
-  return { file, status: exports.jui_web_font_commit(file) };
+  const status = exports.jui_web_font_commit(file);
+  if (!status && file < iconFont && file % weightFiles < scripts) (state.faces ??= []).push([address, bytes.length]);
+  if (state.facesAsked) sendFaces(state);
+  return { file, status };
+}
+
+// The page asks when a finger edits a field for the first time; a chunk that comes later follows by itself.
+const loadFaces = late('faces.js');
+
+export function sendFaces(state) {
+  state.facesAsked = true;
+  loadFaces(state).then(({ send }) => state.faces && send(state), () => whenBack(() => sendFaces(state)));
 }
 
 // `late` comes true when a font or their list needs a third try: the page does not wait for it any longer.
@@ -874,7 +887,7 @@ if (!self.document && !onmessage) onmessage = ({ data }) => {
   if (data.type === 'loaded') postMessage(data);
   if (data.type === 'start') {
     canvas = data.canvas;
-    start = startRender(data, (message) => postMessage(message), nextFrame);
+    start = startRender(data, (message, moved) => postMessage(message, moved), nextFrame);
     start.catch(broken);
   }
   if (data.type === 'canvas') {
@@ -893,6 +906,7 @@ if (!self.document && !onmessage) onmessage = ({ data }) => {
   }
   if (data.type === 'debug') reply(data, async (state) => (await import('./debug.js')).run(state, data));
   if (data.type === 'replay') reply(data, (state) => uploadReplay(state, data.url, data.keepalive));
+  if (data.type === 'faces') start.then(sendFaces, () => {});
   if (data.type === 'away') setAway(data.away);
   if (data.type === 'protocol') {
     wire.wireStarted = startProtocol(data);

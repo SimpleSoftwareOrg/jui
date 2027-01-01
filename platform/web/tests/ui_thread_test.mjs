@@ -1,7 +1,7 @@
 // ui_thread_test.mjs ROOT STAGE PROFILE ICD: measures which work runs on the page's main thread using Chrome's trace
 // (RunTask, FunctionCall, EventDispatch, UpdateLayoutTree, Layout, FireAnimationFrame, TimerFire; MinorGC/MajorGC printed only)
 // and V8 detailed block coverage: (a) at rest, (b) during a drag and a glide on a page full of rows, (c) when a new page of content arrives,
-// (d) after a tap. Every frame is stepped by installClock({ ownFrames: true }) at 1000/60 ms, waiting for workers, messages and GPU work to
+// (d) after a tap, (e) at a finger's first tap into a field, which brings the field's fonts, and (f) for one letter typed there. Every frame is stepped by installClock({ ownFrames: true }) at 1000/60 ms, waiting for workers, messages and GPU work to
 // settle; every dispatched touch waits until the page has heard its events before advancing, and each phase checks sent vs heard counts.
 // Usage: node --experimental-websocket ui_thread_test.mjs ROOT STAGE PROFILE ICD
 import { createServer } from 'node:http';
@@ -35,6 +35,8 @@ const blockLimits = {
   glide: 191700,
   arrival: 2510,
   tap: 319,
+  field: 266,
+  letter: 159,
   planted: workBlockLimit,
   split: workBlockLimit,
   empty: workBlockLimit,
@@ -55,6 +57,9 @@ const plantedLoopBody = `
     }`;
 const clockScript = 'jui-test-clock';
 const allowedScripts = new Set(['js/main.js', 'js/a11y.js']);
+const fieldPhases = new Set(['field', 'letter']);
+const forcedLimits = { field: 2, letter: 0 }; // the caret's line comes into view once, and once more in the new fonts; for a letter it stands already
+const isAllowed = (script, phase) => allowedScripts.has(script) || (fieldPhases.has(phase) && script === 'js/text_input.js');
 const allowedInlineFunctions = new Set(['juiWaitStream']);
 const traceCategories = 'devtools.timeline,disabled-by-default-devtools.timeline,blink.user_timing,v8.execute';
 const pageWorkNames = new Set([
@@ -163,6 +168,13 @@ function makePage(prefix) {
   ].map((message) => `${JSON.stringify(message)}\n`).join('');
 }
 
+const fieldText = 'Doors open at nine, the first band plays at ten and the second one after midnight, and the prices of the evening hold until then.';
+const fieldPage = [
+  { version: '1.0', createSurface: { surfaceId: 'main', catalogId } },
+  { version: '1.0', updateDataModel: { surfaceId: 'main', value: { note: fieldText } } },
+  { version: '1.0', updateComponents: { surfaceId: 'main', components: [{ id: 'root', component: 'Column', children: ['note'] }, { id: 'note', component: 'TextField', variant: 'longText', label: 'Note', value: { '@path': '/note' } }] } },
+].map((message) => `${JSON.stringify(message)}\n`).join('');
+
 function shortUrl(url) {
   if (!url) return '';
   return url.split('?')[0].split('/').slice(-2).join('/');
@@ -219,7 +231,7 @@ function analyzeTrace(events, name, startMark = `jui-start-${name}`, endMark = `
           if (!allowedInlineFunctions.has(data.functionName)) badCalls.push(labelOf(child));
         } else {
           functionCalls++;
-          if (!allowedScripts.has(script)) badCalls.push(labelOf(child));
+          if (!isAllowed(script, name)) badCalls.push(labelOf(child));
         }
       } else if (child.name === 'EvaluateScript') {
         const url = shortUrl(child.args?.data?.url);
@@ -233,11 +245,15 @@ function analyzeTrace(events, name, startMark = `jui-start-${name}`, endMark = `
     if (labels.size) pageTasks.push({ labels: [...labels] });
     else browserTasks.push(task);
   }
+  // A layout inside a call of the page: the script asked for something that the browser can only answer after it.
+  const calls = threadEvents.filter((event) => event.name === 'FunctionCall' && ![clockScript, ''].includes(shortUrl(event.args?.data?.url)));
+  const forced = threadEvents.filter((event) => event.name === 'Layout' && calls.some((call) => event.ts >= call.ts && event.ts < call.ts + (call.dur || 0))).length;
   return {
     name,
     pageTasks,
     browserTasks,
     counts,
+    forced,
     functionCalls,
     badCalls: [...new Set(badCalls)],
     badEvaluates,
@@ -245,7 +261,7 @@ function analyzeTrace(events, name, startMark = `jui-start-${name}`, endMark = `
   };
 }
 
-function summarizeCoverage(scripts) {
+function summarizeCoverage(scripts, phase) {
   let totalBlockCount = 0;
   let scriptBlockCount = 0;
   let maxBlockCount = 0;
@@ -254,7 +270,7 @@ function summarizeCoverage(scripts) {
   for (const script of scripts) {
     const place = shortUrl(script.url || '');
     if (place === clockScript) continue;
-    const inAllowed = allowedScripts.has(place);
+    const inAllowed = isAllowed(place, phase);
     const isDemo = /(?:^|\/)demo\.js$/.test(place);
     let hit = false;
     for (const fn of script.functions || []) {
@@ -323,6 +339,7 @@ function workProblems(report) {
     if (report.functionCalls >= rowCount * 12) problems.push(`script calls=${report.functionCalls} >= ${rowCount * 12}`);
     if (timerFires >= rowCount * 12) problems.push(`TimerFire=${timerFires} >= ${rowCount * 12}`);
   }
+  if (report.forced > forcedLimits[report.name]) problems.push(`layouts that the page's script forced=${report.forced} > ${forcedLimits[report.name]}`);
   if (report.name === 'tap') {
     if (count('EventDispatch') > 20) problems.push(`EventDispatch=${count('EventDispatch')} > 20`);
     if (timerFires >= 50) problems.push(`TimerFire=${timerFires} >= 50`);
@@ -341,7 +358,7 @@ function printReport(report) {
   const limit = blockLimits[report.name] ?? workBlockLimit;
   const limit10 = totalBlock >= 0 ? Math.ceil(totalBlock * 1.1) : -1;
   const layoutNote = report.name === 'drag' || report.name === 'glide' ? ` layoutLimit=${layoutLimitOf(report)}` : '';
-  console.log(`count ui_thread${webgl ? ' gl' : ''}: ${report.name} frames=${report.frames ?? '-'} pageTasks=${report.pageTasks.length} scriptCalls=${report.functionCalls} browserOnly=${report.browserTasks.length} totalBlock=${totalBlock} scriptBlock=${scriptBlock} maxBlock=${maxBlock} UpdateLayoutTree=${count('UpdateLayoutTree')} Layout=${count('Layout')}${layoutNote} EventDispatch=${count('EventDispatch')} TimerFire=${count('TimerFire')} clockTimers=${report.timerFires ?? '-'} MinorGC=${count('MinorGC')} MajorGC=${count('MajorGC')} limit10pct=${limit10} currentLimit=${limit}`);
+  console.log(`count ui_thread${webgl ? ' gl' : ''}: ${report.name} frames=${report.frames ?? '-'} pageTasks=${report.pageTasks.length} scriptCalls=${report.functionCalls} browserOnly=${report.browserTasks.length} totalBlock=${totalBlock} scriptBlock=${scriptBlock} maxBlock=${maxBlock} UpdateLayoutTree=${count('UpdateLayoutTree')} Layout=${count('Layout')} forced=${report.forced}${layoutNote} EventDispatch=${count('EventDispatch')} TimerFire=${count('TimerFire')} clockTimers=${report.timerFires ?? '-'} MinorGC=${count('MinorGC')} MajorGC=${count('MajorGC')} limit10pct=${limit10} currentLimit=${limit}`);
   for (const [label, total] of report.pieces.slice(0, 10)) console.log(`  ${label}: count=${total}`);
 }
 
@@ -396,7 +413,7 @@ async function waitRest(clock) {
   throw new Error(`page did not rest in ${maxRestSteps} steps: ${JSON.stringify(await clock.idle())}`);
 }
 
-async function openPage(session, clock, url, label) {
+async function openPage(session, clock, url, label, shown = `document.querySelectorAll(${JSON.stringify(rowsSelector)}).length > 1`) {
   await session.send('Page.navigate', { url });
   await until(session, 'window.juiReady ? "x" : null', `${label} page`);
   await until(session, 'window.juiReady.then(() => true)', `${label} jui`);
@@ -406,7 +423,7 @@ async function openPage(session, clock, url, label) {
     if (await evaluate(session, `window.juiMessages.some((m) => m.type === 'drawn')`)) break;
   }
   await until(session, `window.juiMessages.some((m) => m.type === 'drawn') || null`, `${label} first draw`);
-  await until(session, `document.querySelectorAll(${JSON.stringify(rowsSelector)}).length > 1 && window.juiMessages.some((m) => m.type === 'a11y' && m.nodes?.length === 0) || null`, `${label} rows`);
+  await until(session, `${shown} && window.juiMessages.some((m) => m.type === 'a11y' && m.nodes?.length === 0) || null`, `${label} rows`);
   await evaluate(session, `import(new URL('js/text_input.js', location.href).href).then(() => true)`);
   await waitRest(clock);
 }
@@ -429,7 +446,7 @@ async function tracePhase(session, clock, name, action) {
   const events = session.events.splice(from).filter((event) => event.method === 'Tracing.dataCollected').flatMap((event) => event.params.value || []);
   const report = {
     ...analyzeTrace(events, name),
-    coverage: summarizeCoverage(coverageReply.result?.result || []),
+    coverage: summarizeCoverage(coverageReply.result?.result || [], name),
     frames: framesRun,
     timerFires: after.timerFires - before.timerFires,
     touches: { sent, before: eventsBefore, after: eventsAfter },
@@ -482,6 +499,9 @@ function runSelfTests(seen, emptyReport, plantedReport, splitReport, plantedTota
     functionCalls: frameCount,
     coverage: { totalBlockCount: 1, scriptBlockCount: 0, maxBlockCount: 1, maxBlockLabel: 'sample', foreignScripts: [] },
   });
+  const forcedSample = (name, forced) => workProblems({ ...layoutSample(name, 'Layout', 2, tapFrames), forced }).some((problem) => problem.includes('forced='));
+  check('self-test: a layout that the script forces is rejected for a letter, and a third one for the first tap into a field',
+    forcedSample('letter', 1) && !forcedSample('letter', 0) && forcedSample('field', 3) && !forcedSample('field', 2));
   check('self-test: a layout too many is rejected for drag and glide',
     workProblems(layoutSample('drag', 'UpdateLayoutTree', dragLayoutLimit, dragSteps)).length === 0
       && workProblems(layoutSample('drag', 'UpdateLayoutTree', dragLayoutLimit + 1, dragSteps)).some((problem) => problem.startsWith('UpdateLayoutTree='))
@@ -576,6 +596,7 @@ async function main() {
   await mkdir(join(stage, 'ui_thread'), { recursive: true });
   await writeFile(join(stage, 'ui_thread/rows.jsonl'), makePage('Row'));
   await writeFile(join(stage, 'ui_thread/next.jsonl'), makePage('Next'));
+  await writeFile(join(stage, 'ui_thread/field.jsonl'), fieldPage);
   const server = await serve(stage);
   const proxy = await serveWithPlanted(server);
   const origin = `http://127.0.0.1:${proxy.address().port}`;
@@ -691,6 +712,36 @@ async function main() {
       const problems = workProblems(seen[name]);
       check(`${name}: page thread runs only allowed input/a11y work`, problems.length === 0, problems.join('; ') || `frames=${seen[name].frames}, totalBlock=${seen[name].coverage.totalBlockCount}`);
       checkTouches(name, seen[name].touches);
+    }
+
+    await openPage(session, clock, `${origin}/plain/index.html?debug${webgl ? '' : '&adapter=swiftshader'}&protocol=protocol.wasm&stream=ui_thread/field.jsonl`, 'field', `document.querySelector('[role=textbox]')`);
+    const fontsBefore = await evaluate(session, 'document.fonts.size');
+    const fieldPoint = await evaluate(session, `(({ x, y, width, height }) => [x + width / 2, y + height - 20])(document.querySelector('[role=textbox]').getBoundingClientRect())`);
+    const fieldReport = await tracePhase(session, clock, 'field', async (sent) => {
+      await touch(session, clock, 'touchStart', [fieldPoint], { tap: true, sent });
+      await clock.frame();
+      await touch(session, clock, 'touchEnd', [], { tap: true, sent });
+      for (let step = 0; step < tapFrames; step++) await clock.frame();
+      return tapFrames + 1;
+    });
+    const fontsAfter = await evaluate(session, '[...document.fonts].map(({ status }) => status).join()');
+    check('the fonts of the field come with the first tap of a finger, not with the page', fontsBefore === 0 && fontsAfter === 'loaded,loaded,loaded', `${fontsBefore} -> ${fontsAfter}`);
+    await waitRest(clock);
+    await evaluate(session, `((area) => { self.scrolls = 0; area.scrollTo = function (...to) { self.scrolls++; Element.prototype.scrollTo.apply(this, to); }; })(document.querySelector('textarea'));\n//# sourceURL=${clockScript}`);
+    const letterReport = await tracePhase(session, clock, 'letter', async () => {
+      await session.send('Input.insertText', { text: 'a' });
+      for (let step = 0; step < tapFrames; step++) await clock.frame();
+      return tapFrames;
+    });
+    const typed = await evaluate(session, `document.querySelector('textarea').value`);
+    check('the letter reached the field', typed.length === fieldText.length + 1, typed);
+    // A scroll lays the page out at once when something has changed before it, so it is counted itself and not only what it cost here.
+    const scrolls = await evaluate(session, 'self.scrolls');
+    check('a letter that changes neither the line nor the wrap scrolls nothing', scrolls === 0, `${scrolls} scrolls, ${letterReport.forced} forced layouts`);
+    for (const report of [fieldReport, letterReport]) {
+      const problems = workProblems(report);
+      check(`${report.name}: page thread runs only allowed input/a11y work`, problems.length === 0, problems.join('; ') || `frames=${report.frames}, totalBlock=${report.coverage.totalBlockCount}`);
+      checkTouches(report.name, report.touches);
     }
 
     await openPage(session, clock, `${origin}/planted/index.html?debug${webgl ? '' : '&adapter=swiftshader'}&protocol=protocol.wasm&stream=ui_thread/rows.jsonl`, 'planted');

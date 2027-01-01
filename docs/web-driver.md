@@ -131,9 +131,9 @@ file a second time when it is asked for while it is still coming, by the page or
 (measured in Playwright's WebKit with an ordinary profile: `protocol.wasm`, 54 KB compressed, came twice in 4 loads of 4). Modules are not doubled. A line
 for `protocol.wasm` would take one more round away on WebGPU; it waits for a way that costs WebKit nothing.
 
-`text_input.js`, `a11y.js`, `gl.js`, `signs.js`, `start_line.js`, `pictures.js`, `tile.js`, `replay.js` and `felt.js` are not named: every page asks for the first two only after its first
+`text_input.js`, `a11y.js`, `gl.js`, `signs.js`, `start_line.js`, `pictures.js`, `tile.js`, `replay.js`, `felt.js` and `faces.js` are not named: every page asks for the first two only after its first
 picture; of the others a page on WebGPU does not load the first, a page without an emoji not the
-second, a page that starts not the third, a page without an `Image` not the fourth, a canvas that fills the window not the fifth, a page that records nothing not the sixth, a page that does not measure not the last. A page without a
+second, a page that starts not the third, a page without an `Image` not the fourth, a canvas that fills the window not the fifth, a page that records nothing not the sixth, a page that does not measure not the seventh, a page on which no finger edits a field not the last. A page without a
 protocol names `js/record_stream.js` in place of `js/transport.js`. The font files are asked for after `fonts.json`, and no frame is drawn while a
 font is pending, so they are part of the last round. WebKit warns in the console that a line for a module of the workers alone was not used,
 although the workers take the file from the cache; the test page of the scenarios, which fails on any warning, has no lines, and `busy_test.mjs`, which plays the plain page in WebKit, leaves out that one warning for those two files. `platform/web/tests/loading_test.mjs` counts the rounds up to the first frame and
@@ -196,7 +196,7 @@ field into view and lets the page scroll to its last button. When the keyboard g
 ## A file that does not come
 
 Everything the driver loads itself is asked for up to five times, with 0.5, 1, 2 and 4 s between the tries (`again` in `main.js`, `load` in
-`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js` or `record_stream.js`, `gl.js`, `signs.js`, `pictures.js`, `text_input.js`, `a11y.js` and the script of
+`render_host.js`, #1253): the core, the protocol, both manifests, the shader, the fonts, the packages, `transport.js` or `record_stream.js`, `gl.js`, `signs.js`, `pictures.js`, `faces.js`, `text_input.js`, `a11y.js` and the script of
 the two workers. A try ends after 10 s **without a new byte**, so a file that comes slowly is never cut off. A worker's script and an
 imported module do not say how far they are: a slow one goes on while another is asked for, and the first that comes is taken. Each try asks
 for a script by another name (`render_host.js?1`), because Chrome lets a request for the same one wait for the one that hangs. A second try goes
@@ -204,7 +204,7 @@ past the browser's cache, which can keep a refusal (`force-cache` served a 503 o
 package four times). 400 to 499 end it at once, except 408 and 429; so do a wrong checksum and a package that does not compile. While the
 page is hidden or offline no further try begins (`setAway`), and after the last one nothing runs any more.
 
-What the page can live without (the list of the fonts, a font, a package, a picture, `pictures.js`, `signs.js`, `tile.js`, `text_input.js`, `a11y.js`) is asked for again when the person comes back to the page or the
+What the page can live without (the list of the fonts, a font, a package, a picture, `pictures.js`, `signs.js`, `tile.js`, `faces.js`, `text_input.js`, `a11y.js`) is asked for again when the person comes back to the page or the
 network does (`whenBack`): up to five times more for each return, until it comes. In between nothing is asked for. A file that is gone (404), or a package that
 is broken, is not: its answer ends it for good. A script tells no status, so one that is gone is asked for five times at each return. What a start cannot do without ends the start, and
 the page says so (below).
@@ -219,6 +219,10 @@ comes `startJui` rejects with that text; a package keeps its own message (`type:
 > (657 bytes with gzip). If it is missing, the places of all pictures stay empty and the host gets one `error` that names it; the rest of the
 > page works. When the person comes back to the page it is asked for again. `tools/packages/release_check.sh CATALOGS JS` says whether every
 > script that another one loads is there.
+
+> **Changed for everybody who serves the web driver (#290): serve `js/faces.js` too.** It lies beside `main.js` and makes the fonts of the
+> hidden textarea on a page on which a finger edits a field (551 bytes with gzip). If it is missing, a long press can select the word beside the
+> one under the finger, and the host gets one `error` that names it; the rest of the page works.
 
 An error that ends the start has `start: true`. One that costs only a part does not have it: without `fonts.json` the page is drawn, with
 replacement signs. A shader that does not compile ends the start on both drivers; WebGPU reports it only to those who ask, so the driver asks.
@@ -294,9 +298,11 @@ pointers into the core's memory valid until the core runs again):
 | `cursor` | the mouse cursor (`JuiCursor`: 0 none, so the browser's default, 1 `pointer`, 2 `text`, 3 `col-resize`), plus `jui_core_cursor_gliding` (256) while a list glides or springs back (#1098), sent only when it changes, so once when a glide begins and once when it ends, plus the closed directions of a canvas inside a longer page (from `jui_core_cursor_closed_shift` on: 1024 up, 2048 down, 4096 left, 8192 right; [below](#a-canvas-inside-a-longer-page-1738)): the core derives the cursor after each frame from the role of the target under the pointer (`jui_engine_cursor`, #868), and no component declares it |
 | `log` | debug text |
 
-`jui_web_edit_state()` is the address of eleven words, valid until the core runs again: the focused text editor's text (address and
+`jui_web_edit_state()` is the address of fifteen words, valid until the core runs again: the focused text editor's text (address and
 byte length, both 0 with no editor and length 0 when masked), selection start (the anchor) and end (the caret) and composing region
-start and end in bytes of that text, the caret box in device pixels (x, y, width, height) and the `sdk_editor_*` flags. An IME that
+start and end in bytes of that text, the caret box in device pixels (x, y, width, height), the `sdk_editor_*` flags, a number that
+changes with the text, how far the caret is from where the text begins (across and down) and the size of the letters, these three in
+CSS pixels. An IME that
 asks for the surrounding text, a platform autocorrect or an accessibility tree reads it there.
 
 A core may also export `jui_web_digest(part)` (0 and 1: the two halves of the display-list digest) for the scenario runner.
@@ -549,7 +555,22 @@ table changes `main.js` and `tests/unit.mjs` with it. Encoded in microseconds of
   word and writes nothing into the textarea, which would close the menu; the browser's word comes back through `selectionchange`
   (`tests/long_press_test.mjs`). The 24 px at the textarea's right edge stay the core's: the page's scrollbar may lie over the field there, and a
   finger that rests on it holds the bar. A field that is not edited yet has no textarea over it: the first long press into it selects the core's word. Taps there place the browser's caret, which the selection
-  record passes on; its position follows the browser's font, not JUI's glyphs, so it can be a character off. With a mouse the
+  record passes on. The browser must find the word and the letter that are drawn under the finger, and put its selection handles
+  beside them, so the textarea's letters lie under JUI's (`layText` in `text_input.js`, `tests/field_word_test.mjs`). The edit state
+  says how far the caret is from the start of the text, across and down, and how large the letters are; the textarea's indent,
+  padding (a field of several lines wraps at the same width), line height and scroll offset come from that. To scroll lays out the page at
+  once, so it is done only when the line, the wrap or the fonts are others, or when the browser has scrolled by itself; with a mouse the
+  offset is the browser's, which keeps its caret in view for an input method's window. The letters stay
+  16 px because iOS zooms in on smaller ones, and it asks for the font size alone; `transform: scale()` makes the whole textarea as small
+  as the drawn text. Its fonts are the core's own. When a finger edits a field for the first time, and never before or for a mouse, the page
+  sends the renderer `{ type: 'faces' }`. That loads `faces.js`, which copies the regular chunks out of the core's memory, adds the three
+  tables that they leave out and a browser asks for (`OS/2`, `name`, `post`), and answers `{ type: 'faces', faces }` with the buffers
+  transferred; a chunk that comes later follows in the same way. The page only makes each a `FontFace`. A renderer on the main thread does
+  it after the field's first frame. Until they are there, or when `faces.js` does not come, the letters are the system's: the field is
+  edited as always, and only the word under a finger can be a neighbour. A letter that JUI's fonts lack is as wide as the browser's, so the
+  words after it on its line can be a little off. **Not cured:** in a field of several lines JUI breaks a line after a slash, in a link or in a
+  range of numbers at other places than the browser. Behind such a break the two texts stand on different lines, and a long press there can
+  select a wrong word (in one text with links at 15 of 23 places; at 21 to 22 before the letters lay under the drawn ones). With a mouse the
   textarea stays the caret's size, under the canvas. When the field is scrolled out below the canvas, the textarea stays at the lower
   edge and takes no pointer events (#1087). An overlay over the field (an option list, a menu, a toast: any accessibility box
   that overlaps the field and is neither its ancestor nor its descendant) turns the textarea's pointer events off, so a tap on the

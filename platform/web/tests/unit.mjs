@@ -296,6 +296,41 @@ assert.deepEqual(read, [dataWrite, kind.commit, kind.text, kind.text]);
 assert.deepEqual(posted.map(({ type, seen }) => [type, seen]), [['ime', 2]]);
 console.log('ok   what the agent and the person send in one frame is read the agent\'s first, and answered once');
 
+// The fonts of the hidden textarea (js/faces.js): nothing at the start, when the page asks whole fonts from the core's memory, each buffer given
+// away and not copied, and a chunk that comes later by itself. Strong chunks and icons are not among them.
+{
+  const { handFonts, sendFaces } = await import('../js/render_host.js');
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const chunks = new URL('../../../tools/fonts/chunks/', import.meta.url);
+  const chunk = (part) => new Uint8Array(readFileSync(new URL(readdirSync(chunks).find((name) => name.includes(part)), chunks)));
+  const core = new WebAssembly.Memory({ initial: 8 });
+  const told = [];
+  let used = 1024;
+  const state = { memory: core, scheduled: true, post: (message, moved) => told.push([message, moved]),
+    exports: { jui_web_font_reserve: (file, length) => { const at = used; used += length + 7 & ~7; return at; }, jui_web_font_commit: () => 0 } };
+  const ready = (file, part) => [file, null, Promise.resolve(chunk(part))];
+  const hand = (...fontFiles) => handFonts(state, {}, { fontFiles, fontsLate: new Promise(() => {}) });
+  const faces = async (count) => { while (told.length < count) await new Promise(setImmediate); return told.at(-1); };
+  await hand(ready(0, 'sans-regular-latin'), ready(3, 'sans-semibold-latin'), ready(12, 'icons-material'), ready(1, 'sans-regular-cyrillic'));
+  assert.equal(told.length, 0, 'a page whose fields nobody edits by a finger gets no fonts');
+  sendFaces(state);
+  const [message, moved] = await faces(1);
+  assert.deepEqual([message.type, message.faces.length, moved.every((buffer, index) => buffer === message.faces[index])], ['faces', 2, true]);
+  const original = chunk('sans-regular-latin');
+  const tablesOf = (buffer, offset = 0) => { const view = new DataView(buffer, offset); return Array.from({ length: view.getUint16(4) }, (_, index) => [0, 8, 12].map((at) => view.getUint32(12 + index * 16 + at))); };
+  const [before, after] = [tablesOf(original.buffer, original.byteOffset), tablesOf(message.faces[0])];
+  const tags = after.map(([tag]) => tag);
+  assert.deepEqual([after.length, tags], [before.length + 3, tags.toSorted((one, other) => one - other)], 'three tables more, in the order of their tags');
+  assert.ok(after.every(([, at, length]) => at % 4 === 0 && at + length <= message.faces[0].byteLength));
+  for (const [tag, at, length] of before) {
+    const [, to, size] = after.find(([other]) => other === tag);
+    assert.deepEqual(Buffer.from(message.faces[0], to, size), Buffer.from(original.subarray(at, at + length)));
+  }
+  await hand(ready(2, 'sans-regular-greek'));
+  assert.equal((await faces(2))[0].faces.length, 1, 'a chunk that comes later follows, alone');
+  console.log('ok   faces.js: whole fonts for a field that a finger edits, in the worker and only then');
+}
+
 // Each page names every module it will load in a modulepreload line (docs/web-driver.md, "Preload lines"): one left out is found only
 // when the module that imports it has come, a round of the network later. render_host.js starts the workers, transport.js is theirs.
 // The modules that tools/web/minify.sh puts into main.js are no files of their own on a page; nobody else may import one.

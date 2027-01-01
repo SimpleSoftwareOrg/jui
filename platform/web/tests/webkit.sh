@@ -5,7 +5,7 @@
 # every scenario under scenarios/ through scenario_live.mjs (JUI_WEBKIT; webkit.mjs maps its DevTools calls to Playwright). WebKit has no WebGPU
 # there, so the driver renders with WebGL2 on the main thread; digests must still equal native. A scenario with a step WebKit cannot take
 # (a finger that moves or is cancelled, IME composition) is skipped with the reason; a wheel goes in as the driver's wheel record. the `notLive` headers name
-# the scenarios that fail here (pass webkit), which must still fail. The first shard also plays touch_field_test.mjs (#290) and
+# the scenarios that fail here (pass webkit), which must still fail. The first shard also plays touch_field_test.mjs, field_word_test.mjs (#290) and
 # password_test.mjs (#1225). Needs docker without sudo and Node 20.10 or later.
 # LIVE_SHARD=K/N as in run.sh (nightly.yml runs the shards side by side). LIVE_NAMES (paths below scenarios/ without .jsonl) plays only
 # those, each LIVE_TIMES times (1), without the retry and without the other tests. JUI_WEB_CACHE and BUCK2 as in run.sh; WEBKIT_PORT (default 39334). Exit 0: every scenario played holds.
@@ -51,7 +51,7 @@ if [ -n "${LIVE_NAMES:-}" ]; then
 fi
 code=0
 export JUI_WEBKIT="ws://127.0.0.1:$port/" PLAYWRIGHT_CORE="$playwright/node_modules/playwright-core/index.mjs"
-if [ -n "$others" ]; then for each in touch_field password; do node --experimental-websocket "$here/${each}_test.mjs" "$cache/stage" "$cache/webkit-profile" "" || code=$?; done; fi
+if [ -n "$others" ]; then for each in touch_field field_word password; do node --experimental-websocket "$here/${each}_test.mjs" "$cache/stage" "$cache/webkit-profile" "" || code=$?; done; fi
 RING_CHECK="${built[0]}" node --experimental-websocket "$here/scenario_live.mjs" "$root" "$cache/stage" "$cache/webkit-profile" "" "${built[1]}" "${live[@]}" || code=$?
 # A busy page, by mouse: a release that waits behind the hang, handed over before the timers that are due and after them (#1125).
 if [ -n "$others" ]; then node --experimental-websocket "$here/busy_test.mjs" "$root" "$cache/stage" "$cache/webkit-profile" "" || code=$?; fi

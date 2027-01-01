@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "core/core.h"
+#include "core/host/host.h"
 #include "core/src/internal.h"
 #include "platform/web/host/host.h"
 
@@ -17,6 +18,9 @@ typedef enum {
     word_height,
     word_flags,
     word_letters,
+    word_across,
+    word_down,
+    word_size,
     known_words
 } EditWord;
 
@@ -42,6 +46,9 @@ static void fill(const JuiEngine *engine, const JuiEditState *state) {
     words[word_height] = device(engine, sdk_height(state->caret.size));
     words[word_flags] = state->flags | (engine->focus.muted ? (uint32_t)sdk_editor_disabled : 0);
     words[word_letters] = jui_bytes_hash(state->text);
+    words[word_across] = sdk_left(state->caret_inside);
+    words[word_down] = sdk_top(state->caret_inside);
+    words[word_size] = jui_host_token(sdk_token_font_size_body);
 }
 
 static int32_t signed_of(uint32_t value) {
