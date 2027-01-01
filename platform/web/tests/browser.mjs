@@ -4,7 +4,6 @@ import { createServer } from 'node:http';
 import { createSecureServer } from 'node:http2';
 import { dirname, extname, join, normalize } from 'node:path';
 import { existsSync, realpathSync } from 'node:fs';
-import { setTimeout as sleep } from 'node:timers/promises';
 
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
 const isolation = { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp', 'cross-origin-resource-policy': 'same-origin' };
@@ -82,12 +81,31 @@ function endWith(chrome) {
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => process.exit(1));
 }
 
-async function devtoolsPort(chrome, profile) {
-  for (let attempt = 0; attempt < 600; attempt++) {
-    if (ended(chrome)) return null;
-    try { return Number((await readFile(join(profile, 'DevToolsActivePort'), 'utf8')).split('\n')[0]); } catch { await sleep(100); }
-  }
-  return null;
+export const outerWait = 60000;
+
+// For a wait that nothing else can end when the browser hangs: what is waited for comes by itself and never because of this, and a run that gets
+// here is red, or asks a browser that did not start once more. Gives what takes the guard away.
+export function hangGuard(milliseconds, hangs) {
+  const timer = setTimeout(hangs, milliseconds);
+  return () => clearTimeout(timer);
+}
+
+// Where Chrome listens, as it says itself on its stderr; null when it ends before that, or hangs.
+function listens(chrome) {
+  let said = '';
+  return new Promise((resolve) => {
+    const release = hangGuard(outerWait, () => resolve(null));
+    const hears = (text) => {
+      said += text;
+      const [, url] = /^DevTools listening on (ws:\S+)\s/m.exec(said) ?? [];
+      if (!url) return;
+      chrome.stderr.off('data', hears);
+      release();
+      resolve(url);
+    };
+    chrome.stderr.on('data', hears);
+    chrome.once('exit', () => { release(); resolve(null); });
+  });
 }
 
 function connect(url) {
@@ -105,7 +123,7 @@ function connect(url) {
       for (let index = waiters.length - 1; index >= 0; index--) {
         if (waiters[index].method === data.method && events.length - 1 >= waiters[index].from) {
           const [waiter] = waiters.splice(index, 1);
-          clearTimeout(waiter.timer);
+          waiter.release();
           waiter.resolve(data);
         }
       }
@@ -122,19 +140,22 @@ function connect(url) {
     const seen = events.slice(from).find((event) => event.method === method);
     if (seen) return Promise.resolve(seen);
     return new Promise((resolve, reject) => {
-      const waiter = { method, from, resolve, timer: setTimeout(() => {
+      const waiter = { method, from, resolve, release: hangGuard(outerWait, () => {
         const at = waiters.indexOf(waiter);
         if (at >= 0) waiters.splice(at, 1);
         reject(new Error(`hung: ${what}: unanswered: ${unanswered()}`));
-      }, outerWait) };
+      }) };
       waiters.push(waiter);
     });
   };
   const close = () => {
-    for (const waiter of waiters.splice(0)) clearTimeout(waiter.timer);
+    for (const waiter of waiters.splice(0)) waiter.release();
     socket.close();
   };
-  return new Promise((resolve) => { socket.onopen = () => resolve({ send, events, listeners, unanswered, waitEvent, close, calls: () => next - 1 }); });
+  return new Promise((resolve, reject) => {
+    socket.onopen = () => resolve({ send, events, listeners, unanswered, waitEvent, close, calls: () => next - 1 });
+    socket.onerror = () => reject(new Error(`chrome takes no connection at ${url}`));
+  });
 }
 
 async function startChrome(profile, env, flags) {
@@ -147,11 +168,11 @@ async function startChrome(profile, env, flags) {
     chrome.stderr.on('data', (text) => { chrome.log.push(...text.split('\n').filter(Boolean)); if (chrome.log.length > 200) chrome.log.splice(0, chrome.log.length - 200); });
     endWith(chrome);
     const asked = Date.now();
-    const port = await devtoolsPort(chrome, profile);
+    const url = await listens(chrome);
     // Printed for every start: what a day of CI logs says a start limit can be.
-    if (port) {
+    if (url) {
       console.log(`browser: chrome started in ${Date.now() - asked} ms`);
-      return { chrome, port };
+      return { chrome, url };
     }
     const tail = chrome.log.slice(-20).join('\n');
     if (attempt === 1) {
@@ -164,20 +185,28 @@ async function startChrome(profile, env, flags) {
   }
 }
 
+// Chrome may listen before it has its page: it tells of each target, those that are there already too.
+async function firstPage(url) {
+  const browser = await connect(url);
+  await browser.send('Target.setDiscoverTargets', { discover: true, filter: [{ type: 'page' }] });
+  const { params } = await browser.waitEvent('Target.targetCreated', 0, 'the first page of the browser');
+  browser.close();
+  return connect(`${new URL(url).origin}/devtools/page/${params.targetInfo.targetId}`);
+}
+
 export async function launch(profile, icd, more = []) {
   const driver = webgl ? bundledSwiftshader() : icd;
   const pinned = driver ? { VK_DRIVER_FILES: driver, VK_ICD_FILENAMES: driver } : {};
   // With a session bus Chrome moves itself into a scope of the desktop's, out of the caller's memory limit.
   const env = { ...process.env, ...pinned, LIBGL_ALWAYS_SOFTWARE: '1', DBUS_SESSION_BUS_ADDRESS: 'disabled:' };
   const flags = [...chromeFlags, ...(webgl ? withoutWebgpu : webgpuFlags), ...more];
-  const { chrome, port } = await startChrome(profile, env, flags);
-  const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
-  const session = await connect(targets.find((target) => target.type === 'page').webSocketDebuggerUrl);
+  const { chrome, url } = await startChrome(profile, env, flags);
+  const session = await firstPage(url);
   await session.send('Runtime.enable');
   await session.send('Log.enable');
   await session.send('Page.enable');
-  const version = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
-  return { chrome, session, version: version.Browser };
+  const { result: version } = await session.send('Browser.getVersion');
+  return { chrome, session, version: version.product };
 }
 
 export async function evaluate(session, expression) {
@@ -196,16 +225,17 @@ const pageState = `(async () => {
   return 'frames drawn ' + (runner?.drawn?.() ?? 'unknown') + ', focus on ' + (active?.tagName ?? 'nothing').toLowerCase() + (active?.id ? '#' + active.id : '')
     + (document.hasFocus() ? '' : ' (the page has no focus)');
 })()`;
-export const outerWait = 60000;
 
 async function answered(session, expression, deadline, what, asHung = false) {
-  let timer;
+  let release;
   const prefix = asHung ? `hung: ${what}` : `timeout waiting for ${what}`;
-  const late = new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error(`${prefix}: the page does not answer; unanswered: ${session.unanswered?.() ?? String(expression).slice(0, 160)}`)), Math.max(1000, deadline - Date.now())); });
+  const late = new Promise((resolve, reject) => { release = hangGuard(Math.max(1000, deadline - Date.now()), () => reject(new Error(`${prefix}: the page does not answer; unanswered: ${session.unanswered?.() ?? String(expression).slice(0, 160)}`))); });
   const work = typeof expression === 'function' ? expression() : evaluate(session, expression);
-  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+  return Promise.race([work, late]).finally(release);
 }
 
+// The page's next frame, in which something may have changed. A page out of sight has none, and one that is only being opened gives no answer: there
+// the next question comes when what the browser has said meanwhile was heard.
 async function waitFrame(session, deadline, what) {
   const waited = await answered(session, `(() => {
     const raf = self.__juiClock?.realRaf ?? (typeof requestAnimationFrame === 'function' ? requestAnimationFrame : null);
@@ -214,7 +244,7 @@ async function waitFrame(session, deadline, what) {
       raf(juiStepFrame);
     }) : false;
   })()`, deadline, what, true);
-  if (!waited) await sleep(25);
+  if (!waited) await new Promise((next) => { setImmediate(next); });
 }
 
 export async function frames(session, count = 1) {
@@ -242,8 +272,7 @@ export async function until(session, expression, third, fourth, fifth = outerWai
     const progress = await answered(session, pageProgress, hard, what, asHung);
     if (seen !== undefined && progress !== seen) deadline = Math.min(Date.now() + milliseconds, started + Math.max(outer, milliseconds));
     seen = progress;
-    if (asHung) await waitFrame(session, hard, what);
-    else await sleep(25);
+    await waitFrame(session, hard, what);
   }
   const last = await answered(session, expression, Date.now() + milliseconds, what, asHung);
   if (last) return last;

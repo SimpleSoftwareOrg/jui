@@ -1,18 +1,17 @@
-// The web driver waits up to 60 s for Chrome's DevTools port (#644): a wrapper as CHROME execs the real Chrome, with the arguments it was given,
-// only when launch() has waited 20 s in vain. Those pauses are over at once, and are added up; the ones after them are node's.
+// The web driver waits up to 60 s for Chrome to say where it listens (#644), tries once more, and then gives up. A wrapper as CHROME execs the real
+// Chrome, with the arguments it was given, only when the test lets it. The time of the wait is the test's.
 // Usage: node launch_test.mjs STAGE PROFILE ICD
 import { execFileSync } from 'node:child_process';
-import { chmodSync, existsSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, rmSync, writeFileSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
-import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
-import { promises as pauses } from 'node:timers';
 import { launch } from './browser.mjs';
-import { turn } from './own_timers.mjs';
+import { ownTimers, turn } from './own_timers.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const realChrome = process.env.CHROME || 'google-chrome';
 const late = 20000;
+const longest = 60000;
 const wrapper = join(stage, 'chrome-slow-start.sh');
 const gate = join(stage, 'chrome-slow-start.gate');
 rmSync(gate, { force: true });
@@ -21,37 +20,44 @@ writeFileSync(wrapper, `#!/bin/sh\nread -r go < '${gate}'\nexec '${realChrome.re
 chmodSync(wrapper, 0o755);
 process.env.CHROME = wrapper;
 
-let waited = 0;
-const { setTimeout: nodes } = pauses;
-const counted = join(profile, 'counted'); // each try of launch() has a new profile, and counts from its own beginning
-pauses.setTimeout = (milliseconds, ...given) => {
-  if (!existsSync(counted)) {
-    writeFileSync(counted, '');
-    waited = 0;
-  }
-  if (waited >= late) return nodes(milliseconds, ...given);
-  waited += milliseconds;
-  if (waited >= late) writeFile(gate, 'go\n');
-  return turn();
+const own = ownTimers();
+let failed = false;
+const check = (what, ok, detail) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what} (${detail})`);
+  failed ||= !ok;
 };
-syncBuiltinESMExports();
+const waits = async () => { while (!own.left().length) await turn(); };
 
-async function main() {
-  const { chrome, session, version } = await launch(profile, icd);
-  let failed = false;
-  try {
-    const ok = waited >= late && Boolean(version);
-    console.log(`${ok ? 'ok  ' : 'FAIL'} slow Chrome start took ${waited} ms (${version})`);
-    failed = !ok;
-  } finally {
-    chrome.kill('SIGKILL');
-    session.close();
-    rmSync(gate);
-  }
-  process.exit(failed ? 1 : 0);
+async function startsLate() {
+  const starting = launch(profile, icd);
+  await waits();
+  own.run(late);
+  check(`after ${late} ms of a slow start launch() still waits`, own.left()[0] === longest - late, `${own.left()} ms more`);
+  await writeFile(gate, 'go\n');
+  const { chrome, session, version } = await starting;
+  check('and has the browser when it comes', /^Chrome\/\d/.test(version) && session.calls() > 0, version);
+  chrome.kill('SIGKILL');
+  session.close();
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+async function neverStarts() {
+  const starting = launch(profile, icd).then(() => 'started', ({ message }) => message);
+  for (const attempt of ['first', 'second']) {
+    await waits();
+    own.run(longest - 1);
+    check(`the ${attempt} try waits its whole time`, own.left()[0] === 1, `${own.left()} ms more`);
+    own.run(1);
+  }
+  const message = await starting;
+  check('a Chrome that never says where it listens is red', message.startsWith('chrome did not start (twice)'), message.trim());
+}
+
+own.install();
+try {
+  await startsLate();
+  await neverStarts();
+} finally {
+  own.restore();
+  rmSync(gate);
+}
+process.exit(failed ? 1 : 0);
