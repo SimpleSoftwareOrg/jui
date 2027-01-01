@@ -1,6 +1,8 @@
 // An action pressed on the web carries the time of the press, also after the screen has been idle for an hour (#913): the frame record's
 // wall time reaches the core before the input records of the frame, with no frame drawn for the clock advance itself. The clock, the timers and
 // the frames are the test's (stepped.mjs): the hour is one step.
+// And a key that no frame has taken yet: the page says that it is busy until one has (js/debug.js), or the live player would take the picture from
+// before the key for the answer to it. In the worker and on the page itself, through the ring of an isolated page and through a port.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { consoleLines, evaluate, installClock, launch, serve, until } from './browser.mjs';
@@ -32,6 +34,22 @@ const messages = [
 
 async function trace(session) {
   return JSON.parse(await evaluate(session, 'jui.debug({ command: "trace" }).then((reply) => JSON.stringify(reply))'));
+}
+
+const isBusy = (session) => evaluate(session, 'jui.debug({ command: "busy" }).then(({ busy }) => busy)');
+
+async function keyWaits(session, clock, origin, path, render) {
+  await open(session, clock, `${origin}/${path}/index.html?debug&adapter=swiftshader&render=${render}&protocol=protocol.wasm&stream=idle/press.jsonl`);
+  await settle(clock);
+  await evaluate(session, 'document.getElementById("screen").focus()');
+  const seen = [await evaluate(session, 'crossOriginIsolated'), await isBusy(session)];
+  for (const type of ['rawKeyDown', 'keyUp']) await session.send('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+  await clock.idle();
+  seen.push(await isBusy(session));
+  await clock.frame();
+  seen.push(await isBusy(session));
+  const wanted = [path === 'coi', false, true, false];
+  check(`a key waits for a frame, and the page says so until one has come: ${path === 'coi' ? 'ring' : 'port'}, ${render}`, JSON.stringify(seen) === JSON.stringify(wanted), `[isolated, before, waiting, after] ${seen}`);
 }
 
 async function main() {
@@ -87,6 +105,9 @@ async function main() {
     check('the action carries the number of its press, and the session is not zero', /^(?!0{16})[0-9a-f]{16}-[1-9][0-9]*$/.test(press), press);
     const errors = await evaluate(session, 'JSON.stringify(window.juiMessages.filter(m => m.type === "error" || m.type === "rejected"))');
     check('no error or rejected record', errors === '[]', errors);
+    for (const path of ['coi', 'plain']) {
+      for (const render of ['worker', 'main']) await keyWaits(session, clock, `http://127.0.0.1:${server.address().port}`, path, render);
+    }
     const lines = consoleLines(session).filter((line) => !line.startsWith('info') && !line.startsWith('log'));
     check('no console warning or error', lines.length === 0, lines.join(' | '));
   } finally {
