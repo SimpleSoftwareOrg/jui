@@ -172,10 +172,10 @@ it waits for the lead to time it.
 ## Signs and widths of the fonts (#1215)
 
 `tools/fonts/chunks/advances.tsv` says which signs the shipped fonts have and how wide each one is, so a server can check a text before it
-sends it. It is made together with the font chunks; `tools/fonts/tests/signs_test.c` holds it to them.
+sends it. It is made together with the font chunks; `tools/fonts/tests/signs_test.c` holds it to those of Noto Sans and Roboto.
 
 The program that cuts the chunks from Noto Sans, Roboto and Material Symbols is not part of this repository: it was Python (last in 64832f1f5, `tools/fonts/cut.py`),
-and its output rarely changes. Ask the maintainers for a new letter or icon. `tools/fonts/tables.sh --check` holds the files to their SHA-256.
+and its output rarely changes. Ask the maintainers for a new letter or icon. `tools/fonts/tables.sh --check` holds every file of `tools/fonts/chunks` to its SHA-256 in `tools/fonts/chunks.sha256`.
 
 - **Lines.** Each line is one range of code points without a gap, in one face: `family`, `weight`, `units_per_em`, `first`, `last`, and
   `advances` with one width for each sign from `first` to `last`, then `max_kerning`: for the signs of the range that kerning can make

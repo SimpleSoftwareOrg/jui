@@ -80,6 +80,7 @@ tools/ci	sealed
 tools/facts_rules	sealed
 tools/fonts/BUCK	sealed
 tools/fonts/breaks.sh	sealed
+tools/fonts/chunks.sha256	sealed
 tools/fonts/fetch.sh	sealed
 tools/fonts/icons.sh	sealed
 tools/fonts/measure.sh	sealed

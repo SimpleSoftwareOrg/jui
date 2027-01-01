@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/fonts/tables.sh [--check]: the tables that are made from the font chunks, and the chunks themselves (J17, #105).
-# - Each font file in chunks/ is the one that faces.tsv or its own name pins by SHA-256, and no other lies there.
+# - chunks/ holds the files that chunks.sha256 pins and no other: fonts, licences, widths, lists. A new cut needs new sums there.
 # - tools/fonts/breaks.sh writes text/breaks/src/table.c from the Unicode 16.0.0 line break and grapheme properties of the codepoints the
 #   chunks ship. The two files are kept in JUI_FONTS_CACHE/src and held to their SHA-256, kept ones too (fetch.sh).
 # - tools/fonts/icons.sh writes icons/src/names.c from chunks/icons.tsv.
@@ -11,16 +11,13 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 cache="${JUI_FONTS_CACHE:?set JUI_FONTS_CACHE to a cache directory outside the repository}"
 
-pins() { # the SHA-256 of each font and its name; of the icon font only the first 12 digits are written down, in its name
-  awk -F '\t' 'NR > 1 { print $9, $1 }' "$here/chunks/faces.tsv"
-  for icons in "$here"/chunks/icons-material-*.ttf; do echo "${icons##*/}" | sed -E 's/^(icons-material-([0-9a-f]{12})\.ttf)$/\2 \1/'; done
-}
-there() { (cd "$here/chunks" && sha256sum -- *.ttf) | sed -E 's/^([0-9a-f]{12})([0-9a-f]{52})  (icons-.*)$/\1 \3/; s/  / /'; }
-if ! diff <(pins | LC_ALL=C sort) <(there | LC_ALL=C sort) >&2; then
-  echo "fonts: the files in tools/fonts/chunks (>) are not those that faces.tsv and the icon font's name pin (<)" >&2
+list() { (cd "$here/chunks" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum --); }
+found="$(list)"
+if ! diff "$here/chunks.sha256" <(echo "$found") >&2; then
+  echo "fonts: the files in tools/fonts/chunks (>) are not those that tools/fonts/chunks.sha256 pins (<)" >&2
   exit 1
 fi
-echo "fonts: $(there | wc -l) font files have their SHA-256"
+echo "fonts: $(wc -l <<< "$found") files have their SHA-256"
 
 ucd=https://www.unicode.org/Public/16.0.0/ucd
 "$here/fetch.sh" "$cache/src" <<PINS
