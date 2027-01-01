@@ -1,0 +1,39 @@
+name: measure uikit scroll
+on:
+  push:
+    branches: [measure/uikit-scroll]
+permissions:
+  contents: read
+concurrency:
+  group: measure-uikit-scroll
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  measure:
+    name: ${{ matrix.part }}
+    runs-on: xcode-27
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [release, series, reset, edge, web]
+    env:
+      PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build, start the phone, play the touches
+        timeout-minutes: 17
+        run: WORK="$RUNNER_TEMP/measure" spikes/uikit-scroll/run.sh play "$PART"
+      - name: Take what a broken run left
+        if: failure()
+        run: WORK="$RUNNER_TEMP/measure" spikes/uikit-scroll/run.sh collect "$PART"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: uikit-scroll-${{ matrix.part }}
+          path: ${{ runner.temp }}/measure/out
+          retention-days: 30
