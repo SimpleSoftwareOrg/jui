@@ -611,7 +611,7 @@ function handOne(state, file, bytes) {
   bytesOf(state, address, bytes.length).set(bytes);
   const status = exports.jui_web_font_commit(file);
   if (!status && file < iconFont && file % weightFiles < scripts) (state.faces ??= []).push([address, bytes.length]);
-  if (state.facesAsked) sendFaces(state);
+  if (state.faced) sendFaces(state);
   return { file, status };
 }
 
@@ -619,7 +619,7 @@ function handOne(state, file, bytes) {
 const loadFaces = late('faces.js');
 
 export function sendFaces(state) {
-  state.facesAsked = true;
+  state.faced = true;
   loadFaces(state).then(({ send }) => state.faces && send(state), () => whenBack(() => sendFaces(state)));
 }
 
@@ -743,10 +743,10 @@ export async function startRender(message, post, raf) {
   if (state.exports.jui_web_replay_size) loadReplay(state).catch(() => {});
   startPackages(state, manifest, layout);
   state.capacity = state.exports.jui_web_inbox_capacity();
-  state.recordsReader = openReader(message.records);
-  state.inputReader = openReader(message.input);
+  state.recordsReader = openReader(message.recordsIn);
+  state.inputReader = openReader(message.inputIn);
   state.recordSources = sourcesOf(state);
-  state.actionWriter = inLine(openWriter(message.actions));
+  state.actionWriter = inLine(openWriter(message.actionsOut));
   state.exports.jui_web_start();
   state.exports.jui_web_theme?.((themes[config.theme] || themes.ant)[0], densities[config.density] ?? 1);
   runCommands(state);
@@ -816,8 +816,8 @@ function answerActions() {
 }
 
 async function startProtocol(message) {
-  wire.wireRecords = openWriter(message.records);
-  wire.wireActions = sourceOf(openReader(message.actions), chunkBytes);
+  wire.wireRecords = openWriter(message.recordsOut);
+  wire.wireActions = sourceOf(openReader(message.actionsIn), chunkBytes);
   wire.actionUrl = message.config.actions;
   wire.wireLive = message.config.live;
   const { packages, protocol } = message.config;
@@ -844,6 +844,11 @@ let start;
 let canvas;
 const asked = {};
 
+// Safari since 26.4 (WebKit 7624, https://bugs.webkit.org/show_bug.cgi?id=301665): a worker that gets a message after a rest can stand still for a
+// second, when a timer of the engine's own is late by a second or more. Each round of its loop runs those that are due, and a timer that does nothing
+// makes it go round: every 500 ms, so that one which comes late itself is still in time. Goes once Safari is cured (docs/web-driver.md, "Kept awake").
+let beat;
+
 // What only the page can give: another canvas, and then the animation frames too, since the worker's own may stay away after the loss.
 const fromPage = (type, now) => {
   postMessage({ type, now });
@@ -863,11 +868,11 @@ function nextFrame(call) {
 
 async function probe(webgl) {
   let gpu = !!(await navigator.gpu?.requestAdapter().catch(() => null));
-  if (!gpu && webgl !== false && typeof OffscreenCanvas < 'u') {
-    try {
+  if (!gpu && webgl !== false) {
+    try { // without such a canvas or its WebGL2 this fails, and there is none
       const ctx = new OffscreenCanvas(1, 1).getContext('webgl2');
-      gpu = !!ctx && !ctx.isContextLost();
-      ctx?.getExtension('WEBGL_lose_context')?.loseContext();
+      gpu = !ctx.isContextLost();
+      ctx.getExtension('WEBGL_lose_context')?.loseContext();
     } catch {}
   }
   postMessage({ type: 'probe', gpu });
@@ -897,8 +902,7 @@ if (!self.document && !onmessage) onmessage = ({ data }) => {
   asked[data.type]?.(canvas);
   asked[data.type] = null;
   if (data.type === 'resize' && canvas) {
-    canvas.width = data.width;
-    canvas.height = data.height;
+    [canvas.width, canvas.height] = [data.width, data.height];
     start.then((state) => {
       state.exports.jui_web_redraw?.();
       wake(state);
@@ -907,7 +911,11 @@ if (!self.document && !onmessage) onmessage = ({ data }) => {
   if (data.type === 'debug') reply(data, async (state) => (await import('./debug.js')).run(state, data));
   if (data.type === 'replay') reply(data, (state) => uploadReplay(state, data.url, data.keepalive));
   if (data.type === 'faces') start.then(sendFaces, () => {});
-  if (data.type === 'away') setAway(data.away);
+  if (data.type === 'away') {
+    setAway(data.away);
+    clearInterval(beat);
+    beat = data.awake && setInterval(() => {}, 500);
+  }
   if (data.type === 'protocol') {
     wire.wireStarted = startProtocol(data);
     wire.wireStarted.catch(broken);

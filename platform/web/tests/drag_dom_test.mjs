@@ -203,6 +203,7 @@ Object.assign(globalThis, {
   top: globalThis,
   window: winTarget,
   crossOriginIsolated: false,
+  CSS: { supports: () => false },
   devicePixelRatio: 1,
   addEventListener: winTarget.addEventListener.bind(winTarget),
   removeEventListener: winTarget.removeEventListener.bind(winTarget),
@@ -223,7 +224,7 @@ Object.assign(globalThis, {
       if (data.type === 'probe') queueMicrotask(() => this.onmessage?.({ data: { type: 'probe', gpu: true } }));
       if (data.type === 'start') {
         renderWorker = this;
-        const port = data.input;
+        const port = data.inputIn;
         port.onmessage = ({ data: msg }) => {
           if (msg.portBuffer) {
             sentActions.push(new Uint8Array(msg.portBuffer, 0, msg.portLength).slice());
