@@ -33,7 +33,7 @@ static bool reduced(const JuiEngine *engine) {
 }
 
 int32_t glide_part(const JuiEngine *engine, int64_t rest) {
-    return jui_signed_part(rest * glide_scale(engine) / travel_parts);
+    return engine->scale > jui_scale_unit ? jui_signed_part(rest * engine->scale / travel_parts) : 0;
 }
 
 void glide_past(JuiEngine *engine, int64_t past) {
@@ -42,7 +42,7 @@ void glide_past(JuiEngine *engine, int64_t past) {
     bool parts = engine->scale > jui_scale_unit;
     int64_t whole = (past + (parts ? (past > 0 ? most : -most) : 0)) / per_million;
     drag->over = jui_signed_part(whole);
-    drag->fine = parts ? glide_part(engine, past - whole * per_million) : 0;
+    drag->fine = glide_part(engine, past - whole * per_million);
 }
 
 int64_t glide_exact(const JuiEngine *engine, int64_t whole) {

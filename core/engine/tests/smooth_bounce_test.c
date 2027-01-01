@@ -311,7 +311,20 @@ static void a_press_beside_the_list_leaves_its_bounce_as_it_is(ctest_t *test) {
     }
 }
 
+static void a_bounce_caught_at_scale_1_goes_on_by_whole_pixels(ctest_t *test) {
+    for (uint32_t frames = 0; frames < 20; frames++) {
+        uint64_t now = bounced_for(1, frames);
+        smooth_touch(records_pointer_down, 500 * jui_pointer_unit, now);
+        for (int32_t i = 1; i <= 40; i++) {
+            smooth_touch(records_pointer_move, (500 - 8 * i) * jui_pointer_unit, now);
+            now = smooth_show(now);
+            CHECK_EQ_I64(test, smooth_engine.drag.fine, 0);
+        }
+    }
+}
+
 CTEST_SUITE("smooth_bounce", { "a_press_beside_the_list_leaves_its_bounce_as_it_is", a_press_beside_the_list_leaves_its_bounce_as_it_is },
+            { "a_bounce_caught_at_scale_1_goes_on_by_whole_pixels", a_bounce_caught_at_scale_1_goes_on_by_whole_pixels },
             { "a_bounce_goes_as_high_and_as_fast_as_that_of_a_page", a_bounce_goes_as_high_and_as_fast_as_that_of_a_page },
             { "a_bounce_that_hits_the_stop_turns_in_the_next_frame", a_bounce_that_hits_the_stop_turns_in_the_next_frame },
             { "a_flick_of_6000_points_a_second_turns_before_the_stop", a_flick_of_6000_points_a_second_turns_before_the_stop },
