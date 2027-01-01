@@ -747,6 +747,20 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
   other.answer(999);
   assert.equal(other.told.length, 3, 'a record that is no action, and an action nobody pressed, are not told');
 
+  // Each link has its own time: the frame that read the lift, not the one that read the finger, and the action's own way out, also when two wait.
+  const links = page();
+  const at = (moment, act) => { time.now = moment; act(); };
+  at(1000, () => links.person(1, ['pointer', 990000, 1, 0, 0, 0]));
+  at(1016, () => links.felt.drawn());
+  at(2100, () => links.person(2, ['pointer', 1070000, 2, 0, 0, 0]));
+  at(2104, () => links.acts(2));
+  at(2110, () => links.person(...tap(3, 2105, 2108)));
+  at(2150, () => links.acts(4));
+  at(2300, () => links.answer(2));
+  at(2400, () => links.answer(4));
+  assert.deepEqual(links.told.map(({ down, up, reacted, taken, given, drawn }) => [down, up, reacted, taken, given, drawn].map((when) => Math.round(when - time.origin))),
+    [[990, 1070, 1016, 2100, 2104, 2300], [2105, 2108, 2300, 2110, 2150, 2400]], 'where a tap waited');
+
   // Its first error ends it, wherever it comes: the action goes out as it was, nothing is thrown into the frame and one line is told.
   const { warn } = console;
   const lines = [];
@@ -786,7 +800,7 @@ console.log('ok   only WebKit\'s unused preload of the two worker modules is lef
     console.warn = warn;
     timers.restore();
   }
-  console.log('ok   felt.js: numbers past the largest, eight presses at a time, keys, long presses and screen readers');
+  console.log('ok   felt.js: numbers past the largest, eight presses at a time, where a tap waited, keys, long presses and screen readers');
 }
 
 await import('./picture_word_test.mjs');

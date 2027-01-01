@@ -103,13 +103,14 @@ async function oneAnswer(session) {
   await mouse(session);
   await count(session, 1);
   const after = await onPage();
-  const [{ input, down, up, reacted, drawn }, ...more] = await told(session);
-  const detail = JSON.stringify({ input, before, down, reacted, up, drawn, after });
+  const [{ input, down, up, reacted, taken, given, drawn }, ...more] = await told(session);
+  const detail = JSON.stringify({ input, before, down, reacted, up, taken, given, drawn, after });
   const [press] = JSON.parse(await evaluate(session, 'JSON.stringify(actions)'));
   check('the number is that of the action', !more.length && input === number(press), `${press} ${detail}`);
   check('all times are on the page\'s clock', before - 1 <= down && drawn <= after + 1, detail);
   check('the finger comes first, then the first picture', down < up && down <= reacted && Math.abs(up - down - held) < 1, detail);
   check('the first picture does not wait for the lift or the answer', reacted < up, detail);
+  check('the lift is taken, then the action given, and the answer comes after both', up - 1 <= taken && taken <= given && given - up < late && drawn - given >= late, detail);
   check('the picture with the answer is later than the answer', drawn - up >= late, detail);
   await shows(session, 'changed');
 }
@@ -125,9 +126,9 @@ async function nothingChanges(session) {
 async function byKey(session) {
   for (const type of ['rawKeyDown', 'keyUp']) await session.send('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
   await count(session, 3);
-  const { input, down, up, reacted, drawn } = (await told(session))[2];
+  const { input, down, up, reacted, taken, given, drawn } = (await told(session))[2];
   const press = await evaluate(session, 'actions.at(-1)');
-  check('a key counts from its own press', input === number(press) && down <= up && down <= reacted && drawn - down >= late && drawn - down < wait, JSON.stringify({ press, input, down, up, reacted, drawn }));
+  check('a key counts from its own press', input === number(press) && down <= up && down <= reacted && drawn - down >= late && drawn - down < wait && up - 1 <= taken && taken <= given && given < drawn, JSON.stringify({ press, input, down, up, reacted, taken, given, drawn }));
 }
 
 async function lateAnswers(session) {
