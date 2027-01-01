@@ -3,7 +3,7 @@
 // each heard with the next frame; and the page's stamps and the worker's clock are whole milliseconds.
 // Usage: node sharp_scroll_test.mjs STAGE (js from the repository, the core, its packages and fonts from STAGE)
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCatalogs } from '../../../tools/scenario/js/catalogs.mjs';
@@ -26,8 +26,20 @@ const world = { now: 1000, number: 0, waiting: [] };
 const at = (time, run) => { world.waiting.push({ time, number: ++world.number, run }); return world.number; };
 const turn = () => new Promise((done) => { nodeImmediate(done); });
 const nodeImmediate = setImmediate;
-const setTimeoutOfNode = setTimeout;
-const settle = async () => { for (let round = 0; round < 4; round++) await turn(); };
+// What reads files or compiles is done before the world's time goes on, however long that takes.
+const loads = new Set();
+function load(loading) {
+  loads.add(loading);
+  const done = () => loads.delete(loading);
+  loading.then(done, done);
+  return loading;
+}
+async function settle() {
+  do {
+    await Promise.allSettled(loads);
+    for (let round = 0; round < 4; round++) await turn();
+  } while (loads.size);
+}
 async function runTo(end) {
   for (;;) {
     const [first] = world.waiting.filter(({ time }) => time <= end).sort((one, other) => one.time - other.time || one.number - other.number);
@@ -70,8 +82,15 @@ globalThis.self = globalThis;
 globalThis.onmessage = null;
 globalThis.location = { href: 'http://127.0.0.1/' };
 globalThis.addEventListener = () => {};
-globalThis.fetch = async (url) => new Response(readFileSync(join(stage, new URL(url).pathname)));
+for (const read of ['arrayBuffer', 'json', 'text']) {
+  const own = Response.prototype[read];
+  Response.prototype[read] = function () { return load(own.call(this)); };
+}
+const { compile, instantiate } = WebAssembly;
+globalThis.fetch = (url) => load(readFile(join(stage, new URL(url).pathname)).then((bytes) => new Response(bytes)));
+WebAssembly.compile = (bytes) => load(compile(bytes));
 WebAssembly.compileStreaming = async (response) => WebAssembly.compile(await response.arrayBuffer());
+WebAssembly.instantiate = (module, imports) => load(instantiate(module, imports));
 
 // The page's side: its frames, and the two ways to the worker.
 const port = () => {
@@ -150,7 +169,8 @@ tell({ type: 'away', away: false, awake: true });
 tell({ type: 'start', canvas: { width: width * scale, height: height * scale, getContext: () => ({ configure() {}, getCurrentTexture: () => ({ createView: nothing }) }) }, config,
   recordsIn, inputIn, actionsOut });
 const told = (type) => page.told.some((data) => data.type === type);
-while (!told('ready')) await new Promise((done) => { setTimeoutOfNode(done, 5); });
+await settle();
+assert.ok(told('ready'), 'the worker is ready once all that it loads is there');
 pageFrame();
 await runTo(world.now + 200);
 const given = (record) => new DataView(record.buffer).getUint32(4, true);
