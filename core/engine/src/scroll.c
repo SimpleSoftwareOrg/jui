@@ -218,7 +218,9 @@ void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time, bool finger)
     drag->motion_clock = time;
     anchor_hold(engine);
     if (scroll == 0) {
-        glide_rest(engine);
+        if (!drag->springing) {
+            glide_rest(engine);
+        }
         drag->gliding = false;
         return;
     }
