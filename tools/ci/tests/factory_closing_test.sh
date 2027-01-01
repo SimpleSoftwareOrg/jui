@@ -186,13 +186,19 @@ judge 1 "CHECKS RED: ${build##*/}, gate_job.sh"
 rm "$work/second" "$work/build" "$work/gate"
 unset BUCK2
 # ended by hand: its parts end too; killed: the next run ends the parts that it left
-echo 'echo $$ > "$SAID/pid"; sleep 60' > "$work/gate"
-begin() { rm -f "$work/pid" && { .github/factory/closing.sh > "$work/first" 2>&1 & } && until [ -s "$work/pid" ]; do sleep 0.1; done; }
+mkfifo "$work/begun" "$work/alive" "$work/held"
+exec {begun}<> "$work/begun" {writes}<> "$work/alive" {alive}< "$work/alive" {held}<> "$work/held"
+echo 'echo $$ > "$SAID/pid"; echo > "$SAID/begun"; read -r _ < "$SAID/held"' > "$work/gate" # goes on when this test says so or ends
+begin() { # closing.sh runs beside this test, and its gate_job.sh has begun
+  .github/factory/closing.sh > "$work/first" 2>&1 {held}>&- &
+  timeout 60 head -n 1 <&"$begun" > /dev/null || fail "gate_job.sh does not begin"
+}
 begin
+exec {writes}>&- # now only closing.sh and what it started can write into "alive"
 kill -TERM $!
 ! wait $! || fail "ended by hand, it is green"
 tail -n 1 "$work/first" | grep -q '^CHECKS RED: closing.sh was ended before its parts: .*gate' || fail "ended by hand, it does not say so"
-until ! kill -0 "$(cat "$work/pid")" 2> /dev/null; do sleep 0.1; done
+timeout 60 cat <&"$alive" || fail "a part goes on after closing.sh was ended by hand"
 begin
 old="$(cat "$work/pid")"
 kill -KILL $!
@@ -202,13 +208,12 @@ rm "$work/gate"
 judge 0 "CHECKS GREEN: 4"
 ! kill -0 "$old" 2> /dev/null || fail "a part of a killed run goes on beside the next run"
 # two at once, and a place that cannot be written
-rm -rf buck-out/closing/logs
-echo 'sleep 3' > "$work/gate"
-.github/factory/closing.sh > "$work/first" 2>&1 &
-until [ -s buck-out/closing/logs/copy.files ]; do sleep 0.1; done
+echo 'echo > "$SAID/begun"; read -r _ < "$SAID/held"' > "$work/gate"
+begin
+rm "$work/gate" # a second one that runs all the same does not wait
 judge 1 "CHECKS RED: another closing.sh runs in this tree"
+echo >&"$held"
 wait $!
-rm "$work/gate"
 rm -rf buck-out && echo > buck-out
 judge 1 "CHECKS RED: buck-out/closing cannot be written"
 echo "factory_closing_test: ok"
