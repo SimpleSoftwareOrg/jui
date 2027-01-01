@@ -73,7 +73,7 @@ const addressOf = (url) => (url.startsWith('http') ? url.slice(new URL(url).orig
 export async function requests(session) {
   const [open, workers] = [new Map(), new Map()];
   // `left`: what a worker had asked for when it was ended. The browser may keep the connection, so the server goes on holding its answer.
-  const all = { moves: 0, changed: () => {}, left: new Set() };
+  const all = { session, moves: 0, changed: () => {}, left: new Set() };
   const told = {
     'Target.attachedToTarget': ({ sessionId, targetInfo: { url } }) => {
       let end;
@@ -175,7 +175,7 @@ export function behind(clock, server, sent) {
       await change;
     }
   };
-  const go = async () => {
+  const step = async () => {
     const { pendingRaf } = await nothingOnItsWay();
     calm = moved() === moves ? calm + 1 : 0;
     moves = moved();
@@ -183,7 +183,10 @@ export function behind(clock, server, sent) {
     else await clock.advance(jumpMs);
     now = await clock.now();
     server.tick(now);
+    return true;
   };
+  // A worker that does not answer any more, or a request that never ends, is told by name.
+  const go = () => until(sent.session, step, 'a step of the time of the test');
   return {
     pass: async (milliseconds) => { for (const end = now + milliseconds; now < end;) await go(); },
     // `every`: a question that takes the browser long is asked once in so many steps. `wait` is of the page's time: a red run ends there.
@@ -200,6 +203,14 @@ export function behind(clock, server, sent) {
 // Does `change` to the page and waits until its observers were told of it (ResizeObserver): the browser tells them in frames of its own.
 export const observed = (session, change) => evaluate(session, `${change}; new Promise((resolve) => { const { realRaf } = self.__juiClock; realRaf(() => realRaf(() => resolve(true))); })`);
 export const realFrame = (session) => observed(session, '');
+
+// That time on a page that scrolls. The browser tells what it scrolled in a frame of its own, which JUI may answer in one of the test's, and the
+// other way round.
+export async function goOnScrolling(session, clock, milliseconds) {
+  await realFrame(session);
+  await goOn(clock, milliseconds);
+  await realFrame(session);
+}
 
 // The browser puts a frame of the worker on the screen in a frame of its own.
 export async function picture(session) {
@@ -245,8 +256,13 @@ export const has = (type) => `window.juiMessages.some((message) => message.type 
 // Opens a page of the driver (index.html, demo.js) with a stream, until its first picture stands and the files that come after it are there: the
 // accessibility mirror, which has said all it had, and the text input. While files come the time stands still.
 // A stream that stays open never says `streamed`, and a file a test holds back never comes: `streamed` and `typing` leave those out.
-export async function open(session, clock, url, { what = 'the page', streamed = true, typing = true } = {}) {
+export async function open(session, clock, url, options) {
   await session.send('Page.navigate', { url });
+  await stands(session, clock, options);
+}
+
+// The same for a page that somebody else opens, or that starts JUI anew.
+export async function stands(session, clock, { what = 'the page', streamed = true, typing = true } = {}) {
   await until(session, 'window.juiReady ? "x" : null', what);
   await until(session, 'window.juiReady.then(() => true)', `${what}: jui`);
   await until(session, `${has('ready')} && ${has('fonts')} && ${streamed ? has('streamed') : true} || null`, `${what}: fonts and stream`);
@@ -278,6 +294,38 @@ export async function touch(session, clock, type, x, y, timestamp) {
   await session.send('Input.dispatchTouchEvent', { type: ends ? 'touchEnd' : type, touchPoints: ends ? [] : [{ x, y, id: 1 }], ...(timestamp === undefined ? {} : { timestamp }) });
   await clock.waitEvents(Object.fromEntries(heard[type].map((name) => [name, (before[name] ?? 0) + 1])));
   await clock.idle();
+}
+
+// One turn of the wheel, and the frame after it. What the page scrolls by it stands at once in a browser launched with `scrollsAtOnce`.
+export const scrollsAtOnce = ['--disable-smooth-scrolling'];
+export async function wheel(session, clock, [x, y], down, across = 0) {
+  await session.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: across, deltaY: down });
+  await realFrame(session);
+  await clock.frame();
+}
+
+// A finger that goes from place to place in eight frames each and rests before it lifts, so that nothing flicks. The browser judges that by the times
+// of the events: they are the test's, in seconds. It gives the page the moves in frames of its own, and not every one of them on a page that scrolls.
+const swipeMoves = 8;
+const restMs = 100;
+export async function swipe(session, clock, [first, ...places], held = 0) {
+  const send = async (type, points) => {
+    await session.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y, id: 1 })), timestamp: 1 + await clock.now() / 1000 });
+    await realFrame(session);
+    await clock.idle();
+  };
+  await send('touchStart', [first]);
+  await goOn(clock, held);
+  let from = first;
+  for (const to of places) {
+    for (let move = 1; move <= swipeMoves; move++) {
+      await send('touchMove', [from.map((side, index) => side + (to[index] - side) * move / swipeMoves)]);
+      await clock.frame();
+    }
+    from = to;
+  }
+  await goOn(clock, restMs);
+  await send('touchEnd', []);
 }
 
 // A finger that lifts at its place after `held` ms.

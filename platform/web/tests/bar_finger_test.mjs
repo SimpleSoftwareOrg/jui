@@ -1,14 +1,16 @@
 // A finger that presses on the scrollbar and pulls at once has it (#2213): the bar is thick from the press on, the page follows it over its full length and nothing
 // is pressed; a tap at the same place, and one of 240 ms, still presses what lies there; flicks one after the other scroll the page.
-// Real touch events in a phone's page, for both touch profiles: an Android phone's and an iPhone's user agent.
+// Real touch events in a phone's page, for both touch profiles: an Android phone's and an iPhone's user agent. The clock, the timers and the frames
+// are the test's (stepped.mjs).
 // Usage: node bar_finger_test.mjs STAGE PROFILE ICD [PICTURES]: with a folder PICTURES, the page before the press and with the bar half way.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { evaluate, launch, serve, until, webgl } from './browser.mjs';
+import { evaluate, installClock, launch, serve, webgl } from './browser.mjs';
+import { frameMs, pass, picture, realFrame, stands } from './stepped.mjs';
 
 const [stage, profile, icd, pictures] = process.argv.slice(2);
-const wait = 20000;
+const barFrames = 7;
+const flickFrames = 51;
 const [width, height] = [390, 700];
 const [inset, thicker, dotsPerPixel] = [2, 2, 2];
 const distances = [5, 15, 25, 35, 42];
@@ -32,25 +34,30 @@ function check(what, ok, detail = '') {
   failures += ok ? 0 : 1;
 }
 
-const touch = (session, type, x, y) => session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+// The browser gives the page a finger's moves in frames of its own.
+async function touch(session, clock, type, x, y) {
+  await session.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }], timestamp: 1 + await clock.now() / 1000 });
+  await realFrame(session);
+  await clock.idle();
+}
 
 const page = (session) => evaluate(session, `(() => {
   const boxes = [...document.querySelectorAll('[role=checkbox]')].map((element) => element.getBoundingClientRect());
   return { tops: boxes.map(({ top }) => top), offset: -boxes[0].top, end: boxes.at(-1).bottom, checked: document.querySelectorAll('[role=checkbox][aria-checked=true]').length };
 })()`);
 
-// The boxes for screen readers follow the picture by some frames, by more on a busy machine: what the page shows once it is there, or after 3 s.
-async function settled(session, there) {
+// The boxes for screen readers follow the picture by some frames: what the page shows once it is there, or after `most`.
+async function settled(session, clock, there, most = barFrames) {
   let seen = await page(session);
-  for (const from = Date.now(); !there(seen) && Date.now() - from < 3000;) {
-    await sleep(25);
+  for (let count = 0; !there(seen) && count < most; count++) {
+    await clock.frame();
     seen = await page(session);
   }
   return seen;
 }
 
 async function shot(session, name) {
-  const { data } = (await session.send('Page.captureScreenshot', { format: 'png' })).result;
+  const data = await picture(session);
   if (pictures && name) writeFileSync(join(pictures, `${name}.png`), Buffer.from(data, 'base64'));
   return data;
 }
@@ -71,44 +78,57 @@ const drawn = (session, data) => evaluate(session, `(async () => {
   return { top: seen[0] / ${dotsPerPixel}, bottom: (seen.at(-1) + 1) / ${dotsPerPixel}, wide: wide / ${dotsPerPixel} };
 })()`);
 
-async function scrollABit(session, by) {
-  await touch(session, 'touchStart', 100, 400);
-  for (let step = 1; step <= 6; step++) await touch(session, 'touchMove', 100, 400 - by * step / 6);
-  await sleep(120);
-  await touch(session, 'touchEnd');
-  await sleep(100);
+// A finger that goes through these places, one in a frame.
+async function glide(session, clock, places) {
+  for (const [x, y] of places) {
+    await touch(session, clock, 'touchMove', x, y);
+    await clock.frame();
+  }
 }
 
-async function start(session, address, agent) {
+async function scrollABit(session, clock, by) {
+  await touch(session, clock, 'touchStart', 100, 400);
+  await glide(session, clock, Array.from({ length: 6 }, (unused, step) => [100, 400 - by * (step + 1) / 6]));
+  await pass(clock, 120);
+  await touch(session, clock, 'touchEnd');
+  await pass(clock, 100);
+}
+
+// That time and no more: what is left after the last whole frame is less than one.
+async function holds(clock, milliseconds) {
+  const end = await clock.now() + milliseconds;
+  for (let count = Math.floor(milliseconds / frameMs); count > 0; count--) await clock.frame();
+  await clock.advanceTo(end);
+}
+
+async function start(session, clock, address, agent) {
   await session.send('Emulation.setUserAgentOverride', { userAgent: agent });
   await session.send('Page.navigate', { url: address });
-  await until(session, `document.querySelectorAll('[role=checkbox]').length > 5 || null`, wait, 'the lines');
-  await sleep(500);
+  await stands(session, clock);
+  await pass(clock, 500);
+  if (await evaluate(session, `document.querySelectorAll('[role=checkbox]').length`) <= 5) throw new Error('the lines are not there');
   await evaluate(session, `(() => { window.heard = []; ['pointerdown', 'pointercancel', 'pointerup'].forEach((type) => addEventListener(type, (event) => heard.push(type), true)); })()`);
 }
 
-async function pull(session, phone, distance) {
+async function pull(session, clock, phone, distance) {
   const name = phone === 'android' && distance === 25;
-  let before, thin;
-  for (let time = 0; time < 3 && !thin; time++) { // a picture that took longer than the bar stays is taken again after another scroll
-    await scrollABit(session, 60);
-    before = await page(session);
-    thin = await drawn(session, await shot(session, name && 'before-the-press'));
-  }
+  await scrollABit(session, clock, 60);
+  const before = await page(session);
+  const thin = await drawn(session, await shot(session, name && 'before-the-press'));
   if (!thin) return check(`${phone}, ${distance} px: the bar shows after a scroll`, false, JSON.stringify(before));
   const [x, y] = [width - distance, Math.round((thin.top + thin.bottom) / 2)];
-  await touch(session, 'touchStart', x, y);
-  await touch(session, 'touchMove', x, y + 20);
-  await touch(session, 'touchMove', x, height / 2);
-  await sleep(250);
-  const half = await settled(session, ({ offset }) => offset > before.offset + 200);
+  await touch(session, clock, 'touchStart', x, y);
+  await touch(session, clock, 'touchMove', x, y + 20);
+  await touch(session, clock, 'touchMove', x, height / 2);
+  await pass(clock, 250);
+  const half = await settled(session, clock, ({ offset }) => offset > before.offset + 200);
   const thick = await drawn(session, await shot(session, name && 'held-half-way'));
-  await touch(session, 'touchMove', x, height - 1);
-  const end = await settled(session, (seen) => seen.end <= height + 1);
-  await touch(session, 'touchMove', x, 1);
-  const top = await settled(session, ({ offset }) => offset <= 1);
-  await touch(session, 'touchEnd');
-  await sleep(200);
+  await touch(session, clock, 'touchMove', x, height - 1);
+  const end = await settled(session, clock, (seen) => seen.end <= height + 1);
+  await touch(session, clock, 'touchMove', x, 1);
+  const top = await settled(session, clock, ({ offset }) => offset <= 1);
+  await touch(session, clock, 'touchEnd');
+  await pass(clock, 200);
   const last = await page(session);
   const heard = await evaluate(session, 'heard.splice(0)');
   const said = `${JSON.stringify({ thin, thick, before: before.offset, half: half.offset, end: end.end, top: top.offset, checked: last.checked })}, ${heard.join(' ')}`;
@@ -117,28 +137,28 @@ async function pull(session, phone, distance) {
   check(`${phone}, ${distance} px: nothing is pressed and the finger is not taken away`, last.checked === 0 && !heard.includes('pointercancel'), said);
 }
 
-async function tap(session, phone, held) {
-  await scrollABit(session, 60);
+async function tap(session, clock, phone, held) {
+  await scrollABit(session, clock, 60);
   const before = await page(session);
   const thin = await drawn(session, await shot(session));
   const row = before.tops.map((top, index) => (top + (before.tops[index + 1] ?? top)) / 2).find((middle) => thin && middle > thin.top && middle < thin.bottom);
-  await touch(session, 'touchStart', width - distances[4], row ?? 100);
-  await sleep(held);
-  await touch(session, 'touchEnd');
-  await sleep(300);
-  const after = await settled(session, ({ checked }) => checked === before.checked + 1);
+  await touch(session, clock, 'touchStart', width - distances[4], row ?? 100);
+  await holds(clock, held);
+  await touch(session, clock, 'touchEnd');
+  await pass(clock, 300);
+  const after = await page(session);
   check(`${phone}: a tap of ${held} ms on the bar presses the line below`, after.checked === before.checked + 1 && Math.abs(after.offset - before.offset) < 1, JSON.stringify({ thin, row, before: before.offset, after: after.offset, checked: after.checked }));
 }
 
-async function flicks(session, phone) {
+async function flicks(session, clock, phone) {
   const from = (await page(session)).offset;
   for (let time = 0; time < 4; time++) {
-    await touch(session, 'touchStart', width - distances[1], 500);
-    for (let step = 1; step <= 5; step++) await touch(session, 'touchMove', width - distances[1], 500 - step * 40);
-    await touch(session, 'touchEnd');
-    await sleep(60);
+    await touch(session, clock, 'touchStart', width - distances[1], 500);
+    await glide(session, clock, Array.from({ length: 5 }, (unused, step) => [width - distances[1], 500 - (step + 1) * 40]));
+    await touch(session, clock, 'touchEnd');
+    await pass(clock, 60);
   }
-  const to = (await settled(session, ({ offset }) => offset > from + 500)).offset;
+  const to = (await settled(session, clock, ({ offset }) => offset > from + 500, flickFrames)).offset;
   check(`${phone}: flicks one after the other beside the bar scroll the page`, to > from + 500, `from ${from} to ${to}`);
 }
 
@@ -150,14 +170,15 @@ async function main() {
   try {
     await session.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dotsPerPixel, mobile: true });
     await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    const clock = await installClock(session, { ownFrames: true });
     for (const [phone, agent] of Object.entries(phones)) {
-      await start(session, address, agent);
+      await start(session, clock, address, agent);
       const profiles = await evaluate(session, `import('./js/main.js').then(({ scrollProfile }) => scrollProfile())`);
       check(`${phone}: the page scrolls as this phone does`, profiles === touchProfiles[phone], profiles);
-      for (const distance of distances) await pull(session, phone, distance);
-      await tap(session, phone, 40);
-      await tap(session, phone, 240);
-      await flicks(session, phone);
+      for (const distance of distances) await pull(session, clock, phone, distance);
+      await tap(session, clock, phone, 40);
+      await tap(session, clock, phone, 240);
+      await flicks(session, clock, phone);
     }
   } finally {
     chrome.kill('SIGTERM');

@@ -1,5 +1,4 @@
-import { launch, serve } from './browser.mjs';
-import { evaluate, consoleLines } from './browser.mjs';
+import { consoleLines, evaluate, launch, serve, until } from './browser.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const results = [];
@@ -15,22 +14,22 @@ const expectedDigest = 2095197044;
 
 async function trial(session, origin, variant, extra = []) {
   await session.send('Page.navigate', { url: `${origin}/packages/probe.html` });
-  for (let wait = 0; wait < 100 && !(await evaluate(session, 'typeof window.trial === "function"')); wait++) await new Promise((done) => setTimeout(done, 50));
+  await until(session, 'typeof window.trial === "function" || null', 'the probe');
   const outcome = JSON.parse(await evaluate(session, `window.trial(${JSON.stringify(variant)}, ${JSON.stringify(extra)})`));
   if (!outcome.results) throw new Error(`${variant}: ${outcome.error || JSON.stringify(outcome)}`);
   return outcome;
 }
 
-async function good(session, origin) {
+async function good(session, origin, { requests }) {
   const cold = await trial(session, origin, 'good');
+  const first = requests.length;
   check('good packages: both register', JSON.stringify(reasons(cold)) === JSON.stringify({ basic: 'ok', chart: 'ok' }), JSON.stringify(cold.results));
   check('good packages: placeholders until loaded, none after', cold.before.placeholders > 0 && cold.after.placeholders === 0, JSON.stringify([cold.before, cold.after]));
   check('good packages: the frame equals the spike\'s digest', cold.after.digest === expectedDigest, String(cold.after.digest));
   check('good packages: a second load of a catalog returns the same result without refetching', cold.memoised);
   const cached = await trial(session, origin, 'good');
   check('good packages: cached run registers the same', cached.after.digest === expectedDigest);
-  console.log(`package load, ${cold.results.map((result) => `${result.catalog} ${result.milliseconds.toFixed(2)} ms`).join(', ')} (first run, whole trial ${cold.readyMs.toFixed(1)} ms)`);
-  console.log(`package load, ${cached.results.map((result) => `${result.catalog} ${result.milliseconds.toFixed(2)} ms`).join(', ')} (cached run, whole trial ${cached.readyMs.toFixed(1)} ms)`);
+  console.log(`package load: ${first} requests (first run), ${requests.length - first} (cached run)`);
 }
 
 async function refused(session, origin, variant, reason, allowed = [reason]) {
@@ -46,7 +45,7 @@ async function main() {
   const { chrome, session, version } = await launch(profile, icd);
   try {
     const origin = `http://127.0.0.1:${server.address().port}`;
-    await good(session, origin);
+    await good(session, origin, server);
     await refused(session, origin, 'badAbi', 'abi');
     await refused(session, origin, 'badCatalog', 'catalog');
     await refused(session, origin, 'outsideWindow', 'bounds', ['bounds', 'shape']);
