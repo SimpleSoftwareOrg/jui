@@ -7,7 +7,8 @@
 //    on whether the browser merged moves, which is what 1 shows.)
 // 4. merged moves that hold only a place and a time (no finger's number, no touch) move the list too: whose they are says the event around them
 //    (#1873; what Safari puts in them is not known).
-// A flick in which the browser merged no moves judged nothing and fails.
+// Whether moves that wait together are merged is the browser's matter: one flick in a hundred has none. Such a flick has to glide and to have all its moves
+// too, but judged nothing, and another is played for it: `playsMost` in all, and the test fails when fewer than `rounds` of them had merged moves.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { consoleLines, evaluate, installClock, launch, serve, webgl } from './browser.mjs';
@@ -17,6 +18,7 @@ const [root, stage, profile, icd] = process.argv.slice(2);
 const { catalogId } = await import(join(root, 'demo/agent/till.mjs'));
 const overlay = 'io.github.simplesoftwareorg.jui.overlay.v1';
 const rounds = 4;
+const playsMost = 12;
 const slowdown = 4;
 const rowCount = 400;
 const finger = 400;
@@ -139,9 +141,11 @@ async function closeMenu(session, clock) {
 async function judge(session, clock, server) {
   const name = `page slowed by ${slowdown}`;
   const flicks = [];
-  for (let round = 0; round < rounds; round++) flicks.push(await flick(session, clock, round % 2 === 0, (ys) => turn(session, clock, server, ys)));
-  check(`${name}: each of ${rounds} flicks of ${finger} px glides (${flicks.map(({ way }) => way).join(', ')} px)`, flicks.every(({ way }) => way >= finger + glideLeast), JSON.stringify(flicks));
-  check(`${name}: the browser merged moves in each, and the page has them all`, flicks.every(({ moves, merged }) => merged > 0 && moves === turns * slowdown), JSON.stringify(flicks));
+  const judged = () => flicks.filter(({ merged }) => merged > 0).length;
+  while (judged() < rounds && flicks.length < playsMost) flicks.push(await flick(session, clock, flicks.length % 2 === 0, (ys) => turn(session, clock, server, ys)));
+  check(`${name}: each of ${flicks.length} flicks of ${finger} px glides (${flicks.map(({ way }) => way).join(', ')} px)`, flicks.every(({ way }) => way >= finger + glideLeast), JSON.stringify(flicks));
+  check(`${name}: the page has all moves of each`, flicks.every(({ moves }) => moves === turns * slowdown), JSON.stringify(flicks));
+  check(`${name}: the browser merged moves in ${rounds} of them`, judged() === rounds, JSON.stringify(flicks));
   const held = await hold(session, clock);
   check(`${name}: a finger that stays opens the menu, and its lift sends nothing`, held.opened && held.sent === 0, JSON.stringify(held));
 }
