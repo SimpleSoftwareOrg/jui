@@ -33,7 +33,7 @@ head="$(git -C "$tree" rev-parse HEAD)"
   echo '{"id":"bad","status":"fail","reason":"core/x.c:6: want 3, mail me@example.test"}'
   echo '{"summary":{"total":2}}'; } > "$given/red/results.jsonl"
 echo "the sanitizer says no" > "$given/red/san_report.txt"
-printf 'fuzz: x verdict: crash\npassword: hidden\n\342\232\240\357\270\217 PASSWORD=hidden\n\303\251PASSWORD=hidden\n' > "$given/x_fuzz/report.txt"
+printf 'fuzz: x verdict: crash\npassword: hidden\n\342\232\240\357\270\217PASSWORD=hidden\n\303\251PASSWORD=hidden\n' > "$given/x_fuzz/report.txt"
 { echo "tree//a:red $given/red/results.jsonl"; echo "tree//a:x_fuzz $given/x_fuzz/report.txt"; echo "tree//a:lib gen/lib.a"; } > "$given/listing"
 action() { # action KIND FAILED SECOND COMMANDS
   printf '{"Event":{"timestamp":[%s,500000000],"data":{"SpanEnd":{"data":{"ActionExecution":{"execution_kind":%s,"failed":%s,"wall_time_us":7,"name":{"category":"c_compile",' "$3" "$1" "$2"
@@ -54,6 +54,27 @@ row "a verdict from the first line of the report, secrets masked behind any sign
 row "colliding names keep their reports" verdicts '(.[1] | .kind == "long" and .tries == "2000" and .report == "report of a-b\n") and (.[2] | .verdict == "pass" and (has("report") | not))'
 row "passed before is no failure" verdicts '.[3] | .passed_before == 555 and (has("report") | not)'
 row "the sum of the actions" actions 'length == 1 and (.[0] | .ran == 2 and .cached == 1 and .failed == 1 and .us == 21 and .first == 10.5 and .last == 30.5 and .mode == "linux_san")'
+
+masked() { # masked NAME TEXT WANTED: both with \n for a new line; the text of a secret is put together here, so that no scanner takes it for one
+  local got
+  got="$(printf '%b' "$2" | jq -L "$here" -Rrs 'include "gate-record"; clean(4000)')"
+  holds "$1" test "$got" = "$(printf '%b' "$3")"
+}
+dashes=----- key_line="$(printf 'aB3/%.0s' {1..16})"
+key_start="${dashes}BEGIN PRIVATE KEY$dashes" key_end="${dashes}END PRIVATE KEY$dashes"
+masked "a name and a value in quotes" '"password": "two words", "next": 1' '"password": ***, "next": 1'
+masked "single quotes" "'secret': 'two words' more" "'secret': *** more"
+masked "quotes that are escaped" '\\\\"token\\\\":\\\\"two words\\\\",\\\\"b\\\\":1' '\\\\"token\\\\":***,\\\\"b\\\\":1'
+masked "a quote inside the value" 'MY_TOKEN="a\\"b" c' 'MY_TOKEN=*** c'
+masked "an option and its value" 'x --password abc --api-key=abc d' 'x --password *** --api-key=*** d'
+masked "a header" 'Authorization: token abc\nnext' 'Authorization: ***\nnext'
+masked "a header in quotes" '-H "Authorization: token abc" next' '-H "Authorization: ***" next'
+masked "cookies" 'Set-Cookie: a=b; c=d\nnext' 'Set-Cookie: ***\nnext'
+masked "a whole key" "$key_start\n$key_line\nab=\n$key_end\nnext" '***\nnext'
+masked "a key that is cut" "$key_start\n$key_line\nab=" '***'
+masked "a line of a key alone" "a\n$key_line\nb" 'a\n***\nb'
+masked "a checksum stays" "$(printf 'a1%.0s' {1..32})" "$(printf 'a1%.0s' {1..32})"
+masked "a compiler's word stays" "x.c:3: expected token ';' before 'x'" "x.c:3: expected token ';' before 'x'"
 row "a failed action" failed_actions '.[0] | .exit == 1 and .stderr == "token=***" and .identifier == "x.c"'
 row "the console is masked" console '.[0].text == " [31mred [0m *** https://me:***@example.test ***\n"'
 row "the code around a place" places '. == [{file: "core/x.c", line: 6, from: 3, near: ["}", "", "int second(int number) {", "    return number;", "}", ""], function: "second", function_from: 5, function_to: 7, function_hash: .[0].function_hash}]'
