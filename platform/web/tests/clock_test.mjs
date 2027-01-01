@@ -5,7 +5,7 @@
 // Usage: node clock_test.mjs PROFILE ICD
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { evaluate, installClock, launch, outerWait, until } from './browser.mjs';
+import { evaluate, hangGuard, installClock, launch, outerWait, until } from './browser.mjs';
 import { realFrame } from './stepped.mjs';
 
 const [profile, icd] = process.argv.slice(2);
@@ -62,7 +62,7 @@ async function opens(options) {
 }
 const page = (expression) => evaluate(session, expression);
 const worker = (expression) => page(`self.ask(${JSON.stringify(expression)})`);
-const hung = setTimeout(() => { console.error(`FAIL clock: hung: unanswered: ${session.unanswered()}`); process.exit(1); }, outerWait);
+const release = hangGuard(outerWait, () => { console.error(`FAIL clock: hung: unanswered: ${session.unanswered()}`); process.exit(1); });
 await opens({ whole: true });
 await clock.idle();
 
@@ -189,7 +189,7 @@ try {
   console.error(`FAIL clock: ${error.stack}`);
   code = 1;
 }
-clearTimeout(hung);
+release();
 chrome.kill('SIGKILL');
 session.close();
 server.close();
