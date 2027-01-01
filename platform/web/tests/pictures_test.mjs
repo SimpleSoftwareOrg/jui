@@ -6,16 +6,20 @@
 // - not there: asked for five times, the host hears of it once, the places keep their size and the button acts; when the person comes back to
 //   the page and the file is there again, so are the pictures;
 // - a page without an Image does not ask for it.
+// The clock, the timers and the frames are the test's, and its time goes on only while no request is on its way (stepped.mjs).
 // JUI_WEBGL=1 runs the WebGL2 driver.
 // Usage: node pictures_test.mjs STAGE PROFILE ICD
 import { createServer } from 'node:http';
 import { basename } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { crc32, deflateSync } from 'node:zlib';
-import { evaluate, launch, serve, webgl } from './browser.mjs';
+import { evaluate, installClock, launch, serve, until, webgl } from './browser.mjs';
+import { answers, behind, has, picture, requests } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
-const wait = 30000;
+const rest = 30000; // longer than all the pauses between the tries
+const answerMs = 50;
+const shownMs = 1000; // two frames, and the time in which the browser decodes
+const refusedMs = 9000; // five tries, and the pauses between them
 const triesInAll = 5;
 const pictureSide = 40;
 const catalogId = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
@@ -51,7 +55,8 @@ function linesOf(port, more) {
 async function serverOf(inner, fate, more) {
   const state = { fate, asked: 0, pictures: 0, sent: 0 };
   const held = new Promise((resolve) => { state.free = resolve; });
-  const outer = createServer(async (request, response) => {
+  const server = answers();
+  const answer = async (request, response) => {
     const name = basename(request.url.split('?')[0]);
     if (request.method === 'POST') {
       for await (const part of request) void part;
@@ -65,15 +70,16 @@ async function serverOf(inner, fate, more) {
     if (name === 'page.jsonl') return response.end(linesOf(outer.address().port, more));
     if (name === 'pictures.js') {
       state.asked++;
-      if (state.fate === 'held') await held;
+      if (state.fate === 'held') await server.until(held, response);
       if (state.fate === 'absent') return response.writeHead(404).end();
     }
     const reply = await fetch(`http://127.0.0.1:${inner.address().port}${request.url}`);
     response.writeHead(reply.status, Object.fromEntries([...reply.headers].filter(([key]) => ['content-type', 'cache-control'].includes(key))));
     return response.end(Buffer.from(await reply.arrayBuffer()));
-  });
+  };
+  const outer = createServer((request, response) => { server.begins(); answer(request, response).finally(server.ends); });
   await new Promise((resolve) => outer.listen(0, '127.0.0.1', resolve));
-  return { state, outer, port: outer.address().port };
+  return { state, server, outer, port: outer.address().port };
 }
 
 // How many pixels of the screen are the red of the pictures.
@@ -90,38 +96,39 @@ const redOf = (shot) => `(async () => {
 const places = 'JSON.stringify([...document.querySelectorAll("[data-jui-a11y] [role=img]")].map((each) => { const { width, height } = each.getBoundingClientRect(); return [width, height]; }))';
 
 async function page(inner, render, fate, more = images) {
-  const { state, outer, port } = await serverOf(inner, fate, more);
+  const { state, server, outer, port } = await serverOf(inner, fate, more);
   const { chrome, session } = await launch(`${profile}-${opened++}`, icd);
   await session.send('Emulation.setDeviceMetricsOverride', { width: 400, height: 500, deviceScaleFactor: 1, mobile: false });
+  const clock = await installClock(session, { ownFrames: true, lateFiles: true });
+  const { becomes: comes, pass } = behind(clock, server, await requests(session));
+  const becomes = (test, wait) => comes(test, 1, wait);
   await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/index.html?debug&adapter=swiftshader&render=${render}&protocol=protocol.wasm&stream=page.jsonl&actions=/actions` });
+  // The browser takes its own time for the graphics device, as later for a picture it decodes: a limit in the page's time begins after the start.
+  await until(session, `window.juiMessages && ${has('ready')} && ${has('fonts')} && ${has('streamed')} || null`, 'the start');
   const check = (what, ok, detail = '') => {
     console.log(`${ok ? 'ok  ' : 'FAIL'} pictures ${webgl ? 'WebGL2' : 'WebGPU'} ${render}: ${what}${ok ? '' : `: ${detail}`}`);
     failures += ok ? 0 : 1;
   };
-  const becomes = async (test) => {
-    for (const end = Date.now() + wait; Date.now() < end; await sleep(50)) if (await test()) return true;
-    return false;
-  };
-  const reds = async () => evaluate(session, redOf((await session.send('Page.captureScreenshot', { format: 'png' })).result.data));
+  const reds = async () => evaluate(session, redOf(await picture(session)));
   const press = async () => {
     const before = state.sent;
-    await becomes(() => evaluate(session, 'Boolean(document.querySelector("[data-jui-a11y] [role=button]"))'));
+    if (!await becomes(() => evaluate(session, 'Boolean(document.querySelector("[data-jui-a11y] [role=button]"))'), answerMs)) throw new Error('the button is not there');
     const [x, y] = JSON.parse(await evaluate(session, '(() => { const { x, y, width, height } = document.querySelector("[data-jui-a11y] [role=button]").getBoundingClientRect(); return JSON.stringify([x + width / 2, y + height / 2]); })()'));
     for (const type of ['mousePressed', 'mouseReleased']) await session.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
-    return becomes(() => state.sent > before);
+    return becomes(() => state.sent > before, answerMs);
   };
   const told = async () => JSON.parse(await evaluate(session, 'JSON.stringify((window.juiMessages ?? []).filter(({ type }) => type === "error").map(({ error }) => error))'));
-  return { session, state, check, becomes, reds, press, told, places: () => evaluate(session, places), close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
+  return { session, state, check, becomes, pass, reds, press, told, places: () => evaluate(session, places), close: () => { chrome.kill('SIGKILL'); outer.close(); outer.closeAllConnections(); } };
 }
 
 async function held(inner, render) {
   const it = await page(inner, render, 'held');
-  it.check('on its way: both pictures are asked for already', await it.becomes(() => it.state.asked === 1 && it.state.pictures === 2), JSON.stringify(it.state));
+  it.check('on its way: both pictures are asked for already', await it.becomes(() => it.state.asked === 1 && it.state.pictures === 2, answerMs), JSON.stringify(it.state));
   it.check('on its way: the button acts', await it.press());
   it.check('on its way: the places are empty', await it.reds() === 0, `${await it.reds()} red`);
   const before = await it.places();
   it.state.free();
-  it.check('it has come: both pictures are there', await it.becomes(async () => await it.reds() > pictureSide * pictureSide * 2), `${await it.reds()} red`);
+  it.check('it has come: both pictures are there', await it.becomes(async () => await it.reds() > pictureSide * pictureSide * 2, shownMs), `${await it.reds()} red`);
   it.check('it has come: nothing has moved', JSON.parse(before).length === 2 && await it.places() === before, `${before} ${await it.places()}`);
   it.check('asked for once', it.state.asked === 1, `${it.state.asked} times`);
   it.check('the host hears no error', (await it.told()).length === 0, JSON.stringify(await it.told()));
@@ -131,8 +138,8 @@ async function held(inner, render) {
 
 async function absent(inner, render, size) {
   const it = await page(inner, render, 'absent');
-  it.check('not there: the host is told', await it.becomes(async () => (await it.told()).length > 0), JSON.stringify(it.state));
-  await sleep(500);
+  it.check('not there: the host is told', await it.becomes(async () => (await it.told()).length > 0, refusedMs), JSON.stringify(it.state));
+  await it.pass(rest);
   const told = await it.told();
   it.check('not there: once, with the name of the file', told.length === 1 && told[0].includes('pictures.js'), JSON.stringify(told));
   it.check('not there: asked for five times', it.state.asked === triesInAll, `${it.state.asked} times`);
@@ -141,7 +148,7 @@ async function absent(inner, render, size) {
   it.check('not there: the button acts', await it.press());
   it.state.fate = '';
   await evaluate(it.session, 'dispatchEvent(new Event("online"))');
-  it.check('the person comes back and the file is there: so are the pictures', await it.becomes(async () => await it.reds() > pictureSide * pictureSide * 2), `${await it.reds()} red, ${JSON.stringify(it.state)}`);
+  it.check('the person comes back and the file is there: so are the pictures', await it.becomes(async () => await it.reds() > pictureSide * pictureSide * 2, shownMs), `${await it.reds()} red, ${JSON.stringify(it.state)}`);
   it.close();
 }
 

@@ -3,19 +3,22 @@
 // or key changes what JUI shows or moves the page, never both; and after a few of them the page has moved. A dialog that is open keeps Tab.
 // tile_test.mjs has the single cases of the wheel and the finger. `known` names what does not hold yet, with its issue: it is played too, and
 // is red once it holds.
+// The clock, the timers and the frames of JUI are the test's (stepped.mjs); the page scrolls in the browser's own frames, at once and not smoothly.
 // Usage: node inside_test.mjs STAGE PROFILE ICD
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
-import { evaluate, launch, serve, until, webgl } from './browser.mjs';
+import { evaluate, installClock, launch, serve, until, webgl } from './browser.mjs';
+import { framesUntil, goOnScrolling, open, pass, scrollsAtOnce, settle, swipe, wheel } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
-const wait = 20000;
 const pause = 300; // longer than tile.js waits for the next event of a turn, and a few frames
 const above = 700;
 const tall = 420;
 const start = 550; // where the page stands before each row of acts: the canvas in the middle of the window
 const most = 8; // acts until the page has to move
+const between = 40;
+const turnEvents = 12;
+const answerFrames = 1;
 const keys = { Tab: 9, 'Page Down': 34, 'Page Up': 33, Space: 32, End: 35, Home: 36, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
 const text = (id, words) => ({ id, component: 'Text', text: words });
 const lines = (count) => Array.from({ length: count }, (_, index) => `line${index}`);
@@ -61,41 +64,36 @@ const shown = `(() => {
 })()`;
 
 class Inside {
-  constructor(session, server) { Object.assign(this, { session, server }); }
+  constructor(session, server, clock) { Object.assign(this, { session, server, clock }); }
   send(method, parameters) { return this.session.send(method, parameters); }
   read(what) { return evaluate(this.session, what); }
+  rests() { return goOnScrolling(this.session, this.clock, pause); }
   async state() {
-    await sleep(pause);
+    await this.rests();
     return { page: await this.read('Math.round(scrollY)'), shown: await this.read(shown) };
   }
   async open(name, touch) {
     await this.send('Emulation.setDeviceMetricsOverride', { width: touch ? 390 : 800, height: 700, deviceScaleFactor: 1, mobile: touch });
     await this.send('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: 5 });
     const file = `inside_${Object.keys(pages).indexOf(name)}.jsonl`;
-    await this.send('Page.navigate', { url: `http://127.0.0.1:${this.server.address().port}/plain/inside.html?debug&protocol=protocol.wasm&stream=${file}&render=${webgl ? 'auto' : 'worker&adapter=swiftshader'}` });
-    await until(this.session, `document.querySelector('[data-jui-a11y]')?.textContent || null`, wait, name);
+    await open(this.session, this.clock, `http://127.0.0.1:${this.server.address().port}/plain/inside.html?debug&protocol=protocol.wasm&stream=${file}&render=${webgl ? 'auto' : 'worker&adapter=swiftshader'}`);
+    await settle(this.clock);
+    if (!await this.read(`document.querySelector('[data-jui-a11y]')?.textContent`)) throw new Error(`${name} is not there`);
     if (name === 'an open dialog') {
       await this.read(`[...document.querySelectorAll('[data-jui-a11y] [role=button]')].find((each) => /Open/.test(each.textContent + each.ariaLabel)).click()`);
-      await until(this.session, `/Inside/.test(document.querySelector('[data-jui-a11y]').textContent) || null`, wait, 'the dialog');
+      if (await framesUntil(this.session, this.clock, `/Inside/.test(document.querySelector('[data-jui-a11y]').textContent)`, answerFrames) === null) throw new Error('the dialog does not open');
     }
     await this.home();
   }
   async home() {
     await this.read(`scrollTo(0, ${start})`);
-    await sleep(pause);
+    await this.rests();
   }
   middle() { return [170, above + tall / 2 - start]; }
-  async wheel(down) {
+  wheel(down) { return wheel(this.session, this.clock, this.middle(), down); }
+  swipe(down) {
     const [x, y] = this.middle();
-    await this.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x, y, deltaX: 0, deltaY: down });
-  }
-  async swipe(down) {
-    const [x, y] = this.middle();
-    const touch = (type, touchPoints) => this.send('Input.dispatchTouchEvent', { type, touchPoints });
-    await touch('touchStart', [{ x, y: y - down / 2, id: 1 }]);
-    for (let i = 1; i <= 8; i++) { await touch('touchMove', [{ x, y: y - down / 2 + down * i / 8, id: 1 }]); await sleep(16); }
-    await sleep(100); // no flick: the lift comes from a finger that rests
-    await touch('touchEnd', []);
+    return swipe(this.session, this.clock, [[x, y - down / 2], [x, y + down / 2]]);
   }
   async press(name, modifiers = 0) {
     const key = { key: name === 'Space' ? ' ' : name.replace(' ', ''), code: name.replace(' ', ''), windowsVirtualKeyCode: keys[name], modifiers };
@@ -134,7 +132,7 @@ async function byKey(it, name) {
     const seen = [];
     while (seen.length < most && !['before', 'after'].includes(seen.at(-1))) {
       await it.press('Tab', modifiers);
-      await sleep(pause);
+      await it.rests();
       seen.push(await it.read(focus));
     }
     return seen;
@@ -168,10 +166,10 @@ async function presses(it, name) {
 async function slider(it) {
   await it.home();
   await it.read(`document.querySelector('[data-jui-a11y] [role=slider]').focus({ preventScroll: true })`);
-  await sleep(pause);
+  await it.rests();
   const level = () => it.read(`document.querySelector('[data-jui-a11y] [role=slider]').getAttribute('aria-valuetext')`);
   await it.press('End');
-  await sleep(pause);
+  await it.rests();
   const [before, full] = [await it.state(), await level()];
   for (const key of ['ArrowRight', 'ArrowUp', 'ArrowRight']) await it.press(key);
   const after = await it.state();
@@ -189,15 +187,23 @@ async function control(it) {
   }
 }
 
-// The list grows while a turn of the wheel goes on: the turn keeps its owner, and the next one finds the new lines.
+// The list grows while a turn of the wheel goes on, after a third of it: the turn keeps its owner, and the next one finds the new lines.
 async function grows(it) {
   await it.open('a List', false);
   const [x, y] = it.middle();
   await it.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
   await it.wheel(9000);
   const end = await it.state();
-  await it.read(`jui.protocol.postMessage({ type: 'stream', url: new URL('inside_more.jsonl', location.href).href, tag: 'more' })`);
-  for (let i = 0; i < 12; i++) { it.wheel(5); await sleep(40); }
+  const streamed = `juiMessages.filter(({ type }) => type === 'streamed').length`;
+  const already = await it.read(streamed);
+  for (let i = 0; i < turnEvents; i++) {
+    if (i === turnEvents / 3) {
+      await it.read(`jui.protocol.postMessage({ type: 'stream', url: new URL('inside_more.jsonl', location.href).href, tag: 'more' })`);
+      await until(it.session, `${streamed} > ${already}`, 'the new lines');
+    }
+    await it.wheel(5);
+    await pass(it.clock, between);
+  }
   const during = await it.state();
   // The new lines may show below the last one, which stays where it was.
   const stands = during.shown.split('|').includes(end.shown.split('|').find((each) => each.startsWith('Line 29 ')));
@@ -223,8 +229,8 @@ function write() {
 async function main() {
   write();
   const server = await serve(stage);
-  const { chrome, session } = await launch(profile, icd);
-  const it = new Inside(session, server);
+  const { chrome, session } = await launch(profile, icd, scrollsAtOnce);
+  const it = new Inside(session, server, await installClock(session, { ownFrames: true }));
   try {
     await session.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     for (const name of Object.keys(pages)) {
