@@ -25,7 +25,12 @@ export class HeldFiles {
       this.held.push({ url, due: this.now + wait, go });
       this.changed();
     });
-    server.before = (url) => this.now === null || !wait || url.includes('/live/') ? null : holds(url);
+    this.asked = 0;
+    server.before = (url) => {
+      if (url.includes('/live/')) return null;
+      this.asked++;
+      return this.now === null || !wait ? null : holds(url);
+    };
   }
 
   // A page that is left gets what it still waits for.
@@ -62,11 +67,11 @@ export async function ownTime(session, server) {
 // A finger that comes down on the field that is edited is the browser's.
 const onField = (x, y) => `document.activeElement?.tagName === 'TEXTAREA' && document.elementFromPoint(${x}, ${y}) === document.activeElement`;
 // Headless Chrome selects nothing at a long press. The word is the one that the browser itself finds under the point, also when the nearest
-// place for the caret is the one behind it.
+// place for the caret is the one behind it. Between words and past the end of a line there is none.
 const selectsWord = (x, y) => `(() => {
   const field = document.activeElement;
   const { offset } = document.caretPositionFromPoint(${x}, ${y});
-  const word = [...new Intl.Segmenter('en', { granularity: 'word' }).segment(field.value)].find(({ index, segment, isWordLike }) => isWordLike && offset <= index + segment.length);
+  const word = [...new Intl.Segmenter('en', { granularity: 'word' }).segment(field.value)].find(({ index, segment, isWordLike }) => isWordLike && index <= offset && offset <= index + segment.length);
   if (word) HTMLTextAreaElement.prototype.setSelectionRange.call(field, word.index, word.index + word.segment.length);
   return true;
 })()`;
@@ -175,16 +180,17 @@ export class OwnTimeLive extends Live {
 
   // What is asked for now is drawn now, until the picture stays: a glide goes on asking, and moves only with the time. So the first frame shows all
   // that there is to show; one after it with another picture is an answer a frame late,
-  // unless a file came in between, which WebKit does not tell. Until the first check the page is still coming.
+  // unless a file came in between (WebKit does not tell of its files: there the server says that one was asked for). Until the first check the page is still coming.
   async drawn() {
     let state = await this.calm();
-    const files = this.rest?.moves;
+    const moved = () => this.rest?.moves ?? this.files.asked;
+    const files = moved();
     let [last, same] = [null, 0];
     for (let count = 0; state.pendingRaf && same < settleReads - 1 && count < stillMost; count++) {
       this.told.still++;
       state = await this.frameAt(state.now);
       const digest = await this.page('digest()');
-      if (count && this.checks && digest !== last && files !== undefined && this.rest.moves === files) this.frameLate(count);
+      if (count && this.checks && digest !== last && moved() === files) this.frameLate(count);
       same = digest === last ? same + 1 : 0;
       last = digest;
     }

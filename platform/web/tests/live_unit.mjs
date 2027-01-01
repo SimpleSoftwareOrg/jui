@@ -113,14 +113,15 @@ for (const [last, failures] of [[{ key: 'Enter' }, 3], [{ expect: {} }, 4]]) {
   assert.equal(resting.failures.length, failures, 'an action sent after the last check is red');
 }
 // The first frame of a moment shows all that there is to show; before the first check the page is still coming.
-// A file that lands between two frames excuses the second one; where no file is told (WebKit) nobody can say.
+// A file that lands between two frames excuses the second one; where the browser tells of none (WebKit) the server does.
 const none = () => 3;
 let at = 0;
-for (const [checks, shown, failures, moves = none] of [[1, 'bbb', 0], [1, 'abbb', 1], [1, 'abab', 1], [0, 'abbb', 0], [1, 'abbb', 0, () => at], [1, 'abbb', 1, () => Number(at > 1)], [1, 'abbb', 0, () => undefined]]) {
+for (const [checks, shown, failures, moves = none, asked = none] of [[1, 'bbb', 0], [1, 'abbb', 1], [1, 'abab', 1], [0, 'abbb', 0], [1, 'abbb', 0, () => at], [1, 'abbb', 1, () => Number(at > 1)], [1, 'abbb', 1, () => undefined], [1, 'abbb', 0, () => undefined, () => at]]) {
   const drawing = new OwnTimeLive({}, null, 'planted', { clock, sent: null, files });
   at = 0;
   const asks = async () => {
     drawing.rest = { moves: moves(at) };
+    drawing.files = { asked: asked(at) };
     return { now: 5, pendingRaf: shown.length - at };
   };
   Object.assign(drawing, { checks, line: 7, calm: asks, frameAt: asks, page: async () => shown[at++] });
