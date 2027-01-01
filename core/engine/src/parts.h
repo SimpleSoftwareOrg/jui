@@ -196,7 +196,7 @@ void bar_hand_back(JuiEngine *engine, uint64_t time);
 bool bar_hover(JuiEngine *engine, SdkPoint point);
 void bar_leave(JuiEngine *engine);
 void bar_tick(JuiEngine *engine);
-uint32_t scroll_shifted(JuiDrag *drag, uint32_t offset);
+uint32_t scroll_shifted(JuiEngine *engine, uint32_t offset);
 void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time, bool finger);
 bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time);
 bool scroll_release(JuiEngine *engine, uint64_t time);

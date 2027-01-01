@@ -1502,6 +1502,24 @@ c_test(
 )
 
 c_test(
+    name = "smooth_bounce_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/smooth.c",
+        "tests/smooth_bounce_test.c",
+    ],
+    deps = [
+        ":engine",
+        ":smooth_kit",
+        "//core/components/basic:basic",
+        "//core/draw:draw",
+        "//core/host:host",
+        "//core/host:text",
+        "//theme:theme",
+    ],
+)
+
+c_test(
     name = "smooth_rest_test",
     srcs = [
         "tests/kit.c",

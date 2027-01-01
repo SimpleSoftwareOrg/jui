@@ -6,7 +6,7 @@ enum {
     android_min_speed = 50,
     android_max_speed = 8000,
     per_mille = 1000,
-    per_million = 1000000,
+    per_million = glide_million,
     ios_keep = 998,
     ios_min_speed = 50,
     ios_stop_speed = 20,
@@ -32,6 +32,19 @@ static bool reduced(const JuiEngine *engine) {
     return engine->preferences_record.motion == records_motion_reduced;
 }
 
+void glide_past(JuiEngine *engine, int64_t past) {
+    JuiDrag *drag = &engine->drag;
+    int64_t most = per_million - 1;
+    bool parts = engine->scale > jui_scale_unit;
+    int64_t whole = (past + (parts ? (past > 0 ? most : -most) : 0)) / per_million;
+    drag->over = jui_signed_part(whole);
+    drag->fine = parts ? (int32_t)((past - whole * per_million) * engine->scale / travel_parts) : 0;
+}
+
+int64_t glide_exact(const JuiEngine *engine, int64_t whole) {
+    return whole * per_million + (int64_t)engine->drag.fine * travel_parts / glide_scale(engine);
+}
+
 bool glide_bouncy(const JuiEngine *engine) {
     return glide_ios(engine) && !reduced(engine);
 }
@@ -48,7 +61,7 @@ static void fling_ios(JuiEngine *engine, bool dragged) {
     JuiDrag *drag = &engine->drag;
     int64_t outward = drag->forward ? (int64_t)drag->velocity * per_million : -(int64_t)drag->velocity * per_million;
     if (drag->over != 0) {
-        spring_from(drag, (int64_t)drag->over * per_million, dragged ? outward : 0);
+        spring_from(drag, glide_exact(engine, drag->over), dragged ? outward : 0);
         return;
     }
     bool same = drag->carried > 0 && drag->carried_forward == drag->forward;
@@ -137,14 +150,14 @@ static int64_t bounded(int64_t place, uint32_t extent) {
     return place > most ? most : (place < -most ? -most : place);
 }
 
-static void spring_step(JuiDrag *drag) {
+static void spring_step(JuiEngine *engine) {
+    JuiDrag *drag = &engine->drag;
     int64_t pull = spring_rate * spring_rate * drag->spring_place + critical_factor * spring_rate * drag->spring_speed;
     drag->spring_speed -= pull / per_mille;
     drag->spring_place = bounded(drag->spring_place + drag->spring_speed / per_mille, drag->extent);
     drag->spring_age++;
-    bool settled = drag->spring_age >= settle_age && glide_magnitude(drag->spring_place) < settle_place;
-    drag->springing = !settled;
-    drag->over = settled ? 0 : jui_signed_part(drag->spring_place / per_million);
+    bool near = glide_magnitude(drag->spring_place) * glide_scale(engine) < (int64_t)settle_place * jui_scale_unit;
+    drag->springing = drag->spring_age < settle_age || !near;
 }
 
 static void glide_one(JuiEngine *engine, const JuiScroll *scroll) {
@@ -152,7 +165,7 @@ static void glide_one(JuiEngine *engine, const JuiScroll *scroll) {
         engine->drag.gliding = ios_glide_step(engine, scroll);
     }
     if (engine->drag.springing) {
-        spring_step(&engine->drag);
+        spring_step(engine);
     }
 }
 
@@ -164,10 +177,10 @@ static void let_go(JuiEngine *engine) {
     JuiDrag *drag = &engine->drag;
     drag->gliding = false;
     drag->springing = false;
-    drag->over = drag->dragging ? drag->over : 0;
     if (!drag->pressed) {
         glide_rest(engine);
     }
+    drag->over = drag->dragging ? drag->over : 0;
 }
 
 static void forget_stall(JuiEngine *engine, uint64_t time) {
@@ -185,8 +198,11 @@ static void ios_glide(JuiEngine *engine, const JuiScroll *scroll, uint64_t time)
     for (uint32_t i = due / per_mille; i > 0 && jui_engine_gliding(engine); i--) {
         glide_one(engine, scroll);
     }
-    if (drag->gliding && engine->scale > jui_scale_unit) {
-        drag->gliding = ios_glide_part(engine, scroll, due % per_mille);
+    bool parts = engine->scale > jui_scale_unit;
+    uint32_t part = parts ? due % per_mille : 0;
+    glide_past(engine, drag->springing ? drag->spring_place + drag->spring_speed / per_million * part : 0);
+    if (drag->gliding && parts) {
+        drag->gliding = ios_glide_part(engine, scroll, part);
     }
 }
 
