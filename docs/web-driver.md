@@ -104,7 +104,8 @@ screen reader activates still counts: its nodes are there and say what they are.
   the core would take it for a touch, and the glide would have another speed. Touches stand before the frame's time among the records, or a press would
   catch a glide that the same frame has already moved on. A finger that is still within 16 pixels (5 points at 3x, 8 at 2x) of where it came down waits for nothing: a tap is
   answered by the frame that hears it. Now and then the page is given its frame just before a touch that
-  was due for it: while a finger is down, a frame that comes with no news of it waits a millisecond. `sharp_scroll_test.mjs` counts.
+  was due for it: while a finger is down every frame waits a millisecond, so a lift is answered that much later. The frame that brings the press
+  does not wait. `sharp_scroll_test.mjs` counts, for messages and for shared memory.
 - **Tries.** At once, then after 1, 2, 4 and 8 s, and sooner when WebGL2 says `webglcontextrestored`. A device that lasts a minute starts
   the count anew. After that the host gets `{type: 'error', error: 'graphics: lost'}` once, and nothing goes on until the page comes to the
   front again (or `online`), or the person taps anywhere on the page: then the tries begin anew. The host

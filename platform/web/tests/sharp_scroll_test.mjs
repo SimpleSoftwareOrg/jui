@@ -1,8 +1,10 @@
 // Sharp flicks on an iPhone, through the render worker's host and the core that ships, in a world whose time is the test's: what the finger and the
 // eye see of them, counted. The touches are made up; their beat is a phone's: one 12 ms before each frame of the page, now and then another between two,
 // each heard with the next frame; and the page's stamps and the worker's clock are whole milliseconds.
-// Usage: node sharp_scroll_test.mjs STAGE (js from the repository, the core, its packages and fonts from STAGE)
+// Usage: node sharp_scroll_test.mjs STAGE [port|shared] (js from the repository, the core, its packages and fonts from STAGE). Both ways to the worker,
+// one after the other, where none is named: messages with clocks of whole milliseconds, and the memory shared by a page that is cross-origin isolated.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +14,16 @@ import { loadTable } from '../../../tools/scenario/js/records.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const stage = resolve(process.argv[2]);
+const channel = process.argv[3];
+if (!channel) {
+  for (const each of ['port', 'shared']) {
+    const { status } = spawnSync(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), stage, each], { stdio: 'inherit' });
+    if (status !== 0) process.exit(1);
+  }
+  process.exit(0);
+}
+const isShared = channel === 'shared';
+const clockOf = (time) => (isShared ? time : Math.floor(time));
 const origin = 1766000000000;
 const scale = 3;
 const [width, height] = [390, 700];
@@ -21,6 +33,10 @@ const straight = 0.3;
 const byPort = [2.5, 0.1, 2.5, 2.5, 0.1, 2.5, 0.1];
 const heardAfter = 12;
 const workerLate = 0.5;
+// A touch that the page hears right after it was given its frame.
+const heardLate = 0.5;
+// So a frame under a finger is a millisecond later: a lift is answered, and the lines are drawn, by so much after the page's frame began.
+const frameWait = 1;
 
 const world = { now: 1000, number: 0, waiting: [] };
 const at = (time, run) => { world.waiting.push({ time, number: ++world.number, run }); return world.number; };
@@ -52,7 +68,7 @@ async function runTo(end) {
   world.now = end;
 }
 
-Object.defineProperty(globalThis, 'performance', { configurable: true, value: { timeOrigin: origin, now: () => Math.floor(world.now - workerLate) } });
+Object.defineProperty(globalThis, 'performance', { configurable: true, value: { timeOrigin: origin, now: () => clockOf(world.now - workerLate) } });
 globalThis.setTimeout = (call, delay = 0, ...given) => at(world.now + (Number(delay) || 0), () => call(...given));
 globalThis.clearTimeout = (number) => { world.waiting = world.waiting.filter((each) => each.number !== number); };
 globalThis.setInterval = () => 0;
@@ -101,12 +117,17 @@ function overheard(core, imports) {
     for (let offset = 0; offset < length; offset += view.getUint32(offset, true)) {
       const [is, number] = [view.getUint32(offset + 4, true), view.getUint32(offset + 8, true)];
       if (is === kind.key) handed.push({ number });
-      if (is === kind.pointer) handed.push({ number, time: Number(view.getBigUint64(offset + 16, true)), phase: view.getUint32(offset + 24, true), y: view.getInt32(offset + 36, true) });
+      if (is === kind.pointer) handed.push({ number, at: world.now, time: Number(view.getBigUint64(offset + 16, true)), phase: view.getUint32(offset + 24, true), y: view.getInt32(offset + 36, true) });
     }
     return core.jui_web_accept(length);
   };
   return { ...core, jui_web_accept };
 }
+
+// Who waits for news in shared memory is woken in the world's order, not by another thread.
+const sleepers = [];
+Atomics.waitAsync = (array, index, value) => (Atomics.load(array, index) === value ? { async: true, value: new Promise((wake) => { sleepers.push({ buffer: array.buffer, wake }); }) } : { async: false });
+Atomics.notify = ({ buffer }) => sleepers.filter((each) => each.buffer === buffer).forEach((each) => { sleepers.splice(sleepers.indexOf(each), 1)[0].wake(); });
 
 // The page's side: its frames, and the two ways to the worker.
 const port = () => {
@@ -118,17 +139,17 @@ const port = () => {
 };
 const page = { frames: 0, asked: 0, hangsUntil: 0, touches: [], told: [] };
 globalThis.postMessage = (data) => { page.told.push(data); if (data.type === 'raf') page.asked++; };
-const { button, inLine, keyPhase, kind, openWriter, pointerPhase, RecordBatch } = await import('../js/main.js');
+const { button, inLine, keyPhase, kind, link, openWriter, pointerPhase, RecordBatch } = await import('../js/main.js');
 await import('../js/render_host.js');
 const worker = globalThis.onmessage;
 const tell = (data) => worker({ data });
-const [inputOut, inputIn] = port();
-const [recordsOut, recordsIn] = port();
+const [inputOut, inputIn] = isShared ? link(true) : port();
+const [recordsOut, recordsIn] = isShared ? link(true) : port();
 const sent = [];
 const actionsOut = { postMessage: () => sent.push(world.now) };
 const batch = new RecordBatch(65536);
 const sendInput = inLine(openWriter(inputOut));
-inputOut.ownWay = { postMessage: (data) => at(world.now + straight, () => tell(data)) };
+if (!isShared) inputOut.ownWay = { postMessage: (data) => at(world.now + straight, () => tell(data)) };
 const unit = 64;
 
 const shiftKey = 16;
@@ -148,9 +169,9 @@ function pageFrame() {
   const heard = page.touches.filter(({ time, mouse }) => time + (mouse ? 3 : heardAfter) <= stamp + 0.001);
   page.touches = page.touches.filter((touch) => !heard.includes(touch));
   tellInput(heard.filter(({ afterFrame }) => !afterFrame));
-  if (page.asked) at(stamp + straight, () => tell({ type: 'raf', stamp: Math.floor(stamp) + origin }));
+  if (page.asked) at(stamp + straight, () => tell({ type: 'raf', stamp: clockOf(stamp) + origin }));
   page.asked = 0;
-  tellInput(heard.filter(({ afterFrame }) => afterFrame));
+  at(stamp + heardLate, () => tellInput(heard.filter(({ afterFrame }) => afterFrame)));
 }
 
 // A page of numbered lines, as records.
@@ -207,12 +228,12 @@ await runTo(world.now + 1500);
 
 // The finger comes down, goes `speed` points a ms and leaves the glass `lift` ms after the last of its `beats`, which count the page's frames. Gives the
 // steps of the lines, picture by picture, in the finger's direction; a frame without a picture is a step of none.
-async function flick({ beats, lift, speed, from = 600, rest = 400, hangs, keys = [], afterFrame }) {
+async function flick({ beats, lift, speed, from = 600, rest = 400, hangs, keys = [], afterFrame = [] }) {
   const down = 1000 + (Math.ceil((world.now + heardAfter - 1000) / frameMs) + 1) * frameMs - heardAfter;
   const times = beats.map((beat) => down + beat * frameMs);
   const time = times.at(-1);
   page.touches.push({ time: down, phase: 'down', y: from });
-  for (const [index, each] of times.entries()) page.touches.push({ time: each, phase: 'move', y: from - speed * (each - down), afterFrame: index === afterFrame });
+  for (const [index, each] of times.entries()) page.touches.push({ time: each, phase: 'move', y: from - speed * (each - down), afterFrame: afterFrame.includes(index) });
   for (const beat of keys) page.touches.push({ time: down + beat * frameMs, phase: 'key' });
   page.touches.sort((one, other) => one.time - other.time);
   const up = time + lift;
@@ -264,21 +285,26 @@ function judge({ down, up, went }, caught) {
 {
   const go = page.told.flatMap(({ type, nodes }) => (type === 'a11y' ? nodes : [])).find(({ name }) => name === 'Go').rect;
   const [x, y] = [(go[0] + go[2] / 2) / scale, (go[1] + go[3] / 2) / scale];
-  const waited = [];
+  const [waited, pressed] = [[], []];
   for (const way of [0, 1, 4]) {
     for (const lift of [2, 9, 15]) {
       const down = 1000 + (Math.ceil((world.now + heardAfter - 1000) / frameMs) + 1) * frameMs - heardAfter;
       const up = down + 4 * frameMs + lift;
       page.touches.push({ time: down, phase: 'down', x, y }, { time: down + 2 * frameMs, phase: 'move', x, y: y + way }, { time: down + 4 * frameMs, phase: 'move', x, y: y + way }, { time: up, phase: 'up', x, y: y + way });
       const before = sent.length;
+      handed.length = 0;
       await runTo(up + 400);
       assert.equal(sent.length, before + 1, `a tap of a finger that moves by ${way} points is one action`);
+      pressed.push((handed.find(({ phase }) => phase === pointerPhase.down).at - 1000) % frameMs);
       waited.push(sent.at(-1) - (1000 + Math.ceil((up + heardAfter - 1000) / frameMs - 1e-6) * frameMs));
     }
   }
+  const first = Math.max(...pressed);
+  console.log(`${channel}: a press is in the core ${first.toFixed(1)} ms after the page's frame began, at most`);
+  assert.ok(first < 0.5, `the frame of a press waits: ${pressed.map((each) => each.toFixed(1)).join(' ')}`);
   const most = Math.max(...waited);
   console.log(`a tap is answered ${most.toFixed(1)} ms after the page heard the lift, at most`);
-  assert.ok(most < 1, `a tap waits for a later frame: ${waited.map((each) => each.toFixed(1)).join(' ')}`);
+  assert.ok(most < 1 + frameWait, `a tap waits for a later frame: ${waited.map((each) => each.toFixed(1)).join(' ')}`);
 }
 
 const sharp = [{ beats: [2, 2.5, 3, 4, 5], lift: 4, speed: 3.5 }, { beats: [1, 2, 2.5, 3, 4, 5], lift: 5, speed: 3 }, { beats: [1, 2, 2.3, 3, 4, 5, 6], lift: 4, speed: 4 },
@@ -334,8 +360,8 @@ page.touches.push(...places);
 await runTo(world.now + 400);
 assert.deepEqual(handed.map(({ y }) => y / scale / unit), places.map(({ y }) => y), 'a mouse after a finger is given as it came');
 
-// A touch that the page hears right after its frame is in that frame all the same.
-for (const afterFrame of [1, 2, 3, 4, 5]) {
+// A touch that the page hears right after its frame is in that frame all the same, also when the next one is as late.
+for (const afterFrame of [[1], [2], [3], [4], [5], [2, 3], [3, 4], [1, 2, 3, 4, 5]]) {
   const { went, up } = await flick({ beats: [1, 2, 3, 4, 5, 6], lift: 4, speed: 2, rest: 4000, afterFrame });
   const steps = went.map(({ step }) => step);
   const moves = went.slice(steps.findIndex((step) => step > leastMove) + 1).filter(({ at: time }) => time < up);
@@ -344,8 +370,8 @@ for (const afterFrame of [1, 2, 3, 4, 5]) {
 }
 const late = await behind();
 console.log(`the lines lie ${late.mean.toFixed(1)} ms behind the finger, ${late.most.toFixed(1)} at most, in ${late.pictures} pictures`);
-assert.ok(late.mean < 13 && late.most < 13, 'the lines are no further behind the finger than the newest touch is old');
+assert.ok(late.mean < 13 + frameWait && late.most < 13 + frameWait, 'the lines are no further behind the finger than the newest touch is old');
 console.log(`under the finger ${count.still} of ${count.moving} pictures stand still; the last step before the glide is more than 1.3 times its first in ${count.jumps} of ${count.lifts} lifts, ${worst.jump.toFixed(1)} times at worst; `
   + `${count.uneven} of ${count.glide} steps of the glides are off their curve, by ${worst.uneven.toFixed(1)} points at worst; ${count.back} steps back at a catch, ${worst.back.toFixed(1)} points at worst`);
 assert.deepEqual({ still: count.still, jumps: count.jumps, uneven: count.uneven, back: count.back }, { still: 0, jumps: 0, uneven: 0, back: 0 });
-console.log('ok   sharp_scroll_test');
+console.log(`ok   sharp_scroll_test ${channel}`);
