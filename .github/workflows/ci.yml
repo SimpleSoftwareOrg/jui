@@ -3,7 +3,7 @@
 # LLVM archive, checked byte by byte, wasm-opt (.github/actions/llvm-tree) and the files the fonts are cut from, each held to its SHA-256;
 # nightly.yml saves them. `ci green` is the one check to
 # require. One job per target builds and tests it and measures its budget numbers; the web driver's tests run in `web core tests`, `web page tests`, `web input tests` and,
-# the live passes dealt out to eight runners, in `web` (platform/web/tests/run.sh, LIVE_PART); `fuzz` fuzzes every c_fuzz target; `scenarios`
+# the live passes dealt out to eight runners, in `web` (platform/web/tests/run.sh, LIVE_PART), whose jobs `web own` decide nothing yet; `fuzz` fuzzes every c_fuzz target; `scenarios`
 # builds the scenario runner alone and plays the scenarios, their relations and sweeps (tools/scenario) in five jobs; `gate` runs
 # the gate's structure check, the house rules, the tests of the repository's own tools and that the committed shaders are naga's; `vulkan` draws every render scene on lavapipe
 # under the validation layer against the CPU rasteriser; `fonts` checks that the font files are the pinned cut and measures them;
@@ -390,18 +390,24 @@ jobs:
     if: ${{ !cancelled() && !needs.reuse.outputs.run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # own: the live scenarios by the clock of the test, beside the others until they have been green together often enough (tools/ci/green.sh)
+    continue-on-error: ${{ matrix.part == 'own' }}
     strategy:
       fail-fast: false
       matrix:
-        part: [live, webgl]
+        part: [live, webgl, own]
         shard: [1, 2, 3, 4, 5, 6, 7, 8]
-        # WebGL2 plays a chosen set on a pull request: three shards are enough for it
+        # WebGL2 plays a chosen set on a pull request: three shards are enough for it; four for own, which waits for nothing
         exclude:
           - { part: webgl, shard: 4 }
           - { part: webgl, shard: 5 }
           - { part: webgl, shard: 6 }
           - { part: webgl, shard: 7 }
           - { part: webgl, shard: 8 }
+          - { part: own, shard: 5 }
+          - { part: own, shard: 6 }
+          - { part: own, shard: 7 }
+          - { part: own, shard: 8 }
     name: web ${{ matrix.part }} ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -417,7 +423,7 @@ jobs:
       - name: Live scenarios of the web driver, one pass, in headless Chrome on SwiftShader (platform/web/tests/run.sh)
         env:
           LIVE_PART: ${{ matrix.part }}
-          LIVE_SHARD: ${{ matrix.shard }}/${{ matrix.part == 'webgl' && 3 || 8 }}
+          LIVE_SHARD: ${{ matrix.shard }}/${{ matrix.part == 'webgl' && 3 || matrix.part == 'own' && 4 || 8 }}
           LIVE_BROWSERS: "2"
           JUI_WEB_CACHE: ${{ runner.temp }}/jui-web
           JUI_WEB_MINIFY: "1"

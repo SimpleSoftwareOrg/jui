@@ -1,6 +1,6 @@
 // The clock of the test (installClock, browser.mjs) on a page of its own, without JUI: what the browser does beside the page holds the time, a frame
 // comes at the time it is given and before or after the timers, an event has the time it is given, the accessibility mirror goes on where the time
-// stands, and a page and its worker read the same clock also past the one that was put in its place. Nothing here waits: what must not happen is looked
+// stands, a picture is undrawn until something is drawn, and a page and its worker read the same clock also past the one that was put in its place. Nothing here waits: what must not happen is looked
 // for after so many questions to the worker and back, and the same number is enough where nothing holds the time.
 // Usage: node clock_test.mjs PROFILE ICD
 import assert from 'node:assert/strict';
@@ -28,7 +28,8 @@ const held = `{
   const echo = new BroadcastChannel('echo');
   self.turn = () => new Promise((next) => { echo.onmessage = () => { set.call(port1, next); post.call(port2, 0); }; echo.postMessage(0); });
 }
-${works.map(([owner, name]) => `${owner}[${JSON.stringify(name)}] = () => new Promise((done) => { self.ends = done; });`).join('\n')}
+${works.map(([owner, name]) => `${owner}[${JSON.stringify(name)}] = () => new Promise((done, fail) => { self.ends = done; self.fails = fail; });`).join('\n')}
+${['copyExternalImageToTexture', 'submit'].map((name) => `GPUQueue.prototype.${name} = () => {};`).join('\n')}
 self.asked = (name) => (self.order ??= []).push(name);`;
 
 const ordered = `self.timers = self; self.clock = performance;
@@ -45,28 +46,34 @@ let asked;
 const late = new Promise((resolve) => { asked = resolve; });
 const server = createServer((request, response) => {
   if (request.url === '/held') { asked(response); return; }
-  const [type, body] = files[request.url] ?? ['text/plain', ''];
-  response.writeHead(files[request.url] ? 200 : 404, { 'content-type': type }).end(body);
+  const [type, body] = files[request.url.split('?')[0]] ?? ['text/plain', ''];
+  response.writeHead(files[request.url.split('?')[0]] ? 200 : 404, { 'content-type': type }).end(body);
 });
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const { chrome, session } = await launch(profile, icd);
 await session.send('Page.addScriptToEvaluateOnNewDocument', { source: `${held}\n${ordered}` });
-const clock = await installClock(session, { ownFrames: true, whole: true });
-await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
-await until(session, 'self.ready ?? null', 'the page');
+let clock;
+async function opens(options) {
+  await clock?.uninstall();
+  clock = await installClock(session, { ownFrames: true, ...options });
+  await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/?${JSON.stringify(options)}` });
+  await until(session, 'self.ready ?? null', 'the page');
+  await worker('0');
+}
 const page = (expression) => evaluate(session, expression);
 const worker = (expression) => page(`self.ask(${JSON.stringify(expression)})`);
 const hung = setTimeout(() => { console.error(`FAIL clock: hung: unanswered: ${session.unanswered()}`); process.exit(1); }, outerWait);
+await opens({ whole: true });
 await clock.idle();
 
 // Whether the page has come to rest within so many questions while `begin` is under way, and that it does when that ends.
-const restsDuring = (begin) => page(`(async () => {
+const restsDuring = (begin, ends = 'self.ends?.()') => page(`(async () => {
   let calm = false;
   ${begin};
   const rest = self.__juiClock.idle().then(() => { calm = true; });
   for (let turns = 0; turns < ${turns} && !calm; turns++) await self.turn();
   const early = calm;
-  self.ends?.();
+  ${ends};
   await rest;
   return early;
 })()`);
@@ -74,6 +81,7 @@ const restsDuring = (begin) => page(`(async () => {
 async function holdsTheTime() {
   assert.equal(await restsDuring(''), true, 'a page that does nothing rests within the turns that are counted');
   for (const [owner, name] of works) assert.equal(await restsDuring(`${owner}[${JSON.stringify(name)}]()`), false, `${owner}.${name} is under way, and the page is said to rest`);
+  assert.equal(await restsDuring('createImageBitmap().catch(() => {})', 'self.fails()'), false, 'a work that fails is under way until then, and after it the page rests');
   await worker(`fetch('http://127.0.0.1:${server.address().port}/held'); 0`);
   assert.equal(await page(`(async () => {
     let calm = false;
@@ -91,6 +99,7 @@ async function framesAt() {
   const drawn = async (...given) => { await page('self.both(1000)'); await clock.frame(...given); return page('self.order'); };
   assert.deepEqual(await drawn(start), ['frame', start, start], 'a frame at the time that it is');
   assert.deepEqual(await drawn(start + 7), ['frame', start + 7, start + 7], 'a frame at a later time');
+  assert.deepEqual(await drawn(start), ['frame', start + 7, start + 7], 'a frame at a time that is over comes now');
   const beat = start + 7 + 1000 / 60;
   assert.deepEqual(await drawn(), ['frame', beat, beat], 'the next frame of the screen counts from there');
   await clock.advance(2000);
@@ -128,7 +137,30 @@ async function mirrorGoesOn() {
   await clock.mirror();
   assert.deepEqual(await page('self.order'), ['mirror', 'mirror', 'mirror'], 'all that the mirror waits with is done, and no other timer');
   assert.equal(await clock.now(), now, 'at the same time');
+  await page(`self.order = []; void self.ask('0').then(() => self.mirrors(1)); self.__juiClock.mirror().then(() => true)`);
+  assert.deepEqual(await page('self.order'), ['mirror'], 'also what the mirror only begins to wait for with the answer of a worker');
   console.log('ok   clock: the accessibility mirror goes on where the time stands');
+}
+
+async function picturesUndrawn() {
+  const undrawn = async () => (await clock.idle()).undrawn;
+  const graphics = `self.graphics ??= new OffscreenCanvas(1, 1).getContext('webgl2')`;
+  const picture = "(() => { const sheet = new OffscreenCanvas(1, 1); sheet.getContext('2d'); return sheet.transferToImageBitmap(); })()";
+  const ways = [
+    [page, 'GPUQueue.prototype.copyExternalImageToTexture()', 'GPUQueue.prototype.submit()'],
+    ...[page, worker].map((where) => [where, `(${graphics}).texSubImage2D(graphics.TEXTURE_2D, 0, 0, 0, 1, 1, graphics.RGBA, graphics.UNSIGNED_BYTE, ${picture})`,
+      `(${graphics}).drawArraysInstanced(graphics.TRIANGLES, 0, 3, 1)`]),
+  ];
+  for (const [where, comes, draws] of ways) {
+    await where(`(${comes}, true)`);
+    await where(`(${comes}, true)`);
+    assert.equal(await undrawn(), 2, `two pictures wait after ${comes}`);
+    await where(`(${draws}, true)`);
+    assert.equal(await undrawn(), 0, `and none after ${draws}`);
+  }
+  await worker(`(${graphics}).texSubImage2D(graphics.TEXTURE_2D, 0, 0, 0, 1, 1, graphics.RGBA, graphics.UNSIGNED_BYTE, new Uint8Array(4))`);
+  assert.equal(await undrawn(), 0, 'signs are no picture');
+  console.log('ok   clock: a picture is undrawn until something is drawn');
 }
 
 async function oneClock() {
@@ -140,9 +172,19 @@ async function oneClock() {
   console.log('ok   clock: a page and its worker read one clock');
 }
 
+// What is asked of the clock holds the time, and no more.
+async function asItIsAsked() {
+  await opens({});
+  assert.equal(await restsDuring('createImageBitmap()'), true, 'without `whole` what the browser does holds nothing');
+  await opens({ whole: true, lateFiles: true });
+  assert.equal(await restsDuring('fetch()'), true, 'a file that a server holds back holds nothing with `lateFiles`');
+  assert.equal(await restsDuring('createImageBitmap()'), false, 'and a picture still does');
+  console.log('ok   clock: the time is held by what is asked for, and no more');
+}
+
 let code = 0;
 try {
-  for (const part of [holdsTheTime, framesAt, stampsEvents, mirrorGoesOn, oneClock]) await part();
+  for (const part of [holdsTheTime, framesAt, stampsEvents, mirrorGoesOn, picturesUndrawn, oneClock, asItIsAsked]) await part();
 } catch (error) {
   console.error(`FAIL clock: ${error.stack}`);
   code = 1;

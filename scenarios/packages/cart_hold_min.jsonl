@@ -13,12 +13,14 @@
 {"expect": {"data": {"/qty": 3}, "actions": []}}
 {"frame": 1766000001200, "time": 1200000}
 {"expect": {"data": {"/qty": 3}, "actions": []}}
+{"pointer": ["move", 24, 32], "time": 1251000}
 {"frame": 1766000001300, "time": 1300000}
 {"expect": {"data": {"/qty": 3}, "actions": []}}
 {"frame": 1766000001400, "time": 1400000}
 {"expect": {"data": {"/qty": 3}, "actions": []}}
 {"frame": 1766000001500, "time": 1500000}
 {"expect": {"data": {"/qty": 3}, "actions": []}}
+{"pointer": ["move", 24, 32], "time": 1501000}
 {"frame": 1766000001600, "time": 1600000}
 {"expect": {"data": {"/qty": 2}, "actions": []}}
 {"frame": 1766000001700, "time": 1700000}
@@ -84,12 +86,14 @@
 {"expect": {"data": {"/qty": 6}, "actions": []}}
 {"frame": 1766000004700, "time": 4700000}
 {"expect": {"data": {"/qty": 6}, "actions": []}}
+{"pointer": ["move", 24, 32], "time": 4751000}
 {"frame": 1766000004800, "time": 4800000}
 {"expect": {"data": {"/qty": 6}, "actions": []}}
 {"frame": 1766000004900, "time": 4900000}
 {"expect": {"data": {"/qty": 6}, "actions": []}}
 {"frame": 1766000005000, "time": 5000000}
 {"expect": {"data": {"/qty": 6}, "actions": []}}
+{"pointer": ["move", 24, 32], "time": 5001000}
 {"frame": 1766000005100, "time": 5100000}
 {"expect": {"data": {"/qty": 5}, "actions": []}}
 {"frame": 1766000005200, "time": 5200000}

@@ -613,7 +613,7 @@ headless Chrome on the SwiftShader adapter, never the machine's GPU (the page re
 driver when present). Three runs: transfer channel, ring channel (served with COOP/COEP), render on the main thread. They check the adapter,
 pixels read back from the canvas (theme colours of the Ant light and dark tables, hover and pressed states), pointer, key, IME preedit and
 commit, paste, copy and a record stream through the protocol worker, and that the console stays empty. CI runs `run.sh` in parts (`LIVE_PART`):
-the live passes in shards dealt out by the length of each scenario (jobs `web`: by mouse and by touch together in `LIVE_PART=live` with `LIVE_SHARD=K/8`, WebGL2 `K/3`; the seconds in `live_seconds.tsv`, taken anew from the `time:` lines of a run when the shards drift apart), two browsers side by side that take from one list, `LIVE_BROWSERS=2`; WebGL2 plays a chosen set on a pull request and every scenario in the nightly, `LIVE_ALL=1`), the rest in the
+the live passes in shards dealt out by the length of each scenario (jobs `web`: by mouse and by touch together in `LIVE_PART=live` with `LIVE_SHARD=K/8`, WebGL2 `K/3`; the seconds in `live_seconds.tsv`, taken anew from the `time:` lines of a run when the shards drift apart), two browsers side by side that take from one list, `LIVE_BROWSERS=2`; WebGL2 plays a chosen set on a pull request and every scenario in the nightly, `LIVE_ALL=1`), by the clock of the test `LIVE_PART=own` with `K/4`, the rest in the
 jobs `web core tests`, `web page tests` and `web input tests`.
 The last WebGL2 shard also plays three scenarios by touch in Chrome with the renderer on the page (`LIVE_RENDER_MAIN=1`), the path of a
 browser that cannot draw in a worker, and with a player that lags when it lets the held clock go (`LIVE_LAG=1000`).
@@ -641,7 +641,9 @@ failed, counted from 1, and the first failing one where that is another, or that
   (`delete_surrounding`, `selection`, `compose_region` come from Android IMEs), `leave` in the touch pass or with a
   button down (a pointer cancel; any other `leave` moves the mouse off the canvas), `preferences`, and the clipboard chords Ctrl/Meta + C, X, V (the scenarios expect the native runner's clipboard, which answers no paste). Input waits out the scenario's
   times in real time, so a double press stays a double press. `LIVE_TRACE=1` prints every step with the digest and the DOM pointer events,
-  `LIVE_SHOT=LINE` saves a screenshot after that line. `run.sh` plays every scenario under
+  `LIVE_SHOT=LINE` saves a screenshot after that line. With `LIVE_CLOCK=test` (`live/own_time.mjs`) the page's clock, timers and frames are the test's: the time stands while anything is
+  under way and goes on only in the scenario's own gaps, an answer that comes after its time is told and red unless `live/own_time.tsv` allows it, and a picture that no frame draws is red.
+  `LIVE_LATE=MS`: each file of the page then comes that much later. `run.sh` plays every scenario under
   `scenarios/`; a package's scenarios load its packages from the release manifest as the core names their catalogs.
   A page about the mouse (`"pointer": "mouse"` in its header) is left out by touch.
   A scenario the web does not play yet says so in its header: `"notLive": {"PASSES": "#N reason"}`, PASSES `all` or some of `mouse`,

@@ -30,7 +30,7 @@ export class Unsupported extends Error {}
 
 class WebkitSession {
   constructor(browser) {
-    Object.assign(this, { browser, events: [], context: null, page: null, contextKey: '', finger: null });
+    Object.assign(this, { browser, events: [], context: null, page: null, contextKey: '', finger: null, scripts: [] });
   }
 
   async open({ width, height, deviceScaleFactor, screenWidth, screenHeight }, key) {
@@ -38,7 +38,7 @@ class WebkitSession {
     const screen = { width: screenWidth ?? width, height: screenHeight ?? height };
     this.context = await this.browser.newContext({ viewport: { width, height }, screen, deviceScaleFactor, isMobile: true, hasTouch: true });
     await this.context.route((url) => /^https?:$/.test(url.protocol) && url.hostname !== '127.0.0.1', (route) => route.abort());
-    await this.context.addInitScript(captureSent);
+    for (const script of [captureSent, ...this.scripts]) await this.context.addInitScript(script);
     this.page = await this.context.newPage();
     Object.assign(this, { contextKey: key, navigated: false, finger: null });
     this.page.on('console', (message) => this.events.push({ method: 'Runtime.consoleAPICalled', params: { type: message.type(), args: [{ value: message.text() }] } }));
@@ -142,11 +142,17 @@ class WebkitSession {
     if (method === 'Input.imeSetComposition') throw new Unsupported('IME composition');
     return {};
   }
+
+  // In every page from here on, also in the contexts to come.
+  async script(source) {
+    this.scripts.push(source);
+    await this.context?.addInitScript(source);
+  }
 }
 
 // The test's clock (browser.mjs): Playwright's context takes the scripts of a page, and this session none.
 export function installWebkitClock(session, options) {
-  const scripts = { send: (method, params) => (method === 'Page.addScriptToEvaluateOnNewDocument' ? session.context.addInitScript(params.source) : session.send(method, params)) };
+  const scripts = { send: (method, params) => (method === 'Page.addScriptToEvaluateOnNewDocument' ? session.script(params.source) : session.send(method, params)) };
   return installClock(scripts, options);
 }
 

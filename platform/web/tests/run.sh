@@ -37,6 +37,8 @@
 #   touch   the same by touch
 #   webgl   the gallery and the chosen live scenarios on WebGL2; LIVE_ALL=1: all of them. Also rest_test.mjs, on WebGPU and on WebGL2
 #   live    both, their scenarios dealt out together by length; what CI runs (mouse and touch are for a run by hand)
+#   own     both again by the clock of the test (LIVE_CLOCK=test, live/own_time.mjs), dealt out as live; by mouse each file of the page comes
+#           100 ms after it was asked for (LIVE_LATE=100). live/own_time.tsv names what fails or is late there.
 #   core    the driver's tests on the core, the frame-time tests among them: they stay alone on their runner; and device_lost_test.mjs
 #   page    the page as it comes: start files and line, loading, pictures and signs, a lost device and the packages
 #   input   the page in use: keys and fingers, a canvas inside a longer page, resizing and rest, the fling test (page and input: about as long)
@@ -45,14 +47,14 @@
 # parts_test.sh holds the parts and their shards to the full list. JUI_WEB_LIST=1 builds nothing and prints the node commands the run would make.
 # JUI_WEB_STAGE_ONLY=FILE stops after staging and writes the ring_check and scenario runner paths to FILE (webkit.sh). Exit 0: every check holds.
 set -euo pipefail
-parts="core page input live webgl"
+parts="core page input live webgl own"
 only="${LIVE_PART:-}"
 [ -z "$only" ] || [[ " $parts mouse touch " == *" $only "* ]] || { echo "run.sh: LIVE_PART=$only is none of: $parts mouse touch" >&2; exit 2; }
 part() { [ -z "$only" ] || [ "$only" = "$1" ] || { [ "$only" = live ] && [[ "$1" == mouse || "$1" == touch ]]; }; }
 shard="${LIVE_SHARD:-1/1}"
 [[ "$shard" =~ ^([1-9])/([1-9])$ ]] && [ "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ] || { echo "run.sh: LIVE_SHARD=$shard is not K/N" >&2; exit 2; }
 shard_index="${BASH_REMATCH[1]}" shard_count="${BASH_REMATCH[2]}"
-[ "$shard" = 1/1 ] || [[ " live mouse touch webgl " == *" ${only:-none} "* ]] || { echo "run.sh: LIVE_SHARD needs LIVE_PART live, mouse, touch or webgl" >&2; exit 2; }
+[ "$shard" = 1/1 ] || [[ " live mouse touch webgl own " == *" ${only:-none} "* ]] || { echo "run.sh: LIVE_SHARD needs LIVE_PART live, mouse, touch, webgl or own" >&2; exit 2; }
 first_shard() { [ "$shard_index" = 1 ]; }
 last_shard() { [ "$shard_index" = "$shard_count" ]; }
 browsers="${LIVE_BROWSERS:-1}"
@@ -86,7 +88,7 @@ live_pass() {
 }
 list="${JUI_WEB_LIST:-}"
 runner=""
-if [ -n "$list" ]; then node() { echo "node LIVE_TOUCH=${LIVE_TOUCH:-} JUI_WEBGL=${JUI_WEBGL:-} LIVE_CORE=${LIVE_CORE:-} $*"; }; fi
+if [ -n "$list" ]; then node() { echo "node LIVE_TOUCH=${LIVE_TOUCH:-} JUI_WEBGL=${JUI_WEBGL:-} LIVE_CORE=${LIVE_CORE:-}${LIVE_CLOCK:+ LIVE_CLOCK=$LIVE_CLOCK} $*"; }; fi
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../../.." && pwd)"
 cache="${JUI_WEB_CACHE:-$root/buck-out/jui-web}"
@@ -251,9 +253,11 @@ kinds="$(command node -e 'const { readFileSync } = require("node:fs");
 mapfile -t mouse < <(sed -n '/^touch /!s/^[^ ]* //p' <<< "$kinds")
 [ -z "${LIVE_ALL:-}" ] || [ "$only" != mouse ] || mouse=("${all[@]}")
 mapfile -t touch < <(sed -n '/^mouse /!s/^[^ ]* //p' <<< "$kinds")
-if [ "$only" = live ]; then
-  # the last shard runs trouble_test.mjs besides, which has the machine to itself for two minutes: it counts for two browsers
-  mapfile -t dealt < <({ printf '%s\tmouse\n' "${mouse[@]}"; printf '%s\ttouch\n' "${touch[@]}"; } | FIXED="$shard_count:240" in_shard)
+if [ "$only" = live ] || [ "$only" = own ]; then
+  # the last shard of live runs trouble_test.mjs besides, which has the machine to itself for two minutes: it counts for two browsers
+  besides=""
+  [ "$only" = own ] || besides="$shard_count:240"
+  mapfile -t dealt < <({ printf '%s\tmouse\n' "${mouse[@]}"; printf '%s\ttouch\n' "${touch[@]}"; } | FIXED="$besides" in_shard)
   mapfile -t mouse < <(printf '%s\n' "${dealt[@]}" | sed -n 's/\tmouse$//p')
   mapfile -t touch < <(printf '%s\n' "${dealt[@]}" | sed -n 's/\ttouch$//p')
 else
@@ -284,6 +288,10 @@ LIVE_CORE="${LIVE_CORE:-recording}" LIVE_TOUCH=1 live_pass chrome-profile-live "
 if last_shard; then
 LIVE_CORE=plain node --experimental-websocket "$here/trouble_test.mjs" "$root" "$stage" "$cache/chrome-profile-trouble" "$icd"
 fi
+fi
+if part own; then
+LIVE_CORE=recording LIVE_RETRY=0 LIVE_CLOCK=test LIVE_LATE=100 live_pass chrome-profile-live-own "${mouse[@]}"
+LIVE_CORE=recording LIVE_RETRY=0 LIVE_CLOCK=test LIVE_TOUCH=1 live_pass chrome-profile-live-own "${touch[@]}"
 fi
 if part webgl; then
 if first_shard; then

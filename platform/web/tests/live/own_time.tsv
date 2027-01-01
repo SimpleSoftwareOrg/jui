@@ -1,0 +1,14 @@
+# What the live player with the clock of the test (own_time.mjs) knows of single scenarios. SCENARIO, by what it is played (mouse,touch), WHAT, WHY.
+# fails at N: the page shows something else than the native runner at its check N; it is played up to there, and is red once it passes that or fails before.
+# late N by MS: so many answers may come after their time, by so many ms at most, when the page itself waits. One more or a later one is red, and in
+# any other scenario the first one is.
+packages/press_frames_alone	mouse,touch	fails at 2	means a page that hangs while a finger is down, and says so only for the lift; this page is never busy there
+basic/textedit_pointer	touch	fails at 20	a finger that stays on the field being edited is the browser's (#290): while it is still down the core has no press, and the native runner has one
+basic/touch_field	touch	fails at 9	the same as textedit_pointer
+packages/late_line_goes	mouse,touch	late 1 by 217	the first picture waits up to 200 ms for a package (js/render_host.js)
+packages/nav_rail_late	mouse,touch	late 1 by 217	the same wait for a package
+packages/package_hint	mouse,touch	late 1 by 217	the same wait for a package
+packages/package_loading	mouse,touch	late 1 by 217	the same wait for a package
+packages/bar_across	touch	late 1 by 65	the accessibility mirror waits 64 ms after the last finger has lifted (js/main.js, editor.sync)
+packages/form_long_lists	touch	late 1 by 65	the same wait of the mirror
+packages/form_range_grey_day	touch	late 1 by 65	the same wait of the mirror

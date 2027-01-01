@@ -79,6 +79,7 @@ runners (`.github/ci/guard.sh` stops any other). No secret, no farm, no build ca
 | `build wasm32` | every `c_wasm` module; budget numbers of wasm32 |
 | `web core tests`, `web page tests`, `web input tests` | the web driver's tests but its live passes (`platform/web/tests/run.sh`, `LIVE_PART=core`, `page` and `input`), the frame-time and fling tests among them; the first also the site (`site/test.sh`), the second the instruction counts (`tools/work`) |
 | `web live`, `web webgl` | the live passes of the web driver: by mouse and by touch dealt out to eight runners, WebGL2 to three (`platform/web/tests/parts_test.sh` holds the parts to the full list) |
+| `web own` | the same scenarios by mouse and by touch where the time of the page is the test's (`platform/web/tests/live/own_time.mjs`), on four runners; beside the others: `ci green` does not wait for them |
 | `fuzz` | every `c_fuzz` target as the gate runs it (`.github/ci/fuzz.sh`) |
 | `build android` | `//...` for Android arm64; budget numbers of arm64_android |
 | `gate` | house rules, the tests of `tools/`, the gate's structure check, the committed shaders against naga |

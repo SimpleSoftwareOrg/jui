@@ -16,7 +16,7 @@ read -r -a parts <<< "$(sed -n 's/^parts="\(.*\)"$/\1/p' "$here/run.sh")"
 [ "${#parts[@]}" -gt 1 ] || fail "run.sh names no parts"
 list "" > "$work/full"
 # one line for each scenario a player is given, in place of the lines that give them: the parts may deal them out otherwise
-played() { awk '/scenario_live\.mjs/ { for (i = 1; i <= NF; i++) if ($i ~ /\.jsonl$/) print $2, $3, $i; next } { print }'; }
+played() { awk '/scenario_live\.mjs/ { for (i = 1; i <= NF; i++) if ($i ~ /\.jsonl$/) print $2, $3, ($5 ~ /^LIVE_CLOCK=/ ? $5 : ""), $i; next } { print }'; }
 : > "$work/union"
 for part in "${parts[@]}"; do
   list "$part" > "$work/$part"
@@ -27,6 +27,10 @@ diff <(played < "$work/full" | sed 's/chrome-profile-[a-z-]*[^ ]*//' | sort) <(p
   || { cat "$work/diff" >&2; fail "the parts do not add up to the full run (<: in no part, >: in more than one)"; }
 list mouse > "$work/mouse"
 list touch > "$work/touch"
+# the pass by the clock of the test plays what the other does: each scenario by mouse and by touch
+by_clock() { grep -F 'scenario_live.mjs' "$1" | played | sed 's/ LIVE_CLOCK=test / /; s/  */ /g; s/chrome-profile-[a-z-]*[^ ]*//' | sort; }
+! grep -F 'scenario_live.mjs' "$work/own" | grep -v ' LIVE_CORE=recording LIVE_CLOCK=test ' > /dev/null || fail "the part own plays by another clock or another core"
+diff <(by_clock "$work/live") <(by_clock "$work/own") > "$work/diff" || { cat "$work/diff" >&2; fail "the part own does not play what the part live does (<: not in own)"; }
 
 grep -F 'scenario_live.mjs' "$work/mouse" | grep '^node LIVE_TOUCH= JUI_WEBGL= ' > "$work/pass-mouse" || fail "no mouse pass"
 grep -F 'scenario_live.mjs' "$work/touch" | grep '^node LIVE_TOUCH=1 JUI_WEBGL= ' > "$work/pass-touch" || fail "no touch pass"
@@ -81,16 +85,17 @@ done < <(find "$root/scenarios" -name '*.jsonl')
 grep -q 'LIVE_ALL: "1"' "$root/.github/workflows/nightly.yml" || fail "nightly.yml plays no WebGL2 pass over all scenarios"
 
 # The shards that ci.yml starts play a live pass's scenarios together, each once.
-read -r webgl_count count <<< "$(sed -n "s/^ *LIVE_SHARD: \${{ matrix.shard }}\/\${{ matrix.part == 'webgl' \&\& \([0-9]\) || \([0-9]\) }}$/\1 \2/p" "$ci")"
-[ -n "$count" ] && [ "$webgl_count" -le "$count" ] || fail "ci.yml sets no LIVE_SHARD with a count for webgl and one for the other passes"
+read -r webgl_count own_count count <<< "$(sed -n "s/^ *LIVE_SHARD: \${{ matrix.shard }}\/\${{ matrix.part == 'webgl' \&\& \([0-9]\) || matrix.part == 'own' \&\& \([0-9]\) || \([0-9]\) }}$/\1 \2 \3/p" "$ci")"
+[ -n "$count" ] && [ "$webgl_count" -le "$count" ] && [ "$own_count" -le "$count" ] || fail "ci.yml sets no LIVE_SHARD with a count for webgl, one for own and one for the other passes"
 [ "$(sed -n 's/^ *shard: \[\(.*\)\]$/\1/p' "$ci" | tr -d ',')" = "$(seq -s ' ' "$count")" ] || fail "ci.yml starts other shards than 1 to $count"
-# every shard the matrix has beyond WebGL2's count is left out for it, and no other
-[ "$(sed -n 's/^ *- { part: \([a-z]*\), shard: \([0-9]\) }$/\1 \2/p' "$ci")" = "$(for ((k = webgl_count + 1; k <= count; k++)); do echo "webgl $k"; done)" ] \
-  || fail "ci.yml does not exclude exactly the shards of webgl above $webgl_count"
+# every shard the matrix has beyond the count of webgl and of own is left out for it, and no other
+[ "$(sed -n 's/^ *- { part: \([a-z]*\), shard: \([0-9]\) }$/\1 \2/p' "$ci")" = "$(for ((k = webgl_count + 1; k <= count; k++)); do echo "webgl $k"; done; for ((k = own_count + 1; k <= count; k++)); do echo "own $k"; done)" ] \
+  || fail "ci.yml does not exclude exactly the shards of webgl above $webgl_count and of own above $own_count"
 scenarios() { played | grep '\.jsonl$' | sed 's/chrome-profile-[a-z-]*[^ ]*//' | sort; }
-for pass in live mouse touch webgl; do
+for pass in live mouse touch webgl own; do
   of="$count"
   [ "$pass" != webgl ] || of="$webgl_count"
+  [ "$pass" != own ] || of="$own_count"
   for shard in $(seq "$of"); do LIVE_SHARD="$shard/$of" list "$pass" | scenarios; done | sort > "$work/shards-$pass"
   scenarios < "$work/$pass" | diff - "$work/shards-$pass" > "$work/diff" \
     || { cat "$work/diff" >&2; fail "the shards of $pass do not add up to it (<: in no shard, >: in more than one)"; }

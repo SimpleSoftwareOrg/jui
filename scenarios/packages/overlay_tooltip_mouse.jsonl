@@ -11,6 +11,8 @@
 {"expect": {"actions": [{"name": "save"}]}}
 {"pointer": ["move", 300, 300], "time": 3000000}
 {"pointer": ["down", 32, 24], "time": 4000000}
+{"pointer": ["move", 32, 24], "time": 4251000}
+{"pointer": ["move", 32, 24], "time": 4501000}
 {"frame": 1766000002600, "time": 4700000}
 {"pointer": ["up", 32, 24], "time": 4716000}
 {"expect": {"actions": [{"name": "save"}]}}
