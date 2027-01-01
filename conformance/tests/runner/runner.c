@@ -110,7 +110,7 @@ void runner_open(const ConformanceCase *test_case) {
     runner_drain();
 }
 
-static uint32_t model_health(void) {
+uint32_t runner_health(void) {
     if (runner.model.tree.failed) {
         return runner_fail("the reference model ran out of room", "");
     }
@@ -177,7 +177,7 @@ static uint32_t run_message_step(const ConformanceStep *step) {
     if (failed) {
         return runner_early_refusal(step) ? outcome_pass : refused(step);
     }
-    uint32_t outcome = model_health();
+    uint32_t outcome = runner_health();
     for (uint32_t i = 0; outcome == outcome_pass && i < step->surface_count; i++) {
         outcome = runner_match_surface(&step->surfaces[i]);
     }

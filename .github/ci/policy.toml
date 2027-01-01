@@ -48,7 +48,7 @@ discardable = [
 # H: The side is a constant that the atlas takes.
 # I: With the places of all open dialogs in use, a page or a notice is only not remembered as the place the focus returns to.
 # J: The test judges what comes out.
-# K: An action that is not sent: with a control that nobody sees nothing may be sent, and any other is counted and told by jui_act_refused.
+# K: An action that is not sent: with a control that nobody sees nothing may be sent, and any other is told by jui_act_refused.
 # L: Asks for one more layout, which the layout asks for again itself when it is still not settled.
 # M: Takes the smallest look when none fits, and there is no smaller one.
 

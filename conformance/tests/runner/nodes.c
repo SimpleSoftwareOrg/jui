@@ -389,6 +389,7 @@ uint32_t runner_nodes_case(const ConformanceCase *test_case) {
     const char *expected = test_case->expected != NULL ? test_case->expected : "";
     uint32_t spec = vtree_parse(tree_of(), (const uint8_t *)expected, conv_at_most_u32(strlen(expected)));
     uint32_t outcome = spec == 0 ? runner_fail("unreadable node expectation", "") : run_steps(test_case, spec);
+    outcome = outcome == outcome_pass ? runner_health() : outcome;
     nodes_end();
     return outcome;
 }

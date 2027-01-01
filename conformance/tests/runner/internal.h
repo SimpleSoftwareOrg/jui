@@ -40,6 +40,7 @@ typedef struct {
 extern Runner runner;
 
 void runner_say(const char *text);
+__attribute__((warn_unused_result)) uint32_t runner_health(void);
 void runner_say_text(VText text);
 __attribute__((warn_unused_result)) uint32_t runner_fail(const char *text, const char *detail);
 __attribute__((warn_unused_result)) uint32_t runner_fail_node(const char *text, uint32_t node);
