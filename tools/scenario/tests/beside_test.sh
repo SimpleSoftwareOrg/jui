@@ -3,11 +3,12 @@
 # with 0: a step that is red, killed, hangs, never ran or stands in the file in a way that would leave it out turns it red; two red ones are both
 # named and told whole, in the order of the file; it plays no more at once than it may; two runs in one place do not touch each other; and no
 # process is left, also when it is killed itself, while no signal goes to a process that is not a child of the one that sends it.
-# The steps are stand-ins that do what $SAID/NAME says. At the end the real self_test.sh: it calls every test beside it, and has every step of `real_steps`.
+# The steps are stand-ins that do what $SAID/NAME says, and the time that keep.c sees goes on only when one of them says so. What is waited for
+# writes into a FIFO. At the end the real self_test.sh: it calls every test beside it, and has every step of `real_steps`.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 work="$(mktemp -d)"
-trap 'rm -rf "${work:?}"' EXIT
+trap 'for job in $(jobs -p); do kill "$job" 2> /dev/null || true; done; rm -rf "${work:?}"' EXIT
 export SAID="$work/said"
 script="$work/repo/tools/scenario/tests/self_test.sh"
 mkdir -p "$SAID" "$work/bin" "$(dirname "$script")"
@@ -18,6 +19,16 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/../../.." && pwd)" work="$SAID/out" long=(five)
 prepare() { :; }
 kill() { [[ "${*: -1}" != -* ]] || echo "$*" >> "$SAID/groups"; builtin kill "$@"; }
+wait() { # all lanes are there when `lanes` waits for them
+  local all
+  all="$(jobs -p)"
+  [ "$#" != 0 ] || [ ! -p "$SAID/events" ] || echo "lanes $(wc -w <<< "$all")" > "$SAID/events"
+  builtin wait "$@"
+}
+pass() { # pass STEP MS: the time of this step goes on by MS; comes back when keep.c has seen that and lets the step go on
+  echo "$2" > "$work/../.beside/code.$1.time"
+  timeout 60 head -n 1 < "$work/../.beside/code.$1.moved" > /dev/null || { echo "keep.c does not see the time"; exit 1; }
+}
 does() {
   echo "$1 $work $TMPDIR" >> "$SAID/played"
   echo "+" >> "$SAID/now"
@@ -32,16 +43,89 @@ cat "$work/head" "$work/steps" "$work/tail" > "$script"
 printf '#!/bin/sh\ncat "$SAID/nproc"\n' > "$work/bin/nproc"
 # the limit of the box, which beside.sh finds with this one call of sed, comes from $SAID/cpu.max
 printf '#!/bin/sh\n[ "$2" != "s/^0:://p" ] || { echo "/../../..$SAID"; exit; }\nexec %s "$@"\n' "$(command -v sed)" > "$work/bin/sed"
-# keep.c as it is, but each signal that it sends is noted first: to whom, whose child that is, and who sends it
+# keep.c as it is, but each signal that it sends is noted first: to whom, whose child that is, and who sends it. Its clock stands still but for
+# what `pass` says; when nothing at all happens for two minutes, the time of the step is over. A result that is there goes into $SAID/ended.
 cat > "$work/watch.c" <<'S'
 #define _POSIX_C_SOURCE 200809L
 #include <fcntl.h>
+#include <poll.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 extern int __real_kill(pid_t pid, int sig);
+extern int __real_poll(struct pollfd *items, nfds_t count, int limit_ms);
+extern int __real_rename(const char *from, const char *into);
+static long long clock_ms = 1000, ahead_ms;
+static int time_fd = -1, moved_fd = -1, asked, looks;
+static int make_fifo(const char *result, const char *ending) {
+  char path[4096];
+  snprintf(path, sizeof(path), "%s.%s", result, ending);
+  return mkfifo(path, 0600) == 0 ? open(path, O_RDWR | O_CLOEXEC) : -1;
+}
+__attribute__((constructor)) static void make_clock(int count, char **words) {
+  if (count < 4) return;
+  time_fd = make_fifo(words[3], "time");
+  moved_fd = make_fifo(words[3], "moved");
+}
+int __wrap_clock_gettime(clockid_t which, struct timespec *stamp) {
+  (void)which;
+  if (++looks > 100000) {
+    fprintf(stderr, "beside_test: keep.c looks at the clock again and again\n");
+    _exit(1);
+  }
+  stamp->tv_sec = (time_t)(clock_ms / 1000);
+  stamp->tv_nsec = (long)(clock_ms % 1000) * 1000000L;
+  return 0;
+}
+int __wrap_poll(struct pollfd *items, nfds_t count, int limit_ms) {
+  if (limit_ms == 0 || count != 2) return __real_poll(items, count, limit_ms);
+  for (;;) {
+    long long step = ahead_ms < limit_ms ? ahead_ms : limit_ms;
+    clock_ms += step;
+    ahead_ms -= step;
+    limit_ms -= (int)step;
+    if (limit_ms == 0) return 0;
+    if (asked && write(moved_fd, "\n", 1) != 1) abort();
+    asked = 0;
+    struct pollfd all[3] = {items[0], items[1], {time_fd, POLLIN, 0}};
+    int ready = __real_poll(all, 3, 120000);
+    if (ready < 0) return ready;
+    if (ready == 0) {
+      fprintf(stderr, "beside_test: the step neither ends nor says that time passes\n");
+      clock_ms += 86400000000LL;
+      return 0;
+    }
+    if (all[2].revents != 0) {
+      char text[32];
+      ssize_t got = read(time_fd, text, sizeof(text) - 1);
+      if (got <= 0) abort();
+      text[got] = '\0';
+      ahead_ms += atoll(text);
+      asked = 1;
+      continue;
+    }
+    items[0] = all[0];
+    items[1] = all[1];
+    return ready;
+  }
+}
+int __wrap_rename(const char *from, const char *into) {
+  int code = __real_rename(from, into);
+  const char *said = getenv("SAID"), *name = strstr(into, "/code.");
+  char path[4096], line[128];
+  if (code != 0 || !said || !name) return code;
+  snprintf(path, sizeof(path), "%s/ended", said);
+  int out = open(path, O_WRONLY | O_NONBLOCK);
+  if (out < 0) return code;
+  int len = snprintf(line, sizeof(line), "%s\n", name + strlen("/code."));
+  if (len <= 0 || write(out, line, (size_t)len) != len) abort();
+  close(out);
+  return code;
+}
 int __wrap_kill(pid_t pid, int sig) {
   char path[64], buf[512], parent[32] = "nobody", line[128];
   snprintf(path, sizeof(path), "/proc/%ld/stat", (long)pid);
@@ -77,11 +161,35 @@ real_cc="$(command -v "${CC:-cc}")"
 cat > "$work/bin/cc" <<S
 #!/bin/sh
 case " \$* " in
-  *"/keep.c"*) exec "$real_cc" "\$@" -Wl,--wrap=kill "$work/watch.c" ;;
+  *"/keep.c"*) exec "$real_cc" "\$@" -Wl,--wrap=kill,--wrap=poll,--wrap=clock_gettime,--wrap=rename "$work/watch.c" ;;
   *) exec "$real_cc" "\$@" ;;
 esac
 S
 chmod +x "$script" "$work/bin/nproc" "$work/bin/sed" "$work/bin/cc"
+# ends SECONDS: of the processes whose numbers it reads, names those that have not ended within SECONDS
+cat > "$work/ends.c" <<'S'
+#define _GNU_SOURCE
+#include <errno.h>
+#include <poll.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+int main(int count, char **words) {
+  int limit_ms = count == 2 ? atoi(words[1]) * 1000 : 0;
+  long pid = 0;
+  while (scanf("%ld", &pid) == 1) {
+    struct pollfd item = {(int)syscall(SYS_pidfd_open, pid, 0), POLLIN, 0};
+    if (item.fd < 0 && errno == ESRCH) continue;
+    if (item.fd < 0) { perror("pidfd_open"); return 1; }
+    if (poll(&item, 1, limit_ms) == 1) continue;
+    printf("%ld\n", pid);
+    limit_ms = 0;
+  }
+  return 0;
+}
+S
+"$real_cc" -std=c17 -O2 -Wall -Wextra -Werror -o "$work/ends" "$work/ends.c"
 export CC="$work/bin/cc"
 echo 4 > "$SAID/nproc"
 echo "max 100000" > "$SAID/cpu.max"
@@ -97,22 +205,24 @@ judge() { # judge CODE LAST [WORD...]: self_test.sh ends with CODE and the last 
 }
 every() { [ "$(cut -d ' ' -f 1 "$SAID/played" | sort)" = "$(printf '%s\n' "${steps[@]}" | sort)" ] || fail "not every step is played once: $(tr '\n' ',' < "$SAID/played")"; }
 says() { grep -qxF -e "$1" "$work/told" || fail "it does not say \"$1\""; }
-gone() { # gone FILE: the processes whose numbers stand in FILE end within 30 s
-  local try pid left
-  for try in {1..300}; do
-    left=()
-    while read -r pid; do
-      [ ! -e "/proc/$pid" ] || [ "$(sed 's/^.*) //' "/proc/$pid/stat" 2> /dev/null | cut -c 1)" = Z ] || left+=("$pid")
-    done < "$1"
-    [ "${#left[@]}" != 0 ] || return 0
-    sleep 0.1
-  done
-  kill -KILL "${left[@]}"
+gone() { # gone FILE [SECONDS]: the processes whose numbers stand in FILE have ended, or do so within SECONDS
+  local left
+  mapfile -t left < <("$work/ends" "${2:-0}" < "$1" || echo unknown)
+  [ "${#left[@]}" != 0 ] || return 0
+  kill -KILL "${left[@]}" || true
   fail "processes are left: ${left[*]}"
 }
-SECONDS=0
+opened() { # opened NAME: $SAID/NAME is a new FIFO that this test holds open: who writes into it goes on, who reads from it waits
+  local held
+  rm -f "${SAID:?}/$1"
+  mkfifo "$SAID/$1"
+  exec {held}<> "$SAID/$1"
+}
+comes() { # comes NAME NUMBER WHAT: so many lines come into the FIFO $SAID/NAME
+  timeout 60 head -n "$2" < "$SAID/$1" > "$work/came" || fail "$(wc -l < "$work/came") of $2 $3"
+}
+opened never # nobody writes into it
 judge 0 "self_test: ok: 8 steps"
-within=$((5 + 2 * SECONDS)) # the seconds for a step that never ends: with much other work here the green ones beside it need longer too
 every
 [ "$(cut -d ' ' -f 2 "$SAID/played" | sort -u | wc -l)" = 8 ] && [ "$(cut -d ' ' -f 3 "$SAID/played" | sort -u | wc -l)" = 8 ] || fail "two steps have one folder"
 [ -z "$(ls -A "$SAID/out")" ] || fail "a green run leaves its folder"
@@ -129,7 +239,8 @@ echo 'false; echo later' > "$SAID/two"
 judge 1 "self_test: RED: two"
 ! grep -qx later "$work/told" || fail "a step goes on after a command that failed"
 # two of them, the first of the file ends last
-echo 'sleep 1; echo "it is two"; exit 1' > "$SAID/two"
+opened ended
+echo 'grep -qxm 1 seven < "$SAID/ended"; echo "it is two"; exit 1' > "$SAID/two"
 echo 'echo "it is seven"; exit 1' > "$SAID/seven"
 judge 1 "self_test: RED: two, seven"
 every
@@ -143,13 +254,17 @@ for signal in KILL SEGV TERM; do
   every
   grep -q '^---- two: ended by signal ' "$work/told" || fail "a step ended by $signal is not told as such"
 done
-echo 'sleep 3000' > "$SAID/two"
-echo "trap '' TERM; echo \$\$ > \"\$SAID/pids\"; while :; do sleep 0.1; done" > "$SAID/six"
-SELF_TEST_WITHIN="$within" judge 1 "self_test: RED: two, six"
+echo 'pass two 90000' > "$SAID/two"
+echo "trap '' TERM; echo \$\$ > \"\$SAID/pids\"; pass six 90000" > "$SAID/six"
+SELF_TEST_WITHIN=90 judge 1 "self_test: RED: two, six"
 every
-for name in two six; do says "---- $name: it does not end within $within s; all that it said:"; done
+for name in two six; do says "---- $name: it does not end within 90 s; all that it said:"; done
 gone "$SAID/pids"
 rm "${SAID:?}/six"
+# one ms less is in time
+echo 'pass two 89999' > "$SAID/two"
+SELF_TEST_WITHIN=90 judge 0 "self_test: ok: 8 steps"
+grep -q '; the longest: two 89 s,' "$work/told" || fail "the time that a step took is not told"
 for code in 1 124 137 255; do
   echo "exit $code" > "$SAID/two"
   judge 1 "self_test: RED: two"
@@ -159,7 +274,7 @@ judge 1 "self_test: RED: two"
 grep -q '^---- two: exit 254 after [0-9]* s: .*can start no process' "$work/told" || fail "a process that could not be started is told as something else"
 # who plays the steps is killed: what has no result is red
 of() { sed 's/^.*) //' "/proc/$2/stat" | cut -d ' ' -f "$1"; } # of 2 PROCESS: its parent, of 3 PROCESS: its group
-{ declare -f of; echo 'kill -KILL -- "-$(of 3 "$(of 2 "$PPID")")"; sleep 1'; } > "$SAID/two"
+{ declare -f of; echo 'kill -KILL -- "-$(of 3 "$(of 2 "$PPID")")"; cat <> "$SAID/never"'; } > "$SAID/two"
 SELF_TEST_BESIDE=1 judge 1 "self_test: RED: two, three, four, six, seven, eight"
 says "---- three: it was not played to its end; all that it said:"
 # and a result that was cut off while it was written is none
@@ -168,11 +283,15 @@ SELF_TEST_BESIDE=1 judge 1 "self_test: RED: two, three, four, six, seven, eight"
 
 # no process is left: of a step that ends, of a step that forks again and again, of a run that ends by a signal, of one that is killed
 cat > "$SAID/two" <<'S'
-sleep 300 & echo $! > "$SAID/pids"
+mkfifo "$TMPDIR/begun"
+exec 9<> "$TMPDIR/begun"
+cat <> "$SAID/never" & echo $! > "$SAID/pids"
 # these two take a group and a session of their own
-timeout 300 bash -c 'echo "$PPID $$" | tr " " "\n" >> "$SAID/pids"; exec sleep 300' &
-setsid bash -c 'echo $$ >> "$SAID/pids"; sleep 300 & wait' &
-until [ "$(wc -l < "$SAID/pids")" = 4 ]; do sleep 0.05; done
+timeout 300 bash -c 'echo "$PPID $$" | tr " " "\n" >> "$SAID/pids"; echo > "$TMPDIR/begun"; exec cat <> "$SAID/never"' &
+setsid bash -c 'echo $$ >> "$SAID/pids"; cat <> "$SAID/never" & echo > "$TMPDIR/begun"; wait' &
+read -r _ <&9
+read -r _ <&9
+[ "$(wc -l < "$SAID/pids")" = 4 ]
 S
 judge 0 "self_test: ok: 8 steps"
 gone "$SAID/pids"
@@ -186,30 +305,25 @@ judge 0 "self_test: ok: 8 steps"
 gone "$SAID/pids"
 for signal in TERM INT HUP KILL; do
   rm "${SAID:?}/pids"
-  for name in one two three; do echo 'trap "" TERM HUP; timeout 300 sleep 300 & echo "$$ $!" | tr " " "\n" >> "$SAID/pids"; wait' > "$SAID/$name"; done
+  opened begun
+  opened ended
+  for name in one two three; do echo 'trap "" TERM HUP; timeout 300 cat <> "$SAID/never" & echo "$$ $!" | tr " " "\n" >> "$SAID/pids"; echo > "$SAID/begun"; wait' > "$SAID/$name"; done
   # who starts this test may have told it to ignore a signal (a shell does so with INT for what it starts beside itself, nohup with HUP), and a
   # shell cannot catch what it was told to ignore
   env --default-signal=INT,TERM,HUP "$script" > "$work/told" 2>&1 &
   run=$!
-  for try in {1..600}; do [ "$(cat "$SAID/pids" 2> /dev/null | wc -l)" != 6 ] || break; sleep 0.1; done
+  comes begun 3 "steps start"
   [ "$(wc -l < "$SAID/pids")" = 6 ] || fail "the steps do not start"
   # the fourth lane has played the other five: a step that it began after the move below would tell, behind the last line, that the folder is gone
-  others=0
-  for try in {1..600}; do
-    others="$(find "$SAID/out" -name 'code.*' ! -name '*.new' | wc -l)"
-    [ "$others" != 5 ] || break
-    sleep 0.1
-  done
-  [ "$others" = 5 ] || fail "$others of the other 5 steps end"
+  comes ended 5 "other steps end"
   while read -r pid; do of 2 "$pid"; done < "$SAID/pids" > "$SAID/parents"
   while read -r pid; do of 2 "$pid"; of 3 "$pid"; done < "$SAID/parents" | grep -vx "$$" | cat "$SAID/parents" - >> "$SAID/pids"
   [ "$signal" != KILL ] && [ "$signal" != HUP ] || mv "$SAID/out" "$SAID/moved" # and the folder is not there any more
-  echo "$run" >> "$SAID/pids"
   kill "-$signal" "$run"
-  gone "$SAID/pids"
   code=0
-  wait "$run" 2> /dev/null || code=$?
-  [ "$code" -gt 128 ] || fail "a run ended by $signal exits $code"
+  { [ -z "$("$work/ends" 30 <<< "$run")" ] && wait "$run"; } 2> /dev/null || code=$?
+  [ "$code" -gt 128 ] || fail "a run ended by $signal exits $code, or does not end"
+  gone "$SAID/pids" 30
   rm -rf "${SAID:?}/moved"
   [ "$signal" = KILL ] || [ "$(tail -n 1 "$work/told")" = "self_test: RED: ended by a signal before its steps were played" ] || fail "the last line does not say that it was ended"
 done
@@ -237,13 +351,17 @@ S
 
 # two runs in one place: the first is red, the second green and wholly within the time of the first
 echo '[ -e "$SAID/second" ] || exit 1' > "$SAID/five"
-echo '[ -e "$SAID/second" ] || until [ -e "$SAID/release" ]; do sleep 0.1; done' > "$SAID/two"
+opened begun
+opened ended
+opened release
+echo '[ -e "$SAID/second" ] || { echo > "$SAID/begun"; read -r _ < "$SAID/release"; }' > "$SAID/two"
 "$script" > "$work/first" 2>&1 &
 run=$!
-for try in {1..600}; do [ -z "$(find "$SAID/out" -name code.five)" ] || break; sleep 0.1; done
+timeout 60 grep -qxm 1 five < "$SAID/ended" || fail "the first of two runs does not play its step five"
+comes begun 1 "step two of the first of two runs"
 touch "$SAID/second"
 judge 0 "self_test: ok: 8 steps"
-touch "$SAID/release"
+echo > "$SAID/release"
 code=0
 wait "$run" || code=$?
 cp "$work/first" "$work/told"
@@ -254,29 +372,34 @@ judge 0 "self_test: ok: 8 steps"
 [ -z "$(ls -A "$SAID/out")" ] || fail "the folder of a run that is over is not cleared by the next one"
 
 # how many at once
-at_once() { # at_once NUMBER: the most steps that ran at the same time
-  local most
+at_once() { # at_once NUMBER: the steps are green, and NUMBER is the most of them that ran at the same time
+  local most gate
+  opened events
+  exec {gate}> "$SAID/gate"
+  flock "$gate"
+  release "$gate" &
+  judge 0 "self_test: ok: 8 steps"
+  wait "$!"
+  exec {gate}>&-
   most="$(awk '{ now += $0 == "+" ? 1 : -1; if (now > most) most = now } END { print most }' "$SAID/now")"
   [ "$most" = "$1" ] || fail "$most at once, not $1"
 }
-# each stays until as many have begun as ought to run beside each other, however slowly they start, and a moment longer, for one too many to be seen
-for name in "${steps[@]}"; do
-  echo 'for try in {1..600}; do [ "$(grep -cF + "$SAID/now")" -lt "$(cat "$SAID/many")" ] || break; sleep 0.05; done; sleep 0.4' > "$SAID/$name"
-done
-echo 1 > "$SAID/many"
-SELF_TEST_BESIDE=1 judge 0 "self_test: ok: 8 steps"
-at_once 1
+release() { # release LOCK: gives up LOCK, for which every step waits, when each lane that was made plays one, so one lane too many is seen
+  local lanes=9 begun=0 word number
+  while [ "$begun" -lt "$lanes" ] && [ "$begun" -lt 8 ]; do
+    read -r word number
+    if [ "$word" = lanes ]; then lanes="$number"; else begun=$((begun + 1)); fi
+  done < "$SAID/events"
+  flock -u "$1"
+}
+for name in "${steps[@]}"; do echo 'echo begun > "$SAID/events"; flock -s "$SAID/gate" true' > "$SAID/$name"; done
+SELF_TEST_BESIDE=1 at_once 1
 [ "$(head -n 1 "$SAID/played" | cut -d ' ' -f 1)" = five ] || fail "the long step does not begin first"
-echo 2 | tee "$SAID/nproc" > "$SAID/many"
-SELF_TEST_BESIDE=5 judge 0 "self_test: ok: 8 steps"
-at_once 2 # the variable does not raise it
+echo 2 > "$SAID/nproc"
+SELF_TEST_BESIDE=5 at_once 2 # the variable does not raise it
 echo 64 > "$SAID/nproc"
-echo 6 > "$SAID/many"
-SELF_TEST_BESIDE=8 judge 0 "self_test: ok: 8 steps"
-at_once 6
+SELF_TEST_BESIDE=8 at_once 6
 echo "300000 100000" > "$SAID/cpu.max"
-echo 3 > "$SAID/many"
-judge 0 "self_test: ok: 8 steps"
 at_once 3
 for wrong in 0 -1 many; do SELF_TEST_BESIDE="$wrong" judge 1 "self_test: RED: SELF_TEST_BESIDE is no number from 1"; done
 for name in "${steps[@]}"; do rm "${SAID:?}/$name"; done

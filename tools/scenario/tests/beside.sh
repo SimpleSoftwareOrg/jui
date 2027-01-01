@@ -71,7 +71,7 @@ told() { # told STEP...: the result of every step
     echo "---- $name: $(why "$name"); all that it said:" >&2
     sed '$a\' "$work/$name.said" >&2 || true
   done
-  echo "self_test: ran ${#all[@]} of $# steps, $side side by side, in $SECONDS s; the longest:$(printf '%s\n' "${all[@]}" | sort -rn | head -n 5 | sed -E 's/(.*) (.*)/ \2 \1 s/' | paste -sd ,)"
+  echo "self_test: ran ${#all[@]} of $# steps, $side side by side; the longest:$(printf '%s\n' "${all[@]}" | sort -rn | head -n 5 | sed -E 's/(.*) (.*)/ \2 \1 s/' | paste -sd ,)"
   if [ "${#red[@]}" = 0 ]; then
     [ "${#all[@]}" = "$#" ] || stop "${#all[@]} results of $# steps"
     return 0
