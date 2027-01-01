@@ -154,7 +154,9 @@ static void spring_step(JuiEngine *engine) {
     JuiDrag *drag = &engine->drag;
     int64_t pull = spring_rate * spring_rate * drag->spring_place + critical_factor * spring_rate * drag->spring_speed;
     drag->spring_speed -= pull / per_mille;
-    drag->spring_place = bounded(drag->spring_place + drag->spring_speed / per_mille, drag->extent);
+    int64_t place = drag->spring_place + drag->spring_speed / per_mille;
+    drag->spring_place = bounded(place, drag->extent);
+    drag->spring_speed = drag->spring_place == place ? drag->spring_speed : 0;
     drag->spring_age++;
     bool near = glide_magnitude(drag->spring_place) * glide_scale(engine) < (int64_t)settle_place * jui_scale_unit;
     drag->springing = drag->spring_age < settle_age || !near;
@@ -200,7 +202,8 @@ static void ios_glide(JuiEngine *engine, const JuiScroll *scroll, uint64_t time)
     }
     bool parts = engine->scale > jui_scale_unit;
     uint32_t part = parts ? due % per_mille : 0;
-    glide_past(engine, drag->springing ? drag->spring_place + drag->spring_speed / per_million * part : 0);
+    int64_t place = drag->spring_place + drag->spring_speed / per_million * part;
+    glide_past(engine, drag->springing ? bounded(place, drag->extent) : 0);
     if (drag->gliding && parts) {
         drag->gliding = ios_glide_part(engine, scroll, part);
     }

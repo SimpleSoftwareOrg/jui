@@ -201,7 +201,7 @@ typedef struct {
     uint32_t quarter_ms;
 } Flight;
 
-static Flight bounce_at(uint32_t speed, uint32_t extent) {
+static uint64_t fling_into_the_top(uint32_t speed, uint32_t extent) {
     smooth_page(scale_three);
     uint64_t now = smooth_flick(smooth_go_down(bounce_wheels), scale_three);
     JuiDrag *drag = &smooth_engine.drag;
@@ -211,6 +211,11 @@ static Flight bounce_at(uint32_t speed, uint32_t extent) {
         now += 1000;
         kit_tick(&smooth_engine, now);
     }
+    return now;
+}
+
+static Flight bounce_at(uint32_t speed, uint32_t extent) {
+    uint64_t now = fling_into_the_top(speed, extent);
     Flight flight = {0};
     for (uint32_t i = 1; i < 600 && flight.quarter_ms == 0; i++) {
         now += 1000;
@@ -240,6 +245,27 @@ static void a_flick_of_6000_points_a_second_turns_before_the_stop(ctest_t *test)
     CHECK(test, flight.top_ms > 80 && flight.top_ms < 100);
 }
 
+static void a_bounce_that_hits_the_stop_turns_in_the_next_frame(ctest_t *test) {
+    double stop = (double)(phone_height * 30 / 100 * scale_three);
+    for (uint32_t speed = 7500; speed <= 12000; speed += 500) {
+        uint64_t now = smooth_show(fling_into_the_top(speed, phone_height) + frame_us);
+        double past = drawn_past();
+        now = smooth_show(now);
+        for (uint32_t i = 0; i < longest && drawn_past() < past; i++) {
+            past = drawn_past();
+            now = smooth_show(now);
+        }
+        double step = drawn_past() - past;
+        CHECK(test, past >= -stop && past < 16.0 - stop && step > 0.0);
+        for (uint32_t i = 0; i < 3; i++) {
+            past = drawn_past();
+            now = smooth_show(now);
+            CHECK(test, drawn_past() - past > step && drawn_past() - past < step + 26.0);
+            step = drawn_past() - past;
+        }
+    }
+}
+
 static void a_bounce_at_scale_1_has_whole_pixels_only(ctest_t *test) {
     uint64_t now = flung_to_the_top(1);
     for (uint32_t i = 0; i < longest && smooth_engine.drag.springing; i++) {
@@ -250,6 +276,7 @@ static void a_bounce_at_scale_1_has_whole_pixels_only(ctest_t *test) {
 }
 
 CTEST_SUITE("smooth_bounce", { "a_bounce_goes_as_high_and_as_fast_as_that_of_a_page", a_bounce_goes_as_high_and_as_fast_as_that_of_a_page },
+            { "a_bounce_that_hits_the_stop_turns_in_the_next_frame", a_bounce_that_hits_the_stop_turns_in_the_next_frame },
             { "a_flick_of_6000_points_a_second_turns_before_the_stop", a_flick_of_6000_points_a_second_turns_before_the_stop },
             { "a_bounce_comes_back_evenly_and_settles_without_a_jump", a_bounce_comes_back_evenly_and_settles_without_a_jump },
             { "a_bounce_goes_on_between_two_milliseconds", a_bounce_goes_on_between_two_milliseconds },
