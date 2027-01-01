@@ -95,6 +95,9 @@ function touchWaitFor(type, tap = false) {
   }
   throw new Error(`unexpected touch type: ${type}`);
 }
+// To the browser a second passes between two events of the drag, or it would begin a glide of its own. That one goes by real time, and a tap within
+// it only ends it: no mousedown and no click (keyboard_test.mjs).
+let seconds = 1;
 async function touch(session, clock, type, points, { tap = false, sent } = {}) {
   const waitFor = touchWaitFor(type, tap);
   const before = await clock.events();
@@ -107,7 +110,7 @@ async function touch(session, clock, type, points, { tap = false, sent } = {}) {
     sent[type] = (sent[type] ?? 0) + 1;
     if (tap && type === 'touchEnd') sent.tap = true;
   }
-  await session.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y, id: 1 })) });
+  await session.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y]) => ({ x, y, id: 1 })), ...(tap ? {} : { timestamp: seconds++ }) });
   await clock.waitEvents(expected, rejectIf);
 }
 function expectedHeard(sent) {
