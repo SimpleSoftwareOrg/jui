@@ -96,6 +96,16 @@ screen reader activates still counts: its nodes are there and say what they are.
   frames and the worker as many as ever: after eleven steps in a row of 25 ms or more the worker goes by its own, until eleven shorter ones came. The
   page knows Safari by a system font that only Apple's engine has (`font: -apple-system-body`), as for the workers that stay awake. Other browsers
   are as before. `frame_lost_test.mjs` counts all this on a screen of its own.
+- **There the finger and the glide live on one line of time.** Each frame shows the page as it was 12 ms before the frame began (`behind` in `render_host.js`):
+  the newest touch is about as old by then, so the lines are no further behind the finger than before. The core gets the touches up to that time and, between
+  two of them, the finger's place on the straight line at that very time; what is later waits for the next frame. That place stands where the later touch does
+  among what the person did: a key before it stays before it. So the steps are as even as the finger,
+  whatever the beat in which the browser hears it, and the glide begins with the step that it goes on with. Nothing is reckoned beyond the last touch:
+  the core would take it for a touch, and the glide would have another speed. Touches stand before the frame's time among the records, or a press would
+  catch a glide that the same frame has already moved on. A finger that is still within 16 pixels (5 points at 3x, 8 at 2x) of where it came down waits for nothing: a tap is
+  answered by the frame that hears it. Now and then the page is given its frame just before a touch that
+  was due for it: while a finger is down every frame waits a millisecond, so a lift is answered that much later. The frame that brings the press
+  does not wait. `sharp_scroll_test.mjs` counts, for messages and for shared memory.
 - **Tries.** At once, then after 1, 2, 4 and 8 s, and sooner when WebGL2 says `webglcontextrestored`. A device that lasts a minute starts
   the count anew. After that the host gets `{type: 'error', error: 'graphics: lost'}` once, and nothing goes on until the page comes to the
   front again (or `online`), or the person taps anywhere on the page: then the tries begin anew. The host
@@ -107,7 +117,10 @@ screen reader activates still counts: its nodes are there and say what they are.
 
 Three one-way links carry binary records and nothing else: input (main to render), records (protocol to render), actions (render to
 protocol). Each is a SharedArrayBuffer ring when the page is cross-origin isolated (`canShare()`), else a MessagePort with pooled,
-transferred ArrayBuffers. Both sides sit behind the same `openWriter(end).send(bytes)` and `openReader(end).drain(target)`/`arm(callback)`.
+transferred ArrayBuffers. A port is slower than the worker's own messages by a millisecond or two: a page's frame came before the touches that the page had
+heard by then, and each was drawn a frame late. So input goes the frame's way, as a message to the render worker, once its port has brought
+the first buffers back: a worker that only starts would draw its first picture before it takes its messages, without the size of the page
+(`tests/sharp_scroll_test.mjs`). Both sides sit behind the same `openWriter(end).send(bytes)` and `openReader(end).drain(target)`/`arm(callback)`.
 Nothing blocks: readers use `Atomics.waitAsync`, and what does not fit into a full channel waits in its writer's line (`inLine`), in its order,
 until the reader has made room: input, records and actions alike, none is dropped (`tests/full_channel_test.mjs`). Records are drained once per frame; a reader
 keeps a partial record until the rest arrives and hands the core whole records only.

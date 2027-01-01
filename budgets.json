@@ -21,13 +21,13 @@
       "total_why": "160 KiB, raised once from 162,879 for the lists that scroll inside their panel (#1556, 679 B): with them and what lands before them the total was 30 B over; it does not go above this",
       "buys": {
         "gz_bytes": "a quick tap while one page takes the place of another reaches the new page instead of being lost",
-        "js_gz_bytes": "in Safari a list glides evenly: the worker draws on the frames of the screen, where every tenth picture was never shown"
+        "js_gz_bytes": "in Safari the lines follow a finger evenly and go on as it left them: no picture stands still, and a glide begins with the step that it goes on with"
       },
       "budgets": {
         "owned_ram_bytes": 1048576,
         "linear_memory_bytes": 1048576,
         "gz_bytes": 141312,
-        "js_gz_bytes": 20000,
+        "js_gz_bytes": 20400,
         "total_gz_bytes": 163840
       }
     },

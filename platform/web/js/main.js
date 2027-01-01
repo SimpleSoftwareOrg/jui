@@ -179,14 +179,22 @@ class RingReader extends Ring {
   }
 }
 
+// A port is slower than the worker's own messages: the page's frame came before the touches that the page had heard by then. So they go the frame's
+// way (the port's `ownWay`, the worker) as soon as the port has brought all its buffers back. Not before: a worker that only starts would draw its
+// first picture before it takes its messages, without the size of the page.
 class PortWriter {
   constructor(port) {
     this.portEnd = port;
+    this.away = 0;
     this.pool = [];
-    port.onmessage = ({ data }) => this.pool.push(data.portBuffer);
+    port.onmessage = ({ data }) => {
+      this.pool.push(data.portBuffer);
+      if (!--this.away) this.portEnd = port.ownWay ?? port;
+    };
   }
 
   send(bytes) {
+    this.away++;
     const index = this.pool.findIndex((buffer) => buffer.byteLength >= bytes.length);
     const buffer = index < 0 ? new ArrayBuffer(Math.max(smallestTransfer, bytes.length)) : this.pool.splice(index, 1)[0];
     new Uint8Array(buffer).set(bytes);
@@ -833,7 +841,7 @@ function connect(canvas, config, listener) {
   const [recordsOut, recordsIn] = link(shared);
   const [actionsOut, actionsIn] = link(shared);
   const input = createInput(canvas, inLine(openWriter(inputOut)), config);
-  return { ownCanvas: canvas, isShared: shared, ownInput: input, ends: [{ recordsOut, actionsIn }, { recordsIn, inputIn, actionsOut }], hostListener: listener, ownConfig: config };
+  return { ownCanvas: canvas, isShared: shared, ownInput: input, inputOut, ends: [{ recordsOut, actionsIn }, { recordsIn, inputIn, actionsOut }], hostListener: listener, ownConfig: config };
 }
 
 export function openLink(host, url) {
@@ -1003,6 +1011,7 @@ export async function startJui(canvas, options = {}) {
     render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? nextFrame((stamp) => render.postMessage({ ...data, stamp: +stamp + performance.timeOrigin }), data.now) : data.id ? waiting[data.id - 1](data) : hostMessage(session, data));
     const ends = session.ends[1];
     render.postMessage({ type: 'start', canvas: offscreen, config, ...ends }, [offscreen, ...transferables(...Object.values(ends))]);
+    session.inputOut.ownWay = render;
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });
   } else {
     render.terminate();

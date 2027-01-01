@@ -1,5 +1,5 @@
 // A finger's merged moves are one record each, and the canvas is measured once until something may have moved it. The clock and the timers are
-// the test's, and what the page has sent to its worker is taken from the port at once.
+// the test's, and what the page has sent to its worker is taken at once, from the port and then from the worker's own messages.
 import assert from 'node:assert/strict';
 import { receiveMessageOnPort } from 'node:worker_threads';
 import { ownTimers, turn } from './own_timers.mjs';
@@ -113,6 +113,7 @@ Object.assign(globalThis, {
       if (data.type === 'loaded') queueMicrotask(() => this.onmessage?.({ data }));
       if (data.type === 'probe') queueMicrotask(() => this.onmessage?.({ data: { type: 'probe', gpu: true } }));
       if (data.type === 'start') port = data.inputIn;
+      if (data.portBuffer) straight.push(data);
     }
     terminate() {}
   },
@@ -123,14 +124,16 @@ Object.defineProperty(globalThis, 'navigator', {
 });
 
 let port;
+const straight = [];
 const { kind, pointerPhase, recordLength, startJui } = await import('../js/main.js');
 const canvas = makeEl('canvas');
 const jui = await startJui(canvas, { renderIn: 'worker', startLine: false });
 
 function takePointers() {
   const pointers = [];
-  for (let came = receiveMessageOnPort(port); came; came = receiveMessageOnPort(port)) {
-    const { portBuffer, portLength } = came.message;
+  const next = () => receiveMessageOnPort(port)?.message ?? straight.shift();
+  for (let came = next(); came; came = next()) {
+    const { portBuffer, portLength } = came;
     const chunk = new Uint8Array(portBuffer, 0, portLength).slice();
     port.postMessage({ portBuffer }, [portBuffer]);
     for (let at = 0; at < chunk.length; at += recordLength(chunk, at)) {
