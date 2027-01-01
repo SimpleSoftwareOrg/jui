@@ -703,6 +703,7 @@ mainSession.jui.stop();
 
 // 9. Safari: a worker's frames are a timer of 15 ms from its last one, of no screen; the page's come with the screen, stamped in whole ms. The worker
 // draws on the page's. A screen of 60 Hz, counted: what it never showed, where it showed the same twice, and how far two steps in a row differ.
+const behind = 12;
 virtual.wholeStamps = true;
 virtual.workerStart = 7;
 const screen60 = 1000 / 59.94;
@@ -753,14 +754,14 @@ const seen = onScreen(even);
 console.log(`Safari, 60 Hz: ${even.length} pictures, ${JSON.stringify(seen)}`);
 assert.deepEqual([seen.neverShown, seen.twice], [0, 0], 'the screen shows each picture, and each once');
 assert.ok(virtual.askedFirst >= 300, 'the next frame is asked for before this one is drawn');
-assert.ok(even.every(({ at, time }) => at >= time && at - time < 1.5), 'the time of a picture is that of its frame, and never ahead of the clock');
+assert.ok(even.every(({ at, time }) => Math.abs(at - time - behind - 0.5) < 1), 'the time of a picture is that of its frame, less what the finger is behind, and never ahead of the clock');
 assert.ok(seen.unlike < 0.25, `two steps in a row differ by ${seen.unlike} ms of the time of the glide`);
 await restsNow('nothing moves: no thread asks for a frame, no timer waits');
 
 for (const rest of [1003, 1007, 1011, 1013, 1017]) {
   await advanceTo(virtual.now + rest);
   const [{ at, time }] = await glide(2, 100);
-  assert.ok(Math.abs(time - Math.floor(at)) < 0.01, 'after a rest the first stamp is taken as it is');
+  assert.ok(Math.abs(time + behind - Math.floor(at)) < 0.01, 'after a rest the first stamp is taken as it is');
 }
 
 // 9b. Low Power Mode: the page's frames are half as many. The worker goes on by its own, as many as ever, and by the page's again once they are whole.

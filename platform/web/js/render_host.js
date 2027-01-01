@@ -1,4 +1,4 @@
-import { a11yCovered, a11yDrop, again, decodeUpdate, firstPause, flag, headerBytes, inLine, kind, now, openReader, openWriter, query, RecordBatch, recordLength, setAway, whenBack, wholePrefix } from './main.js';
+import { a11yCovered, a11yDrop, again, button, decodeUpdate, firstPause, flag, headerBytes, inLine, kind, now, openReader, openWriter, pointerPhase, query, RecordBatch, recordLength, setAway, whenBack, wholePrefix } from './main.js';
 
 // A file of the start: `read` makes of the answer what is wanted, and may keep it, so that the browser can cache it compiled; a clone tells
 // that bytes come. A second try goes past the cache, which can hold a refusal.
@@ -454,7 +454,7 @@ function each(source, see) {
   const whole = wholeOf(source);
   for (let at = 0, end = 0; end < whole; at = end) {
     end += Math.max(headerBytes, view.getUint32(at, true));
-    see(view.getUint32(at + 4, true), view.getUint32(at + 8, true), end);
+    if (see(view.getUint32(at + 4, true), view.getUint32(at + 8, true), end, at)) return;
   }
 }
 
@@ -482,12 +482,42 @@ function hand(state, source, length = wholeOf(source)) {
 // follows for a while goes in as it is.
 const partWait = 250;
 
-function collect(state) {
+// On one line of time with the frame (`behind`): a finger that has left its place is given to the core up to the frame's time, and there between the
+// two touches around it; what comes later waits for the next frame. So the lines go as the finger does, whatever the beat in which the browser hears
+// it, and a glide goes on from the picture of the last touch. A press and a tap never wait. Nothing is guessed beyond the last touch: the core
+// would take the guess for a touch, and the glide would have another speed.
+const leaves = 1024; // in the units of a record: 5 points on a phone, less than where a tap ends
+let finger; // when and where the core has it, where it came down, and whether it has left that place
+let between; // its record for the frame's time, as a source
+let heldBack; // something is later than the frame
+
+// Whether this pointer's record (records_layout.js) is later than the frame.
+function isLater(time, bytes) {
+  const when = new BigUint64Array(bytes.buffer, 16);
+  const words = new Int32Array(bytes.buffer, 16);
+  const [, , phase, id, x, y, , , buttons] = words;
+  const touch = [Number(when[0]), x, y];
+  if (!id && phase === pointerPhase.down) finger = buttons & button.touch && [...touch, x, y];
+  if (id || !finger) return;
+  const part = (finger[5] ||= Math.hypot(x - finger[3], y - finger[4]) > leaves) && touch[0] > time ? (time - finger[0]) / (touch[0] - finger[0]) : 1;
+  if (part <= 0) return true;
+  touch.forEach((to, index) => { finger[index] = Math.round(finger[index] + part * (to - finger[index])); });
+  when[0] = BigInt(finger[0]);
+  [, words[4], words[5]] = finger;
+  if (part < 1 && phase === pointerPhase.move) between = { sourceBuffer: bytes, used: bytes.length };
+  return part < 1;
+}
+
+function collect(state, time, goesOn) {
   const [agent, person] = state.recordSources;
-  let pointers = 0, messages = 0, others = false;
+  let pointers = 0, messages = 0, others = false, until = 0;
   state.recordSources.forEach((source) => fill(state, source));
   state.felt?.hear(person);
-  each(person, (is, sequence, end) => {
+  between = null;
+  each(person, (is, sequence, end, at) => {
+    heldBack = behind && is === kind.pointer && isLater(time, person.sourceBuffer.slice(at, end));
+    if (heldBack) return true;
+    until = end;
     state.seenSeq = sequence;
     state.unanswered ||= is === kind.text || is === kind.key;
     others ||= is !== kind.pointer;
@@ -495,9 +525,17 @@ function collect(state) {
   });
   each(agent, (is, sequence, end) => { if (is === kind.commit) messages = end; });
   const left = agent.sourceAt + partWait - now();
+  // Before the frame's time, or a press would catch a glide that the same frame has moved on already; but out of a rest the clock comes first.
+  const clock = () => put(state, state.frameBatch.take());
+  if (!goesOn) clock();
   hand(state, person, pointers);
+  if (between) hand(state, between);
+  if (goesOn) {
+    deliver(state);
+    clock();
+  }
   hand(state, agent, left > 0 ? messages : undefined);
-  hand(state, person);
+  hand(state, person, until - pointers);
   clearTimeout(state.partTimer);
   if (agent.used && left > 0) state.partTimer = setTimeout(() => wake(state), left);
 }
@@ -534,10 +572,13 @@ function frame(state, stamp) {
   const tick = now();
   // The browser's time, unless it is far off or not a millisecond past the last frame, which may have gone by the clock: the glide would stand still.
   const clock = performance.now();
-  state.framedAt = stamp <= clock && stamp > Math.max(state.framedAt + 1, clock - 100) ? stamp : clock;
-  state.frameBatch.frame(Math.round(state.framedAt * 1000) + state.clockShift, Math.round(tick - clock + state.framedAt), ++state.framesRun);
-  put(state, state.frameBatch.take());
-  collect(state);
+  const last = state.framedAt;
+  stamp -= behind;
+  state.framedAt = stamp <= clock && stamp > Math.max(last + 1, clock - 100) ? stamp : clock - behind;
+  const time = Math.round(state.framedAt * 1000) + state.clockShift;
+  state.frameBatch.frame(time, Math.round(tick - clock + state.framedAt), ++state.framesRun);
+  // Out of a rest the clock comes first: what begins with the press would begin long ago.
+  collect(state, time, behind && clock - last < 100);
   deliver(state);
   if (state.coming && !state.shown) {
     state.holdsFrame = state.shown = setTimeout(resume, longestHold, state);
@@ -553,7 +594,7 @@ function frame(state, stamp) {
   // would send them before the next input.
   sendActions(state);
   if (result & frameDrew) present(state, tick);
-  if (result & frameAgain) wake(state);
+  if (result & frameAgain || heldBack) wake(state);
   else armWake(state);
   state.recordsReader.arm(() => wake(state));
   state.inputReader.arm(() => wake(state));
@@ -683,7 +724,7 @@ export async function reopenDevice(state, message, primary = webgpu, fallback = 
   const fault = driver.createPipeline(gpu, src);
   if (fault?.message) throw Error(fault.message);
   message.canvas = target;
-  if (hasCanvas && !byPage && (moved || next.device)) state.raf = (call) => ask('raf').then(call);
+  if (hasCanvas && !behind && (moved || next.device)) state.raf = (call) => ask('raf').then(call);
   [state.driver, state.wgslSource, state.gpu] = [driver, src, gpu];
 }
 
@@ -863,7 +904,9 @@ let owed;
 // In Safari a worker's animation frames are a timer of 15 ms of its own (WebKit, WorkerAnimationController): of a screen's 60 pictures a second every
 // tenth is never shown, and what glides makes a double step. There the page's frames are the worker's, and its own only the way out. The next
 // one is asked for before this one is drawn: a picture that takes long misses no more than itself.
-let byPage;
+// And each shows the page as it was `behind` ms before the frame began: the newest touch is as old by then, so a finger is seen no later for it.
+let behind = 0;
+const touchAge = 12;
 let waits;
 let pageAsked;
 
@@ -897,7 +940,7 @@ function even(stamp) {
 function nextFrame(call) {
   let late;
   const give = (page) => call?.(page, clearTimeout(late), call = waits = null); // a stamp, or the page's message
-  if (byPage) {
+  if (behind) {
     if (owed) requestAnimationFrame(give);
     else late = setTimeout(() => requestAnimationFrame(give, owed = true), frameOwed);
     waits = (stamp) => {
@@ -946,7 +989,7 @@ if (!self.document && !onmessage) onmessage = ({ data }) => {
     [data.canvas.width, data.canvas.height] = [canvas.width, canvas.height];
     canvas = data.canvas;
   }
-  asked[data.type]?.(byPage && data.stamp || canvas);
+  asked[data.type]?.(behind && data.stamp || canvas);
   asked[data.type] = null;
   if (data.type === 'resize' && canvas) {
     [canvas.width, canvas.height] = [data.width, data.height];
@@ -960,7 +1003,7 @@ if (!self.document && !onmessage) onmessage = ({ data }) => {
   if (data.type === 'faces') start.then(sendFaces, () => {});
   if (data.type === 'away') {
     setAway(data.away);
-    byPage ||= data.awake;
+    if (data.awake) behind = touchAge;
     clearInterval(beat);
     beat = data.awake && setInterval(() => {}, 500);
   }

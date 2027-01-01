@@ -81,7 +81,7 @@ const port = () => {
   end.postMessage = (data) => at(world.now + byPort[0], () => start.onmessage?.({ data }));
   return [start, end];
 };
-const page = { frames: 0, asked: 0, touches: [], told: [] };
+const page = { frames: 0, asked: 0, hangsUntil: 0, touches: [], told: [] };
 globalThis.postMessage = (data) => { page.told.push(data); if (data.type === 'raf') page.asked++; };
 const { button, inLine, kind, openWriter, pointerPhase, RecordBatch } = await import('../js/main.js');
 await import('../js/render_host.js');
@@ -99,6 +99,7 @@ const unit = 64;
 function pageFrame() {
   const stamp = world.now;
   at(1000 + ++page.frames * frameMs, pageFrame);
+  if (stamp < page.hangsUntil) return;
   const heard = page.touches.filter(({ time }) => time + heardAfter <= stamp + 0.001);
   page.touches = page.touches.filter((touch) => !heard.includes(touch));
   for (const { time, phase, y, x = 200 } of heard) batch.pointer(Math.round(time * 1000), pointerPhase[phase], 0, x * scale * unit, Math.round(y * scale * unit), 0, 0, button.touch | (phase === 'up' ? 0 : 1), 0);
@@ -161,7 +162,7 @@ await runTo(world.now + 1500);
 
 // The finger comes down, goes `speed` points a ms and leaves the glass `lift` ms after the last of its `beats`, which count the page's frames. Gives the
 // steps of the lines, picture by picture, in the finger's direction; a frame without a picture is a step of none.
-async function flick({ beats, lift, speed, from = 600, rest = 400 }) {
+async function flick({ beats, lift, speed, from = 600, rest = 400, hangs }) {
   const down = 1000 + (Math.ceil((world.now + heardAfter - 1000) / frameMs) + 1) * frameMs - heardAfter;
   const times = beats.map((beat) => down + beat * frameMs);
   const time = times.at(-1);
@@ -169,6 +170,7 @@ async function flick({ beats, lift, speed, from = 600, rest = 400 }) {
   for (const each of times) page.touches.push({ time: each, phase: 'move', y: from - speed * (each - down) });
   const up = time + lift;
   page.touches.push({ time: up, phase: 'up', y: from - speed * (time - down) });
+  if (hangs) at(time - hangs[0], () => { page.hangsUntil = time + hangs[1]; });
   const first = pictures.length - 1;
   await runTo(down + rest);
   const seen = pictures.slice(first + 1);
@@ -255,9 +257,19 @@ async function behind() {
   await runTo(world.now + 2000);
   return { mean: late.reduce((sum, each) => sum + each, 0) / late.length, most: Math.max(...late), pictures: late.length };
 }
+// The page hangs while the finger leaves the glass, and hears its last touches late and all at once: the list goes on as far as ever.
+const far = [];
+for (const hangs of [null, [5, 20], [5, 45], [5, 80], [25, 20], [25, 45], [25, 80], [60, 45]]) {
+  const { went } = await flick({ beats: [1, 2, 3, 4, 5, 6], lift: 1, speed: 2, rest: 4000, hangs });
+  far.push(went.reduce((sum, { step }) => sum + step, 0));
+  await flick({ beats: [1, 2, 3, 4, 5, 6], lift: 1, speed: -2, from: 60, rest: 4000 });
+}
+console.log(`a page that hangs at the lift: the list goes ${far.map((each) => each.toFixed(0)).join(', ')} points`);
+assert.ok(far.every((each) => Math.abs(each / far[0] - 1) < 0.02), 'a lift that is heard late costs the glide no speed');
 const late = await behind();
 console.log(`the lines lie ${late.mean.toFixed(1)} ms behind the finger, ${late.most.toFixed(1)} at most, in ${late.pictures} pictures`);
+assert.ok(late.mean < 13 && late.most < 13, 'the lines are no further behind the finger than the newest touch is old');
 console.log(`under the finger ${count.still} of ${count.moving} pictures stand still; the last step before the glide is more than 1.3 times its first in ${count.jumps} of ${count.lifts} lifts, ${worst.jump.toFixed(1)} times at worst; `
   + `${count.uneven} of ${count.glide} steps of the glides are off their curve, by ${worst.uneven.toFixed(1)} points at worst; ${count.back} steps back at a catch, ${worst.back.toFixed(1)} points at worst`);
-assert.equal(count.still, 0);
+assert.deepEqual({ still: count.still, jumps: count.jumps, uneven: count.uneven, back: count.back }, { still: 0, jumps: 0, uneven: 0, back: 0 });
 console.log('ok   sharp_scroll_test');

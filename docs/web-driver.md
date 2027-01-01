@@ -96,6 +96,13 @@ screen reader activates still counts: its nodes are there and say what they are.
   frames and the worker as many as ever: after eleven steps in a row of 25 ms or more the worker goes by its own, until eleven shorter ones came. The
   page knows Safari by a system font that only Apple's engine has (`font: -apple-system-body`), as for the workers that stay awake. Other browsers
   are as before. `frame_lost_test.mjs` counts all this on a screen of its own.
+- **There the finger and the glide live on one line of time.** Each frame shows the page as it was 12 ms before the frame began (`behind` in `render_host.js`):
+  the newest touch is about as old by then, so the lines are no further behind the finger than before. The core gets the touches up to that time and, between
+  two of them, the finger's place on the straight line at that very time; what is later waits for the next frame. So the steps are as even as the finger,
+  whatever the beat in which the browser hears it, and the glide begins with the step that it goes on with. Nothing is reckoned beyond the last touch:
+  the core would take it for a touch, and the glide would have another speed. Touches stand before the frame's time among the records, or a press would
+  catch a glide that the same frame has already moved on. A finger that is still within 5 points of where it came down waits for nothing: a tap is
+  answered by the frame that hears it. `sharp_scroll_test.mjs` counts.
 - **Tries.** At once, then after 1, 2, 4 and 8 s, and sooner when WebGL2 says `webglcontextrestored`. A device that lasts a minute starts
   the count anew. After that the host gets `{type: 'error', error: 'graphics: lost'}` once, and nothing goes on until the page comes to the
   front again (or `online`), or the person taps anywhere on the page: then the tries begin anew. The host
