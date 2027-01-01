@@ -86,15 +86,15 @@ async function flick(session, clock) {
   return left ? `${left} of ${flickMoves} moves are left to the browser` : '';
 }
 
-// What the page tells the core of a finger, each with its time after the press, and of a selection; and what is written into the textarea.
+// What the page tells the core of a finger, each with the time in its record, counted from the press, and of a selection; and what is written into the textarea.
 const listening = `import('./js/main.js').then(({ RecordBatch: { prototype } }) => {
   const names = ${JSON.stringify(Object.fromEntries(Object.entries(pointerPhase).map(([name, phase]) => [phase, name])))};
   const { pointer, text } = prototype;
   let pressed = 0;
   Object.assign(window, { told: [], writes: [] });
   prototype.pointer = function (time, phase, ...more) {
-    if (names[phase] === 'down') pressed = performance.now();
-    told.push(names[phase] + ' ' + Math.round(performance.now() - pressed));
+    if (names[phase] === 'down') pressed = time;
+    told.push(names[phase] + ' ' + Math.round((time - pressed) / 1000));
     return pointer.call(this, time, phase, ...more);
   };
   prototype.text = function (time, phase, start, end, ...more) {
