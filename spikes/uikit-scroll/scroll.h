@@ -11,9 +11,15 @@ typedef enum { send_on_time, send_late, send_at_once } send_mode;
 typedef enum { way_hid, way_touch, way_count } touch_way;
 
 typedef struct {
+  double radius;
+  double pressure;
+} finger_shape;
+
+typedef struct {
   double when;
   double height;
   UITouchPhase phase;
+  finger_shape shape;
 } finger_point;
 
 typedef struct {
@@ -28,6 +34,7 @@ typedef struct {
   bool until_rest;
   double clock;
   double finger;
+  finger_shape shape;
   int count;
   finger_point points[most_points];
 } scroll_plan;
@@ -39,7 +46,7 @@ void plan_check(view_kind kind, double middle, plan_sink sink);
 
 NSString *touch_way_name(touch_way way);
 NSString *touch_missing(touch_way way, UIWindow *window);
-NSString *touch_send(touch_way way, UIWindow *window, CGPoint point, UITouchPhase phase, double stamp);
+NSString *touch_send(touch_way way, UIWindow *window, CGPoint point, UITouchPhase phase, finger_shape shape, double stamp);
 uint64_t mach_of_seconds(double seconds);
 
 @interface ScrollRecorder : NSObject <UIScrollViewDelegate>

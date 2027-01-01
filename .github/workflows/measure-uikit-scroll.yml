@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [release, series, reset, edge, web]
+        part: [pause, open]
     env:
       PART: ${{ matrix.part }}
     steps:

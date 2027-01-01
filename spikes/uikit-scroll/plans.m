@@ -17,6 +17,7 @@ static void begin(view_kind kind, double view_height, double content_height, dou
   plan.content_height = content_height;
   plan.from = from;
   plan.tail = tail;
+  plan.shape = (finger_shape){5, 0};
   way_sign = 1;
 }
 
@@ -25,7 +26,7 @@ static void until_rest(void) { plan.until_rest = true; }
 
 static void point(UITouchPhase phase) {
   if (plan.count == most_points) return;
-  plan.points[plan.count++] = (finger_point){plan.clock, plan.finger, phase};
+  plan.points[plan.count++] = (finger_point){plan.clock, plan.finger, phase, plan.shape};
 }
 
 static void pause_for(double wait) { plan.clock += wait; }
@@ -433,6 +434,186 @@ static void web_part(void) {
   slop(kind_web_page, 1);
 }
 
+typedef enum { still_same, still_radius, still_pressure, still_shake, still_drift } still_kind;
+
+static void stills(int count, still_kind kind) {
+  for (int index = 0; index < count; index++) {
+    double side = index % 2 ? -1 : 1;
+    if (kind == still_radius) plan.shape.radius = 5 + side * .5;
+    if (kind == still_pressure) plan.shape.pressure = .2 + side * .05;
+    step(fast_step, kind == still_shake ? side * .2 : kind == still_drift ? .1 : 0);
+  }
+}
+
+static void rested(view_kind view, still_kind kind, int count, NSString *form) {
+  release_case(view, named(form, count, 0));
+  down(200);
+  steps(12, fast_step, 2 * fast_step);
+  stills(count, kind);
+  lift(fast_step / 2);
+  emit();
+}
+
+static void rest_cases(void) {
+  const int counts[] = {1, 2, 3, 4, 6, 12};
+  const double rests[] = {500, 1000, 2000};
+  for (int index = 0; index < 6; index++) rested(kind_plain, still_radius, counts[index], @"resting, radius changes %g");
+  rested(kind_plain, still_same, 12, @"resting, nothing changes %g");
+  rested(kind_plain, still_pressure, 12, @"resting, pressure changes %g");
+  rested(kind_plain, still_shake, 12, @"resting, shaking %g");
+  rested(kind_plain, still_drift, 12, @"resting, drifting %g");
+  rested(kind_web_list, still_radius, 12, @"resting, radius changes %g");
+  for (int index = 0; index < 3; index++) rest_silent(kind_plain, rests[index]);
+  release_case(kind_plain, @"the lift jumps by 40");
+  down(200);
+  steps(12, fast_step, 2 * fast_step);
+  plan.finger -= 40;
+  lift(fast_step);
+  emit();
+}
+
+static void last_speeds(double third, double second, double first) {
+  release_case(kind_plain, [NSString stringWithFormat:@"last speeds %g %g %g", third, second, first]);
+  down(200);
+  steps(4, slow_step, slow_step);
+  step(slow_step, third * slow_step);
+  step(slow_step, second * slow_step);
+  step(slow_step, first * slow_step);
+  lift(slow_step);
+  emit();
+}
+
+static void least_cases(void) {
+  for (int index = 0; index <= 10; index++) small(kind_plain, .25 + index * .005);
+  last_speeds(2, .2, .2);
+  last_speeds(2, .28, .1);
+  last_speeds(2, .1, .8);
+  last_speeds(-.125, .5, 0);
+  last_speeds(-.5, .5, .5);
+}
+
+static void cap_cases(void) {
+  const double travels[] = {200, 210, 215, 220, 224, 226, 228, 232, 240};
+  for (int index = 0; index < 9; index++) series(kind_plain, named(@"series travel %g", travels[index], 0), 690, 400000, 20000, 5, travels[index], 2.4);
+  for (int turned = 0; turned < 3; turned++) {
+    begin(kind_plain, 690, 400000, 20000, 500, named(@"series, turn of kind %g in the last two", turned, 0));
+    flicks(3, 200, 2.4, short_gap);
+    for (int index = 0; index < 2; index++) {
+      pause_for(short_gap);
+      down(240);
+      steps(turned == 2 ? 10 : 6, fast_step, 20);
+      steps(turned == 2 ? 4 : 3, fast_step, -20);
+      if (turned != 2) steps(turned ? 10 : 5, fast_step, 20);
+      lift(fast_step);
+    }
+    emit();
+  }
+}
+
+static void slow_between(NSString *name, double early, double late) {
+  begin(kind_plain, 690, 400000, 100000, 500, name);
+  flicks(4, 200, 2.4, short_gap);
+  pause_for(short_gap);
+  down(100);
+  steps((int)round(50 / (early * fast_step)), fast_step, early * fast_step);
+  steps((int)round(50 / (late * fast_step)), fast_step, late * fast_step);
+  lift(fast_step);
+  pause_for(short_gap);
+  flick(200, 2.4);
+  emit();
+}
+
+static void slow_cases(void) {
+  const double speeds[] = {.3, .4, .5, .6, .8};
+  for (int index = 0; index < 5; index++) slow_between(named(@"then a drag at v%g", speeds[index], 0), speeds[index], speeds[index]);
+  slow_between(@"then a drag slow to fast", .3, 2.4);
+  slow_between(@"then a drag fast to slow", 2.4, .35);
+}
+
+static void held_cases(void) {
+  const double holds[] = {100, 300, 600};
+  for (int index = 0; index < 3; index++) {
+    begin(kind_plain, 690, 400000, 100000, 500, named(@"series, finger waits %g before it moves", holds[index], 0));
+    flicks(4, 200, 2.4, short_gap);
+    for (int again = 0; again < 2; again++) {
+      pause_for(short_gap);
+      down(200);
+      pause_for(holds[index]);
+      steps(10, fast_step, 20);
+      lift(fast_step);
+    }
+    emit();
+  }
+  begin(kind_plain, 690, 400000, 100000, 500, @"series, one flick rests before the lift");
+  flicks(4, 200, 2.4, short_gap);
+  pause_for(short_gap);
+  down(200);
+  steps(10, fast_step, 20);
+  stills(12, still_radius);
+  lift(fast_step);
+  pause_for(short_gap);
+  flicks(2, 200, 2.4, short_gap);
+  emit();
+}
+
+static void grabbed(NSString *name, double travel) {
+  begin(kind_plain, 690, 20000, 433, 300, name);
+  from_end();
+  until_rest();
+  flick(333, 4.2);
+  pause_for(150);
+  down(0);
+  steps(20, slow_step, travel);
+  lift(300);
+  emit();
+}
+
+static void edge_cases(void) {
+  begin(kind_plain, 690, 20000, 2678, 300, @"bounce after five flicks");
+  from_end();
+  until_rest();
+  flicks(5, 200, 2.4, short_gap);
+  emit();
+  begin(kind_plain, 690, 20000, 1532, 300, @"fourth flick lifts past the end");
+  from_end();
+  until_rest();
+  flicks(4, 200, 2.4, short_gap);
+  emit();
+  begin(kind_plain, 690, 20000, 50, 300, @"pull from 50 before the end");
+  from_end();
+  until_rest();
+  down(200);
+  steps(20, slow_step, 10);
+  lift(300);
+  emit();
+  grabbed(@"bounce grabbed and pulled further", 5);
+  grabbed(@"bounce grabbed and pushed back", -10);
+}
+
+static void open_part(void) {
+  rest_cases();
+  least_cases();
+  cap_cases();
+  slow_cases();
+  held_cases();
+  edge_cases();
+}
+
+static void paused(double speed, double travel, double wait) {
+  begin(kind_plain, 690, 400000, 100000, 250, [NSString stringWithFormat:@"pause v%g travel %g wait %g", speed, travel, wait]);
+  flicks(3, travel, speed, short_gap);
+  pause_for(wait);
+  flick(travel, speed);
+  emit();
+}
+
+static void pause_part(void) {
+  for (double wait = 1000; wait <= 1500; wait += 20) paused(2.4, 200, wait);
+  for (double wait = 500; wait <= 1500; wait += 100) paused(1, 100, wait);
+  for (double wait = 800; wait <= 1500; wait += 100) paused(1, 400, wait);
+  for (double wait = 1100; wait <= 2000; wait += 100) paused(4.8, 400, wait);
+}
+
 void plan_check(view_kind kind, double middle, plan_sink sink) {
   deliver = sink;
   screen_middle = middle;
@@ -451,4 +632,6 @@ void plans_for(NSString *part, double middle, plan_sink sink) {
   if ([part isEqualToString:@"reset"]) reset_part();
   if ([part isEqualToString:@"edge"]) edge_part();
   if ([part isEqualToString:@"web"]) web_part();
+  if ([part isEqualToString:@"pause"]) pause_part();
+  if ([part isEqualToString:@"open"]) open_part();
 }

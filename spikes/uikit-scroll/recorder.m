@@ -23,6 +23,7 @@ typedef struct {
   double after;
   int phase;
   int coalesced;
+  double radius;
 } arrival_row;
 
 typedef struct {
@@ -158,7 +159,8 @@ static char offset_context;
                                           .before = before,
                                           .after = [self offset_now],
                                           .phase = (int)touch.phase,
-                                          .coalesced = (int)[event coalescedTouchesForTouch:touch].count};
+                                          .coalesced = (int)[event coalescedTouchesForTouch:touch].count,
+                                          .radius = touch.majorRadius};
   }
 }
 
@@ -204,8 +206,8 @@ static const char *comma(int index) { return index ? "," : ""; }
   fputs("],\"arrived\":[", file);
   for (int index = 0; index < _arrivals; index++) {
     const arrival_row *row = &arrivals[index];
-    fprintf(file, "%s[%.3f,%.4f,%d,%.3f,%d,%.4f,%.4f]", comma(index), row->stamp, row->height, row->phase, row->now, row->coalesced,
-            row->before, row->after);
+    fprintf(file, "%s[%.3f,%.4f,%d,%.3f,%d,%.4f,%.4f,%.3f]", comma(index), row->stamp, row->height, row->phase, row->now, row->coalesced,
+            row->before, row->after, row->radius);
   }
 }
 

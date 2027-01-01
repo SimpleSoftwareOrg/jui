@@ -167,7 +167,7 @@ static UIScrollView *inner_list(UIView *view, UIScrollView *outer) {
     mach_wait_until(mach_of_seconds(send_at));
     dispatch_async(dispatch_get_main_queue(), ^{
       CGPoint place = CGPointMake(self.window.bounds.size.width / 2, point.height);
-      NSString *problem = touch_send(way, self.window, place, point.phase, stamp);
+      NSString *problem = touch_send(way, self.window, place, point.phase, point.shape, stamp);
       if (problem) [self->_recorder failed:problem];
     });
   }

@@ -89,5 +89,5 @@ explain() {
 case "${1:-}" in
   play) play "$2" ;;
   collect) collect "$2" ;;
-  *) say "usage: run.sh play|collect release|series|reset|edge|web"; exit 2 ;;
+  *) say "usage: run.sh play|collect release|series|reset|edge|web|pause|open"; exit 2 ;;
 esac

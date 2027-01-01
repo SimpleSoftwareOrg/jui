@@ -124,29 +124,29 @@ NSString *touch_missing(touch_way way, UIWindow *window) {
   return missing.count ? [missing componentsJoinedByString:@", "] : nil;
 }
 
-static hid_event hand_with_finger(CGPoint point, UITouchPhase phase, double stamp) {
+static hid_event hand_with_finger(CGPoint point, UITouchPhase phase, finger_shape shape, double stamp) {
   bool touching = phase != UITouchPhaseEnded && phase != UITouchPhaseCancelled;
   bool moved = phase == UITouchPhaseMoved;
   uint32_t hand_mask = moved ? mask_position | mask_attribute : mask_touch | mask_identity;
   uint32_t finger_mask = moved ? mask_position | mask_attribute : mask_range | mask_touch | mask_identity;
   uint64_t when = mach_of_seconds(stamp);
   hid_event hand = make_hand(kCFAllocatorDefault, when, hand_type, 0, 0, hand_mask, 0, 0, 0, 0, 0, 0, 0, touching, 0);
-  hid_event finger = make_finger(kCFAllocatorDefault, when, finger_index, finger_identity, finger_mask, point.x, point.y, 0, 0, 0, touching,
+  hid_event finger = make_finger(kCFAllocatorDefault, when, finger_index, finger_identity, finger_mask, point.x, point.y, 0, shape.pressure, 0, touching,
                                  touching, 0);
   put_integer(hand, field_display_integrated, 1);
   put_integer(finger, field_display_integrated, 1);
   if (put_sender) put_sender(hand, sender);
   if (put_float) {
-    put_float(finger, field_major_radius, touching ? 5 : 0);
-    put_float(finger, field_minor_radius, touching ? 5 : 0);
+    put_float(finger, field_major_radius, touching ? shape.radius : 0);
+    put_float(finger, field_minor_radius, touching ? shape.radius : 0);
   }
   append(hand, finger, 0);
   CFRelease(finger);
   return hand;
 }
 
-static void send_hid(UIWindow *window, CGPoint point, UITouchPhase phase, double stamp) {
-  hid_event event = hand_with_finger(point, phase, stamp);
+static void send_hid(UIWindow *window, CGPoint point, UITouchPhase phase, finger_shape shape, double stamp) {
+  hid_event event = hand_with_finger(point, phase, shape, stamp);
   put_digitizer_info(event, [window _contextId], false, false, NULL, 0, 0);
   [UIApplication.sharedApplication _enqueueHIDEvent:event];
   CFRelease(event);
@@ -166,7 +166,7 @@ static void begin_touch(UIWindow *window, CGPoint point) {
   if ([current_touch respondsToSelector:@selector(setGestureView:)]) [current_touch setGestureView:view];
 }
 
-static void send_touch(UIWindow *window, CGPoint point, UITouchPhase phase, double stamp) {
+static void send_touch(UIWindow *window, CGPoint point, UITouchPhase phase, finger_shape shape, double stamp) {
   UIApplication *app = UIApplication.sharedApplication;
   if (phase == UITouchPhaseBegan || !current_touch)
     begin_touch(window, point);
@@ -175,7 +175,7 @@ static void send_touch(UIWindow *window, CGPoint point, UITouchPhase phase, doub
   if (phase == UITouchPhaseMoved && [current_touch respondsToSelector:@selector(setIsTap:)]) [current_touch setIsTap:NO];
   [current_touch setPhase:phase];
   [current_touch setTimestamp:stamp];
-  hid_event hid = hand_with_finger(point, phase, stamp);
+  hid_event hid = hand_with_finger(point, phase, shape, stamp);
   [current_touch _setHidEvent:hid];
   UIEvent *event = [app respondsToSelector:@selector(_touchesEvent)] ? [app _touchesEvent] : [app _touchesEventForWindow:window];
   [event _clearTouches];
@@ -187,12 +187,12 @@ static void send_touch(UIWindow *window, CGPoint point, UITouchPhase phase, doub
   if (phase == UITouchPhaseEnded) current_touch = nil;
 }
 
-NSString *touch_send(touch_way way, UIWindow *window, CGPoint point, UITouchPhase phase, double stamp) {
+NSString *touch_send(touch_way way, UIWindow *window, CGPoint point, UITouchPhase phase, finger_shape shape, double stamp) {
   @try {
     if (way == way_hid)
-      send_hid(window, point, phase, stamp);
+      send_hid(window, point, phase, shape, stamp);
     else
-      send_touch(window, point, phase, stamp);
+      send_touch(window, point, phase, shape, stamp);
   } @catch (NSException *problem) {
     current_touch = nil;
     return [NSString stringWithFormat:@"%@: %@", problem.name, problem.reason];
