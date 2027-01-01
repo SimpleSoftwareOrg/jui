@@ -67,13 +67,17 @@ export async function ownTime(session, server) {
 // A finger that comes down on the field that is edited is the browser's.
 const onField = (x, y) => `document.activeElement?.tagName === 'TEXTAREA' && document.elementFromPoint(${x}, ${y}) === document.activeElement`;
 // Headless Chrome selects nothing at a long press. The word is the one that the browser itself finds under the point, also when the nearest
-// place for the caret is the one behind it. Between words and past the end of a line there is none.
+// place for the caret is the one behind it. Between words and past the end of a line there is none. The browser tells
+// the page of it in a frame of its own, which the test's time knows nothing of: the answer comes when the page has heard it.
 const selectsWord = (x, y) => `(() => {
   const field = document.activeElement;
   const { offset } = document.caretPositionFromPoint(${x}, ${y});
   const word = [...new Intl.Segmenter('en', { granularity: 'word' }).segment(field.value)].find(({ index, segment, isWordLike }) => isWordLike && index <= offset && offset <= index + segment.length);
-  if (word) HTMLTextAreaElement.prototype.setSelectionRange.call(field, word.index, word.index + word.segment.length);
-  return true;
+  const [start, end] = word ? [word.index, word.index + word.segment.length] : [field.selectionStart, field.selectionEnd];
+  if (field.selectionStart === start && field.selectionEnd === end) return true;
+  const told = new Promise((resolve) => { document.addEventListener('selectionchange', () => resolve(true), { once: true }); });
+  HTMLTextAreaElement.prototype.setSelectionRange.call(field, start, end);
+  return told;
 })()`;
 
 // What only looks at the page: a page at rest is at rest after it.
