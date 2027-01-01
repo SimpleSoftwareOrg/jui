@@ -67,7 +67,8 @@ tools/buck_checks/check.sh	sealed
 tools/buck_checks/tests	sealed
 tools/budget	sealed
 tools/catalog/check.jq	sealed
-tools/catalog/gen.py	sealed
+tools/catalog/gen.jq	sealed
+tools/catalog/gen.sh	sealed
 tools/catalog/names.sh	sealed
 tools/catalog/write.jq	sealed
 tools/catalog/tests	sealed

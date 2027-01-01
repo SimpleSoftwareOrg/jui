@@ -29,10 +29,10 @@ soon() { # soon COMMAND...: tries it up to 100 times
   return 1
 }
 ask() { busctl --address="$address" --json=short -- "$@" 2> /dev/null; } # ask call|get-property NAME PATH INTERFACE...
-object() { # object KEY NAME PATH: one line with the place in the tree, what it is and its children
-  local at=("$2" "$3" "$face.Accessible") kids role name
+object() { # object FOLDER KEY NAME PATH: a file FOLDER/KEY of one line with the place in the tree, what it is and its children
+  local folder="$1" key="$2" at=("$3" "$4" "$face.Accessible") kids role name
   kids="$(ask call "${at[@]}" GetChildren)" && role="$(ask call "${at[@]}" GetRole)" && name="$(ask get-property "${at[@]}" Name)" || return 1
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$role" "$name" "$kids"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$key" "$3" "$4" "$role" "$name" "$kids" > "$folder/$key"
 }
 export -f ask object
 window() { # the application JUI on the desktop: its bus name and path
@@ -48,9 +48,11 @@ walk() { # walk: the whole tree into $work/tree, in reading order: key, bus name
   echo "1 $top" > "$work/level"
   : > "$work/found"
   while [ -s "$work/level" ]; do
-    xargs -P 8 -L 1 bash -c 'object "$@"' object < "$work/level" > "$work/objects" || return 1
-    jq -rR 'split("\t") | [.[0:3][], (.[3:5][] | fromjson | .data | if type == "array" then .[0] else . end)] | @tsv' "$work/objects" >> "$work/found"
-    jq -rR 'split("\t") | .[0] as $key | .[5] | fromjson | .data[0] | to_entries[] | "\($key).\(1000 + .key) \(.value | join(" "))"' "$work/objects" > "$work/level"
+    rm -rf "$work/each" && mkdir "$work/each" # a file each: eight writers of one file tear a long line
+    xargs -P 8 -L 1 bash -c 'object "$@"' object "$work/each" < "$work/level" || return 1
+    find "$work/each" -type f -exec cat {} + > "$work/objects"
+    jq -nrR 'inputs | split("\t") | [.[0:3][], (.[3:5][] | fromjson | .data | if type == "array" then .[0] else . end)] | @tsv' "$work/objects" >> "$work/found" || return 1
+    jq -nrR 'inputs | split("\t") | .[0] as $key | .[5] | fromjson | .data[0] | to_entries[] | "\($key).\(1000 + .key) \(.value | join(" "))"' "$work/objects" > "$work/level" || return 1
   done
   sort "$work/found" > "$work/tree"
 }

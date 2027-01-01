@@ -4,9 +4,13 @@ def none: if . == "" then null else . end;
 
 # What leaves the machine is masked first: these files are public.
 # No groups in these patterns: jq counts from the start of the text for each group of each match.
-def secrets: "(gh[pousr]_|github_pat_|sk-|xox[abprs]-|AKIA|AIza|eyJ)[A-Za-z0-9_.\\-]{12,}|(?i:bearer|basic) [A-Za-z0-9+/=_.\\-]{12,}"
-  + "|-----BEGIN[^-]*KEY-----.*|(?<=:)[^/:@\\s]{6,}(?=@)";
-def named: "(?i)(?<![A-Za-z0-9_])[A-Z0-9_]*(?:TOKEN|SECRET|PASSW(?:OR)?D|API_?KEY|CREDENTIAL)[A-Z0-9_]*\\s*[=:]\\s*\\K\\S+";
+def secrets: "(gh[pousr]_|github_pat_|sk-|xox[abprs]-|AKIA|AIza|eyJ)[A-Za-z0-9_.\\-]{12,}|(?i:bearer|basic) [A-Za-z0-9+/=_.\\-]{12,}|(?<=:)[^/:@\\s]{6,}(?=@)"
+  + "|-----BEGIN[^\\n-]*KEY-----(?:[^-]|-(?!----))*(?:-----END[^\\n-]*-----)?"
+  + "|(?<![^\\n])(?=[^\\n]*[A-Z])(?=[^\\n]*[a-z])(?=[^\\n]*[0-9+/])[A-Za-z0-9+/]{60,}={0,2}(?![^\\n])"; # a line of a key whose first line stands elsewhere
+def word: "(?:TOKEN|SECRET|PASSW(?:OR)?D|PASSPHRASE|API[_-]?KEY|PRIVATE[_-]?KEY|CREDENTIAL)";
+def quoted: "\\\\+\"(?:(?!\\\\+\")[^\\n])*(?:\\\\+\")?|\"(?:\\\\.|[^\"\\\\\\n])*\"?|'[^'\\n]*'?"; # with its marks, also when these are escaped
+def named: "(?i)(?<![A-Z0-9_])(?:[A-Z0-9_]*\(word)[A-Z0-9_]*(?:\\\\*[\"'])?\\s*[=:]\\s*|(?<!-)--[A-Z0-9-]*\(word)[A-Z0-9-]*(?:=|[ \\t]+))\\K(?:\(quoted)|\\S+)"
+  + "|(?i)(?<![A-Z0-9_-])(?:(?:proxy-)?authorization|(?:set-)?cookie)(?:\\\\*[\"'])?[ \\t]*[:=][ \\t]*\\K(?:\(quoted)|[^\\n\"']+)";
 def clean($cap):
   (if test("[\\x00-\\x08\\x0b-\\x1f\\x7f]") then explode | map(if (. < 32 and . != 9 and . != 10) or . == 127 then 32 else . end) | implode else . end)
   | gsub("(?![ \\n\\t])[\\p{C}\\p{Z}]"; " ") | gsub(secrets; "***") | gsub(named; "***") | gsub("[\\w.+-]+@[\\w-]+\\.[\\w.-]+"; "<mail>")
@@ -25,7 +29,7 @@ def test_row($files; $path):
     | [$all[] | select(has("summary") | not)] as $rows | [$rows[] | select(.status != "pass")] as $bad
     | {total: ($rows | length), passed: (($rows | length) - ($bad | length)),
        whole: (([$all[] | select(has("summary")) | .summary.total] | last) == ($rows | length)),
-       bad: [$bad[:200][] | {id: (.id | tostring | clean(200)), status, reason: (.reason // "" | tostring | clean(1000))}]}
+       bad: [$bad[:200][] | {id: (.id | tostring | clean(200)), status: (.status | tostring | clean(40)), reason: (.reason // "" | tostring | clean(1000))}]}
       + if $bad == [] then {} else {san: ($files[$san] | text(4000) | clean(4000))} end)
     catch {unreadable: (tostring | clean(200))};
 def verdict_row($files; $path; $target):
@@ -33,7 +37,7 @@ def verdict_row($files; $path; $target):
   | ($files[$folder + "verdict"] | text(200) | [scan("\\S+")] | join(" "))
   | if . == "" then ($report[:400] | (capture("^(?:fuzz|sim): .*verdict: (?<word>.+)") | .word) // "") else . end
   | select(. != "" or ($target | test("_(fuzz|sim)$"))) | . as $word
-  | {verdict: ($word | none // "no verdict file" | clean(200)), stats: (($stats | fromjson? | objects) // null)}
+  | {verdict: ($word | none // "no verdict file" | clean(200)), stats: (($stats | clean(2000) | fromjson? | objects) // null)}
     + if $word == "pass" then {} else {report: ($report | clean(6000))} end;
 def results($mode; $found):
   files as $files | $found | split("\n")[] | select(. != "") | split("\t") as [$target, $path]
@@ -41,8 +45,8 @@ def results($mode; $found):
     else {target: $target, mode: $mode} + verdict_row($files; $path; $target) | out("verdicts") end;
 
 # The lines of Simple's fuzz.sh: TARGET, SEED, VERDICT and, when it says them, KIND and TRIES.
-def fuzzed: split("\n")[] | select(. != "") | split("\t") | {target: .[0], seed: (.[1] // ""), word: (.[2] // ""), kind: (.[3] // "" | none // "ordinary"),
-  tries: (.[4] // "")} | .before = ((.word | capture("^passed before \\(run (?<run>[1-9][0-9]*)\\)$") | .run | tonumber) // null);
+def fuzzed: split("\n")[] | select(. != "") | split("\t") | {target: .[0], seed: (.[1] // ""), word: (.[2] // ""), kind: (.[3] // "" | clean(40) | none // "ordinary"),
+  tries: (.[4] // "" | clean(40))} | .before = ((.word | capture("^passed before \\(run (?<run>[1-9][0-9]*)\\)$") | .run | tonumber) // null);
 def hex: "0123456789abcdef" as $digits | "_" + $digits[(. / 16 | floor):][:1] + $digits[(. % 16):][:1];
 def folder_name: [@uri | scan("%..|.") | if test("^[A-Za-z0-9]$") then . elif length == 3 then "_" + (.[1:] | ascii_downcase) else explode[0] | hex end] | add;
 def report_path($kept): "\($kept)/\(.target | folder_name)\(if .kind == "long" then "-long" else "" end)-seed-\(.seed)/report.txt";

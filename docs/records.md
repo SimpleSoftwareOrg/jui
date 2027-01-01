@@ -253,7 +253,7 @@ a component's edges from its `children` records only, never by reading ids out o
 drawing (a tab's title), its `children` records are the tree. An error about one edge (a dangling reference in strict mode, a
 child the container does not allow) has the location's path: `/components/0/tabs/1/child`.
 
-The catalog tables list each component type's Child-typed locations as data, written by `tools/catalog/gen.py` from the schema:
+The catalog tables list each component type's Child-typed locations as data, written by `tools/catalog/gen.sh` from the schema:
 property-relative pointer patterns with `*` for an array index (`tabs/*/child`), each with its kind and its top-level property's
 slot. The protocol matches every string inside a property's value against them; no code knows a component type.
 
@@ -270,7 +270,7 @@ holds, among its other records where `@accessibility` stands in the JSON. Their 
 | `live` | `records_accessibility_live` (250) | `@accessibility/live` | `number`: `records_live_off` (0), `records_live_polite` (1) or `records_live_assertive` (2) |
 | `hidden` | `records_accessibility_hidden` (251) | `@accessibility/hidden` | `boolean`, or `program` for a binding or a call |
 
-- **No collision.** A catalog slot is below 248: `tools/catalog/gen.py` refuses a property or argument list of more than 248
+- **No collision.** A catalog slot is below 248: `tools/catalog/gen.sh` refuses a property or argument list of more than 248
   entries, the protocol sends a table slot from 248 on as `RECORDS_NONE`, and a package layout has at most 7 slots. Keys 252–254
   stay reserved for later envelope attributes; 255 is `catalog_slot_none`. A reader tells an attribute by its `key` alone.
 - **Values.** A program is compiled like any dynamic property: its root op is `path` (a binding, relative inside a template
@@ -499,7 +499,7 @@ it is the position in the type's list. A function's slot is its position in the 
 An argument's JSON Schema `default` is kept as minified JSON in the strings, offset plus one in `ProtocolCatalog.defaults`, one
 entry per property row (0: none; the table is NULL when no argument has one). An object argument whose members declare defaults
 links them as member rows after all argument rows (`first`, `count` of its row; kind `any`); a default deeper than an argument's
-members stops `gen.py`. A `callAgentFunction` carries its arguments with these defaults applied (a2ui_protocol.md, Agent function
+members stops `gen.sh`. A `callAgentFunction` carries its arguments with these defaults applied (a2ui_protocol.md, Agent function
 calls: `args` with the schema's defaults applied): a missing argument with a default gets it, and an argument given as an object
 gets its missing members' defaults; an argument's own object default carries its members' defaults too.
 A component definition's `metadata` (`{"extensions": {...}}`, A2UI v1.0 catalog_definition.json) is kept the same way, minified
@@ -509,7 +509,7 @@ A component property that is an object, or an array whose `items` are objects, l
 and `allOf` resolved) as member rows after the type's own rows: `first`, `count` of the owning row, which carries
 `catalog_property_members`, and `catalog_property_closed` when the object schema has `additionalProperties` or
 `unevaluatedProperties` false. A member row has its name, kind, enumeration values and `catalog_property_required`, slot none.
-JUI checks one level: a member whose own object schema has a required member, is closed or has a bound stops `gen.py`.
+JUI checks one level: a member whose own object schema has a required member, is closed or has a bound stops `gen.sh`.
 The `minimum`, `maximum`, `exclusiveMinimum` and `exclusiveMaximum` of a property or member row (`$ref` and `allOf` resolved, the
 tightest kept) go to the sparse `ProtocolCatalog.bounds`, `CatalogBound {row, flags, minimum, maximum}` (`flags` of
 `catalog_bound_*`), `bound_count` rows in row order; NULL and 0 when no row has one. The protocol refuses with `VALIDATION_FAILED`
@@ -519,9 +519,9 @@ item that is not an object; bindings and calls in place of the object, or of an 
 is not kept.
 The enumeration values of a property are listed in schema order; in a catalog with a package layout that order numbers them
 (index plus one, [above](#values)).
-Slots are below 248, the first [reserved key](#accessibility-attributes). `tools/catalog/gen.py` writes
-the tables from a catalog's JSON Schema with the Python standard library only; `tools/catalog/tests/gen_test.sh` fails when
-the committed file is stale. `gen.py` loads a v1.0 catalog only if it keeps the
+Slots are below 248, the first [reserved key](#accessibility-attributes). `tools/catalog/gen.sh` writes
+the tables from a catalog's JSON Schema with jq (`gen.jq`); `tools/catalog/tests/gen_test.sh` fails when
+the committed file is stale. `gen.sh` loads a v1.0 catalog only if it keeps the
 catalog load rules of A2UI v1.0 (UAX #31 names for components, properties, functions, arguments and extension keys; metadata
 holding only `extensions`; `requiresUserActivation` only on `rendererOnly` functions; no `$ref` outside the file but to
 `common_types.json`), and leaves out the entries an `anyComponent` or `anyFunction` union does not list. In messages the
@@ -552,17 +552,17 @@ with the same codes ("Surface has no default catalogId" when there is none) at t
 (`/components/N/KEY`, plus `/args/ARG` for an argument of a call at the property's root). Without an a2ui checkout, `tools/catalog/tests/gen_test.sh` checks every
 `catalogs/*/catalog.json` against its table and `known.c` (the CI `gate` job); with one it checks `basic.c` too (the `conformance` job).
 The catalog lane may regenerate these generated tables (the `<name>.c` files and the `known.c` listing) in the same pull request
-that edits a schema, with `python3 -I tools/catalog/gen.py catalogs/<name>/catalog.json protocol/catalogs/<name>.c <name>
+that edits a schema, with `tools/catalog/gen.sh catalogs/<name>/catalog.json protocol/catalogs/<name>.c <name>
 <(tools/packages/catalog.sh json catalogs/<name>/catalog.json)`; the generator stays the protocol lane's, and a new catalog's
 library (`protocol/catalogs/BUCK`) and declaration (`catalogs.h`) are added by the protocol lane. `gen_test.sh` prints that command
-when a table is stale, and checks each package's slots against `packages/<name>/src/catalog.h` (`tools/catalog/tests/slots.py`).
-Table bytes (strings, names, types, properties, functions, locations, defaults, metadata, bounds, as `gen.py` prints them): basic 3,227,
+when a table is stale, and checks each package's slots against `packages/<name>/src/catalog.h`.
+Table bytes (strings, names, types, properties, functions, locations, defaults, metadata, bounds, as `gen.sh` prints them): basic 3,227,
 nav 1,391, overlay 1,373, table 1,136; on wasm32 the libraries own 3,485 (with the Basic extension listing), 1,514, 1,500 and 1,285
 bytes (`catalog_<name>_wasm32` in `budgets.json`).
 
 `protocol/catalogs/basic.c` is generated from `catalogs/basic/v1/catalog.json` of the A2UI repository (Copyright Google LLC,
 Apache License 2.0) at commit `1dec625a065ee1054d797fc96984462e84e77a51`, the commit of `conformance/a2ui.version`. It holds
-the names, kinds and enum values of that schema as data, not its text. `gen.py` adds JUI's Basic extensions from `tools/catalog/basic_extensions.json`
+the names, kinds and enum values of that schema as data, not its text. `gen.sh` adds JUI's Basic extensions from `tools/catalog/basic_extensions.json`
 (Text `juiVerbatim`, `juiTone` and `juiStrong`, TextField `readOnly` and `maxLength`, Button `juiShortcut`, `juiBusy`, `juiBusyOnPress` and `juiTone`, Icon `juiTone`, Column `juiRows`, List `juiSelection`, `juiSelectionMode` and `juiRows`,
 Column `juiShown`, [catalogs/basic.md](catalogs/basic.md)) after each type's own properties, so their slots follow the upstream ones; the hash
 stays the upstream file's. JUI's own functions come from `tools/catalog/basic_functions.json` the same way. Every name stands in `catalogs/names.tsv`:
@@ -570,7 +570,7 @@ stays the upstream file's. JUI's own functions come from `tools/catalog/basic_fu
 `juiShortcut` a DynamicString (the core evaluates it each frame), `juiSelection` a DataBinding only (the List writes the
 selection to that path, so a literal or a call is refused: the value kind `binding` takes nothing but a `path` program;
 a DataBinding as one branch of a union stays `dynamic_value`), `juiSelectionMode` the static enum `"single"` | `"multiple"`
-(default single; the core maps a literal enum value only). Strict mode accepts them on their own component type only. `gen.py`
+(default single; the core maps a literal enum value only). Strict mode accepts them on their own component type only. `gen.sh`
 also writes their names as JSON text, `protocol_catalog_basic_extensions`, which the capabilities advertise
 ([JUI extensions](#jui-extensions)).
 
