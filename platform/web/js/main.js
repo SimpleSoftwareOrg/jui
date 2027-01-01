@@ -1000,7 +1000,7 @@ export async function startJui(canvas, options = {}) {
   resize(width, height);
   if (inWorker) {
     const offscreen = canvas.transferControlToOffscreen();
-    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? nextFrame(() => render.postMessage(data), data.now) : data.id ? waiting[data.id - 1](data) : hostMessage(session, data));
+    render.onmessage = ({ data }) => (data.type === 'canvas' ? coverCanvas(session, render) : data.type === 'raf' ? nextFrame((stamp) => render.postMessage({ ...data, stamp: +stamp + performance.timeOrigin }), data.now) : data.id ? waiting[data.id - 1](data) : hostMessage(session, data));
     const ends = session.ends[1];
     render.postMessage({ type: 'start', canvas: offscreen, config, ...ends }, [offscreen, ...transferables(...Object.values(ends))]);
     resize = (w, h) => render.postMessage({ type: 'resize', width: w, height: h });

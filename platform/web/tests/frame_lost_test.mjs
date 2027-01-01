@@ -19,9 +19,12 @@ const virtual = {
   framesInSameRaf: 0,
   lastRafId: { worker: -1, page: -1 },
   currentRafId: 0,
+  stalled: null, // what the page has been sent while its thread is busy
   drawn: [],
   actions: [],
   frameClocks: [],
+  workerStart: 0, // a worker's clock begins with the worker, so much after the page's
+  wholeStamps: false, // Safari's page
   stampBehind: 0, // how long ago the browser began the frame it gives now
   coreMode: { againFrames: 0, draw: true, sendActionOnUp: false, sendActionOnDown: false, acceptLog: [] },
   memory: new WebAssembly.Memory({ initial: 2 }),
@@ -33,6 +36,7 @@ const virtual = {
     this.frameClocks = [];
     this.coreMode.acceptLog = [];
     this.framesInSameRaf = 0;
+    this.askedFirst = 0;
   },
 };
 
@@ -40,9 +44,10 @@ const flushMicrotasks = async () => {
   for (let index = 0; index < 8; index++) await Promise.resolve();
 };
 
+const workerStart = () => (virtual.actor === 'worker' ? virtual.workerStart : 0);
 const fakePerformance = {
-  timeOrigin: 1000,
-  now: () => virtual.now,
+  get timeOrigin() { return 1000 + workerStart(); },
+  now: () => virtual.now - workerStart(),
 };
 Object.defineProperty(globalThis, 'performance', { value: fakePerformance, configurable: true, writable: true });
 
@@ -64,7 +69,8 @@ globalThis.requestAnimationFrame = (callback) => {
     virtual.rafs[actor].push({ id, at: Infinity, actor, callback });
     return id;
   }
-  virtual.rafs[actor].push({ id, at: virtual.now + virtual.rafDelay[actor], actor, callback });
+  const delay = virtual.rafDelay[actor];
+  virtual.rafs[actor].push({ id, at: virtual.now + (delay.call ? delay() : delay), actor, callback });
   return id;
 };
 globalThis.cancelAnimationFrame = (id) => {
@@ -252,6 +258,7 @@ const fakeExports = {
     return count;
   },
   jui_web_frame() {
+    virtual.askedFirst += pagePostQueue.some(({ data }) => data.type === 'raf') ? 1 : 0;
     let flags = 0;
     if (virtual.coreMode.draw) {
       flags |= 1;
@@ -342,7 +349,8 @@ async function drainQueues() {
     if (!pagePostQueue.length) break;
     const item = pagePostQueue.shift();
     virtual.actor = item.actor;
-    if (item.to === 'page') {
+    if (item.to === 'page' && virtual.stalled) virtual.stalled.push(item);
+    else if (item.to === 'page') {
       const target = item.target ?? activeRenderWorker;
       target?.onmessage?.({ data: item.data });
     } else {
@@ -373,7 +381,8 @@ async function advanceTo(limit) {
     } else {
       virtual.rafs[next.item.actor] = virtual.rafs[next.item.actor].filter((entry) => entry.id !== next.item.id);
       virtual.currentRafId = next.item.id;
-      next.item.callback(virtual.now - virtual.stampBehind);
+      const began = virtual.now - workerStart() - virtual.stampBehind;
+      next.item.callback(virtual.wholeStamps && next.item.actor === 'page' ? Math.floor(began) : began);
       virtual.currentRafId = 0;
     }
     await drainQueues();
@@ -689,5 +698,167 @@ await clockChecks(mainSession);
 }
 
 mainSession.jui.stop();
+
+// 9. Safari: a worker's frames are a timer of 15 ms from its last one, of no screen; the page's come with the screen, stamped in whole ms. The worker
+// draws on the page's. A screen of 60 Hz, counted: what it never showed, where it showed the same twice, and how far two steps in a row differ.
+virtual.wholeStamps = true;
+virtual.workerStart = 7;
+const screen60 = 1000 / 59.94;
+globalThis.CSS = { supports: () => true };
+const appleSession = await startSession('worker');
+const safari = (pageFrame) => {
+  let last = -Infinity;
+  virtual.autoRaf = { worker: true, page: true };
+  virtual.rafDelay = {
+    worker: () => { last = Math.max(virtual.now, last + 15); return last - virtual.now; },
+    page: () => (Math.floor(virtual.now / pageFrame + 1e-6) + 1) * pageFrame - virtual.now,
+  };
+};
+const glide = async (frames, until, during) => {
+  virtual.resetLogs();
+  virtual.coreMode.againFrames = frames;
+  const from = await sendPointer(appleSession, pointerPhase.down);
+  await during?.(from);
+  await advanceTo(from + until);
+  assert.equal(virtual.coreMode.againFrames, 0, 'the glide came to its end');
+  return virtual.frameClocks.map(({ at, time }) => ({ at, time: time / 1000 }));
+};
+const onScreen = (pictures) => {
+  const shown = [];
+  for (let at = (Math.floor(pictures[0].at / screen60) + 1) * screen60; at <= pictures.at(-1).at + screen60 + 1e-3; at += screen60) shown.push(pictures.findLast((one) => one.at < at - 1e-6));
+  const steps = shown.slice(1).map((one, index) => one.time - shown[index].time);
+  return {
+    neverShown: pictures.filter((one) => !shown.includes(one)).length,
+    twice: steps.filter((step) => step === 0).length,
+    unlike: Math.max(...steps.slice(2).map((step, index) => Math.abs(step - steps[index + 1]))),
+  };
+};
+const restsNow = async (why) => {
+  const asked = virtual.rafAsked.page + virtual.rafAsked.worker;
+  const drawn = virtual.drawn.length;
+  await advanceTo(virtual.now + 5000);
+  assert.deepEqual([virtual.rafAsked.page + virtual.rafAsked.worker, virtual.drawn.length, pendingTimers().length], [asked, drawn, 0], why);
+};
+
+safari(screen60);
+const even = await glide(300, 5100);
+const seen = onScreen(even);
+console.log(`Safari, 60 Hz: ${even.length} pictures, ${JSON.stringify(seen)}`);
+assert.deepEqual([seen.neverShown, seen.twice], [0, 0], 'the screen shows each picture, and each once');
+assert.ok(virtual.askedFirst >= 300, 'the next frame is asked for before this one is drawn');
+assert.ok(even.every(({ at, time }) => at >= time && at - time < 1.5), 'the time of a picture is that of its frame, and never ahead of the clock');
+assert.ok(seen.unlike < 0.25, `two steps in a row differ by ${seen.unlike} ms of the time of the glide`);
+await restsNow('nothing moves: no thread asks for a frame, no timer waits');
+
+for (const rest of [1003, 1007, 1011, 1013, 1017]) {
+  await advanceTo(virtual.now + rest);
+  const [{ at, time }] = await glide(2, 100);
+  assert.ok(Math.abs(time - Math.floor(at)) < 0.01, 'after a rest the first stamp is taken as it is');
+}
+
+// 9b. Low Power Mode: the page's frames are half as many. The worker goes on by its own, as many as ever, and by the page's again once they are whole.
+safari(2 * screen60);
+const halved = await glide(120, 2400);
+const halfAt = halved[20].at;
+const own = halved.slice(20).filter(({ at }) => at < halfAt + 1200).length;
+assert.ok(own >= 72, `${own} pictures in 1,200 ms`);
+const closest = (pictures) => Math.min(...pictures.slice(1).map(({ at }, index) => at - pictures[index].at));
+assert.ok(closest(halved.slice(20)) > 14.9, 'frames of the page draw nothing between those of the worker');
+await restsNow('at rest in Low Power Mode too');
+const stays = await glide(20, 400);
+assert.ok(stays.at(-1).at - stays[0].at <= 20 * 16, 'the next glide begins with what the last one learned');
+// The page is whole for ten frames and misses one, again and again: that is no reason to go back.
+safari(screen60);
+const missing = (every) => {
+  const regular = virtual.rafDelay.page;
+  virtual.rafDelay.page = () => {
+    const delay = regular();
+    return Math.round((virtual.now + delay) / screen60) % every ? delay : delay + screen60;
+  };
+};
+missing(11);
+const torn = await glide(120, 2400);
+assert.ok(torn.at(-1).at - torn[0].at <= 120 * 15.1, 'ten whole frames are not enough');
+// Every second frame is missed, from the step after the change on: it does not go back and forth.
+await restsNow('at rest before frames that alternate');
+for (let first = 9; first < 15; first++) {
+  safari(screen60);
+  await glide(40, 1000);
+  const regular = virtual.rafDelay.page;
+  let asked = 0;
+  virtual.rafDelay.page = () => regular() + (asked++ < first || (asked - first) % 2 === 0 ? screen60 : 0);
+  const pictures = (await glide(80, 2900)).slice(30);
+  const own = pictures.slice(1).filter(({ at }, i) => at - pictures[i].at < 15.5).length;
+  assert.ok(own < 4 || own > 45, [own, first].join(' pictures by frames of its own, long steps of the page: '));
+}
+// The worker's own frames fail too: the page's draw.
+safari(2 * screen60);
+virtual.dropRaf.worker = () => true;
+const byHalf = await glide(10, 1000);
+assert.ok(byHalf.at(-1).at - byHalf[0].at <= 10 * 4.1 * screen60, 'a worker without frames of its own draws on those of the page');
+virtual.dropRaf.worker = () => false;
+await restsNow('at rest after lost frames');
+safari(screen60);
+const whole = onScreen((await glide(120, 2100)).slice(20));
+assert.deepEqual([whole.neverShown, whole.twice], [0, 0], 'the page has its frames again');
+
+// A frame missed now and then is none of half the speed.
+missing(5);
+const some = onScreen(await glide(120, 2800));
+assert.equal(some.neverShown, 0, 'the worker stays with the frames of the page');
+safari(screen60);
+
+// 9c. A page busy for 100 ms is not one of half the frames, and does not hold the drawing up for longer than a lost frame.
+const stall = async (from, length) => {
+  await advanceTo(from);
+  virtual.stalled = [];
+  virtual.autoRaf.page = false;
+  const waiting = virtual.rafs.page.splice(0);
+  await advanceTo(from + length);
+  pagePostQueue.push(...virtual.stalled);
+  virtual.stalled = null;
+  virtual.autoRaf.page = true;
+  waiting.forEach((one) => { one.at = virtual.now; });
+  virtual.rafs.page.push(...waiting);
+};
+const busy = await glide(150, 2700, async (from) => {
+  for (const at of [400, 700, 1000]) await stall(from + at, 100);
+});
+const gaps = busy.slice(1).map(({ at }, index) => at - busy[index].at);
+assert.ok(Math.max(...gaps) <= owedAfter + 15, `${Math.max(...gaps)} ms without a picture`);
+const between = busy.filter(({ at }) => at > busy[0].at + 1150);
+const after100 = onScreen(between);
+assert.deepEqual([after100.neverShown, after100.twice], [0, 0], 'after a busy page its frames are the worker\'s again at once');
+await restsNow('at rest after a busy page');
+
+// 9d. The page's thread stands still for good: the worker draws by its own frames.
+const alone = await glide(60, 1100, async (from) => { await stall(from + 200, 800); });
+assert.ok(alone.filter(({ at }) => at > alone[0].at + 300 && at < alone[0].at + 800).length >= 30, 'the drawing goes on without the page');
+
+// A page that gives a frame every 50 ms only: the worker goes by its own.
+await restsNow('at rest after a page that stood still');
+safari(3 * screen60);
+const slowPage = await glide(120, 2400);
+assert.ok(slowPage.at(-1).at - slowPage[40].at <= 80 * 15.1, 'a slow page does not hold the drawing up');
+
+// 9e. Neither thread is given a frame by the browser: the page answers after its 40 ms all the same.
+await restsNow('at rest after a slow page');
+safari(screen60);
+await glide(30, 1000);
+// A lost device changes nothing of that.
+virtual.actor = 'worker';
+virtual.loseDevice();
+await advanceTo(virtual.now + 50);
+const pictures = await glide(60, 1100);
+const anew = onScreen(pictures);
+assert.deepEqual([anew.neverShown, anew.twice], [0, 0], 'on a new device too the worker draws on the frames of the page');
+assert.ok(pictures.some(({ at, time }) => at - time > 0.3), 'and with their stamps');
+await restsNow('at rest on a new device');
+virtual.rafs = { worker: [], page: [] };
+virtual.autoRaf = { worker: false, page: false };
+const lost = await glide(3, 400);
+assert.ok(lost.length === 4 && lost[3].at - lost[0].at <= 3 * owedAfter, `${lost.map(({ at }) => at)}`);
+
+appleSession.jui.stop();
 console.log('ok   frame_lost_test');
 process.exit(0);
