@@ -323,7 +323,44 @@ static void a_bounce_caught_at_scale_1_goes_on_by_whole_pixels(ctest_t *test) {
     }
 }
 
-CTEST_SUITE("smooth_bounce", { "a_press_beside_the_list_leaves_its_bounce_as_it_is", a_press_beside_the_list_leaves_its_bounce_as_it_is },
+static uint64_t gone_to_the_bottom(void) {
+    smooth_page(scale_three);
+    smooth_rows(first_id, 20);
+    uint64_t now = smooth_show(start_time + frame_us);
+    for (uint32_t i = 0; i < 20; i++) {
+        kit_scroll(&smooth_engine, 500, 900, 900);
+        now = smooth_show(now);
+    }
+    return now;
+}
+
+static void the_bottom_bounces_by_single_pixels_as_the_top_does(ctest_t *test) {
+    uint64_t now = gone_to_the_bottom();
+    uint32_t bottom = smooth_engine.frame.scrolls[0].offset;
+    int32_t from = 2000;
+    smooth_touch(records_pointer_down, from * jui_pointer_unit, now);
+    smooth_touch(records_pointer_move, (from - 60) * jui_pointer_unit, now);
+    now = smooth_show(now);
+    double past = drawn_past();
+    double card = smooth_card(0.0, false);
+    CHECK(test, past > 0.0);
+    for (int32_t i = 1; i <= pull_moves; i++) {
+        smooth_touch(records_pointer_move, (from - 60 - i) * jui_pointer_unit, now);
+        now = smooth_show(now);
+        double step = drawn_past() - past;
+        CHECK(test, (step == 0.0 || step == 1.0) && smooth_card(card - step, true) == card - step);
+        past += step;
+        card -= step;
+    }
+    smooth_touch(records_pointer_up, (from - 60 - pull_moves) * jui_pointer_unit, now + 200 * 1000);
+    for (uint32_t i = 0; i < longest && smooth_engine.drag.springing; i++) {
+        now = smooth_show(now);
+    }
+    CHECK(test, drawn_past() == 0.0 && smooth_engine.frame.scrolls[0].offset == bottom);
+}
+
+CTEST_SUITE("smooth_bounce", { "the_bottom_bounces_by_single_pixels_as_the_top_does", the_bottom_bounces_by_single_pixels_as_the_top_does },
+            { "a_press_beside_the_list_leaves_its_bounce_as_it_is", a_press_beside_the_list_leaves_its_bounce_as_it_is },
             { "a_bounce_caught_at_scale_1_goes_on_by_whole_pixels", a_bounce_caught_at_scale_1_goes_on_by_whole_pixels },
             { "a_bounce_goes_as_high_and_as_fast_as_that_of_a_page", a_bounce_goes_as_high_and_as_fast_as_that_of_a_page },
             { "a_bounce_that_hits_the_stop_turns_in_the_next_frame", a_bounce_that_hits_the_stop_turns_in_the_next_frame },
