@@ -352,6 +352,7 @@ typedef struct {
     uint32_t compose_start;
     uint32_t compose_end;
     JuiRect caret;
+    SdkPoint caret_inside;
     uint32_t flags;
 } JuiEditState;
 

@@ -68,6 +68,32 @@ static uint32_t height(void) {
     return sdk_height(engine.frame.size[kit_node_of(&engine, slot_note)]);
 }
 
+static JuiEditState after(uint32_t key, uint32_t modifiers) {
+    JuiEditState state = {0};
+    (void)pressed(key, modifiers);
+    (void)jui_frame_edit_state(&engine, &state);
+    return state;
+}
+
+static void the_edit_state_tells_how_far_the_caret_is_from_the_start(ctest_t *test) {
+    field("longText", lines);
+    JuiEditState last = after(key_end, control);
+    CHECK_EQ_U64(test, sdk_top(last.caret_inside), 2 * sdk_height(last.caret.size));
+    JuiEditState first = after(key_home, 0);
+    CHECK_EQ_U64(test, sdk_left(first.caret_inside), 0);
+    CHECK_EQ_U64(test, sdk_left(last.caret_inside), sdk_left(last.caret.point) - sdk_left(first.caret.point));
+}
+
+static void text_that_has_slid_counts_from_where_it_starts(ctest_t *test) {
+    field("shortText", "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen");
+    JuiEditState first = after(key_home, 0);
+    CHECK_EQ_U64(test, first.caret_inside, 0);
+    JuiEditState last = after(key_end, 0);
+    uint32_t slid = engine.frame.text_shift;
+    CHECK(test, slid > 0);
+    CHECK_EQ_U64(test, sdk_left(last.caret_inside), slid + sdk_left(last.caret.point) - sdk_left(first.caret.point));
+}
+
 static void enter_starts_a_line_in_long_text(ctest_t *test) {
     field("longText", "one");
     uint32_t before = height();
@@ -209,6 +235,8 @@ static void a_page_that_fits_tells_of_every_scroll_key(ctest_t *test) {
 }
 
 CTEST_SUITE("editor_lines",
+            { "the_edit_state_tells_how_far_the_caret_is_from_the_start", the_edit_state_tells_how_far_the_caret_is_from_the_start },
+            { "text_that_has_slid_counts_from_where_it_starts", text_that_has_slid_counts_from_where_it_starts },
             { "enter_starts_a_line_in_long_text", enter_starts_a_line_in_long_text },
             { "enter_takes_the_place_of_the_selection", enter_takes_the_place_of_the_selection },
             { "a_held_enter_repeats", a_held_enter_repeats },

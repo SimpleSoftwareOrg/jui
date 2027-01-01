@@ -167,6 +167,7 @@ node --experimental-websocket "$here/clipboard_selection_test.mjs" "$stage" "$ca
 node --experimental-websocket "$here/touch_field_test.mjs" "$stage" "$cache/chrome-profile-touch-field" "$icd"
 node --experimental-websocket "$here/out_of_view_test.mjs" "$root" "$stage" "$cache/chrome-profile-out-of-view" "$icd"
 node --experimental-websocket "$here/long_press_test.mjs" "$stage" "$cache/chrome-profile-long-press" "$icd"
+node --experimental-websocket "$here/field_word_test.mjs" "$stage" "$cache/chrome-profile-field-word" "$icd"
 node --experimental-websocket "$here/bar_finger_test.mjs" "$stage" "$cache/chrome-profile-bar-finger" "$icd"
 node --experimental-websocket "$here/password_test.mjs" "$stage" "$cache/chrome-profile-password" "$icd"
 node --experimental-websocket "$here/tab_password_test.mjs" "$stage" "$cache/chrome-profile-tab-password" "$icd"

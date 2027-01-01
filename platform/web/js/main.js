@@ -326,6 +326,7 @@ function createInput(canvas, send, { page, tabGoesRound }) {
     return waitingText(textInput, element, batch, add, life);
   });
   editor.tabRound = tabGoesRound;
+  textInput.then(() => editor.place?.());
   listen(canvas);
   canvas.addEventListener('mousedown', (event) => {
     event.preventDefault();
@@ -356,9 +357,10 @@ function createInput(canvas, send, { page, tabGoesRound }) {
       state.seen = seen;
       if (seen < editor.tabbed) return;
       editor.waitsUntil = 0;
-      editor.place = () => placeEditor(editor, getBox(), dpr(), x, y, width, height);
-      if (follow(canvas, editor, edit)) editor.place();
+      editor.place = () => placeEditor(editor, getBox(), dpr(), x, y, width, height, edit);
+      const followed = follow(canvas, editor, edit);
       if (edit.text !== undefined) editor.textHelper.showEdit(edit, seen);
+      if (followed) editor.place(); // the text is there: it can be scrolled to its line
     },
     sendRoute: (text) => add(() => batch.route(clock(), text)),
     stopInput: () => { life.abort(); editor.removeInput(); },
@@ -422,13 +424,24 @@ function createEditor(canvas, listen) {
   return editor;
 }
 
-function placeEditor({ element, isEditing, finger, fieldRect: over }, box, scale, x, y, width, height) {
+// The textarea's fonts are made by the renderer, and only for a page on which a finger edits a field.
+function wantFaces(editor) {
+  if (!editor.finger || !editor.textHelper.layText) return;
+  editor.askFaces?.();
+  editor.askFaces = null;
+}
+
+function placeEditor(editor, box, scale, x, y, width, height, edit) {
+  const { element, isEditing, finger, fieldRect: over, textHelper } = editor;
   const high = Math.max(1, height / scale);
   const lowest = Math.max(0, box.height - high);
   const field = (finger ?? matchMedia('(pointer:coarse)').matches) && isEditing && y / scale <= lowest && over;
-  Object.assign(element.style, { left: `${box.left + (field ? field[0] : x) / scale}px`, top: `${box.top + Math.min(y / scale, lowest)}px`,
-    width: `${Math.max(1, (field ? field[2] : width) / scale)}px`, height: `${high}px`, pointerEvents: field ? 'auto' : 'none',
-    zIndex: field ? '1' : '-1' });
+  const wide = Math.max(1, (field ? field[2] : width) / scale);
+  const styles = { left: `${box.left + (field ? field[0] : x) / scale}px`, top: `${box.top + Math.min(y / scale, lowest)}px`,
+    width: `${wide}px`, height: `${high}px`, pointerEvents: field ? 'auto' : 'none', zIndex: field ? '1' : '-1' };
+  Object.assign(element.style, styles, textHelper.layText?.(editor, field ? (x - field[0]) / scale : null, wide, high, edit));
+  textHelper.showLine?.();
+  if (field) wantFaces(editor);
 }
 
 function listenPointer(target, input, canvas) {
@@ -463,7 +476,8 @@ function listenPointer(target, input, canvas) {
     resetBox();
     send(pointerPhase.down, event);
     const finger = input.editor.finger = event.pointerType !== 'mouse';
-    const [times, phase] = finger && target !== canvas && event.offsetX < target.offsetWidth - barReach ? [yieldTimes, pointerPhase.cancel] : [holdTimes, pointerPhase.move];
+    if (target !== canvas) wantFaces(input.editor);
+    const [times, phase] = finger && target !== canvas && event.clientX < target.getBoundingClientRect().right - barReach ? [yieldTimes, pointerPhase.cancel] : [holdTimes, pointerPhase.move];
     times.forEach((wait) => setTimeout(stillDown, wait + event.timeStamp - performance.now(), event, wait + event.timeStamp, graceTries, phase));
   });
   target.addEventListener('pointerup', (event) => { mark(event); send(pointerPhase.up, event); });
@@ -840,6 +854,7 @@ const bringLate = (session, name) => bring(name, (error) => session.hostListener
 function hostMessage(session, data) {
   const { ownCanvas: canvas, ownInput: input, hostListener: listener } = session;
   const { type } = data;
+  if (type === 'faces') return input.editor.showFaces(data.faces);
   if (data.changed) input.setSelection();
   if (type === 'ime') input.imeArea(data.x, data.y, data.width, data.height, data.edit, data.seen);
   else if (type === 'selection') input.setSelection(data.text);
@@ -897,11 +912,11 @@ function nextFrame(call, now) {
 }
 
 async function startOnMainThread(session, canvas) {
-  const { startRender, uploadReplay } = await import('./render_host.js');
+  const { startRender, uploadReplay, sendFaces } = await import('./render_host.js');
   const { inputIn, recordsIn, actionsOut } = session.ends;
   const state = await startRender({ canvas, config: session.ownConfig, records: recordsIn, input: inputIn, actions: actionsOut },
     (data) => hostMessage(session, data), nextFrame);
-  return Object.assign(state, { uploadReplayFn: uploadReplay });
+  return Object.assign(state, { uploadReplayFn: uploadReplay, sendFacesFn: sendFaces });
 }
 
 // The canvas is measured in device pixels, so it follows its CSS box and the device pixel ratio. A change of the ratio alone (a window
@@ -1000,6 +1015,9 @@ export async function startJui(canvas, options = {}) {
   session.a11yMirror = waitingA11y(() => bringLate(session, 'a11y.js'), canvas, session.ownInput.sendA11y, session.ownInput.editor, session.ownInput.sendSetValue, session.ownInput.listenHostKeys, session.ownInput.box,
     () => listener('render', { type: 'a11y', nodes: [] }));
   session.ownInput.editor.sync = (wait) => session.a11yMirror.setMoving(session.ownInput.fingers.size > 0 || !!(session.ownInput.editor.word & 256), wait);
+  // Without a worker the page makes them itself: after the field's first frame.
+  session.ownInput.editor.askFaces = () => (inWorker ? render.postMessage({ type: 'faces' })
+    : mainState.then((state) => requestAnimationFrame(() => setTimeout(state.sendFacesFn, 0, state))));
   session.a11yMirror.applyScale(dpr());
   const preferences = watchPreferences(session.ownInput.sendPreferences, life, config.scheme);
   const observer = watchSize(canvas, session, resize);

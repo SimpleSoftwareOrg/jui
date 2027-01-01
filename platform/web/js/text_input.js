@@ -4,6 +4,8 @@ import { bytesBefore, clock, committed, keyCode, keyPhase, longestText, textPhas
 // the first picture; `last` is what the core said of the field before the file was there.
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
+const letterSize = 16;
+const linesEdit = 128;
 
 function regionOf(text, word, start, end) {
   for (let at = Math.max(0, end - word.length); word && at <= start; at++) if (text.startsWith(word, at)) return [at, at + word.length];
@@ -28,6 +30,8 @@ function changedRegion(before, value, start = Math.min(before.length, value.leng
 // The same, or the selection, where the text around it stayed.
 const difference = (before, value, start, end) => (keeps(before, value, start, end) ? [start, end] : changedRegion(before, value));
 
+let facesMade = 0;
+
 // The textarea leads (#1199): what the keyboard left in it stays there, and the core gets the piece that differs. Until the core has seen the
 // last of those records (`asked`), its answers are older than the textarea and only place it. An obscured field's textarea is emptied.
 // `mirror`, `start` and `end` are the text and the selection that the core was told last, or told the page last.
@@ -37,6 +41,10 @@ export function createTextInput(textarea, batch, add, life, last) {
   // changes, `base` is null.
   let part;
   const masked = textarea.type === 'password';
+  const line = { down: 0, key: 0 };
+  const families = [];
+  // On iOS a textarea breaks lines at each of the blanks at their end.
+  textarea.style.cssText += 'font-family:sans-serif;transform-origin:0 0;box-sizing:border-box;font-variant-ligatures:none;text-rendering:geometricPrecision;line-break:auto;-webkit-text-size-adjust:100%';
   const tell = (write) => { add(write); state.asked = batch.sequence; };
   const text = (phase, start, end, string = '') => tell(() => batch.text(clock(), phase, start, end, string));
   const commit = (string) => { if (string) tell(() => committed(batch, clock(), string.slice(0, longestText))); };
@@ -44,7 +52,7 @@ export function createTextInput(textarea, batch, add, life, last) {
   const at = (units) => bytesBefore(state.mirror, units);
   const write = (value, start, end) => {
     state.writing = true;
-    if (textarea.value !== value) textarea.value = value;
+    if (textarea.value !== value) [textarea.value, line.moved] = [value, line.down];
     if (textarea.selectionStart !== start || textarea.selectionEnd !== end) textarea.setSelectionRange(start, end);
     state.writing = false;
   };
@@ -56,6 +64,7 @@ export function createTextInput(textarea, batch, add, life, last) {
   // The browser tells of a new selection only later (`selectionchange`): one that is there already goes to the core first, or this answer would
   // put the old one over it, and the next key would change what the person did not choose (#1394).
   const show = (edit, seen) => {
+    state.answered = seen;
     if (!busy()) select();
     if (seen < state.asked || busy()) return;
     const bytes = encoder.encode(edit.text);
@@ -65,6 +74,46 @@ export function createTextInput(textarea, batch, add, life, last) {
     if (part) Object.assign(part, { before: edit.text, caret: [start, end] });
     write(edit.text, start, end);
   };
+
+  const showFaces = (editor, faces) => {
+    for (const bytes of faces) {
+      const face = new FontFace(`jui${facesMade++}`, bytes);
+      families.push(face.family);
+      document.fonts.add(face);
+      life.signal.addEventListener('abort', () => document.fonts.delete(face));
+    }
+    textarea.style.fontFamily = [...families, 'sans-serif'].join();
+    editor.place();
+  };
+
+  // Under a finger the browser looks for the word in the textarea (#290), so its letters lie under the drawn ones: the same fonts, and the text
+  // begins and wraps where the core's does (`inside`: how far the caret is from there, and the size of the letters, in CSS pixels). The letters
+  // stay 16 px and the textarea is made smaller as a whole, because iOS zooms the page in on smaller ones and asks for the font size alone.
+  // `caret`: how far it is from the field's left side, or null when no finger edits.
+  const layText = (editor, caret, wide, high, { flags, inside: [across, down, size] = [] }) => {
+    editor.showFaces ??= (faces) => showFaces(editor, faces);
+    const field = caret !== null;
+    const zoom = field ? size / letterSize : 1;
+    const begin = field ? `${(caret - across) / zoom}px` : '0px';
+    const wraps = !field || flags & linesEdit;
+    const height = `${high / zoom}px`;
+    const width = `${wide / zoom}px`;
+    line.down = field ? down / zoom : 0;
+    line.next = line.down && [line.down, zoom, width, begin, families].join();
+    return { transform: `scale(${zoom})`, width, height, lineHeight: height, whiteSpace: wraps ? 'pre-wrap' : 'pre', textIndent: wraps ? '0px' : begin, padding: wraps ? `0px ${begin}` : '0px' };
+  };
+
+  // To scroll makes the browser lay out the page at once: only when the line or the wrap is another, or when the browser has scrolled by itself,
+  // as it does for a letter that does not fit and for a handle that is pulled.
+  const showLine = () => {
+    if (line.key === line.next && !line.moved) return;
+    textarea.scrollTo(0, line.down);
+    Object.assign(line, { key: line.next, moved: false });
+  };
+  if (!masked) textarea.addEventListener('scroll', () => {
+    line.moved = Math.abs(textarea.scrollTop - line.down) + textarea.scrollLeft >= 1;
+    if (state.answered >= state.asked) showLine();
+  });
 
   const select = () => {
     const { selectionStart, selectionEnd, selectionDirection } = textarea;
@@ -161,5 +210,5 @@ export function createTextInput(textarea, batch, add, life, last) {
   // What the element got before this file came was never read: it goes, and the field's text takes its place.
   write('', 0, 0);
   if (last) show(...last);
-  return { showEdit: show, forgetEdit: forget, composing: () => part, mirrors: () => state.mirrored && !part };
+  return { showEdit: show, ...(masked ? {} : { layText, showLine }), forgetEdit: forget, composing: () => part, mirrors: () => state.mirrored && !part };
 }

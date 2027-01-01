@@ -264,10 +264,18 @@ static JuiRect seen_part(JuiRect rect, JuiShift shift, SdkSize room) {
     return seen;
 }
 
-static JuiRect state_caret(const JuiEngine *engine, uint32_t node, bool keys) {
+static SdkPoint caret_inside(const JuiFrame *frame, uint32_t slot) {
+    uint32_t shift = edit_shift(frame->editor_node, slot, frame->editor_style);
+    SdkPoint caret = frame->caret_rect.point;
+    return sdk_point(sdk_left(caret) + shift - sdk_left(frame->editor_point), sdk_top(caret) - sdk_top(frame->editor_point));
+}
+
+static void tell_caret(const JuiEngine *engine, JuiEditState *state, bool keys) {
     const JuiFrame *frame = &engine->frame;
+    uint32_t node = frame->editor_node;
     JuiRect whole = {frame->point[node], frame->size[node]};
-    return keys ? seen_part(whole, jui_frame_content_shift(frame, node), engine->viewport) : shown_rect(frame, node, frame->caret_rect);
+    state->caret = keys ? seen_part(whole, jui_frame_content_shift(frame, node), engine->viewport) : shown_rect(frame, node, frame->caret_rect);
+    state->caret_inside = keys ? 0 : caret_inside(frame, engine->focus.slot);
 }
 
 bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state) {
@@ -287,7 +295,7 @@ bool jui_frame_edit_state(JuiEngine *engine, JuiEditState *state) {
     state->selection_end = jui_bytes_point_at(text, focus->caret);
     state->compose_start = jui_bytes_point_at(text, focus->compose_start);
     state->compose_end = jui_bytes_point_at(text, focus->compose_end);
-    state->caret = state_caret(engine, node, keys);
+    tell_caret(engine, state, keys);
     return true;
 }
 
