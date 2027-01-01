@@ -196,9 +196,9 @@ begin() { # closing.sh runs beside this test, and its gate_job.sh has begun
 begin
 exec {writes}>&- # now only closing.sh and what it started can write into "alive"
 kill -TERM $!
+timeout 60 cat <&"$alive" || fail "a part goes on after closing.sh was ended by hand"
 ! wait $! || fail "ended by hand, it is green"
 tail -n 1 "$work/first" | grep -q '^CHECKS RED: closing.sh was ended before its parts: .*gate' || fail "ended by hand, it does not say so"
-timeout 60 cat <&"$alive" || fail "a part goes on after closing.sh was ended by hand"
 begin
 old="$(cat "$work/pid")"
 kill -KILL $!

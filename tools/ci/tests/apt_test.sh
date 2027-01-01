@@ -28,7 +28,7 @@ cat > "$work/timeout" <<'STUB'
 echo "timeout $1 $2 $3 $(basename "$6")" >> "$WORK/calls"
 shift 3
 over=0
-trap 'over=1; kill -TERM -- "-$!"' USR1
+trap 'over=1; [[ "$!" -le 1 ]] || kill -TERM -- "-$!"' USR1
 set -m
 "$@" <&0 &
 wait "$!"

@@ -47,6 +47,7 @@ printf '#!/bin/sh\n[ "$2" != "s/^0:://p" ] || { echo "/../../..$SAID"; exit; }\n
 # what `pass` says; when nothing at all happens for two minutes, the time of the step is over. A result that is there goes into $SAID/ended.
 cat > "$work/watch.c" <<'S'
 #define _POSIX_C_SOURCE 200809L
+#include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
@@ -72,7 +73,10 @@ __attribute__((constructor)) static void make_clock(int count, char **words) {
   moved_fd = make_fifo(words[3], "moved");
 }
 int __wrap_clock_gettime(clockid_t which, struct timespec *stamp) {
-  (void)which;
+  if (which != CLOCK_MONOTONIC) {
+    fprintf(stderr, "beside_test: keep.c takes another clock than the one of the time that passes\n");
+    _exit(1);
+  }
   if (++looks > 100000) {
     fprintf(stderr, "beside_test: keep.c looks at the clock again and again\n");
     _exit(1);
@@ -154,6 +158,11 @@ int __wrap_kill(pid_t pid, int sig) {
       close(out);
     }
   }
+  if (pid <= 1) {
+    fprintf(stderr, "beside_test: keep.c would send a signal to %ld, which is not one process\n", (long)pid);
+    errno = EPERM;
+    return -1;
+  }
   return __real_kill(pid, sig);
 }
 S
@@ -205,11 +214,16 @@ judge() { # judge CODE LAST [WORD...]: self_test.sh ends with CODE and the last 
 }
 every() { [ "$(cut -d ' ' -f 1 "$SAID/played" | sort)" = "$(printf '%s\n' "${steps[@]}" | sort)" ] || fail "not every step is played once: $(tr '\n' ',' < "$SAID/played")"; }
 says() { grep -qxF -e "$1" "$work/told" || fail "it does not say \"$1\""; }
+of() { sed 's/^.*) //' "/proc/$2/stat" | cut -d ' ' -f "$1"; } # of 2 PROCESS: its parent, of 3 PROCESS: its group
+TEST_GROUP="$(of 3 "$$")"
+export TEST_GROUP
+spared=" $TEST_GROUP " # this test, its group and all that it runs under: no fault of beside.sh may end these
+for ((above = $$; above > 1; above = $(of 2 "$above"))); do spared+="$above "; done
 gone() { # gone FILE [SECONDS]: the processes whose numbers stand in FILE have ended, or do so within SECONDS
-  local left
+  local left pid
   mapfile -t left < <("$work/ends" "${2:-0}" < "$1" || echo unknown)
   [ "${#left[@]}" != 0 ] || return 0
-  kill -KILL "${left[@]}" || true
+  for pid in "${left[@]}"; do [[ ! "$pid" =~ ^[0-9]+$ || "$pid" -le 1 || "$spared" == *" $pid "* ]] || kill -KILL "$pid" || true; done
   fail "processes are left: ${left[*]}"
 }
 opened() { # opened NAME: $SAID/NAME is a new FIFO that this test holds open: who writes into it goes on, who reads from it waits
@@ -272,9 +286,12 @@ done
 echo 'exit 254' > "$SAID/two" # as bash does when it cannot start a process
 judge 1 "self_test: RED: two"
 grep -q '^---- two: exit 254 after [0-9]* s: .*can start no process' "$work/told" || fail "a process that could not be started is told as something else"
-# who plays the steps is killed: what has no result is red
-of() { sed 's/^.*) //' "/proc/$2/stat" | cut -d ' ' -f "$1"; } # of 2 PROCESS: its parent, of 3 PROCESS: its group
-{ declare -f of; echo 'kill -KILL -- "-$(of 3 "$(of 2 "$PPID")")"; cat <> "$SAID/never"'; } > "$SAID/two"
+# who plays the steps is killed, by the number of their group, which must be one of their own: what has no result is red
+apart() { [[ "$1" =~ ^[0-9]+$ && "$1" -gt 1 && "$1" != "$TEST_GROUP" ]]; } # apart GROUP
+{ declare -f of; echo 'of 3 "$(of 2 "$PPID")" > "$SAID/group"'; } > "$SAID/two"
+judge 0 "self_test: ok: 8 steps"
+apart "$(cat "$SAID/group")" || fail "the steps do not run in a group of their own, but in $(cat "$SAID/group")"
+{ declare -f of apart; echo 'group="$(of 3 "$(of 2 "$PPID")")"; apart "$group"; kill -KILL -- "-$group"; cat <> "$SAID/never"'; } > "$SAID/two"
 SELF_TEST_BESIDE=1 judge 1 "self_test: RED: two, three, four, six, seven, eight"
 says "---- three: it was not played to its end; all that it said:"
 # and a result that was cut off while it was written is none

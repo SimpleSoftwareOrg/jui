@@ -11,6 +11,7 @@
 // PART (toast, glide, rest, actions, reading) runs that one alone. The device counts the frames itself (SurfaceFlinger), so 1 and 2 also judge an app that writes nothing. One line for each check. Exit 0:
 // every check holds.
 import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { dirname, join } from 'node:path';
 import { setImmediate as turn, setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -35,24 +36,37 @@ function check(name, holds, detail) {
   if (!holds) failures++;
 }
 
-const adb = (...words) => execFileSync('adb', words, { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }).replaceAll('\r', '');
+// Every call of adb ends, with its answer or after two minutes with a line.
+function adb(...words) {
+  try {
+    return execFileSync('adb', words, { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'], timeout: 120000 }).replaceAll('\r', '');
+  } catch (error) {
+    if (error.code === 'ETIMEDOUT') check(`no answer in 120 s from adb ${words.join(' ')}`, false);
+    throw error;
+  }
+}
 const shell = (line) => adb('shell', line);
 const upMs = () => Number(shell('cat /proc/uptime').split(' ')[0]) * 1000;
 
-// Asks at most `tries` times; each question reads the tree, which comes only when the screen has rested for a second.
-async function until(what, tries) {
-  for (let left = tries; left > 0; left--) {
-    if (what()) return true;
-    await turn();
+// The device asks itself for the tree until it shows TEXT, and not BUT, for so many seconds in all; a dump that fails is no answer. A last
+// question comes when they are over.
+function until(text, seconds, but) {
+  const has = (each) => `grep -qE " text=\\"[^\\"]*${each}[^>]* package=\\"dev.jui.gallery\\"" ${dumped}`;
+  try {
+    shell(`timeout ${seconds} sh -c 'until ${dump}; ${has(text)}${but ? ` && ! ${has(but)}` : ''}; do :; done'`);
+    return true;
+  } catch {
+    return shows(text) && !(but && shows(but));
   }
-  return false;
 }
+
+const dumped = '/sdcard/jui-tree.xml';
+const dump = `rm -f ${dumped}; uiautomator dump ${dumped} > /dev/null 2>&1`;
 
 // The nodes of the app as an accessibility service sees them: [text, top], or none while the dump fails.
 function tree() {
   try {
-    shell('uiautomator dump /sdcard/jui-tree.xml');
-    return [...shell('cat /sdcard/jui-tree.xml').matchAll(/ text="([^"]*)"[^>]* package="dev\.jui\.gallery"[^>]* bounds="\[-?\d+,(-?\d+)\]/g)]
+    return [...shell(`${dump}; cat ${dumped}`).matchAll(/ text="([^"]*)"[^>]* package="dev\.jui\.gallery"[^>]* bounds="\[-?\d+,(-?\d+)\]/g)]
       .map(([, text, top]) => [text, Number(top)]);
   } catch {
     return [];
@@ -79,7 +93,7 @@ async function open(screen, text) {
   shell(`setprop debug.jui.screen ${screen}`);
   adb('logcat', '-c');
   shell(`am start -W -n ${app}/android.app.NativeActivity`);
-  return until(() => shows(text), 30);
+  return until(text, 60);
 }
 
 function ask(...asked) {
@@ -177,6 +191,14 @@ async function rested() {
 
 const presses = () => agentLog.split('"sourceComponentId":"button_primary"').length - 1;
 
+// The agent tells of more presses than NUMBER, or does so within 5 s.
+async function pressed(number) {
+  const signal = AbortSignal.timeout(5000);
+  try {
+    while (presses() <= number) await once(agent.stdout, 'data', { signal });
+  } catch { /* too late: the check says so */ }
+}
+
 async function actions() {
   check('the gallery shows', await open('gallery', 'Primary'));
   const focused = ask('Primary', focus);
@@ -184,21 +206,21 @@ async function actions() {
   check('ACTION_FOCUS on a Button is taken and presses nothing', focused === 'done' && presses() === 0, `${focused}, ${presses()} presses`);
   const before = presses();
   const clicked = ask('Primary', click);
-  await until(() => tree() && presses() > before, 5);
+  await pressed(before);
   await rested();
   check('ACTION_CLICK presses it once', clicked === 'done' && presses() === before + 1, `${clicked}, ${presses() - before} presses`);
   check('the form shows', await open('scenario_form_select', 'Drink'));
   const closed = ask("'Drink, Choose'", collapse);
   check('ACTION_COLLAPSE on a closed Select is refused and opens nothing', closed === 'refused' && !shows('Flat white'), closed);
   const opened = ask("'Drink, Choose'", expand);
-  check('ACTION_EXPAND opens it', opened === 'done' && await until(() => shows('Flat white'), 5), opened);
+  check('ACTION_EXPAND opens it', opened === 'done' && until('Flat white', 5), opened);
   const again = ask("'Drink, Choose'", expand);
   check('ACTION_EXPAND on the open one is refused and closes nothing', again === 'refused' && shows('Flat white'), again);
   check('the picker dialog shows', await open('picker', 'Trip'));
   const expanded = ask("'Stay, 2026-12-24 - 2026-12-27'", expand);
-  check('ACTION_EXPAND opens the DateRangePicker', expanded === 'done' && await until(() => shows('Stay, 2026-12-24') && !shows('Stay, 2026-12-24 - 2026-12-27'), 5), expanded);
+  check('ACTION_EXPAND opens the DateRangePicker', expanded === 'done' && until('Stay, 2026-12-24', 5, 'Stay, 2026-12-24 - 2026-12-27'), expanded);
   const collapsed = ask("'Stay, 2026-12-24'", collapse);
-  check('ACTION_COLLAPSE closes the open DateRangePicker and keeps its Dialog open', collapsed === 'done' && await until(() => shows('Stay, 2026-12-24 - 2026-12-27'), 5) && shows('Trip'), collapsed);
+  check('ACTION_COLLAPSE closes the open DateRangePicker and keeps its Dialog open', collapsed === 'done' && until('Stay, 2026-12-24 - 2026-12-27', 5) && shows('Trip'), collapsed);
   check('the collapse dialog shows', await open('collapse', 'Choices'));
   const treeCollapse = ask('Folder', collapse);
   check('ACTION_COLLAPSE on an expanded TreeItem leaves its Dialog open', treeCollapse === 'done' && shows('Choices'), treeCollapse);

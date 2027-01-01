@@ -170,12 +170,13 @@ exec {writes}>&- # now only live.sh and what it started can write into "alive"
 timeout 60 head -n 2 <> "$work/begun" > "$work/came" && players="$(timeout 60 head -n 2 <&"$told")" || fail "the players do not begin"
 [ "$(sort <<< "$players")" = "$(sort buck-out/factory-live/{mouse,touch}/player)" ] || fail "the files name other players than live.sh waits for"
 kill -TERM "$script"
-! wait "$script" || fail "a run that was ended is green"
 if ! timeout 60 cat <&"$alive"; then
   left=""
-  for each in $players; do ! kill -TERM "$each" 2> /dev/null || left="$left $each"; done
+  for each in $players; do [[ ! "$each" =~ ^[0-9]+$ || "$each" -le 1 ]] || ! kill -TERM "$each" 2> /dev/null || left="$left $each"; done
+  for each in mouse touch; do echo go 1<> "$work/go-$each"; done # whoever ignores the signal goes on and ends
   fail "players still run after the script was ended:$left"
 fi
+! wait "$script" || fail "a run that was ended is green"
 rm "$work/slow-one" "$work/players"
 mkdir scenarios/other && echo '{}' > scenarios/other/one.jsonl
 judge 3 "NOT PLAYED, run.sh gives them to no pass: scenarios/other/one.jsonl
