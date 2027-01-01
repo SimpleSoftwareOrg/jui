@@ -8,7 +8,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { evaluate, frames, installClock, launch, serve, until, webgl } from './browser.mjs';
-import { frameMs, has } from './stepped.mjs';
+import { coreReady, frameMs, has } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const steps = 200; // frames of the browser: how many one answer takes is the machine's
@@ -97,7 +97,7 @@ async function main() {
     const clock = await installClock(session);
     await session.send('Page.addScriptToEvaluateOnNewDocument', { source: started });
     await session.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/coi/index.html?debug&protocol=protocol.wasm&stream=full_channel/page.jsonl&render=worker&adapter=${webgl ? 'webgl2' : 'swiftshader'}` });
-    await until(session, `window.jui && ${has('ready')} && ${has('streamed')} && ${has('drawn')} || null`, 'the page');
+    await until(session, `window.jui && ${coreReady} && ${has('streamed')} && ${has('drawn')} || null`, 'the page');
     await evaluate(session, 'import(new URL("js/a11y.js", location.href).href).then(() => true)');
     if (!await comes(session, clock, `document.querySelectorAll('[role=button]').length === ${buttons}`)) throw new Error('the buttons are not there');
     await evaluate(session, given);

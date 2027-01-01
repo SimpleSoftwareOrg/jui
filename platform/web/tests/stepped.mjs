@@ -252,6 +252,8 @@ export async function comesTo(session, clock, wanted, seen) {
 }
 
 export const has = (type) => `window.juiMessages.some((message) => message.type === ${JSON.stringify(type)})`;
+// Both workers say `ready`, the protocol worker often first. A page that draws is one whose core has said it.
+export const coreReady = `window.juiMessages.some(({ source, type }) => source === 'render' && type === 'ready')`;
 
 // Opens a page of the driver (index.html, demo.js) with a stream, until its first picture stands and the files that come after it are there: the
 // accessibility mirror, which has said all it had, and the text input. While files come the time stands still.
@@ -265,7 +267,7 @@ export async function open(session, clock, url, options) {
 export async function stands(session, clock, { what = 'the page', streamed = true, typing = true } = {}) {
   await until(session, 'window.juiReady ? "x" : null', what);
   await until(session, 'window.juiReady.then(() => true)', `${what}: jui`);
-  await until(session, `${has('ready')} && ${has('fonts')} && ${streamed ? has('streamed') : true} || null`, `${what}: fonts and stream`);
+  await until(session, `${coreReady} && ${has('fonts')} && ${streamed ? has('streamed') : true} || null`, `${what}: fonts and stream`);
   if (await framesUntil(session, clock, has('drawn'), firstFrames) === null) throw new Error(`${what}: nothing drawn in ${firstFrames} frames`);
   await until(session, `window.juiMessages.some((message) => message.type === 'a11y' && message.nodes?.length === 0) || null`, `${what}: the mirror`);
   if (typing) await evaluate(session, `import(new URL('js/text_input.js', location.href).href).then(() => true)`);

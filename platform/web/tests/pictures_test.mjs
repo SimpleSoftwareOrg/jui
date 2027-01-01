@@ -13,7 +13,7 @@ import { createServer } from 'node:http';
 import { basename } from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 import { evaluate, installClock, launch, serve, until, webgl } from './browser.mjs';
-import { answers, behind, has, picture, requests } from './stepped.mjs';
+import { answers, behind, coreReady, has, picture, requests } from './stepped.mjs';
 
 const [stage, profile, icd] = process.argv.slice(2);
 const rest = 30000; // longer than all the pauses between the tries
@@ -104,7 +104,7 @@ async function page(inner, render, fate, more = images) {
   const becomes = (test, wait) => comes(test, 1, wait);
   await session.send('Page.navigate', { url: `http://127.0.0.1:${port}/plain/index.html?debug&adapter=swiftshader&render=${render}&protocol=protocol.wasm&stream=page.jsonl&actions=/actions` });
   // The browser takes its own time for the graphics device, as later for a picture it decodes: a limit in the page's time begins after the start.
-  await until(session, `window.juiMessages && ${has('ready')} && ${has('fonts')} && ${has('streamed')} || null`, 'the start');
+  await until(session, `window.juiMessages && ${coreReady} && ${has('fonts')} && ${has('streamed')} || null`, 'the start');
   const check = (what, ok, detail = '') => {
     console.log(`${ok ? 'ok  ' : 'FAIL'} pictures ${webgl ? 'WebGL2' : 'WebGPU'} ${render}: ${what}${ok ? '' : `: ${detail}`}`);
     failures += ok ? 0 : 1;
