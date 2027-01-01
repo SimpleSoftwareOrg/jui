@@ -2,15 +2,11 @@
 
 Measured numbers for one frame as the node count grows, so cap changes for a desktop build are decided on data.
 
-## Command
+## How It Was Measured
 
-```sh
-bash tools/frame_cost/measure.sh
-```
+The numbers come from `tools/frame_cost/measure.sh` on 21 December 2026. It was not part of CI and was removed on 1 January 2027 (last in 64832f1f5, with its `--check`). It compiled `core/frame`, `core/engine` and their source dependencies directly with the gate's pinned `clang-19` and sysroot. Its benchmark, `tools/frame_cost/src`, is still here; `tools/frame_cost/BUCK` keeps only the default-build `frame_cost_test`.
 
-`tools/frame_cost/measure.sh` compiles `core/frame`, `core/engine` and their source dependencies directly with the gate's pinned `clang-19` and sysroot from `toolchains//:llvm` and `toolchains//:sysroot`. It writes the generated font chunk sources, objects and binaries into a temporary directory under `$TMPDIR` and removes it on exit; no measurement rule is in the Buck graph, and `tools/frame_cost/BUCK` keeps only the default-build `frame_cost_test`. `tools/frame_cost/frame_lib.bzl` does not exist, and no `core/*/BUCK` file differs from main except `core/frame/BUCK`, which adds `caps.h` to the `frame` library's `headers` list; no flag, define, dependency or target changed.
-
-The compile flags are read from `gate/rules/c.bzl` (read only) and are the product's release flags and warnings:
+The compile flags were read from `gate/rules/c.bzl` and are the product's release flags and warnings:
 
 ```text
 -O2 -ftrivial-auto-var-init=zero -fstrict-flex-arrays=3
@@ -25,7 +21,7 @@ The compile flags are read from `gate/rules/c.bzl` (read only) and are the produ
 -D__builtin_return_address(...)=__builtin_return_address(c_rigor_gate_bans___builtin_return_address)
 ```
 
-It also passes the product's target and toolchain flags (`--target=x86_64-unknown-linux-gnu`, `-nostdinc`, the LLVM resource directory and include directory, the sysroot include directories, `-fdebug-compilation-dir=.`, `-fcoverage-compilation-dir=.`) and links with the pinned `ld.lld`, sysroot and `libgcc` unwinder.
+It also passed the product's target and toolchain flags (`--target=x86_64-unknown-linux-gnu`, `-nostdinc`, the LLVM resource directory and include directory, the sysroot include directories, `-fdebug-compilation-dir=.`, `-fcoverage-compilation-dir=.`) and linked with the pinned `ld.lld`, sysroot and `libgcc` unwinder.
 
 ## Cap Overrides and the Measurement Flag
 
@@ -128,13 +124,3 @@ The rule is: a pass is **superlinear** when either step is above `1.15` at the l
 | Total frame | 0.14–0.15 (0.15) | 0.32–0.34 (0.33) | linear |
 
 Two passes meet the superlinear rule: `build` in its 512 → 2,048 step (1.24–1.33, median 1.27) and `hit test` (1.35–1.38 then 1.08–1.09). `hit test` is superlinear in nodes only because this tree's targets grow faster than its nodes (70 → 454 → 1,990 targets); the time per target is flat: 0.038, 0.039 and 0.040 µs, so `target_at` is linear in targets. `build` is linear in its 2,048 → 8,192 step (1.03–1.05); its 512 → 2,048 step is above the rule; this data does not isolate the cause; item nodes are 55%, 89% and 97% of the three trees (11 inner lists are empty at 512). `constrain`, `measure`, `paint`, `tab order` and `frame_now` are within the linear bound across their spreads; CPU raster and total frame stay well below linear growth at both steps (raster 0.08–0.09 and 0.16–0.18; total 0.14–0.15 and 0.32–0.34), consistent with being bounded by the fixed viewport.
-
-## Check Command
-
-CI does not run the measurement or its check. Run the check with:
-
-```sh
-bash tools/frame_cost/measure.sh --check
-```
-
-`--check` builds the check binary with `JUI_FRAME_COST` on, verifies that a `-DJUI_FRAME_NODE_CAP` override of `core/frame/caps.h` and a `-DJUI_ROW_CAP` override of `core/tables/tables.h` fail to compile without the measurement flag, runs the pinned 512-node counts (`nodes=512`, `draws=418`, `targets=70`, `rebuilds=1/1`, all counters zero), and runs isolated abort tests: a second build with `jui_target_cap=1024` refuses targets at 8,192 nodes with zero overflows, coordinates and clock failures; the check build overflows the order key at 16,384 nodes with zero refused, coordinates and clock failures; and the 2,046-node tall tree overflows coordinates with zero refused, overflows and clock failures. Every probe asserts its expected counter is non-zero and the other counters are zero; any mismatch or missing abort exits non-zero.

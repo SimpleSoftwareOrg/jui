@@ -4,7 +4,7 @@
 # files to hand in, Latin regular and strong and the icons first. The chunk names carry their content hash, so OUT may be cached forever.
 # It also writes OUT/signs-HASH.json, which fonts.json names (`signs`): which signs these fonts draw and how wide they are, for a server
 # that checks a text before it sends it (docs/web-driver.md). The page never loads it. The widths are chunks/advances.tsv's, which
-# cut.sh reads from the chunks; the signs without a glyph that are drawn as a space or as nothing are text/layout/src/walk.c's.
+# tests/signs_test.c holds to the chunks; the signs without a glyph that are drawn as a space or as nothing are text/layout/src/walk.c's.
 # The soft hyphen (walk_soft_hyphen) shows only where a line breaks after it.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
