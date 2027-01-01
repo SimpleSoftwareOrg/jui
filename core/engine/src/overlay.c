@@ -4,6 +4,7 @@
 #include "core/frame/panels.h"
 #include "core/frame/refuse.h"
 #include "core/frame/scroll.h"
+#include "rt/conv.h"
 enum {
     layer_shift = 24,
     dismiss_outside = 0,
@@ -88,7 +89,7 @@ static void add_line(JuiEngine *engine, const JuiOverlay *lifted) {
     }
     engine->open_sequence++;
     uint32_t component = jui_component_slot_id(&engine->tables, engine->frame.row[lifted->caller]);
-    uint32_t since = jui_motion_start(engine->clock & UINT32_MAX, 0, JUI_THEME_WAY_OPENS);
+    uint32_t since = jui_motion_start(conv_low_u32(engine->clock), 0, JUI_THEME_WAY_OPENS);
     JuiOpenOverlay open = {component, engine->frame.item[lifted->caller], lifted->layer, engine->open_sequence, since, 0};
     engine->open[engine->open_count] = open;
     engine->open_count++;
@@ -150,7 +151,7 @@ static uint32_t way_share(JuiEngine *engine, uint32_t overlay) {
     }
     JuiOpenOverlay *open = &engine->open[line];
     uint32_t kind = open->layer == sdk_overlay_modal ? JUI_THEME_WAY_COVERS : JUI_THEME_WAY_OPENS;
-    uint32_t share = jui_motion_share(open->since, engine->clock & UINT32_MAX, kind);
+    uint32_t share = jui_motion_share(open->since, conv_low_u32(engine->clock), kind);
     open->rested = share == jui_motion_full;
     return share;
 }

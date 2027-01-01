@@ -33,11 +33,11 @@ static inline void json_value_finished(JsonTokenizer *tokenizer) {
     tokenizer->mode = tokenizer->depth == 0 ? mode_end_pending : mode_after_value;
 }
 
-static inline bool json_is_digit(uint8_t byte) {
+__attribute__((warn_unused_result)) static inline bool json_is_digit(uint8_t byte) {
     return byte >= '0' && byte <= '9';
 }
 
-static inline uint32_t json_begin_string(JsonTokenizer *tokenizer, bool is_key) {
+__attribute__((warn_unused_result)) static inline uint32_t json_begin_string(JsonTokenizer *tokenizer, bool is_key) {
     tokenizer->mode = mode_string;
     tokenizer->string_is_key = is_key;
     tokenizer->text_length = 0;
@@ -45,11 +45,11 @@ static inline uint32_t json_begin_string(JsonTokenizer *tokenizer, bool is_key) 
     return json_error_none;
 }
 
-uint32_t json_append(JsonTokenizer *tokenizer, uint8_t byte);
-uint32_t json_begin_number(JsonTokenizer *tokenizer, uint8_t byte);
-uint32_t json_begin_literal(JsonTokenizer *tokenizer, uint8_t byte);
-uint32_t json_finish_number(JsonTokenizer *tokenizer, JsonEvent *event);
-uint32_t json_step_text(JsonTokenizer *tokenizer, uint8_t byte, JsonEvent *event);
-uint32_t json_plain_run(JsonTokenizer *tokenizer, const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t json_append(JsonTokenizer *tokenizer, uint8_t byte);
+__attribute__((warn_unused_result)) uint32_t json_begin_number(JsonTokenizer *tokenizer, uint8_t byte);
+__attribute__((warn_unused_result)) uint32_t json_begin_literal(JsonTokenizer *tokenizer, uint8_t byte);
+__attribute__((warn_unused_result)) uint32_t json_finish_number(JsonTokenizer *tokenizer, JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t json_step_text(JsonTokenizer *tokenizer, uint8_t byte, JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t json_plain_run(JsonTokenizer *tokenizer, const uint8_t *bytes, uint32_t length);
 
 #endif

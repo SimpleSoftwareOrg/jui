@@ -15,13 +15,13 @@ typedef struct {
     uint32_t dropped;
 } RecordsRing;
 
-bool records_ring_init(RecordsRing *ring, uint8_t *storage, uint32_t capacity);
-bool records_ring_write(RecordsRing *ring, const uint8_t *batch, uint32_t length);
-uint32_t records_ring_writable(const RecordsRing *ring);
-uint32_t records_ring_readable(const RecordsRing *ring);
-uint32_t records_ring_read(RecordsRing *ring, uint8_t *out, uint32_t capacity);
-uint32_t records_ring_read_bytes(RecordsRing *ring, uint8_t *out, uint32_t capacity);
-const uint8_t *records_ring_peek(const RecordsRing *ring, uint32_t *length);
+__attribute__((warn_unused_result)) bool records_ring_init(RecordsRing *ring, uint8_t *storage, uint32_t capacity);
+__attribute__((warn_unused_result)) bool records_ring_write(RecordsRing *ring, const uint8_t *batch, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t records_ring_writable(const RecordsRing *ring);
+__attribute__((warn_unused_result)) uint32_t records_ring_readable(const RecordsRing *ring);
+__attribute__((warn_unused_result)) uint32_t records_ring_read(RecordsRing *ring, uint8_t *out, uint32_t capacity);
+__attribute__((warn_unused_result)) uint32_t records_ring_read_bytes(RecordsRing *ring, uint8_t *out, uint32_t capacity);
+__attribute__((warn_unused_result)) const uint8_t *records_ring_peek(const RecordsRing *ring, uint32_t *length);
 void records_ring_consume(RecordsRing *ring, uint32_t length);
 
 #endif

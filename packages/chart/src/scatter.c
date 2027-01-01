@@ -166,7 +166,7 @@ static void scatter_tip(const Cloud *cloud, uint32_t mark, SdkPoint point, SdkSi
 void chart_scatter_paint(SdkNode node, SdkPoint point, SdkSize size) {
     Cloud cloud = cloud_of(node, point, size);
     const ChartPlot *plot = &cloud.plot;
-    chart_legend(node, point, sdk_width(size));
+    (void)chart_legend(node, point, sdk_width(size));
     chart_value_axis(plot);
     x_axis(plot, &cloud.horizontal);
     dots(&cloud);

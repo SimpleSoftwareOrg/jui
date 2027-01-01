@@ -1,4 +1,5 @@
 #include "parts.h"
+#include "rt/conv.h"
 
 enum {
     body_window = 48,
@@ -153,7 +154,7 @@ static void walk_row(SdkNode grid, SdkPoint point, SdkSize size, const TableRowD
 }
 
 void table_note_pressed(SdkNode grid, uint32_t place) {
-    TableRowDraw draw = {press_row | place, 0, table_column_skip(grid) & UINT8_MAX, 0};
+    TableRowDraw draw = {press_row | place, 0, conv_at_most_u8(table_column_skip(grid)), 0};
     walk_row(grid, 0, sdk_size(table_rows_width(grid, sdk_child_size(grid)), 0), &draw);
 }
 
@@ -313,7 +314,7 @@ static void paint_rows(SdkNode grid, SdkPoint point, SdkSize size, uint32_t widt
     uint32_t shown = count > first ? table_less(view, count - first) : 0;
     SdkPoint body = sdk_point(sdk_left(point), sdk_top(point) + head);
     table_a11y_plan(shown, line);
-    TableRowDraw look = {0, table_less(line, UINT16_MAX) & UINT16_MAX, table_column_skip(grid) & UINT8_MAX, has_line2 ? 1 : 0};
+    TableRowDraw look = {0, conv_at_most_u16(line), conv_at_most_u8(table_column_skip(grid)), has_line2 ? 1 : 0};
     for (uint32_t i = 0; i < shown; i++) {
         look.row = first + i;
         paint_row(grid, sdk_point(sdk_left(point), sdk_top(body) + line * i), sdk_size(width, sdk_height(size)), &look);
@@ -341,14 +342,14 @@ static void paint_whole(SdkNode grid, SdkPoint point, SdkSize size) {
     whole_side = (TableSide){grid, sdk_left(point), sdk_width(size)};
     bool stands = sdk_focused(grid) != 0 && place + body <= sdk_height(size);
     uint32_t row = whole_row | (stands ? table_data_row(grid, cursor) : no_row);
-    TableRowDraw draw = {row, table_less(body, UINT16_MAX) & UINT16_MAX, table_column_skip(grid) & UINT8_MAX, 0};
+    TableRowDraw draw = {row, conv_at_most_u16(body), conv_at_most_u8(table_column_skip(grid)), 0};
     walk_row(grid, sdk_point(sdk_left(point), sdk_top(point) + place), size, &draw);
 }
 
 static void paint_grid_header(SdkNode node, SdkPoint point, SdkSize size, SdkSize inner) {
     sdk_rect(point, sdk_size(sdk_width(size), table_row_height()), sdk_box_placeholder);
     paint_head_check(node, point);
-    TableRowDraw head = {header_row, 0, table_column_skip(node) & UINT8_MAX, 0};
+    TableRowDraw head = {header_row, 0, conv_at_most_u8(table_column_skip(node)), 0};
     walk_row(node, point, inner, &head);
     table_paint_more(node, point, inner);
 }

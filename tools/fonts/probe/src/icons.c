@@ -59,7 +59,7 @@ uint64_t probe_icons_digest(void) {
     font.atlas_faces[0] = text_atlas_add_face(&atlas, &face);
     uint32_t missing = draw_sheet();
     for (uint32_t round = 0; round < round_limit && missing != 0; round++) {
-        text_atlas_step(&atlas, glyphs_per_round);
+        (void)text_atlas_step(&atlas, glyphs_per_round);
         text_atlas_next_frame(&atlas);
         missing = draw_sheet();
     }

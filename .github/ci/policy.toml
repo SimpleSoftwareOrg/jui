@@ -3,10 +3,263 @@
 # for the catalog lane's packages (#169). A package function (SdkFunction.call) runs from core/frame when an action calls it.
 [module."//core/engine:engine"]
 callbacks = ["SdkComponent.constrain", "SdkComponent.measure", "SdkComponent.paint", "SdkComponent.event"]
+discardable = [
+    # A
+    "build_nodes", "fits", "jui_frame_scroll_register", "parts_add_node",
+    # D
+    "anchor_go", "anchors_settle", "give_to_area", "jui_eval_route_send", "jui_eval_route_settle", "jui_expr_forget",
+    "overlays_dismiss_outside", "parts_bubble", "parts_event", "reveal_up", "scroll_step", "tab_step",
+    # I
+    "scope_add",
+]
 
 [module."//core/frame:frame"]
 callbacks = ["SdkFunction.call"]
+discardable = [
+    # A
+    "context_a11y_entry", "context_keep_text", "sdk_check_note",
+    # D
+    "jui_expr_forget", "jui_frame_typed", "jui_tables_mark_raw", "sdk_text_edit",
+    # F
+    "records_writer_finish",
+]
 
 # Lead decision 2026-12-24 (#265): the regex comes as a late file on the web; core/eval calls it only through JuiRegexPart.test.
 [module."//core/eval:eval"]
 callbacks = ["JuiRegexPart.test"]
+discardable = [
+    # G
+    "route_keep_error_raw",
+]
+
+# --- dropped results (rule discarded-result). Lead decision 2027-01-02: each name was read where it is called. The letter
+# says why the caller may drop the result; a function with another reason does not belong here but into an if.
+# A: The frame keeps what it could not hold: jui_frame_refuse notes the limit, and the page shows the notice.
+# B: The list keeps what had no room: list.total counts on and render_list_filled says it.
+# C: Measures and draws in one walk: the measuring call has read the size, the drawing call needs only the picture.
+# D: Says whether there was something to do; where there was nothing, nothing is lost.
+# E: Goes one step on or fills a buffer; the caller reads the place or the buffer itself.
+# F: The failure is kept where it is read later: message.failed, outbox.failed, writer.failed, replay.lost, model.refused or the report of the run.
+# G: There is nobody left to tell: the refusal itself or the request for a late file could not be sent, and the page goes on without it.
+# H: The side is a constant that the atlas takes.
+# I: With the places of all open dialogs in use, a page or a notice is only not remembered as the place the focus returns to.
+# J: The test that uses the kit judges the page that comes out.
+
+[module."//conformance:model"]
+discardable = [
+    # E
+    "model_next_segment",
+]
+
+[module."//conformance:runner"]
+discardable = [
+    # E
+    "frame_push", "jui_walk_node", "model_data", "protocol_json",
+    # F
+    "model_fold", "protocol_close_surfaces", "protocol_feed", "protocol_receive", "runner_fail", "runner_fail_node",
+    # J
+    "jui_engine_apply",
+]
+
+[module."//conformance:tree"]
+discardable = [
+    # E
+    "json_next",
+]
+
+[module."//core/components/basic:basic"]
+discardable = [
+    # A
+    "sdk_scratch_put",
+    # C
+    "basic_rows_walk",
+    # D
+    "sdk_text_edit",
+]
+
+[module."//core/draw:draw"]
+discardable = [
+    # D
+    "text_atlas_step",
+]
+
+[module."//core/regex:regex"]
+discardable = [
+    # E
+    "regex_next",
+]
+
+[module."//core/snapshot:snapshot"]
+discardable = [
+    # D
+    "jui_data_hide",
+    # E
+    "jui_motion_keep", "snapshot_kept",
+    # F
+    "jui_snapshot_write",
+]
+
+[module."//core/tables:tables"]
+discardable = [
+    # E
+    "next_span",
+]
+
+[module."//core:core"]
+discardable = [
+    # G
+    "host_catalog", "records_refusal",
+    # H
+    "text_atlas_reset",
+]
+
+[module."//core:plain"]
+discardable = [
+    # G
+    "host_catalog", "records_refusal",
+    # H
+    "text_atlas_reset",
+]
+
+[module."//packages/chart:chart"]
+discardable = [
+    # A
+    "sdk_path_point", "sdk_scratch_put",
+    # C
+    "chart_legend", "total_fits",
+]
+
+[module."//packages/display:display"]
+discardable = [
+    # A
+    "sdk_action", "sdk_path_point", "sdk_scratch_put",
+]
+
+[module."//packages/dock:dock"]
+discardable = [
+    # A
+    "sdk_scratch_put",
+    # D
+    "dock_settled",
+]
+
+[module."//packages/form:form"]
+discardable = [
+    # A
+    "sdk_action", "sdk_check_note", "sdk_path_point", "sdk_scratch_put", "sdk_set_word",
+    # C
+    "draw_icon", "row_a11y", "walk_inline", "walk_summary",
+    # D
+    "draft_of", "take_drop",
+    # E
+    "form_read_text",
+]
+
+[module."//packages/form:form_inline_kit"]
+discardable = [
+    # J
+    "jui_engine_apply", "jui_engine_register",
+]
+
+[module."//packages/form:month_kit"]
+discardable = [
+    # J
+    "jui_engine_apply", "jui_engine_register",
+]
+
+[module."//packages/form:overlay_kit"]
+discardable = [
+    # J
+    "jui_engine_apply", "jui_engine_register",
+]
+
+[module."//packages/log:log"]
+discardable = [
+    # A
+    "sdk_scratch_put",
+]
+
+[module."//packages/nav:kit"]
+discardable = [
+    # J
+    "jui_engine_register",
+]
+
+[module."//packages/nav:nav"]
+discardable = [
+    # A
+    "sdk_action", "sdk_scratch_put",
+    # C
+    "crumbs_walk", "nav_side_place", "steps_walk",
+    # D
+    "sdk_list_pop",
+    # E
+    "nav_put_slot",
+]
+
+[module."//packages/overlay:overlay"]
+discardable = [
+    # A
+    "sdk_action", "sdk_scratch_put",
+    # D
+    "opener",
+]
+
+[module."//packages/pos:pos"]
+discardable = [
+    # A
+    "sdk_action", "sdk_scratch_put",
+    # D
+    "finish_hold",
+    # E
+    "copied",
+]
+
+[module."//packages/table:table"]
+discardable = [
+    # A
+    "sdk_action", "sdk_acts", "sdk_scratch_put", "sdk_set_word",
+    # C
+    "table_cell_a11y", "walk_side",
+    # D
+    "table_name_columns", "table_share_columns", "to_pressed_row",
+    # E
+    "sdk_figure",
+]
+
+[module."//packages/work:work"]
+discardable = [
+    # A
+    "sdk_path_point", "sdk_scratch_put", "sdk_set_word",
+    # C
+    "run_pace",
+    # D
+    "sdk_text_edit",
+]
+
+[module."//protocol:protocol"]
+discardable = [
+    # E
+    "frame_push", "program_begin",
+    # F
+    "answer_value", "commit_message", "outbox_align", "protocol_fail",
+]
+
+[module."//render/paint:paint"]
+discardable = [
+    # B
+    "render_list_arc", "render_list_area", "render_list_box", "render_list_fill", "render_list_image", "render_list_scrim",
+    "render_list_shadow", "render_list_stroke",
+]
+
+[module."//text/atlas:atlas"]
+discardable = [
+    # D
+    "atlas_release",
+]
+
+[module."//text/layout:layout"]
+discardable = [
+    # B
+    "render_list_box", "render_list_glyph", "render_list_image",
+]

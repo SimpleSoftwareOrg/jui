@@ -62,10 +62,10 @@ typedef struct {
 } JuiLogCounts;
 
 void jui_log_init(JuiLogs *logs);
-JuiLogStatus jui_log_append(JuiLogs *logs, const RecordsLogAppend *record);
+__attribute__((warn_unused_result)) JuiLogStatus jui_log_append(JuiLogs *logs, const RecordsLogAppend *record);
 void jui_log_forget(JuiLogs *logs, uint32_t surface);
-const JuiLog *jui_log_find(const JuiLogs *logs, uint32_t surface, uint32_t component);
-JuiBytes jui_log_line(const JuiLog *ring, uint32_t index);
-JuiLogCounts jui_log_counts(const JuiLog *ring);
+__attribute__((warn_unused_result)) const JuiLog *jui_log_find(const JuiLogs *logs, uint32_t surface, uint32_t component);
+__attribute__((warn_unused_result)) JuiBytes jui_log_line(const JuiLog *ring, uint32_t index);
+__attribute__((warn_unused_result)) JuiLogCounts jui_log_counts(const JuiLog *ring);
 
 #endif

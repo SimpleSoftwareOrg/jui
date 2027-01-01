@@ -41,19 +41,19 @@ static void surface_records(RecordsWriter *writer) {
         hello->layout_hash = records_layout_hash;
         hello->role = records_role_protocol;
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
     RecordsCatalog *catalog = records_writer_start(writer, records_kind_catalog, 0);
     if (catalog != NULL) {
         catalog->type_count = 18;
         catalog->catalog_id = tail_text(writer, "https://a2ui.org/specification/v1_0/basic_catalog.json");
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
     RecordsSurfaceCreate *create = records_writer_start(writer, records_kind_surface_create, 0);
     if (create != NULL) {
         create->surface = 3;
         create->surface_id = tail_text(writer, "main");
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
 }
 
 static void component_records(RecordsWriter *writer) {
@@ -64,7 +64,7 @@ static void component_records(RecordsWriter *writer) {
         component->component_id = tail_text(writer, "greeting");
         component->type_name = tail_text(writer, "Text");
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
     RecordsProperty *property = records_writer_start(writer, records_kind_property, 0);
     if (property != NULL) {
         property->component = 7;
@@ -72,7 +72,7 @@ static void component_records(RecordsWriter *writer) {
         property->key_name = tail_text(writer, "text");
         property->text = records_writer_tail(writer, program_bytes, sample_program(program_bytes, sizeof program_bytes, false));
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
 }
 
 static void children_record(RecordsWriter *writer) {
@@ -85,7 +85,7 @@ static void children_record(RecordsWriter *writer) {
         children->key_name = tail_text(writer, "children");
         children->list = records_writer_tail(writer, list, sizeof list);
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
 }
 
 static void data_records(RecordsWriter *writer) {
@@ -95,12 +95,12 @@ static void data_records(RecordsWriter *writer) {
         write->path = tail_text(writer, "/user/name");
         write->text = tail_text(writer, "Ada");
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
     RecordsDataDelete *erase = records_writer_start(writer, records_kind_data_delete, 0);
     if (erase != NULL) {
         erase->path = tail_text(writer, "/user/age");
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
 }
 
 static void action_records(RecordsWriter *writer) {
@@ -111,7 +111,7 @@ static void action_records(RecordsWriter *writer) {
         action->digest = 0x0123456789abcdefull;
         action->payload = records_writer_tail(writer, program_bytes, sample_program(program_bytes, sizeof program_bytes, true));
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
     RecordsError *error = records_writer_start(writer, records_kind_error, 0);
     if (error != NULL) {
         error->code = records_code_data_error;
@@ -120,7 +120,7 @@ static void action_records(RecordsWriter *writer) {
         error->path = tail_text(writer, "/user/0");
         error->message = tail_text(writer, "list index past the cap");
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
 }
 
 static void input_records(RecordsWriter *writer) {
@@ -130,18 +130,18 @@ static void input_records(RecordsWriter *writer) {
         pointer->pos_x = 640;
         pointer->pos_y = -64;
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
     RecordsText *text = records_writer_start(writer, records_kind_text, 0);
     if (text != NULL) {
         text->phase = records_text_commit;
         text->text = tail_text(writer, "\xd0\x96");
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
     RecordsCommit *commit = records_writer_start(writer, records_kind_commit, 0);
     if (commit != NULL) {
         commit->message = 1;
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
 }
 
 static void call_records(RecordsWriter *writer) {
@@ -151,19 +151,19 @@ static void call_records(RecordsWriter *writer) {
         call->call_id = tail_text(writer, "call-1");
         call->program = records_writer_tail(writer, program_bytes, sample_program(program_bytes, sizeof program_bytes, false));
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
     RecordsFunctionResult *result = records_writer_start(writer, records_kind_function_result, 0);
     if (result != NULL) {
         result->call_id = tail_text(writer, "call-1");
         result->value = records_writer_tail(writer, program_bytes, sample_program(program_bytes, sizeof program_bytes, true));
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
     RecordsSurfaceMetadata *metadata = records_writer_start(writer, records_kind_surface_metadata, 0);
     if (metadata != NULL) {
         metadata->surface = 3;
         metadata->metadata = records_writer_tail(writer, program_bytes, sample_program(program_bytes, sizeof program_bytes, true));
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
 }
 
 static void agent_record(RecordsWriter *writer) {
@@ -173,17 +173,17 @@ static void agent_record(RecordsWriter *writer) {
         call->call_id = tail_text(writer, "agent-1");
         call->program = records_writer_tail(writer, program_bytes, sample_program(program_bytes, sizeof program_bytes, false));
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
     RecordsOpenUrl *opened = records_writer_start(writer, records_kind_open_url, 0);
     if (opened != NULL) {
         opened->url = tail_text(writer, "https://example.org/");
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
     RecordsAnswered *answered = records_writer_start(writer, records_kind_answered, 0);
     if (answered != NULL) {
         answered->input = 7;
     }
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
 }
 
 uint32_t sample_stream(uint8_t *buffer, uint32_t capacity) {

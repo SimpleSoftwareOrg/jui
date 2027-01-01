@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "rt/conv.h"
 #include "text/layout/layout.h"
 
 enum {
@@ -59,7 +60,7 @@ static bool separated(Reading *reading, uint32_t sign) {
 }
 
 static void put(Reading *reading, uint32_t sign) {
-    number_text[reading->used] = sign & UINT8_MAX;
+    number_text[reading->used] = conv_low_u8(sign);
     reading->used += 1;
     if (sign != '-') {
         reading->run += sign == '0' && reading->run + reading->sign == 0 ? number_bytes : 1;

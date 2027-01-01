@@ -12,11 +12,11 @@ struct edit_cursor {
     struct breaks_cluster cluster;
 };
 
-struct text_line edit_line(const struct text_block *block, uint32_t line);
-uint32_t edit_line_count(const struct text_block *block);
-struct text_span edit_visible(const struct text_block *block, uint32_t line);
+__attribute__((warn_unused_result)) struct text_line edit_line(const struct text_block *block, uint32_t line);
+__attribute__((warn_unused_result)) uint32_t edit_line_count(const struct text_block *block);
+__attribute__((warn_unused_result)) struct text_span edit_visible(const struct text_block *block, uint32_t line);
 void edit_cursor_open(struct edit_cursor *cursor, struct text_span span);
-bool edit_cursor_cluster(struct edit_cursor *cursor, uint32_t *start);
-bool edit_blank(uint32_t codepoint);
+__attribute__((warn_unused_result)) bool edit_cursor_cluster(struct edit_cursor *cursor, uint32_t *start);
+__attribute__((warn_unused_result)) bool edit_blank(uint32_t codepoint);
 
 #endif

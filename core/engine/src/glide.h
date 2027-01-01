@@ -5,20 +5,20 @@
 
 enum { glide_raw_parts = jui_scale_unit / jui_pointer_unit, glide_million = 1000000 };
 
-int64_t glide_magnitude(int64_t value);
-bool glide_bouncy(const JuiEngine *engine);
-bool glide_fling(JuiEngine *engine, bool dragged);
+__attribute__((warn_unused_result)) int64_t glide_magnitude(int64_t value);
+__attribute__((warn_unused_result)) bool glide_bouncy(const JuiEngine *engine);
+__attribute__((warn_unused_result)) bool glide_fling(JuiEngine *engine, bool dragged);
 void glide_rest(JuiEngine *engine);
 void glide_past(JuiEngine *engine, int64_t past);
-int32_t glide_part(const JuiEngine *engine, int64_t rest);
-int64_t glide_exact(const JuiEngine *engine, int64_t whole);
+__attribute__((warn_unused_result)) int32_t glide_part(const JuiEngine *engine, int64_t rest);
+__attribute__((warn_unused_result)) int64_t glide_exact(const JuiEngine *engine, int64_t whole);
 void glide_to_clock(JuiEngine *engine, uint64_t time);
 
-static inline bool glide_ios(const JuiEngine *engine) {
+__attribute__((warn_unused_result)) static inline bool glide_ios(const JuiEngine *engine) {
     return engine->preferences_record.scroll == records_scroll_ios;
 }
 
-static inline uint32_t glide_scale(const JuiEngine *engine) {
+__attribute__((warn_unused_result)) static inline uint32_t glide_scale(const JuiEngine *engine) {
     return engine->scale > jui_scale_unit ? engine->scale : jui_scale_unit;
 }
 

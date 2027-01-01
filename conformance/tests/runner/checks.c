@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "conformance/tests/runner/internal.h"
+#include "rt/conv.h"
 
 typedef struct {
     uint32_t results;
@@ -187,7 +188,7 @@ static uint32_t match_component(uint32_t surface, uint32_t key, uint32_t wanted)
 
 uint32_t runner_match_checks(uint32_t surface, const char *expected) {
     VTree *tree = tree_of();
-    uint32_t wanted = vtree_parse(tree, (const uint8_t *)expected, strlen(expected) & UINT32_MAX);
+    uint32_t wanted = vtree_parse(tree, (const uint8_t *)expected, conv_at_most_u32(strlen(expected)));
     uint32_t status = wanted == 0 ? runner_fail("cannot read the expected checks", "") : outcome_pass;
     for (uint32_t key = 0; status == outcome_pass && key < sizeof check_keys / sizeof check_keys[0]; key++) {
         uint32_t group = member(wanted, check_keys[key]);

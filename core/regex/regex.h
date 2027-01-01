@@ -20,7 +20,7 @@ typedef struct {
     JuiRegexVerdict (*test)(JuiBytes pattern, JuiBytes value);
 } JuiRegexPart;
 
-JuiRegexVerdict jui_regex_test(JuiBytes pattern, JuiBytes value);
-const JuiRegexPart *regex_package(void);
+__attribute__((warn_unused_result)) JuiRegexVerdict jui_regex_test(JuiBytes pattern, JuiBytes value);
+__attribute__((warn_unused_result)) const JuiRegexPart *regex_package(void);
 
 #endif

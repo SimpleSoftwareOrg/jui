@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "rt/conv.h"
 
 #include <string.h>
 
@@ -46,7 +47,7 @@ static uint64_t take_number(Reader *reader) {
 static uint32_t take_below(Reader *reader, uint32_t limit) {
     uint64_t value = take_number(reader);
     reader->whole = reader->whole && value <= limit;
-    return reader->whole ? value & UINT32_MAX : 0;
+    return reader->whole ? conv_low_u32(value) : 0;
 }
 
 static JuiBytes take_text(Reader *reader) {

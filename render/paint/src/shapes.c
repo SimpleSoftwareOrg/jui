@@ -41,7 +41,7 @@ static void paint_stroke(struct paint_target *target, const JuiFrame *frame, con
                                         chosen(pen, sdk_pen_cap_shift),
                                         chosen(pen, sdk_pen_join_shift),
                                         paint_rgba(draw->style)};
-    render_list_stroke(target->canvas.list, &path, &style);
+    (void)render_list_stroke(target->canvas.list, &path, &style);
 }
 
 static int32_t highest(const struct render_path *path) {
@@ -60,7 +60,7 @@ static void paint_area_shape(struct paint_target *target, const JuiFrame *frame,
     paint.toward = paint_rgba(draw->style >> colour_shift << colour_shift | (draw->size >> sdk_area_fade_shift & alpha_mask));
     paint.start.top = highest(&path);
     paint.end.top = baseline;
-    render_list_area(target->canvas.list, &path, baseline, &paint);
+    (void)render_list_area(target->canvas.list, &path, baseline, &paint);
 }
 
 static int32_t smaller(int32_t first, int32_t second) {
@@ -76,7 +76,7 @@ static void paint_block(struct paint_target *target, const struct render_path *p
     struct render_point far = render_path_point(path, 1);
     struct render_area area = {smaller(corner.left, far.left), smaller(corner.top, far.top), distance(corner.left, far.left), distance(corner.top, far.top)};
     struct render_box_style style = {{0, 0, 0, 0}, 0, colour, colour};
-    render_list_box(target->canvas.list, &area, &style);
+    (void)render_list_box(target->canvas.list, &area, &style);
 }
 
 static void paint_fill_shape(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {
@@ -86,7 +86,7 @@ static void paint_fill_shape(struct paint_target *target, const JuiFrame *frame,
         return;
     }
     struct render_paint paint = render_paint_solid(paint_rgba(draw->style));
-    render_list_fill(target->canvas.list, &path, &paint);
+    (void)render_list_fill(target->canvas.list, &path, &paint);
 }
 
 static void paint_arc(struct paint_target *target, const JuiDraw *draw) {
@@ -99,7 +99,7 @@ static void paint_arc(struct paint_target *target, const JuiDraw *draw) {
                                      (int32_t)(turns >> sdk_pack_shift) * turn_ratio,
                                      (int32_t)(turns & sdk_pack_mask) * turn_ratio,
                                      paint_rgba(draw->style)};
-    render_list_arc(target->canvas.list, &style);
+    (void)render_list_arc(target->canvas.list, &style);
 }
 
 void paint_shape(struct paint_target *target, const JuiFrame *frame, const JuiDraw *draw) {

@@ -1,5 +1,6 @@
 #include "context.h"
 #include "core/frame/names.h"
+#include "rt/conv.h"
 
 static bool slot_pair(const JuiFrame *frame, uint32_t node, uint32_t slot) {
     return (frame->marks.asks[node] & jui_asks_pair) != 0 && slot > 0;
@@ -36,7 +37,7 @@ uint32_t sdk_missing(SdkNode node, SdkNode item, uint32_t required) {
     uint32_t asks = marks->asks[node];
     if ((asks & (jui_asks_filled | jui_asks_missing | jui_asks_free)) == 0) {
         asks |= first_asked(frame, node, item, required);
-        marks->asks[node] = asks & UINT8_MAX;
+        marks->asks[node] = conv_low_u8(asks);
     }
     if ((asks & jui_asks_free) != 0) {
         return 0;

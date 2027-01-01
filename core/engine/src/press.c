@@ -1,6 +1,7 @@
 #include "core/frame/motion.h"
 #include "core/frame/panels.h"
 #include "press.h"
+#include "rt/conv.h"
 #include "shown.h"
 
 enum {
@@ -114,7 +115,7 @@ __attribute__((noinline, minsize)) static const JuiTarget *target_at(const JuiEn
 static JuiShownTarget seen_of(JuiEngine *engine, const JuiTarget *target, SdkPoint point) {
     JuiShownTarget seen = {.row = jui_shown_ground};
     if (target != 0) {
-        seen.row = target->row & UINT16_MAX;
+        seen.row = conv_low_u16(target->row);
         seen.item = target->item;
         seen.part = part_at(engine, target, point);
         seen.origin = jui_frame_origin(&engine->frame, target->node);

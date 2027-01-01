@@ -14,8 +14,8 @@ typedef struct {
 } RecordsWriter;
 
 void records_writer_open(RecordsWriter *writer, uint8_t *buffer, uint32_t capacity, uint32_t first_sequence);
-void *records_writer_start(RecordsWriter *writer, uint32_t kind, uint32_t cause);
-RecordsSpan records_writer_tail(RecordsWriter *writer, const void *bytes, uint32_t length);
-uint32_t records_writer_finish(RecordsWriter *writer);
+__attribute__((warn_unused_result)) void *records_writer_start(RecordsWriter *writer, uint32_t kind, uint32_t cause);
+__attribute__((warn_unused_result)) RecordsSpan records_writer_tail(RecordsWriter *writer, const void *bytes, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t records_writer_finish(RecordsWriter *writer);
 
 #endif

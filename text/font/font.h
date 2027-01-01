@@ -33,13 +33,13 @@ struct font_outline {
     uint32_t contour_count;
 };
 
-bool font_open(struct font_face *face, const uint8_t *bytes, uint32_t size);
-uint32_t font_glyph(const struct font_face *face, uint32_t codepoint);
-int32_t font_advance(const struct font_face *face, uint32_t glyph);
-int32_t font_kerning(const struct font_face *face, uint32_t left, uint32_t right);
-bool font_read_outline(const struct font_face *face, uint32_t glyph, struct font_outline *outline);
-uint32_t font_read16(const struct font_face *face, uint32_t offset);
-uint32_t font_read32(const struct font_face *face, uint32_t offset);
-int32_t font_signed16(const struct font_face *face, uint32_t offset);
+__attribute__((warn_unused_result)) bool font_open(struct font_face *face, const uint8_t *bytes, uint32_t size);
+__attribute__((warn_unused_result)) uint32_t font_glyph(const struct font_face *face, uint32_t codepoint);
+__attribute__((warn_unused_result)) int32_t font_advance(const struct font_face *face, uint32_t glyph);
+__attribute__((warn_unused_result)) int32_t font_kerning(const struct font_face *face, uint32_t left, uint32_t right);
+__attribute__((warn_unused_result)) bool font_read_outline(const struct font_face *face, uint32_t glyph, struct font_outline *outline);
+__attribute__((warn_unused_result)) uint32_t font_read16(const struct font_face *face, uint32_t offset);
+__attribute__((warn_unused_result)) uint32_t font_read32(const struct font_face *face, uint32_t offset);
+__attribute__((warn_unused_result)) int32_t font_signed16(const struct font_face *face, uint32_t offset);
 
 #endif

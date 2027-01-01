@@ -27,7 +27,7 @@ static bool inside_its_line(const struct text_font *font, uint32_t style, int32_
     struct render_area line = line_of(style, scale);
     render_list_reset(&list, storage, capacity, &surface);
     struct paint_target target = {{.list = &list, .atlas = &atlas}, {font, font, NULL, font}, scale, {NULL, 0}};
-    paint_frame(&target, &frame);
+    (void)paint_frame(&target, &frame);
     float top = (float)line.top / (float)render_subpixels;
     float bottom = (float)(line.top + line.height) / (float)render_subpixels;
     const float *sign = storage[0].rect;

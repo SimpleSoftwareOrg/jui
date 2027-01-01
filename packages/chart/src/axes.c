@@ -1,4 +1,5 @@
 #include "parts.h"
+#include "rt/conv.h"
 
 static const uint32_t axis_gap = 6;
 static const uint32_t legend_gap = 12;
@@ -82,7 +83,7 @@ static uint32_t stride_through(uint32_t spaces, uint32_t zero, uint32_t extent, 
 uint32_t chart_tick_stride(const ChartScale *scale, uint32_t extent, uint32_t needed) {
     uint32_t spaces = chart_tick_count(scale, tick_limit) - 1;
     bool crosses = scale->low < 0 && scale->high > 0;
-    uint32_t zero = crosses ? (-scale->low / scale->step) & UINT32_MAX : 0;
+    uint32_t zero = crosses ? conv_low_u32((uint64_t)(-scale->low / scale->step)) : 0;
     uint32_t stride = stride_through(spaces, zero, extent, needed);
     stride = stride > 0 ? stride : stride_through(spaces, 0, extent, needed);
     return stride > 0 ? stride : spaces + 1;

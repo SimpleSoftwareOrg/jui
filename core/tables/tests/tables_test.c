@@ -36,7 +36,7 @@ static uint32_t define(uint32_t surface, uint32_t slot, uint32_t kind) {
 
 static void fresh(void) {
     jui_tables_init(&tables);
-    jui_surface_create(&tables, 0, jui_catalog_basic);
+    (void)jui_surface_create(&tables, 0, jui_catalog_basic);
     jui_tables_clean(&tables);
 }
 
@@ -150,10 +150,10 @@ static void marks_follow_bindings(ctest_t *test) {
     uint32_t name = define(0, 2, 0);
     uint32_t label = define(0, 3, 0);
     uint32_t list = define(0, 4, 3);
-    jui_component_set(&tables, total, 0, path_program("/cart/total"));
-    jui_component_set(&tables, name, 0, path_program("/user/name"));
-    jui_component_set(&tables, label, 0, string_program("Total"));
-    jui_component_set(&tables, list, jui_field_children, child_template(1, "/items"));
+    (void)jui_component_set(&tables, total, 0, path_program("/cart/total"));
+    (void)jui_component_set(&tables, name, 0, path_program("/user/name"));
+    (void)jui_component_set(&tables, label, 0, string_program("Total"));
+    (void)jui_component_set(&tables, list, jui_field_children, child_template(1, "/items"));
     jui_tables_clean(&tables);
     CHECK_EQ_U64(test, jui_tables_mark(&tables, 0, text("/cart/total")), 2);
     CHECK(test, jui_component_dirty(&tables, total));
@@ -165,7 +165,7 @@ static void marks_follow_bindings(ctest_t *test) {
 
 static void moving_a_slot_between_surfaces(ctest_t *test) {
     fresh();
-    jui_surface_create(&tables, 1, jui_catalog_basic);
+    (void)jui_surface_create(&tables, 1, jui_catalog_basic);
     uint32_t row = define(0, 6, 0);
     jui_component_set_state(&tables, row, 5);
     uint32_t moved = define(1, 6, 0);
@@ -180,7 +180,7 @@ static void surface_metadata_kept(ctest_t *test) {
     JuiBytes metadata = {extensions, sizeof extensions - 1};
     jui_tables_init(&tables);
     CHECK_EQ_U64(test, jui_surface_set_metadata(&tables, 2, metadata), jui_tables_missing);
-    jui_surface_create(&tables, 2, jui_catalog_basic);
+    (void)jui_surface_create(&tables, 2, jui_catalog_basic);
     CHECK_EQ_U64(test, jui_surface_metadata(&tables, 2).length, 0);
     CHECK_EQ_U64(test, jui_surface_set_metadata(&tables, 2, metadata), jui_tables_ok);
     define(2, 0, 2);
@@ -188,7 +188,7 @@ static void surface_metadata_kept(ctest_t *test) {
     CHECK_EQ_U64(test, kept.length, metadata.length);
     CHECK(test, kept.bytes != NULL && memcmp(kept.bytes, extensions, metadata.length) == 0);
     jui_surface_delete(&tables, 2);
-    jui_surface_create(&tables, 2, jui_catalog_basic);
+    (void)jui_surface_create(&tables, 2, jui_catalog_basic);
     CHECK_EQ_U64(test, jui_surface_metadata(&tables, 2).length, 0);
 }
 
@@ -365,7 +365,7 @@ static void index_matches_full_scan_on_random_tables(ctest_t *test) {
 static void index_overflow_falls_back_to_full_scan(ctest_t *test) {
     char path_buf[32];
     fresh();
-    jui_surface_create(&tables, 1, jui_catalog_basic);
+    (void)jui_surface_create(&tables, 1, jui_catalog_basic);
     for (uint32_t slot = 0; slot < 300; slot++) {
         uint32_t row = define(0, slot, 0);
         CHECK(test, row != jui_row_none);

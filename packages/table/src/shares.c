@@ -1,4 +1,5 @@
 #include "parts.h"
+#include "rt/conv.h"
 
 enum {
     table_share_cap = 64,
@@ -54,7 +55,7 @@ static void clear_bits(uint8_t *bits) {
 }
 
 static uint16_t clamped_width(uint32_t width) {
-    return table_less(width, UINT16_MAX) & UINT16_MAX;
+    return conv_at_most_u16(width);
 }
 
 static uint32_t fixed_width(SdkNode column) {
@@ -314,7 +315,7 @@ static bool probe_grid(SdkNode grid, uint32_t count) {
     }
     shares.identity = identity;
     shares.revision = revision;
-    shares.count = table_less(count, table_share_cap) & UINT8_MAX;
+    shares.count = conv_at_most_u8(table_less(count, table_share_cap));
     shares.probed = 1;
     shares.has_line2 = grid_has_line2(grid, count) ? 1 : 0;
     shares.active = (count > 0 && count <= table_share_cap && grid_uses_shares(grid, count)) ? 1 : 0;

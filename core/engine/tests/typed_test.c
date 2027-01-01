@@ -116,7 +116,7 @@ static void the_newest_text_ends_the_wait(ctest_t *test) {
 static void a_snapshot_keeps_what_was_typed_over(ctest_t *test) {
     uint64_t last = typed(&engine, "shortText", "hel");
     jui_replay_init(&replay, 1);
-    jui_snapshot_write(&engine, &replay);
+    (void)jui_snapshot_write(&engine, &replay);
     JuiBytes log = {log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)};
     CHECK(test, restore(log));
     answer(&twin, "h", last + pace_us);
@@ -229,7 +229,7 @@ static uint32_t typed_place(JuiBytes log) {
 static uint32_t with_damage(uint32_t member, uint32_t value) {
     typed(&engine, "shortText", "hel");
     jui_replay_init(&replay, 1);
-    jui_snapshot_write(&engine, &replay);
+    (void)jui_snapshot_write(&engine, &replay);
     JuiBytes log = {log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)};
     uint32_t place = typed_place(log);
     if (place == log.length) {
@@ -283,7 +283,7 @@ static void closed_from_a_field(void) {
     kit_children(&engine, slot_root, (const uint32_t[]){slot_panel}, 1);
     field(slot_name, "name", "/name");
     kit_data_flag(&engine, "/open", 1);
-    jui_engine_register(&engine, &panels);
+    (void)jui_engine_register(&engine, &panels);
     turn(&engine, 1);
     kit_key(&engine, records_key_named_base + records_named_tab, 0);
     turn(&engine, start_us);
@@ -398,7 +398,7 @@ static void picker_page(JuiEngine *target) {
     kit_component(target, slot_root, "root", "Column");
     kit_children(target, slot_root, &root_child, 1);
     kit_data_text(target, "/name", "");
-    jui_engine_register(target, &pickers);
+    (void)jui_engine_register(target, &pickers);
     turn(target, 1);
 }
 

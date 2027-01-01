@@ -15,7 +15,7 @@ static const struct render_surface surface = {side, side, side, side};
 static void paint_at(int32_t scale) {
     render_list_reset(&list, storage, capacity, &surface);
     struct paint_target target = {{.list = &list, .atlas = NULL}, {NULL, NULL, NULL, NULL}, scale, {NULL, 0}};
-    paint_frame(&target, &frame);
+    (void)paint_frame(&target, &frame);
 }
 
 static void add_shape(uint32_t kind, JuiRect rect, uint32_t style, uint32_t span) {

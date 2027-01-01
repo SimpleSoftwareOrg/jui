@@ -35,7 +35,7 @@ void chart_screen(JuiEngine *engine, uint32_t kind) {
     kit_component(engine, slot_root, "root", "Column");
     kit_children(engine, slot_root, root, 1);
     kit_typed(engine, slot_chart, chart_slot, kind);
-    jui_engine_register(engine, chart_package());
+    (void)jui_engine_register(engine, chart_package());
 }
 
 void chart_series_of(JuiEngine *engine, uint32_t count, const char *const *paths, const char *const *labels) {

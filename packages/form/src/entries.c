@@ -1,12 +1,13 @@
 #include "parts.h"
+#include "rt/conv.h"
 
 enum {
     wide_columns = 8, max_shown = 3, short_len = 3, min_base = 36, quarters = 4, pill_pad = 2,
     box_touch = 44, box_pad = 8
 };
 
-static uint16_t short_of(uint32_t value) { return form_less(value, UINT16_MAX) & UINT16_MAX; }
-static uint8_t byte_of(uint32_t value) { return form_less(value, UINT8_MAX) & UINT8_MAX; }
+static uint16_t short_of(uint32_t value) { return conv_at_most_u16(value); }
+static uint8_t byte_of(uint32_t value) { return conv_at_most_u8(value); }
 static uint32_t week_h(const FormEntriesMetrics *metrics) {
     return form_more((uint32_t)metrics->line_caption + metrics->gap, min_base / form_halves + metrics->gap);
 }

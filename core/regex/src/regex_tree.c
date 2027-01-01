@@ -1,4 +1,5 @@
 #include "core/regex/src/internal.h"
+#include "rt/conv.h"
 
 enum {
     group_bits = 8,
@@ -74,7 +75,7 @@ void regex_add_token(RegexParser *parser, uint32_t kind, uint32_t value, uint32_
         regex_fail(parser);
         return;
     }
-    space->tokens[space->count] = (RegexToken){value, regex_unlinked, 0, 0, kind & regex_byte_mask, flags & regex_byte_mask};
+    space->tokens[space->count] = (RegexToken){value, regex_unlinked, 0, 0, conv_low_u8(kind), conv_low_u8(flags)};
     space->count++;
 }
 

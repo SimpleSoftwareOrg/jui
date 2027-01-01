@@ -229,7 +229,7 @@ static void row(uint32_t slot, const char *name, uint32_t part) {
 static void probe_in_three_rows(void) {
     page(view_width);
     kit_catalog(&engine, probe_catalog, "https://example.org/probe.json", probe_hash);
-    jui_engine_register(&engine, &probe);
+    (void)jui_engine_register(&engine, &probe);
     row(slot_row, "row", slot_outer);
     row(slot_outer, "outer", slot_inner);
     row(slot_inner, "inner", slot_probe);
@@ -263,7 +263,7 @@ static void a_part_measured_again_is_registered_once(ctest_t *test) {
 static void a_part_with_its_own_width_keeps_it(ctest_t *test) {
     page(narrow_width);
     kit_catalog(&engine, probe_catalog, "https://example.org/probe.json", probe_hash);
-    jui_engine_register(&engine, &probe);
+    (void)jui_engine_register(&engine, &probe);
     button();
     kit_typed(&engine, slot_probe, probe_catalog, 1);
     children(slot_row, slot_probe, slot_button);

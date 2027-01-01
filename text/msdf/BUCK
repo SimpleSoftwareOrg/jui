@@ -12,6 +12,7 @@ c_library(
     name = "msdf",
     srcs = ["src/colour.c", "src/correct.c", "src/field.c", "src/shape.c"],
     small_wasm = True,
+    deps = ["gate//rt:conv"],
     exported_deps = [":distance"],
     visibility = ["PUBLIC"],
 )

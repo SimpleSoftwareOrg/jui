@@ -1,4 +1,5 @@
 #include "core/regex/src/internal.h"
+#include "rt/conv.h"
 
 static const uint8_t class_letters[] = "dDwWsS";
 static const uint8_t control_letters[] = "tnvfr";
@@ -19,7 +20,7 @@ static void set_single(RegexItem *item, uint32_t point) {
 }
 
 static void set_table(RegexItem *item, uint32_t index) {
-    *item = (RegexItem){0, 0, regex_form_table, (index / table_variants) & regex_byte_mask, index % table_variants == 1};
+    *item = (RegexItem){0, 0, regex_form_table, conv_low_u8(index / table_variants), index % table_variants == 1};
 }
 
 static bool read_fixed_hex(RegexScanner *scanner, uint32_t digits, uint32_t *value) {

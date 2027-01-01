@@ -37,38 +37,38 @@ typedef struct {
 
 extern const JuiWindow jui_core_windows[jui_core_package_slots];
 
-uint32_t jui_core_share_of_extent(uint32_t extent, uint32_t share_count, uint32_t share_index);
+__attribute__((warn_unused_result)) uint32_t jui_core_share_of_extent(uint32_t extent, uint32_t share_count, uint32_t share_index);
 
-uint8_t *jui_core_inbox(void);
-const JuiReplay *jui_core_replay(void);
+__attribute__((warn_unused_result)) uint8_t *jui_core_inbox(void);
+__attribute__((warn_unused_result)) const JuiReplay *jui_core_replay(void);
 
 void jui_web_start(void);
-uint32_t jui_web_theme(uint32_t theme, uint32_t density);
+__attribute__((warn_unused_result)) uint32_t jui_web_theme(uint32_t theme, uint32_t density);
 void jui_web_redraw(void);
 void jui_web_device_lost(uint32_t time_ms);
 void jui_web_device_returned(void);
-uint32_t jui_web_inbox(void);
-uint32_t jui_web_inbox_capacity(void);
-uint32_t jui_web_accept(uint32_t length);
-uint32_t jui_web_frame(void);
-uint32_t jui_web_wake_ms(void);
-uint32_t jui_web_answered(void);
-uint32_t jui_web_outbox(void);
-uint32_t jui_web_outbox_take(void);
-uint32_t jui_web_commands(void);
-uint32_t jui_web_commands_take(void);
-uint32_t jui_web_digest(uint32_t part);
-uint32_t jui_web_image_ready(uint32_t picture, uint32_t loaded);
-uint32_t jui_web_signs_ready(void);
-uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor);
-uint32_t jui_web_font_window(void);
-uint32_t jui_web_font_window_bytes(void);
-uint32_t jui_web_font_reserve(uint32_t file, uint32_t length);
-uint32_t jui_web_font_commit(uint32_t file);
+__attribute__((warn_unused_result)) uint32_t jui_web_inbox(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_inbox_capacity(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_accept(uint32_t length);
+__attribute__((warn_unused_result)) uint32_t jui_web_frame(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_wake_ms(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_answered(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_outbox(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_outbox_take(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_commands(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_commands_take(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_digest(uint32_t part);
+__attribute__((warn_unused_result)) uint32_t jui_web_image_ready(uint32_t picture, uint32_t loaded);
+__attribute__((warn_unused_result)) uint32_t jui_web_signs_ready(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_package_register(uint32_t slot, uint32_t descriptor);
+__attribute__((warn_unused_result)) uint32_t jui_web_font_window(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_font_window_bytes(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_font_reserve(uint32_t file, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t jui_web_font_commit(uint32_t file);
 void jui_web_font_clear(void);
-const JuiA11yMirror *jui_core_a11y(void);
-uint32_t jui_web_edit_state(void);
-uint32_t jui_web_replay_size(void);
-uint32_t jui_web_replay_export(uint32_t offset);
+__attribute__((warn_unused_result)) const JuiA11yMirror *jui_core_a11y(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_edit_state(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_replay_size(void);
+__attribute__((warn_unused_result)) uint32_t jui_web_replay_export(uint32_t offset);
 
 #endif

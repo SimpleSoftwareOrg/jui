@@ -28,7 +28,7 @@ static RecordsSpan text(const char *value) {
 static void apply(void) {
     if (records_writer_finish(&writer) > 0) {
         JuiBytes record = {buffer, writer.used};
-        jui_engine_apply(&engine, record);
+        (void)jui_engine_apply(&engine, record);
     }
     records_writer_open(&writer, buffer, sizeof buffer, 1);
 }

@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "conformance/tests/runner/internal.h"
+#include "rt/conv.h"
 
 Runner runner;
 
@@ -39,7 +40,7 @@ uint32_t runner_fail_node(const char *text, uint32_t node) {
 void runner_drain(void) {
     uint32_t length = 0;
     const uint8_t *records = protocol_records(&runner.protocol, &length);
-    model_fold(&runner.model, records, length);
+    (void)model_fold(&runner.model, records, length);
     runner_shadow_fold(records, length);
     runner_nodes_fold(records, length);
     protocol_records_drained(&runner.protocol, length);
@@ -91,9 +92,9 @@ static void push_bytes(const uint8_t *bytes, uint32_t length) {
 
 bool runner_feed(const char *message) {
     runner.error.present = false;
-    push_bytes((const uint8_t *)message, strlen(message) & UINT32_MAX);
+    push_bytes((const uint8_t *)message, conv_at_most_u32(strlen(message)));
     push_bytes(newline, 1);
-    protocol_feed(&runner.protocol, newline, 0);
+    (void)protocol_feed(&runner.protocol, newline, 0);
     runner_drain();
     read_errors();
     return runner.error.present;
@@ -148,7 +149,7 @@ static bool run_messages(const ConformanceStep *step) {
 }
 
 static uint32_t unexpected_error(void) {
-    runner_fail_node("unexpected error ", runner.error.code);
+    (void)runner_fail_node("unexpected error ", runner.error.code);
     return runner_fail_node(" at ", runner.error.path);
 }
 
@@ -215,7 +216,7 @@ static uint32_t run_capabilities_case(const ConformanceCase *test_case) {
     VTree *tree = &runner.model.tree;
     model_open(&runner.model);
     uint32_t actual = vtree_parse(tree, line, length);
-    uint32_t wanted = vtree_parse(tree, (const uint8_t *)test_case->expected, strlen(test_case->expected) & UINT32_MAX);
+    uint32_t wanted = vtree_parse(tree, (const uint8_t *)test_case->expected, conv_at_most_u32(strlen(test_case->expected)));
     if (actual == 0 || wanted == 0 || tree->kind[actual] != vtree_object) {
         return runner_fail("capabilities are not one JSON object: ", (const char *)line);
     }

@@ -98,7 +98,7 @@ static void screen(uint32_t kind, Given given) {
     if (given != given_nothing) {
         give(given);
     }
-    jui_engine_register(&engine, &package);
+    (void)jui_engine_register(&engine, &package);
     jui_engine_frame(&engine);
     memset(seen, 0, sizeof seen);
 }

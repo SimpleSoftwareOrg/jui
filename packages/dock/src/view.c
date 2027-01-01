@@ -1,4 +1,5 @@
 #include "parts.h"
+#include "rt/conv.h"
 
 static DockLayout arranged;
 
@@ -11,7 +12,7 @@ static void know_tabs(SdkNode node) {
 }
 
 static void read_keys(SdkNode node) {
-    arranged.known = dock_known_tabs(node) & dock_byte_mask;
+    arranged.known = conv_at_most_u8(dock_known_tabs(node));
     for (uint32_t i = 0; i < arranged.known; i++) {
         arranged.keys[i] = dock_part_of(node, i);
     }
@@ -51,7 +52,7 @@ static void flow_tabs(SdkNode node) {
         DockPanel *panel = &arranged.panels[i];
         if (panel->tab != dock_nothing) {
             uint32_t text = sdk_width(sdk_text_size(node, dock_title(panel->tab), sdk_style_strong, 0));
-            panel->width = dock_less(text + padding * dock_halves, dock_half_mask) & dock_half_mask;
+            panel->width = conv_at_most_u16(text + padding * dock_halves);
         }
     }
     for (uint32_t i = 0; i < arranged.node_count; i++) {
@@ -62,7 +63,7 @@ static void flow_tabs(SdkNode node) {
 const DockLayout *dock_arranged(SdkNode node, SdkPoint point, SdkSize size) {
     (void)dock_settled(node);
     dock_grab(node, &arranged);
-    arranged.bar = sdk_token(sdk_token_control_height) & dock_half_mask;
+    arranged.bar = conv_at_most_u16(sdk_token(sdk_token_control_height));
     dock_arrange(&arranged, dock_place_of(node, sdk_anchor(node)), point, size);
     dock_lose(node, &arranged);
     dock_forget_mark(node, &arranged);

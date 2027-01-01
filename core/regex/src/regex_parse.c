@@ -1,4 +1,5 @@
 #include "core/regex/src/internal.h"
+#include "rt/conv.h"
 
 static const uint8_t forbidden_letters[] = "{}]*+?";
 static const uint8_t quantifier_letters[] = "*+?{";
@@ -33,8 +34,8 @@ static bool read_decimal(RegexScanner *scanner, uint32_t *value) {
 static void set_bounds(RegexToken *token, uint32_t minimum, uint32_t maximum, bool unbounded) {
     uint32_t flags = token->flags | regex_flag_quantified | (unbounded ? regex_flag_unbounded : 0u);
     token->flags = flags & regex_byte_mask;
-    token->minimum = minimum & regex_half_mask;
-    token->maximum = maximum & regex_half_mask;
+    token->minimum = conv_low_u16(minimum);
+    token->maximum = conv_low_u16(maximum);
 }
 
 static void read_braces(RegexParser *parser, RegexToken *token) {
@@ -110,8 +111,8 @@ static void close_group(RegexParser *parser) {
     if (parser->scanner.failed) {
         return;
     }
-    space->tokens[space->count - 1].link = open & regex_half_mask;
-    space->tokens[open].link = (space->count - 1) & regex_half_mask;
+    space->tokens[space->count - 1].link = conv_low_u16(open);
+    space->tokens[open].link = conv_low_u16(space->count - 1);
     quantifier(parser, open);
 }
 
@@ -215,7 +216,7 @@ static bool finish(RegexParser *parser) {
         return false;
     }
     space->tokens[space->count - 1].link = 0;
-    space->tokens[0].link = (space->count - 1) & regex_half_mask;
+    space->tokens[0].link = conv_low_u16(space->count - 1);
     return true;
 }
 

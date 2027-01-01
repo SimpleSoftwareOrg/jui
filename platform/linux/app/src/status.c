@@ -143,7 +143,7 @@ static int32_t bar_device(int32_t scale, int32_t logical) {
 static void bar_box(struct app_status_bar *bar, int32_t top, int32_t height, struct render_colour fill) {
     struct render_box_style style = {{0, 0, 0, 0}, 0, fill, status_clear};
     struct render_area area = {0, bar_device(bar->scale, top), bar_device(bar->scale, bar->width), bar_device(bar->scale, height)};
-    render_list_box(bar->list, &area, &style);
+    (void)render_list_box(bar->list, &area, &style);
 }
 
 uint32_t app_status_draw_bar(struct app_status_bar *bar) {

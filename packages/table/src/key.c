@@ -1,4 +1,5 @@
 #include "parts.h"
+#include "rt/conv.h"
 
 enum {
     view_cache_cap = 5,
@@ -172,7 +173,7 @@ static void release_order(TableView *slot) {
     }
     for (uint32_t i = 0; length > 0 && i < view_cache_cap; i++) {
         if (held(&views[i]) > 0 && views[i].first >= end) {
-            views[i].first = (views[i].first - length) & UINT16_MAX;
+            views[i].first = conv_low_u16(views[i].first - length);
         }
     }
     slot->first = given_order;
@@ -184,7 +185,7 @@ static void take_order(TableView *slot, uint32_t total) {
         release_order(other);
         view_drop(other);
     }
-    slot->first = orders_used() & UINT16_MAX;
+    slot->first = conv_low_u16(orders_used());
 }
 
 static bool as_given(const TableView *slot) {
@@ -222,7 +223,7 @@ void table_rebuild_view(TableView *slot, SdkNode grid, uint32_t key) {
 }
 
 static void view_touch(TableView *slot, SdkNode grid, uint32_t revision) {
-    slot->node = grid & UINT16_MAX;
+    slot->node = conv_low_u16(grid);
     promote(slot);
     slot->sized = slot->sized && slot->revision == revision;
     slot->revision = revision;
@@ -232,7 +233,7 @@ void table_note_paint(SdkNode grid) {
     if (grid <= paint_last) {
         advance_frame();
     }
-    paint_last = grid & UINT16_MAX;
+    paint_last = conv_low_u16(grid);
     uint64_t identity = sdk_identity(grid);
     for (uint32_t i = 0; i < view_cache_cap; i++) {
         if (views[i].recent != 0 && views[i].identity == identity) {
@@ -299,7 +300,7 @@ static void note_absent(TableView *slot, SdkNode grid) {
 static void note(TableView *slot, SdkNode grid) {
     note_stuck(slot, grid);
     note_absent(slot, grid);
-    slot->hidden = table_less(table_count_hidden(slot, grid), UINT16_MAX) & UINT16_MAX;
+    slot->hidden = conv_at_most_u16(table_count_hidden(slot, grid));
 }
 
 static void renew(TableView *slot, SdkNode grid, uint32_t key, bool same) {
@@ -316,7 +317,7 @@ void table_build_view(SdkNode grid) {
     uint64_t identity = sdk_identity(grid);
     uint32_t index = view_index(identity);
     TableView *slot = &views[index];
-    view_active = index & UINT8_MAX;
+    view_active = conv_low_u8(index);
     uint32_t revision = sdk_content_revision();
     bool same = slot->recent != 0 && slot->identity == identity;
     if (same && slot->revision == revision) {

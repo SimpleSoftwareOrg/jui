@@ -4,6 +4,7 @@ c_library(
     name = "records",
     srcs = ["src/layouts.c", "src/program.c", "src/records.c"],
     headers = ["program.h", "records.h", "writer.h"],
+    deps = ["gate//rt:conv"],
     visibility = ["PUBLIC"],
     small_wasm = True,
 )
@@ -12,6 +13,7 @@ c_library(
     name = "refusal",
     srcs = ["src/refusal.c"],
     headers = ["refusal.h"],
+    deps = ["gate//rt:conv"],
     exported_deps = [":records"],
     visibility = ["PUBLIC"],
     small_wasm = True,

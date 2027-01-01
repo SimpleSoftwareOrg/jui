@@ -31,7 +31,7 @@ struct glyph_job {
 };
 
 void glyph_open(struct glyph_job *job, const struct font_face *face, double glyph_pixels, double range);
-bool glyph_measure(struct glyph_job *job, uint32_t glyph);
-bool glyph_render(struct glyph_job *job, uint8_t *pixels, int32_t stride);
+__attribute__((warn_unused_result)) bool glyph_measure(struct glyph_job *job, uint32_t glyph);
+__attribute__((warn_unused_result)) bool glyph_render(struct glyph_job *job, uint8_t *pixels, int32_t stride);
 
 #endif

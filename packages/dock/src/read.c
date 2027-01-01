@@ -1,4 +1,5 @@
 #include "layout.h"
+#include "rt/conv.h"
 
 #include <string.h>
 
@@ -59,7 +60,7 @@ static bool read_name(Reader *reader, uint32_t group) {
     if (!fits || panel_named(layout, &layout->text[start], length) < layout->panel_count) {
         return false;
     }
-    DockPanel panel = {.name = start & dock_half_mask, .length = length & dock_byte_mask, .group = group & dock_byte_mask, .tab = dock_nothing};
+    DockPanel panel = {.name = conv_low_u16(start), .length = conv_at_most_u8(length), .group = conv_low_u8(group), .tab = dock_nothing};
     layout->panels[layout->panel_count] = panel;
     layout->panel_count++;
     return true;
@@ -73,14 +74,14 @@ static bool read_star(Reader *reader, DockNode *group, uint32_t first) {
     if (last == first || group->open != first) {
         return false;
     }
-    group->open = last & dock_byte_mask;
+    group->open = conv_low_u8(last);
     return true;
 }
 
 static bool read_group(Reader *reader, uint32_t node) {
     DockLayout *layout = reader->layout;
     uint32_t first = layout->panel_count;
-    layout->nodes[node].open = first & dock_byte_mask;
+    layout->nodes[node].open = conv_low_u8(first);
     reader->groups++;
     do {
         if (layout->panel_count - first == dock_tabs_most || !read_name(reader, node) || !read_star(reader, &layout->nodes[node], first)) {
@@ -144,8 +145,8 @@ static bool read_part(Reader *reader) {
         return false;
     }
     layout->nodes[node].share = share;
-    layout->nodes[node].kind = kind & dock_byte_mask;
-    layout->nodes[node].parent = reader->split & dock_byte_mask;
+    layout->nodes[node].kind = conv_low_u8(kind);
+    layout->nodes[node].parent = conv_low_u8(reader->split);
     layout->node_count++;
     if (kind != dock_group) {
         return open_split(reader, node);
@@ -205,7 +206,7 @@ void dock_one_group(DockLayout *layout, uint32_t tabs) {
 void dock_know(DockLayout *layout, uint32_t tab, const uint8_t *name, uint32_t length) {
     uint32_t index = panel_named(layout, name, length);
     if (index < layout->panel_count && layout->panels[index].tab == dock_nothing) {
-        layout->panels[index].tab = tab & dock_byte_mask;
+        layout->panels[index].tab = conv_low_u8(tab);
         layout->nodes[layout->panels[index].group].parts++;
     }
 }

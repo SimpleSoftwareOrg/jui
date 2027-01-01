@@ -461,27 +461,27 @@ enum {
 };
 
 
-static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
+__attribute__((warn_unused_result)) static inline SdkSize sdk_size(uint32_t width, uint32_t height) {
     return width << sdk_pack_shift | (height & sdk_pack_mask);
 }
 
-static inline uint32_t sdk_width(SdkSize size) {
+__attribute__((warn_unused_result)) static inline uint32_t sdk_width(SdkSize size) {
     return size >> sdk_pack_shift;
 }
 
-static inline uint32_t sdk_height(SdkSize size) {
+__attribute__((warn_unused_result)) static inline uint32_t sdk_height(SdkSize size) {
     return size & sdk_pack_mask;
 }
 
-static inline SdkPoint sdk_point(uint32_t left, uint32_t top) {
+__attribute__((warn_unused_result)) static inline SdkPoint sdk_point(uint32_t left, uint32_t top) {
     return left << sdk_pack_shift | (top & sdk_pack_mask);
 }
 
-static inline uint32_t sdk_left(SdkPoint point) {
+__attribute__((warn_unused_result)) static inline uint32_t sdk_left(SdkPoint point) {
     return point >> sdk_pack_shift;
 }
 
-static inline uint32_t sdk_top(SdkPoint point) {
+__attribute__((warn_unused_result)) static inline uint32_t sdk_top(SdkPoint point) {
     return point & sdk_pack_mask;
 }
 

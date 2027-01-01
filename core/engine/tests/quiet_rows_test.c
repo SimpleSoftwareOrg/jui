@@ -423,7 +423,7 @@ static void an_open_overlay_is_no_row(ctest_t *test) {
     kit_typed(&engine, slot_second, own_catalog, 0);
     add_text(slot_third, "third", "Three");
     kit_children(&engine, slot_root, children, 3);
-    jui_engine_register(&engine, &lifted_package);
+    (void)jui_engine_register(&engine, &lifted_package);
     jui_engine_frame(&engine);
     const JuiFrame *frame = &engine.frame;
     uint32_t over = kit_node_of(&engine, slot_second);

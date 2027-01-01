@@ -1,4 +1,5 @@
 #include "core/regex/src/internal.h"
+#include "rt/conv.h"
 
 typedef struct {
     const uint8_t *bytes;
@@ -105,7 +106,7 @@ static void enter(RegexMachine *machine, uint32_t address, uint32_t *depth) {
         return;
     }
     bit_add(next, address);
-    machine->stack[*depth] = address & regex_half_mask;
+    machine->stack[*depth] = conv_low_u16(address);
     (*depth)++;
 }
 

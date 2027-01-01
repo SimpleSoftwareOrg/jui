@@ -17,13 +17,13 @@ void paint_picture(struct paint_target *target, const JuiDraw *draw, uint32_t in
         const struct render_surface *surface = &target->canvas.list->surface;
         struct render_area whole = {0, 0, (int32_t)surface->atlas_width, (int32_t)surface->atlas_height};
         struct render_image_style style = {image->picture, whole, {0, 0, 0, 0}, paint_rgba(UINT8_MAX).alpha};
-        render_list_image(target->canvas.list, &area, &style);
+        (void)render_list_image(target->canvas.list, &area, &style);
         return;
     }
     struct render_box_style style = paint_box_style(sdk_box_placeholder, target->scale);
-    render_list_box(target->canvas.list, &area, &style);
+    (void)render_list_box(target->canvas.list, &area, &style);
 }
 
 void paint_scrim(struct paint_target *target) {
-    render_list_scrim(target->canvas.list, paint_colour(sdk_token_color_mask));
+    (void)render_list_scrim(target->canvas.list, paint_colour(sdk_token_color_mask));
 }

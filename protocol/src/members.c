@@ -30,7 +30,7 @@ static bool same_text(const ProtocolText *left, const ProtocolText *right) {
 static void check_value(const MemberWalk *walk, uint32_t row, uint32_t value, const ProtocolText *key) {
     AnswerValue given = {shape_of_op(walk->ops[value].code), pool_text(walk, value)};
     AnswerPlace place = member_place(walk, key);
-    answer_value(walk->protocol, &place, &given, &(AnswerRow){walk->catalog, row, NULL, 0});
+    (void)answer_value(walk->protocol, &place, &given, &(AnswerRow){walk->catalog, row, NULL, 0});
 }
 
 static void check_member(const MemberWalk *walk, const OpMember *member) {

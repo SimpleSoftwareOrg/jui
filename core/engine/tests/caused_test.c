@@ -61,7 +61,7 @@ static void page(void) {
     kit_action(&engine, slot_send, "send", "/form");
     kit_typed(&engine, slot_held, catalog, 0);
     held_action_put();
-    jui_engine_register(&engine, &package);
+    (void)jui_engine_register(&engine, &package);
     kit_tick(&engine, jui_shown_us);
     jui_engine_frame(&engine);
 }

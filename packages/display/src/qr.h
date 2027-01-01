@@ -13,15 +13,15 @@ enum {
     qr_top_bit = 7
 };
 
-uint8_t qr_byte(uint32_t value);
-bool qr_get(const QrGrid grid, uint32_t column, uint32_t row);
+__attribute__((warn_unused_result)) uint8_t qr_byte(uint32_t value);
+__attribute__((warn_unused_result)) bool qr_get(const QrGrid grid, uint32_t column, uint32_t row);
 void qr_set(QrGrid grid, uint32_t column, uint32_t row, bool dark);
-uint32_t qr_build(const uint8_t *text, uint32_t length, uint32_t version, uint32_t level);
-const uint8_t *qr_codewords(void);
+__attribute__((warn_unused_result)) uint32_t qr_build(const uint8_t *text, uint32_t length, uint32_t version, uint32_t level);
+__attribute__((warn_unused_result)) const uint8_t *qr_codewords(void);
 void qr_draw_functions(DisplayQr *code, QrGrid functions, uint32_t level);
 void qr_place(DisplayQr *code, const QrGrid functions, const uint8_t *codewords, uint32_t count);
 void qr_apply_mask(DisplayQr *code, const QrGrid functions, uint32_t mask);
 void qr_draw_format(DisplayQr *code, QrGrid functions, uint32_t level, uint32_t mask);
-uint32_t qr_penalty(const DisplayQr *code);
+__attribute__((warn_unused_result)) uint32_t qr_penalty(const DisplayQr *code);
 
 #endif

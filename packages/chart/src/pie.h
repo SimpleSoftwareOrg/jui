@@ -31,13 +31,13 @@ typedef struct {
     uint32_t order;
 } ChartSlice;
 
-ChartPie chart_pie_shares(SdkNode node);
-ChartPie chart_pie_of(SdkNode node, SdkPoint point, SdkSize size);
-uint32_t chart_pie_colour(const ChartPie *pie, const ChartSlice *slice);
+__attribute__((warn_unused_result)) ChartPie chart_pie_shares(SdkNode node);
+__attribute__((warn_unused_result)) ChartPie chart_pie_of(SdkNode node, SdkPoint point, SdkSize size);
+__attribute__((warn_unused_result)) uint32_t chart_pie_colour(const ChartPie *pie, const ChartSlice *slice);
 void chart_next_slice(const ChartPie *pie, uint32_t index, ChartSlice *slice);
-ChartSlice chart_slice_of(const ChartPie *pie, uint32_t index);
-uint32_t chart_pie_at(const ChartPie *pie, SdkPoint point);
-SdkPoint chart_pie_spoke(const ChartPie *pie, uint32_t turn, uint32_t reach);
+__attribute__((warn_unused_result)) ChartSlice chart_slice_of(const ChartPie *pie, uint32_t index);
+__attribute__((warn_unused_result)) uint32_t chart_pie_at(const ChartPie *pie, SdkPoint point);
+__attribute__((warn_unused_result)) SdkPoint chart_pie_spoke(const ChartPie *pie, uint32_t turn, uint32_t reach);
 void chart_pie_gaps(const ChartPie *pie, const ChartSlice *slice);
 void chart_pie_tip(const ChartPie *pie, uint32_t mark, SdkPoint point, SdkSize size);
 

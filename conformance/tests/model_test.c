@@ -16,14 +16,14 @@ static const ProtocolCatalog *const basic_list[] = {&basic};
 static void drain(void) {
     uint32_t length = 0;
     const uint8_t *records = protocol_records(&protocol, &length);
-    model_fold(&model, records, length);
+    (void)model_fold(&model, records, length);
     protocol_records_drained(&protocol, length);
-    protocol_json(&protocol, &length);
+    (void)protocol_json(&protocol, &length);
     protocol_json_drained(&protocol, length);
 }
 
 static void feed(const char *text) {
-    protocol_feed(&protocol, (const uint8_t *)text, (uint32_t)strlen(text));
+    (void)protocol_feed(&protocol, (const uint8_t *)text, (uint32_t)strlen(text));
     protocol_finish(&protocol);
     drain();
 }
@@ -45,7 +45,7 @@ static bool component_is(const char *surface_id, const char *ident, const char *
 static bool data_is(const char *surface_id, const char *pointer, const char *json) {
     uint32_t surface = model_surface(&model, vtree_cstring(surface_id));
     uint32_t node = 0;
-    model_data(&model, surface, vtree_cstring(pointer), &node);
+    (void)model_data(&model, surface, vtree_cstring(pointer), &node);
     uint32_t wanted = vtree_parse(&model.tree, (const uint8_t *)json, (uint32_t)strlen(json));
     return wanted != 0 && vtree_equal(&model.tree, node, wanted);
 }
@@ -186,7 +186,7 @@ static void result_folds(const char *call_id, uint32_t code) {
         result->call_id = records_writer_tail(&writer, call_id, (uint32_t)strlen(call_id));
         result->message = records_writer_tail(&writer, "no", 2);
     }
-    model_fold(&model, (const uint8_t *)result_words, records_writer_finish(&writer));
+    (void)model_fold(&model, (const uint8_t *)result_words, records_writer_finish(&writer));
 }
 
 static void agent_results_fold(ctest_t *test) {

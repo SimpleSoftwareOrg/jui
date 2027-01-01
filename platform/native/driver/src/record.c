@@ -35,7 +35,7 @@ static JuiApplyStatus apply(JuiEngine *engine, JuiBytes record) {
 }
 
 static void note_packages(const JuiEngine *engine) {
-    (void)jui_snapshot_note_packages(engine, &replay);
+    jui_snapshot_note_packages(engine, &replay);
 }
 
 static void note_font(uint32_t file, JuiBytes font) {

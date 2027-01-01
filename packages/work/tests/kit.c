@@ -1,4 +1,5 @@
 #include "kit.h"
+#include "rt/conv.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -17,7 +18,7 @@ static uint64_t now_us;
 enum { number_bytes = sizeof(uint32_t) };
 
 static uint32_t length_of(const char *text) {
-    return strlen(text) & UINT32_MAX;
+    return conv_at_most_u32(strlen(text));
 }
 
 static void *rec_begin(uint32_t kind) {

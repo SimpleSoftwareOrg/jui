@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "internal.h"
+#include "rt/conv.h"
 
 enum {
     pair_width = 2
@@ -45,8 +46,8 @@ __attribute__((minsize)) JuiExprStatus eval_object(const EvalCall *call, const E
         return jui_expr_full;
     }
     eval_blank(jui_type_object, result);
-    result->first = expr->member_used & UINT16_MAX;
-    result->count = (count * pair_width) & UINT16_MAX;
+    result->first = conv_low_u16(expr->member_used);
+    result->count = conv_low_u16(count * pair_width);
     for (uint32_t i = 0; i < count; i++) {
         eval_string(members[i].key, &expr->members[expr->member_used]);
         expr->members[expr->member_used + 1] = members[i].value;

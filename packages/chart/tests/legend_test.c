@@ -37,7 +37,7 @@ static void pie_in(uint32_t width, uint32_t height, uint32_t count) {
         names[index] = words[index % few];
         shares[index] = 2;
     }
-    jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
+    (void)jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
     chart_screen(&engine, chart_pie_chart);
     kit_viewport(&engine, width, height);
     chart_numbers(&engine, "/shares", shares, count);

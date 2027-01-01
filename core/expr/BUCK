@@ -15,6 +15,7 @@ c_library(
         "src/members.c",
     ],
     headers = ["expr.h", "src/format.h", "src/spell.h"],
+    deps = ["gate//rt:conv"],
     exported_deps = [
         "//core/data:data",
         "//records:records",

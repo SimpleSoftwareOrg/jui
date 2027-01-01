@@ -1,5 +1,6 @@
 #include "packages/shared/shared.h"
 #include "parts.h"
+#include "rt/conv.h"
 
 enum {
     quarters = 4, base_body = 14, sign_num = 6, sign_den = 7, bar_num = 5,
@@ -18,7 +19,7 @@ typedef struct {
 } NarrowRow;
 
 static uint8_t byte_of(uint32_t value) {
-    return form_less(value, UINT8_MAX) & UINT8_MAX;
+    return conv_at_most_u8(value);
 }
 
 uint32_t form_entry_tone(SdkNode entry) {

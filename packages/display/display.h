@@ -28,12 +28,12 @@ typedef struct {
 } DisplayQr;
 
 extern const SdkPackage display_descriptor;
-const SdkPackage *display_package(void);
-bool display_qr_encode(const uint8_t *text, uint32_t length, uint32_t options, DisplayQr *code);
-bool display_qr_module(const DisplayQr *code, uint32_t column, uint32_t row);
-uint32_t display_qr_capacity(uint32_t version, uint32_t level);
+__attribute__((warn_unused_result)) const SdkPackage *display_package(void);
+__attribute__((warn_unused_result)) bool display_qr_encode(const uint8_t *text, uint32_t length, uint32_t options, DisplayQr *code);
+__attribute__((warn_unused_result)) bool display_qr_module(const DisplayQr *code, uint32_t column, uint32_t row);
+__attribute__((warn_unused_result)) uint32_t display_qr_capacity(uint32_t version, uint32_t level);
 void display_qr_reed_solomon(const uint8_t *data, uint32_t length, uint32_t degree, uint8_t *ecc);
-uint32_t display_qr_format_bits(uint32_t level, uint32_t mask);
-uint32_t display_qr_version_bits(uint32_t version);
+__attribute__((warn_unused_result)) uint32_t display_qr_format_bits(uint32_t level, uint32_t mask);
+__attribute__((warn_unused_result)) uint32_t display_qr_version_bits(uint32_t version);
 
 #endif

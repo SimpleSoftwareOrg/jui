@@ -213,7 +213,7 @@ static JuiApplyStatus function_record(JuiEngine *engine, const void *view, uint3
     if (kind == records_kind_function_call) {
         return jui_eval_rpc(&engine->expr, &engine->data, view, &engine->writer) > 0 ? jui_apply_ok : jui_apply_full;
     }
-    jui_eval_route_settle(&engine->routing, view);
+    (void)jui_eval_route_settle(&engine->routing, view);
     return jui_apply_ok;
 }
 

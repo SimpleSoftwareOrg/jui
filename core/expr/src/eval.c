@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "format.h"
+#include "rt/conv.h"
 
 typedef struct {
     JuiExpr *expr;
@@ -86,8 +87,8 @@ static JuiExprStatus gather(JuiExpr *expr, JuiType type, uint32_t count) {
     JuiValue *newest = &expr->members[jui_expr_member_cap - expr->stack_used];
     JuiValue value;
     value_blank(type, &value);
-    value.first = expr->member_used & UINT16_MAX;
-    value.count = count & UINT16_MAX;
+    value.first = conv_low_u16(expr->member_used);
+    value.count = conv_low_u16(count);
     expr->stack_used -= count;
     reverse(newest, count);
     memmove(&expr->members[expr->member_used], newest, count * sizeof *newest);

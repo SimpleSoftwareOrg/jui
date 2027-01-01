@@ -5,7 +5,7 @@ c_library(
     srcs = ["src/boxes.c", "src/looks.c", "src/paint.c", "src/pictures.c", "src/scroll.c", "src/shapes.c", "src/words.c"],
     headers = ["paint.h", "src/internal.h"],
     exported_deps = ["//core/frame:frame", "//render:render", "//text/layout:layout"],
-    deps = ["//icons:icons", "//core/host:host"],
+    deps = ["//icons:icons", "//core/host:host", "gate//rt:conv"],
     small_wasm = True,
     visibility = ["PUBLIC"],
 )

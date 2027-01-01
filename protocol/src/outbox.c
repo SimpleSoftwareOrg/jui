@@ -71,7 +71,7 @@ __attribute__((minsize)) RecordsSpan outbox_tail(ProtocolOutbox *outbox, const v
 }
 
 __attribute__((minsize)) bool outbox_finish(ProtocolOutbox *outbox) {
-    outbox_align(outbox);
+    (void)outbox_align(outbox);
     outbox->open = false;
     if (outbox->failed) {
         return false;

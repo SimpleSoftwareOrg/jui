@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "protocol/src/internal.h"
+#include "rt/conv.h"
 
 enum { object_pair = 2 };
 
@@ -21,11 +22,11 @@ static void tree_link(ConstantTree *tree, uint16_t *stack, uint32_t *depth, uint
     tree->next[node] = tree_none;
     tree->key[node] = false;
     for (uint32_t i = base; i < *depth; i++) {
-        tree->parent[stack[i]] = node & UINT16_MAX;
+        tree->parent[stack[i]] = conv_low_u16(node);
         tree->next[stack[i]] = i + 1 < *depth ? stack[i + 1] & UINT16_MAX : tree_none;
         tree->key[stack[i]] = instruction->code == records_op_object && (i - base) % object_pair == 0;
     }
-    stack[base] = node & UINT16_MAX;
+    stack[base] = conv_low_u16(node);
     *depth = base + 1;
 }
 

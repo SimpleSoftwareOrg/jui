@@ -2,6 +2,7 @@
 
 #include "core/frame/refuse.h"
 #include "core/frame/scroll.h"
+#include "rt/conv.h"
 #include <string.h>
 
 _Static_assert(jui_frame_text_bytes < jui_name_unread && (uint32_t)jui_name_unread <= UINT16_MAX, "a row's text length holds the whole frame text");
@@ -80,10 +81,10 @@ uint32_t sdk_a11y_row(SdkNode node, uint32_t row, uint32_t column, uint32_t role
     }
     JuiA11yRow *entry = &frame->a11y_rows.rows[frame->a11y_rows.count];
     memset(entry, 0, sizeof *entry);
-    entry->node = node & UINT16_MAX;
+    entry->node = conv_low_u16(node);
     entry->row = row;
-    entry->column = column & UINT16_MAX;
-    entry->role = role & UINT8_MAX;
+    entry->column = conv_at_most_u16(column);
+    entry->role = conv_low_u8(role);
     entry->text_offset = frame->text_used;
     return frame->a11y_rows.count++;
 }
@@ -108,15 +109,15 @@ void sdk_a11y_row_text(uint32_t entry, uint32_t slot) {
     if (kept != 0) {
         uint32_t length = 0;
         kept->flags |= context_keep_name(kept->node, slot, &kept->text_offset, &length);
-        kept->text_length = length & UINT16_MAX;
+        kept->text_length = conv_at_most_u16(length);
     }
 }
 
 void sdk_a11y_row_position(uint32_t entry, uint32_t axis, uint32_t index, uint32_t count) {
     JuiA11yRow *kept = row_entry(entry);
     if (kept != 0 && axis == sdk_axis_horizontal) {
-        kept->across[0] = index & UINT16_MAX;
-        kept->across[1] = count & UINT16_MAX;
+        kept->across[0] = conv_at_most_u16(index);
+        kept->across[1] = conv_at_most_u16(count);
     } else if (kept != 0) {
         kept->down[0] = index;
         kept->down[1] = count;
@@ -133,6 +134,6 @@ void sdk_a11y_row_state(uint32_t entry, uint32_t flags) {
 void sdk_a11y_row_level(uint32_t entry, uint32_t level) {
     JuiA11yRow *kept = row_entry(entry);
     if (kept != 0) {
-        kept->level = context_min(level, UINT8_MAX) & UINT8_MAX;
+        kept->level = conv_at_most_u8(level);
     }
 }

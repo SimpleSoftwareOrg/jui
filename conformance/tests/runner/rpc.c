@@ -3,6 +3,7 @@
 
 #include "conformance/tests/runner/internal.h"
 #include "conformance/tests/runner/route.h"
+#include "rt/conv.h"
 
 enum { rpc_record_words = 2048, rpc_program_bytes = 8192 };
 
@@ -10,7 +11,7 @@ static uint64_t record_words[rpc_record_words];
 static uint8_t program_bytes[rpc_program_bytes];
 static RecordsProgramWriter rpc_program;
 static uint32_t text_length(const char *text) {
-    return text == NULL ? 0 : strlen(text) & UINT32_MAX;
+    return text == NULL ? 0 : conv_at_most_u32(strlen(text));
 }
 
 static void put_op(const ConformanceOp *operation) {
@@ -170,7 +171,7 @@ static uint32_t after_call(const ConformanceRpc *rpc) {
         return runner_fail_node("unexpected error ", runner.error.code);
     }
     if (rpc->after == rpc_after_dispose) {
-        protocol_close_surfaces(&runner.protocol);
+        (void)protocol_close_surfaces(&runner.protocol);
         runner_drain();
     }
     if (runner.protocol.calls.used != 0) {

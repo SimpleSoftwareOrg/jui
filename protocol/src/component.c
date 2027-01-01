@@ -24,7 +24,7 @@ uint32_t component_begin(Protocol *protocol, const JsonEvent *event) {
     component->catalog_slot = RECORDS_NONE;
     component->key_role = role_plain;
     component->accessibility = false;
-    frame_push(protocol, context_component, false);
+    (void)frame_push(protocol, context_component, false);
     return 0;
 }
 

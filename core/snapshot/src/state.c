@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "core/host/host.h"
+#include "rt/conv.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -248,8 +249,8 @@ uint32_t jui_snapshot_bound(const JuiEngine *engine) {
     return jui_eval_regex_here() ? bound : bound | jui_eval_no_regex;
 }
 
-bool jui_snapshot_note_packages(const JuiEngine *engine, JuiReplay *replay) {
-    return jui_replay_note_packages(replay, jui_snapshot_bound(engine));
+void jui_snapshot_note_packages(const JuiEngine *engine, JuiReplay *replay) {
+    replay->lost |= !jui_replay_note_packages(replay, jui_snapshot_bound(engine));
 }
 
 static void put_rows(Sink *sink, const JuiEngine *engine) {
@@ -358,7 +359,7 @@ static void restore_notice(JuiEngine *engine, const JuiSnapshotState *state) {
     }
     if (state->surface < jui_surface_cap) {
         JuiNotice *notice = &engine->notices[state->surface];
-        notice->said = state->said & UINT8_MAX;
+        notice->said = conv_low_u8(state->said);
         notice->told = state->said == jui_said_too_long || state->said == jui_said_waiting ? 1u << jui_limit_action : 0;
     }
 }
@@ -468,7 +469,7 @@ static JuiSnapshotStatus restore_body(JuiEngine *engine, const JuiSnapshotState 
     uint32_t history_end = moves_end + history_size(&state->history);
     restore_heads(engine, state);
     restore_scopes(engine, state, bytes.bytes + sizeof *state);
-    (void)restore_locals(engine, (JuiBytes){bytes.bytes + scopes_end, state->local_bytes});
+    bool typed = restore_locals(engine, (JuiBytes){bytes.bytes + scopes_end, state->local_bytes});
     restore_item_states(engine, state, bytes.bytes + locals_end);
     snapshot_kept_restore(engine, state->kept_lengths, bytes.bytes + items_end_of(state));
     snapshot_rows_restore(engine, state->rows, bytes.bytes + kept_end);
@@ -476,7 +477,7 @@ static JuiSnapshotStatus restore_body(JuiEngine *engine, const JuiSnapshotState 
     bool themed = restore_history(engine, &state->history, bytes.bytes + moves_end) && restore_theme(&state->theme) &&
                   snapshot_told_restore(engine, bytes.bytes + moves_end - state->told_bytes, state->told_bytes);
     bool restored = snapshot_routing_restore(&engine->routing, (JuiBytes){bytes.bytes + history_end, bytes.length - history_end});
-    return restored && themed ? jui_snapshot_ok : jui_snapshot_malformed;
+    return restored && themed && typed ? jui_snapshot_ok : jui_snapshot_malformed;
 }
 
 JuiSnapshotStatus snapshot_restore(JuiEngine *engine, JuiBytes bytes) {

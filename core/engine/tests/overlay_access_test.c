@@ -165,7 +165,7 @@ static void screen(const char *root_type, uint32_t height) {
     button(slot_opener, "opener");
     button(slot_first, "first");
     kit_data_text(&engine, "/note", "a note");
-    jui_engine_register(&engine, &overlays);
+    (void)jui_engine_register(&engine, &overlays);
 }
 
 static uint32_t flag(const char *path) {

@@ -19,7 +19,7 @@ c_library(
         "src/view.c",
     ],
     headers = ["dock.h", "src/catalog.h", "src/layout.h", "src/parts.h"],
-    deps = ["//core/frame:frame"],
+    deps = ["//core/frame:frame", "gate//rt:conv"],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],
     small_wasm = True,

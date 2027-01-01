@@ -111,7 +111,7 @@ static void months(uint32_t kind, uint32_t labels, uint32_t height_slot, int32_t
     scale = chart_scale_of(lowest < 0 ? lowest : 0, 5);
     static const char *const paths[] = {"/plan"};
     static const char *const titles[] = {"Plan"};
-    jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
+    (void)jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
     for (uint32_t count = 2; count <= 12; count++) {
         chart_screen(&engine, kind);
         chart_numbers(&engine, "/plan", plan, count);

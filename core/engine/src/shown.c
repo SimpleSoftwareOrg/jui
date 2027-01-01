@@ -1,3 +1,4 @@
+#include "rt/conv.h"
 #include "shown.h"
 
 #include <string.h>
@@ -54,7 +55,7 @@ static void add_rows(JuiEngine *engine, const JuiTarget *target, JuiShownTarget 
 }
 
 static void add_target(JuiEngine *engine, const JuiTarget *target) {
-    JuiShownTarget box = {target->row & UINT16_MAX, 0, target->item, 0, target->rect, jui_frame_origin(&engine->frame, target->node)};
+    JuiShownTarget box = {conv_low_u16(target->row), 0, target->item, 0, target->rect, jui_frame_origin(&engine->frame, target->node)};
     if (jui_frame_shown_rect(&engine->frame, target->node, &box.rect)) {
         JuiRect rect = box.rect;
         uint32_t word = parts_word(engine, target->node, false);
@@ -161,7 +162,7 @@ void shown_replaced(JuiEngine *engine, uint32_t gone) {
         JuiPlace place = {target->row, target->item};
         follow(engine, &place, gone);
         target->item = place.row != jui_row_none ? target->item : shown_deleted;
-        target->row = place.row & jui_shown_ground;
+        target->row = conv_low_u16(place.row);
     }
     JuiPress *press = &engine->press;
     bool stood = press->place.row != jui_row_none;

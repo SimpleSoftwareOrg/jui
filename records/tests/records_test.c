@@ -97,7 +97,7 @@ static RecordsSurfaceCreate *fresh_surface(RecordsWriter *writer) {
     records_writer_open(writer, stream_bytes(), sizeof stream_words, 1);
     RecordsSurfaceCreate *create = records_writer_start(writer, records_kind_surface_create, 0);
     create->surface_id = records_writer_tail(writer, "main", 4);
-    records_writer_finish(writer);
+    (void)records_writer_finish(writer);
     return create;
 }
 
@@ -136,7 +136,7 @@ static void optional_index_takes_none(ctest_t *test) {
     RecordsError *error = records_writer_start(&writer, records_kind_error, 0);
     error->surface = RECORDS_NONE;
     error->component = RECORDS_NONE;
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     CHECK_EQ_U64(test, records_check(stream_bytes(), writer.used), writer.used);
     error->component = records_cap_component;
     CHECK_EQ_U64(test, records_check(stream_bytes(), writer.used), 0);
@@ -147,7 +147,7 @@ static void spanless_kind_has_no_tail(ctest_t *test) {
     records_writer_open(&writer, stream_bytes(), sizeof stream_words, 1);
     RecordsCommit *commit = records_writer_start(&writer, records_kind_commit, 0);
     CHECK(test, commit != NULL);
-    records_writer_tail(&writer, "x", 1);
+    (void)records_writer_tail(&writer, "x", 1);
     CHECK_EQ_U64(test, records_writer_finish(&writer), sizeof(RecordsCommit) + 8);
     CHECK_EQ_U64(test, records_check(stream_bytes(), writer.used), 0);
 }
@@ -156,7 +156,7 @@ static void writer_numbers_and_pads(ctest_t *test) {
     RecordsWriter writer;
     records_writer_open(&writer, stream_bytes(), sizeof stream_words, 41);
     RecordsCommit *commit = records_writer_start(&writer, records_kind_commit, 9);
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     RecordsSurfaceCreate *create = records_writer_start(&writer, records_kind_surface_create, 41);
     create->surface_id = records_writer_tail(&writer, "abc", 3);
     CHECK_EQ_U64(test, records_writer_finish(&writer), sizeof(RecordsSurfaceCreate) + 8);
@@ -198,7 +198,7 @@ static void child_reads_are_checked(ctest_t *test) {
     children->template = RECORDS_NONE;
     children->count = 3;
     children->list = records_writer_tail(&writer, list, sizeof list);
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     uint32_t component = 0;
     CHECK(test, !records_child(children, 0, &component));
     children->count = 2;

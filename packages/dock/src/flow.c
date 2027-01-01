@@ -1,4 +1,5 @@
 #include "layout.h"
+#include "rt/conv.h"
 
 typedef struct {
     uint32_t room;
@@ -51,7 +52,7 @@ void dock_flow(DockLayout *layout, uint32_t group) {
     for (uint32_t i = 0; i < layout->panel_count; i++) {
         DockPanel *panel = &layout->panels[i];
         if (stands_in(panel, group)) {
-            panel->width = fitted(panel, &strip) & dock_half_mask;
+            panel->width = conv_low_u16(fitted(panel, &strip));
         }
     }
 }

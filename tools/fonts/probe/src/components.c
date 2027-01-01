@@ -104,11 +104,11 @@ static void build_frame(void) {
 }
 
 static void open_fonts(bool gpu_form) {
-    font_open(&faces[0], noto_regular_latin, (uint32_t)noto_regular_latin_len);
-    font_open(&faces[1], noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len);
-    font_open(&faces[2], noto_semibold_latin, (uint32_t)noto_semibold_latin_len);
-    font_open(&faces[3], icons_material, (uint32_t)icons_material_len);
-    text_atlas_reset(&atlas, gpu_form ? NULL : atlas_texels, atlas_side);
+    (void)font_open(&faces[0], noto_regular_latin, (uint32_t)noto_regular_latin_len);
+    (void)font_open(&faces[1], noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len);
+    (void)font_open(&faces[2], noto_semibold_latin, (uint32_t)noto_semibold_latin_len);
+    (void)font_open(&faces[3], icons_material, (uint32_t)icons_material_len);
+    (void)text_atlas_reset(&atlas, gpu_form ? NULL : atlas_texels, atlas_side);
     regular = (struct text_font){{&faces[0], &faces[1]}, {text_atlas_add_face(&atlas, &faces[0]), text_atlas_add_face(&atlas, &faces[1])}, 2};
     strong = (struct text_font){{&faces[2]}, {text_atlas_add_face(&atlas, &faces[2])}, 1};
     symbols = (struct text_font){{&faces[3]}, {text_atlas_add_face(&atlas, &faces[3])}, 1};
@@ -127,7 +127,7 @@ uint64_t probe_components_digest(int32_t scale) {
     build_frame();
     uint32_t missing = paint_sheet(scale);
     for (uint32_t round = 0; round < round_limit && missing != 0; round++) {
-        text_atlas_step(&atlas, glyphs_per_round);
+        (void)text_atlas_step(&atlas, glyphs_per_round);
         text_atlas_next_frame(&atlas);
         missing = paint_sheet(scale);
     }
@@ -178,7 +178,7 @@ uint32_t probe_sheet(uint32_t gpu_form) {
         if (gpu_form != 0) {
             step_uploads();
         } else {
-            text_atlas_step(&atlas, glyphs_per_round);
+            (void)text_atlas_step(&atlas, glyphs_per_round);
         }
         text_atlas_next_frame(&atlas);
         missing = paint_sheet(paint_scale_unit);

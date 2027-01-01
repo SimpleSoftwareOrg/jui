@@ -24,14 +24,14 @@ typedef struct {
     TemplateFrame *frames;
 } Template;
 
-static inline uint8_t template_peek(const Template *template, uint32_t ahead) {
+__attribute__((warn_unused_result)) static inline uint8_t template_peek(const Template *template, uint32_t ahead) {
     return template->place + ahead < template->length ? template->text[template->place + ahead] : 0;
 }
 
 void template_space(Template *template);
 void template_fail(Template *template, const char *message);
 void template_slice(Template *template, uint32_t code, uint32_t start, uint32_t length);
-bool template_starts(const Template *template, const char *text);
-uint32_t template_identifier_size(const Template *template, uint32_t place, uint32_t wanted);
+__attribute__((warn_unused_result)) bool template_starts(const Template *template, const char *text);
+__attribute__((warn_unused_result)) uint32_t template_identifier_size(const Template *template, uint32_t place, uint32_t wanted);
 
 #endif

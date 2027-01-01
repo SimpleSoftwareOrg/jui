@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "protocol/src/internal.h"
+#include "rt/conv.h"
 
 enum { graph_absent = 0, graph_member = 1, graph_fresh = 2 };
 enum { visit_white = 0, visit_grey = 1, visit_black = 2 };
@@ -13,7 +14,7 @@ static uint32_t fail_graph(Protocol *protocol, uint32_t code, const char *messag
 
 static void add_target(ProtocolGraph *graph, uint32_t owner, uint32_t target) {
     if (graph->used < protocol_edge_cap) {
-        graph->targets[graph->used] = target & UINT16_MAX;
+        graph->targets[graph->used] = conv_low_u16(target);
         graph->used++;
         graph->count[owner]++;
     }
@@ -22,8 +23,8 @@ static void add_target(ProtocolGraph *graph, uint32_t owner, uint32_t target) {
 static void join(Protocol *protocol, uint32_t slot, uint32_t kind) {
     ProtocolGraph *graph = &protocol->graph;
     ProtocolText text = slot_text(protocol, slot);
-    graph->member[slot] = kind & UINT8_MAX;
-    graph->first[slot] = graph->used & UINT16_MAX;
+    graph->member[slot] = conv_low_u8(kind);
+    graph->first[slot] = conv_low_u16(graph->used);
     graph->count[slot] = 0;
     if (text_is(&text, "root")) {
         graph->root = slot;
@@ -31,8 +32,8 @@ static void join(Protocol *protocol, uint32_t slot, uint32_t kind) {
 }
 
 static void describe(ProtocolGraph *graph, uint32_t slot, uint32_t catalog, uint32_t type) {
-    graph->catalog[slot] = catalog & UINT8_MAX;
-    graph->type[slot] = type & UINT16_MAX;
+    graph->catalog[slot] = conv_low_u8(catalog);
+    graph->type[slot] = conv_low_u16(type);
     graph->batch[slot] = UINT16_MAX;
     graph->place[slot] = RECORDS_NONE;
 }
@@ -43,7 +44,7 @@ static uint32_t message_owner(Protocol *protocol, uint32_t place, uint32_t index
     uint32_t slot = slot_final(protocol, component.component);
     join(protocol, slot, graph_fresh);
     describe(&protocol->graph, slot, component.catalog, component.type);
-    protocol->graph.batch[slot] = index & UINT16_MAX;
+    protocol->graph.batch[slot] = conv_low_u16(index);
     protocol->graph.place[slot] = place;
     return slot;
 }
@@ -128,7 +129,7 @@ static uint32_t push(Protocol *protocol, uint32_t slot) {
     if (graph->height > protocol_depth_cap) {
         return fail_graph(protocol, records_code_recursion_limit_exceeded, limit_depth);
     }
-    graph->stack[graph->height] = slot & UINT16_MAX;
+    graph->stack[graph->height] = conv_low_u16(slot);
     graph->cursor[graph->height] = 0;
     graph->height++;
     graph->visit[slot] = visit_grey;

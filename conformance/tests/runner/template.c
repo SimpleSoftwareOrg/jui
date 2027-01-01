@@ -3,6 +3,7 @@
 
 #include "conformance/tests/runner/internal.h"
 #include "conformance/tests/runner/route.h"
+#include "rt/conv.h"
 
 enum { message_bytes = 4096, rendered_bytes = 2048, refusal_bytes = 256 };
 
@@ -31,12 +32,12 @@ JuiBytes runner_template_refusal(void) {
 }
 
 bool runner_called(const JuiExpr *expr, const char *name) {
-    uint32_t length = strlen(name) & UINT32_MAX;
+    uint32_t length = conv_at_most_u32(strlen(name));
     return expr->called.length == length && memcmp(expr->called.bytes, name, length) == 0;
 }
 
 static JuiBytes word_of(const char *text) {
-    JuiBytes bytes = {(const uint8_t *)text, strlen(text) & UINT32_MAX};
+    JuiBytes bytes = {(const uint8_t *)text, conv_at_most_u32(strlen(text))};
     return bytes;
 }
 
@@ -105,7 +106,7 @@ static uint32_t compile(JuiBytes value, JuiBytes catalog) {
         stalls = used > 0 ? 0 : stalls;
         done += used;
     }
-    protocol_feed(&second, (const uint8_t *)message, 0);
+    (void)protocol_feed(&second, (const uint8_t *)message, 0);
     uint32_t length = 0;
     const uint8_t *records = protocol_records(&second, &length);
     return keep_program(records, length);

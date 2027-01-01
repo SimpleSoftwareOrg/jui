@@ -101,39 +101,39 @@ typedef struct {
     bool has_hover;
 } PaletteDrawCtx;
 
-uint32_t palette_centered(uint32_t outer, uint32_t inner);
+__attribute__((warn_unused_result)) uint32_t palette_centered(uint32_t outer, uint32_t inner);
 void palette_paint_body(const PaletteDrawCtx *ctx);
 void palette_expose_all(SdkNode node, const PaletteLayout *layout);
 void palette_update_hover(SdkNode node, const PaletteLayout *layout, bool *has_hover, PaletteItem *hovered);
 
 void work_palette_constrain(SdkNode node, SdkSize max);
-SdkSize work_palette_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize work_palette_measure(SdkNode node, SdkSize max);
 void work_palette_paint(SdkNode node, SdkPoint point, SdkSize size);
-uint32_t work_palette_event(SdkNode node, uint32_t kind, uint32_t argument);
+__attribute__((warn_unused_result)) uint32_t work_palette_event(SdkNode node, uint32_t kind, uint32_t argument);
 
-uint32_t palette_less(uint32_t first, uint32_t second);
-uint32_t palette_more(uint32_t first, uint32_t second);
-bool palette_open_now(SdkNode node);
-bool palette_flag(SdkNode node, uint32_t bit);
+__attribute__((warn_unused_result)) uint32_t palette_less(uint32_t first, uint32_t second);
+__attribute__((warn_unused_result)) uint32_t palette_more(uint32_t first, uint32_t second);
+__attribute__((warn_unused_result)) bool palette_open_now(SdkNode node);
+__attribute__((warn_unused_result)) bool palette_flag(SdkNode node, uint32_t bit);
 void palette_set_flag(SdkNode node, uint32_t bit, bool enabled);
-uint32_t palette_mix(uint32_t hash, uint32_t value);
-PaletteHash palette_field_hash(SdkNode node, uint32_t raw, const char *field);
-PaletteHash palette_slot_hash(SdkNode node, uint32_t slot);
-uint32_t palette_part_of(PaletteHash key);
+__attribute__((warn_unused_result)) uint32_t palette_mix(uint32_t hash, uint32_t value);
+__attribute__((warn_unused_result)) PaletteHash palette_field_hash(SdkNode node, uint32_t raw, const char *field);
+__attribute__((warn_unused_result)) PaletteHash palette_slot_hash(SdkNode node, uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t palette_part_of(PaletteHash key);
 void palette_iter_start(SdkNode node, PaletteIter *iter);
-bool palette_iter_next(SdkNode node, PaletteIter *iter, PaletteItem *out);
+__attribute__((warn_unused_result)) bool palette_iter_next(SdkNode node, PaletteIter *iter, PaletteItem *out);
 void palette_sync(SdkNode node, bool force);
-bool palette_is_chosen(SdkNode node, uint32_t raw);
-bool palette_chosen_item(SdkNode node, PaletteItem *out);
+__attribute__((warn_unused_result)) bool palette_is_chosen(SdkNode node, uint32_t raw);
+__attribute__((warn_unused_result)) bool palette_chosen_item(SdkNode node, PaletteItem *out);
 void palette_move(SdkNode node, int32_t delta);
 void palette_reveal(SdkNode node, const PaletteLayout *layout);
-uint32_t palette_row_by_part(SdkNode node, uint32_t part, bool *found);
-bool palette_hit(SdkNode node, const PaletteLayout *layout, SdkPoint where, PaletteItem *out);
-SdkSize palette_span(SdkNode node, const PaletteLayout *layout, uint32_t start, uint32_t room);
-bool palette_can_enter(SdkNode node, uint32_t raw);
-uint32_t palette_shown_word(SdkNode node);
-uint8_t *palette_bytes(void);
-uint32_t palette_copy(SdkNode node, uint32_t slot, uint32_t start, uint32_t end);
+__attribute__((warn_unused_result)) uint32_t palette_row_by_part(SdkNode node, uint32_t part, bool *found);
+__attribute__((warn_unused_result)) bool palette_hit(SdkNode node, const PaletteLayout *layout, SdkPoint where, PaletteItem *out);
+__attribute__((warn_unused_result)) SdkSize palette_span(SdkNode node, const PaletteLayout *layout, uint32_t start, uint32_t room);
+__attribute__((warn_unused_result)) bool palette_can_enter(SdkNode node, uint32_t raw);
+__attribute__((warn_unused_result)) uint32_t palette_shown_word(SdkNode node);
+__attribute__((warn_unused_result)) uint8_t *palette_bytes(void);
+__attribute__((warn_unused_result)) uint32_t palette_copy(SdkNode node, uint32_t slot, uint32_t start, uint32_t end);
 void palette_put(uint32_t length);
 
 #endif

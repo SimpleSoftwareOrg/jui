@@ -161,7 +161,7 @@ static void menu_screen(void) {
     kit_create(&engine);
     kit_viewport(&engine, view_width, view_height);
     kit_catalog(&engine, menu_catalog, "https://example.org/menu.json", menu_hash);
-    jui_engine_register(&engine, &menu_package);
+    (void)jui_engine_register(&engine, &menu_package);
     kit_component(&engine, slot_root, "root", "Column");
     kit_children(&engine, slot_root, root, 3);
     menu_button(slot_one, "one");
@@ -224,7 +224,7 @@ static void field_start(JuiEngine *target, bool swapped) {
     kit_create(target);
     kit_viewport(target, view_width, view_height);
     kit_catalog(target, menu_catalog, "https://example.org/menu.json", menu_hash);
-    jui_engine_register(target, &menu_package);
+    (void)jui_engine_register(target, &menu_package);
     kit_component(target, slot_root, "root", "Column");
     kit_children(target, slot_root, swapped ? other : root, 3);
     field_button(target, slot_one, "one");
@@ -345,7 +345,7 @@ static void picker_screen(uint32_t kind) {
     kit_create(&engine);
     kit_viewport(&engine, view_width, view_height);
     kit_catalog(&engine, menu_catalog, "https://example.org/menu.json", menu_hash);
-    jui_engine_register(&engine, &menu_package);
+    (void)jui_engine_register(&engine, &menu_package);
     kit_component(&engine, slot_root, "root", "Column");
     kit_children(&engine, slot_root, root, 3);
     menu_button(slot_one, "one");
@@ -414,7 +414,7 @@ static void tab_wraps_past_lifted_options(ctest_t *test) {
     kit_create(&engine);
     kit_viewport(&engine, view_width, view_height);
     kit_catalog(&engine, menu_catalog, "https://example.org/menu.json", menu_hash);
-    jui_engine_register(&engine, &menu_package);
+    (void)jui_engine_register(&engine, &menu_package);
     kit_component(&engine, slot_root, "root", "Column");
     kit_children(&engine, slot_root, root, 2);
     kit_typed(&engine, slot_menu, menu_catalog, picker_kind);

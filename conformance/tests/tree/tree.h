@@ -56,24 +56,24 @@ typedef struct {
 } VTree;
 
 void vtree_open(VTree *tree);
-uint32_t vtree_add(VTree *tree, uint32_t kind);
-uint32_t vtree_add_text(VTree *tree, uint32_t kind, VText text);
-uint32_t vtree_add_number(VTree *tree, double number);
+__attribute__((warn_unused_result)) uint32_t vtree_add(VTree *tree, uint32_t kind);
+__attribute__((warn_unused_result)) uint32_t vtree_add_text(VTree *tree, uint32_t kind, VText text);
+__attribute__((warn_unused_result)) uint32_t vtree_add_number(VTree *tree, double number);
 void vtree_set_key(VTree *tree, uint32_t node, VText key);
-VText vtree_key(const VTree *tree, uint32_t node);
-VText vtree_text(const VTree *tree, uint32_t node);
-VText vtree_cstring(const char *text);
-bool vtree_same_text(VText left, VText right);
+__attribute__((warn_unused_result)) VText vtree_key(const VTree *tree, uint32_t node);
+__attribute__((warn_unused_result)) VText vtree_text(const VTree *tree, uint32_t node);
+__attribute__((warn_unused_result)) VText vtree_cstring(const char *text);
+__attribute__((warn_unused_result)) bool vtree_same_text(VText left, VText right);
 void vtree_append(VTree *tree, uint32_t parent, uint32_t child);
 void vtree_put(VTree *tree, uint32_t object, uint32_t child);
 void vtree_detach(VTree *tree, uint32_t node);
 void vtree_release(VTree *tree, uint32_t root);
 void vtree_replace(VTree *tree, uint32_t old_node, uint32_t new_node);
-uint32_t vtree_member(const VTree *tree, uint32_t object, VText key);
-uint32_t vtree_item(const VTree *tree, uint32_t array, uint32_t index);
-uint32_t vtree_copy(VTree *tree, uint32_t root);
-bool vtree_equal(VTree *tree, uint32_t left, uint32_t right);
-uint32_t vtree_parse(VTree *tree, const uint8_t *bytes, uint32_t length);
-double vtree_parse_number(VText text);
+__attribute__((warn_unused_result)) uint32_t vtree_member(const VTree *tree, uint32_t object, VText key);
+__attribute__((warn_unused_result)) uint32_t vtree_item(const VTree *tree, uint32_t array, uint32_t index);
+__attribute__((warn_unused_result)) uint32_t vtree_copy(VTree *tree, uint32_t root);
+__attribute__((warn_unused_result)) bool vtree_equal(VTree *tree, uint32_t left, uint32_t right);
+__attribute__((warn_unused_result)) uint32_t vtree_parse(VTree *tree, const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) double vtree_parse_number(VText text);
 
 #endif

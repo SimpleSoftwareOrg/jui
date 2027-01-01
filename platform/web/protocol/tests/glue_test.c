@@ -189,13 +189,13 @@ static uint32_t action_records(uint32_t component) {
     RecordsHello *hello = records_writer_start(&writer, records_kind_hello, 0);
     hello->layout_hash = records_layout_hash;
     hello->role = records_role_render;
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     RecordsAction *action = records_writer_start(&writer, records_kind_action, 0);
     action->surface = 0;
     action->component = component;
     action->time = 1734567890123;
     action->payload = records_writer_tail(&writer, payload, length);
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     return writer.used;
 }
 
@@ -391,7 +391,7 @@ static uint32_t call_record(void) {
     RecordsAgentCall *call = records_writer_start(&writer, records_kind_agent_call, 0);
     call->call_id = records_writer_tail(&writer, "c1", 2);
     call->program = records_writer_tail(&writer, payload, length);
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     return writer.used;
 }
 

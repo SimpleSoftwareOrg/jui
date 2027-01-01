@@ -27,9 +27,9 @@ enum scenes_name {
 
 enum scenes_limits { scenes_instance_capacity = 256, scenes_atlas_size = 64 };
 
-const char *scenes_title(uint32_t name);
-struct render_surface scenes_surface(uint32_t name);
-bool scenes_build(uint32_t name, struct render_list *list);
-const struct render_atlas *scenes_atlas(void);
+__attribute__((warn_unused_result)) const char *scenes_title(uint32_t name);
+__attribute__((warn_unused_result)) struct render_surface scenes_surface(uint32_t name);
+__attribute__((warn_unused_result)) bool scenes_build(uint32_t name, struct render_list *list);
+__attribute__((warn_unused_result)) const struct render_atlas *scenes_atlas(void);
 
 #endif

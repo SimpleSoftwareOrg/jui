@@ -152,7 +152,7 @@ static void paint_texts(SdkNode node, SdkPoint point, uint32_t width) {
 static void say_slot(SdkNode node, uint32_t slot) {
     uint32_t length = sdk_text_copy(node, slot, 0);
     for (uint32_t place = 0; place < length; place++) {
-        sdk_scratch_put(sdk_text_byte(node, slot, place));
+        (void)sdk_scratch_put(sdk_text_byte(node, slot, place));
     }
 }
 
@@ -169,8 +169,8 @@ static void say_event(SdkNode node) {
     sdk_scratch_clear();
     say_slot(node, display_timeline_item_title);
     if (title > 0) {
-        sdk_scratch_put(',');
-        sdk_scratch_put(' ');
+        (void)sdk_scratch_put(',');
+        (void)sdk_scratch_put(' ');
     }
     say_slot(node, display_timeline_item_time);
     sdk_a11y(node, sdk_role_listitem, sdk_ref_scratch);

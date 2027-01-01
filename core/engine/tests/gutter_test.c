@@ -173,7 +173,7 @@ static void a_page_that_fits_only_at_full_width_stays_there(ctest_t *test) {
 static bool restored(void) {
     static JuiSnapshotState state;
     jui_replay_init(&replay, 1);
-    jui_snapshot_write(&engine, &replay);
+    (void)jui_snapshot_write(&engine, &replay);
     JuiBytes log = {log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)};
     uint32_t offset = 0;
     JuiReplayEntry entry = {0};

@@ -22,7 +22,7 @@ static void cut(JuiEngine *engine, uint32_t node, const JuiOverlay *lifted) {
         jui_frame_keep_scroll(engine, node, opened_at(frame, node, sdk_height(lifted->box.size)), &opened);
     }
     sdk_clip(node, lifted->box.point, lifted->box.size);
-    jui_frame_scroll_register(engine, node, lifted->box, sdk_axis_vertical);
+    (void)jui_frame_scroll_register(engine, node, lifted->box, sdk_axis_vertical);
     frame->size[node] = lifted->box.size;
 }
 

@@ -1,4 +1,5 @@
 #include "parts.h"
+#include "rt/conv.h"
 
 enum {
     default_page_size = 10,
@@ -392,7 +393,7 @@ static uint32_t parts_word(SdkNode node) {
     uint64_t page = current_page(node);
     if (count <= small_count) {
         uint32_t low_count = count & UINT32_MAX;
-        uint32_t low_page = page & UINT32_MAX;
+        uint32_t low_page = conv_low_u32(page);
         return low_count << count_shift | low_page;
     }
     return mix_part(mix_part(table_hash_basis, count), page) | high_bit;

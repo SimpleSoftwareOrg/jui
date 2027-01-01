@@ -82,7 +82,7 @@ static uint32_t list_record(Protocol *protocol, uint32_t count) {
 }
 
 uint32_t list_begin(Protocol *protocol, const JsonEvent *event) {
-    program_begin(protocol, event);
+    (void)program_begin(protocol, event);
     protocol->message.component.listing = true;
     return list_open(protocol);
 }

@@ -89,7 +89,7 @@ static uint32_t begin_document(Protocol *protocol, const JsonEvent *event) {
     if (event->kind != json_event_object_begin) {
         return protocol_fail(protocol, records_code_validation_failed, "A message must be a JSON object");
     }
-    frame_push(protocol, context_envelope, false);
+    (void)frame_push(protocol, context_envelope, false);
     return 0;
 }
 
@@ -184,13 +184,13 @@ static void fail_tokenizer(Protocol *protocol, uint32_t error) {
     const char *text = error == json_error_string ? limit_string : "Malformed JSON";
     text = error == json_error_number ? limit_number : text;
     bool deep = error == json_error_depth;
-    protocol_fail(protocol, deep ? records_code_recursion_limit_exceeded : records_code_validation_failed, deep ? limit_depth : text);
+    (void)protocol_fail(protocol, deep ? records_code_recursion_limit_exceeded : records_code_validation_failed, deep ? limit_depth : text);
 }
 
 void finish_message(Protocol *protocol) {
     ProtocolMessage *message = &protocol->message;
     if (message->active && !message->failed) {
-        commit_message(protocol);
+        (void)commit_message(protocol);
     }
     if (message->active && message->deferred) {
         call_answer(protocol);
@@ -216,7 +216,7 @@ static void message_event(Protocol *protocol, const JsonEvent *event) {
     } else if (kind == json_event_object_end || kind == json_event_array_end) {
         close_frame(protocol);
     } else if (protocol->message.depth > protocol_depth_cap) {
-        protocol_fail(protocol, records_code_recursion_limit_exceeded, limit_depth);
+        (void)protocol_fail(protocol, records_code_recursion_limit_exceeded, limit_depth);
     } else {
         accept_value(protocol, event);
     }

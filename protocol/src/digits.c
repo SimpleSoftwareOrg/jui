@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "protocol/src/bignum.h"
+#include "rt/conv.h"
 
 enum {
     limb_digits = 9,
@@ -91,7 +92,7 @@ static void expand(const Bignum *big, Expansion *expansion) {
         uint32_t position = i + limb_digits - top;
         uint32_t digit = limb_digit(big->limbs[big->count - 1 - position / limb_digits], position % limb_digits);
         if (i < kept_digits) {
-            expansion->digits[i] = digit & UINT8_MAX;
+            expansion->digits[i] = conv_low_u8(digit);
         } else if (digit != 0) {
             expansion->sticky = true;
         }

@@ -75,7 +75,7 @@ JuiApplyStatus jui_engine_apply(JuiEngine *engine, JuiBytes record) {
         return jui_apply_ok;
     }
     note_input(engine, header);
-    jui_expr_forget(&engine->expr);
+    (void)jui_expr_forget(&engine->expr);
     JuiApplyStatus status = record_applied(engine, view, header->kind);
     tries_settle(engine);
     shown_applied(engine, header);

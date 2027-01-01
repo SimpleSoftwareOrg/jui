@@ -43,7 +43,7 @@ typedef struct {
     uint32_t error_index;
 } FormCase;
 
-JuiEngine *inline_engine(void);
+__attribute__((warn_unused_result)) JuiEngine *inline_engine(void);
 void inline_start_page(uint32_t width, uint32_t height, uint32_t scale);
 void inline_add_basic(uint32_t slot, const char *name, const char *type);
 void inline_add_form(uint32_t slot, const char *name, uint32_t type);
@@ -54,8 +54,8 @@ void inline_set_weight(uint32_t slot, double value);
 void inline_set_bound(uint32_t slot, uint32_t key, const char *key_name, const char *path);
 void inline_write_data(const char *path, const char *value);
 void inline_write_empty_array(const char *path);
-uint32_t inline_row_of(uint32_t slot);
-uint32_t inline_node_of(uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t inline_row_of(uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t inline_node_of(uint32_t slot);
 void inline_send_key(uint32_t named);
 void inline_add_labeled_field(uint32_t index, const char *label, const char *path, const char *error);
 void inline_add_button(const char *label);

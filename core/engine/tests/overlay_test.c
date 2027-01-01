@@ -243,7 +243,7 @@ static void screen(void) {
     kit_typed(&engine, slot_toast, catalog, kind_toast);
     menu_children();
     kit_data_text(&engine, "/note", "a note");
-    jui_engine_register(&engine, &overlays);
+    (void)jui_engine_register(&engine, &overlays);
     contexts = 0;
     described = 0;
 }

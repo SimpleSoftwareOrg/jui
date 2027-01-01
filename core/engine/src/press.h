@@ -3,9 +3,9 @@
 
 #include "parts.h"
 
-uint32_t input_target_of_at(const JuiFrame *frame, SdkPoint point, const JuiTarget *only);
-uint32_t input_panel_at(const JuiFrame *frame, SdkPoint point, uint32_t index);
-SdkPoint input_relative(const JuiFrame *frame, const JuiTarget *target, SdkPoint point);
+__attribute__((warn_unused_result)) uint32_t input_target_of_at(const JuiFrame *frame, SdkPoint point, const JuiTarget *only);
+__attribute__((warn_unused_result)) uint32_t input_panel_at(const JuiFrame *frame, SdkPoint point, uint32_t index);
+__attribute__((warn_unused_result)) SdkPoint input_relative(const JuiFrame *frame, const JuiTarget *target, SdkPoint point);
 void input_focus_on(JuiEngine *engine, const JuiTarget *target);
 void press_begin(JuiEngine *engine, const PointerInput *pointer);
 void press_lifted(JuiEngine *engine, const PointerInput *pointer);

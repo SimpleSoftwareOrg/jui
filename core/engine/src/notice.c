@@ -6,6 +6,7 @@
 
 #include "core/frame/refuse.h"
 #include "core/host/host.h"
+#include "rt/conv.h"
 
 enum {
     message_bytes = 80,
@@ -147,7 +148,7 @@ void notice_open(JuiEngine *engine) {
                                             .role = sdk_role_status,
                                             .flags = sdk_a11y_live_polite,
                                             .text_offset = jui_text_unread,
-                                            .text_length = said.length & UINT16_MAX,
+                                            .text_length = conv_at_most_u16(said.length),
                                             .point = sdk_point(0, sdk_height(engine->viewport)),
                                             .size = sdk_size(sdk_width(engine->viewport), engine->notice_height)};
 }

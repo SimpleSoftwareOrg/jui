@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "protocol/src/slots.h"
+#include "rt/conv.h"
 
 enum {
     load_numerator = 3,
@@ -85,12 +86,12 @@ static uint32_t take_slot(Protocol *protocol) {
 
 static void fill_slot(Protocol *protocol, uint32_t slot, uint32_t surface, uint32_t block) {
     ProtocolSlots *slots = &protocol->slots;
-    slots->surface[slot] = surface & UINT8_MAX;
+    slots->surface[slot] = conv_low_u8(surface);
     slots->block[slot] = block;
     slots->defined[slot] = 0;
     slots->catalog[slot] = 0;
     slots->type[slot] = UINT16_MAX;
-    slots->forward[slot] = slot & UINT16_MAX;
+    slots->forward[slot] = conv_low_u16(slot);
     slots->first_edge[slot] = 0;
     slots->edge_count[slot] = 0;
     slots->stamp[slot] = protocol->message.transaction;
@@ -153,7 +154,7 @@ __attribute__((minsize)) void slot_resolve_pending(Protocol *protocol, uint32_t 
         if (protocol->slots.surface[slot] == surface_pending) {
             ProtocolText text = slot_text(protocol, slot);
             uint32_t found = slot_find(protocol, surface, &text);
-            protocol->slots.forward[slot] = (found == RECORDS_NONE ? slot : found) & UINT16_MAX;
+            protocol->slots.forward[slot] = conv_low_u16(found == RECORDS_NONE ? slot : found);
         }
     }
 }
@@ -177,7 +178,7 @@ void slot_apply_pending(Protocol *protocol, uint32_t surface) {
             slot_give(protocol, slot);
             continue;
         }
-        protocol->slots.surface[slot] = surface & UINT8_MAX;
+        protocol->slots.surface[slot] = conv_low_u8(surface);
         slot_insert(protocol, slot);
     }
 }

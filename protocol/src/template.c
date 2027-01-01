@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "protocol/src/template.h"
+#include "rt/conv.h"
 
 enum {
     frame_group = 0,
@@ -35,9 +36,9 @@ static void push(Template *template, uint32_t kind, uint32_t name, uint32_t leng
         return;
     }
     TemplateFrame *frame = &template->frames[template->depth];
-    frame->kind = kind & UINT16_MAX;
-    frame->name = name & UINT16_MAX;
-    frame->name_length = length & UINT16_MAX;
+    frame->kind = conv_low_u16(kind);
+    frame->name = conv_low_u16(name);
+    frame->name_length = conv_at_most_u16(length);
     frame->count = 0;
     template->depth++;
 }
@@ -73,7 +74,7 @@ static void unescaped(Template *template, uint32_t start, uint32_t length) {
         kept++;
         place++;
     }
-    instruction->length = kept & UINT16_MAX;
+    instruction->length = conv_at_most_u16(kept);
     program->pool_used = instruction->offset + kept;
 }
 
@@ -273,7 +274,7 @@ static void resolve_nested(Template *template, const TemplateFrame *frame) {
     const ProtocolCatalog *catalog = catalog_table(protocol, template->catalog);
     RecordsOp *call = &protocol->program.ops[protocol->program.op_count - 1];
     ProtocolText name = {template->text + frame->name, frame->name_length};
-    call->count = template->catalog & UINT16_MAX;
+    call->count = conv_low_u16(template->catalog);
     call->index = catalog_function(catalog, &name);
     bool open = (catalog->flags & catalog_open_functions) != 0;
     if (call->index == RECORDS_NONE && !open && protocol->strict) {

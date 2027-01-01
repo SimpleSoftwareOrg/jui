@@ -12,7 +12,7 @@ static void draw_glyph(struct text_canvas *canvas, const struct text_style *styl
     int32_t top = origin.baseline - walk_scale(entry->plane_top, size, text_atlas_plane_unit);
     struct render_area area = {left, top, texel_span(entry->texels.width, size), texel_span(entry->texels.height, size)};
     struct render_glyph_style glyph = {entry->texels, texel_span(text_atlas_range_texels, size), style->colour};
-    render_list_glyph(canvas->list, &area, &glyph);
+    (void)render_list_glyph(canvas->list, &area, &glyph);
 }
 
 static bool visible(const struct text_walk *walk) {
@@ -40,12 +40,12 @@ static bool draw_sign(struct text_canvas *canvas, const struct text_style *style
     struct render_area area = {origin.left, middle - side / half, side, side};
     enum text_atlas_sign_state state = text_atlas_sign(canvas->atlas, words, &image.texels);
     if (state == text_atlas_sign_ready) {
-        render_list_image(canvas->list, &area, &image);
+        (void)render_list_image(canvas->list, &area, &image);
         return true;
     }
     struct render_area inner = {area.left + size / sign_inset, area.top + size / sign_inset, size, size};
     struct render_box_style box = {.border_width = size / sign_line, .border = style->colour};
-    render_list_box(canvas->list, &inner, &box);
+    (void)render_list_box(canvas->list, &inner, &box);
     return state == text_atlas_sign_waiting;
 }
 

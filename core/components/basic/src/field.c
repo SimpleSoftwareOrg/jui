@@ -300,7 +300,7 @@ __attribute__((minsize)) uint32_t basic_field_event(SdkNode node, uint32_t kind,
         bool words = date && sdk_text_edit(node, slot, sdk_edit_caret, 0) == 0 && basic_date_worded(node);
         uint32_t used = basic_editor_press(node, slot, value_style(kind_of_text(node, date)), argument);
         if (words) {
-            sdk_text_edit(node, slot, sdk_edit_caret_to, sdk_byte_end);
+            (void)sdk_text_edit(node, slot, sdk_edit_caret_to, sdk_byte_end);
         }
         return used;
     }

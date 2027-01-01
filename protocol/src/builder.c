@@ -90,7 +90,7 @@ static bool is_container(uint32_t kind) {
 
 __attribute__((minsize)) uint32_t skip_value(Protocol *protocol, uint32_t kind) {
     if (is_container(kind)) {
-        frame_push(protocol, context_skip, kind == json_event_array_begin);
+        (void)frame_push(protocol, context_skip, kind == json_event_array_begin);
     }
     return 0;
 }
@@ -136,7 +136,7 @@ __attribute__((minsize)) uint32_t envelope_value(Protocol *protocol, ProtocolFra
         if (event->kind != json_event_object_begin) {
             return protocol_fail(protocol, records_code_validation_failed, "Message payload must be an object");
         }
-        frame_push(protocol, context_payload, false);
+        (void)frame_push(protocol, context_payload, false);
         return 0;
     }
     return skip_value(protocol, event->kind);

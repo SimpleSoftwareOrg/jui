@@ -109,8 +109,8 @@ static void delta_arrow(SdkNode node, SdkPoint point, uint32_t line) {
     uint32_t tip = delta > 0 ? middle - reach : middle + reach;
     uint32_t base = delta > 0 ? middle + reach : middle - reach;
     uint32_t first = sdk_path_point(sdk_point(left, base));
-    sdk_path_point(sdk_point(left + reach, tip));
-    sdk_path_point(sdk_point(left + reach * chart_halves, base));
+    (void)sdk_path_point(sdk_point(left + reach, tip));
+    (void)sdk_path_point(sdk_point(left + reach * chart_halves, base));
     sdk_fill(first, chart_halves + 1, chart_colour(delta > 0 ? chart_place_green : chart_place_red));
 }
 

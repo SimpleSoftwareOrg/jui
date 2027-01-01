@@ -270,20 +270,20 @@ static uint32_t inbound_records(uint32_t length, uint64_t time, uint32_t compone
     RecordsHello *hello = records_writer_start(&writer, records_kind_hello, 0);
     hello->layout_hash = records_layout_hash;
     hello->role = records_role_render;
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     RecordsAction *action = records_writer_start(&writer, records_kind_action, 0);
     action->surface = 0;
     action->component = component;
     action->time = time;
     action->payload = records_writer_tail(&writer, payload, length);
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     RecordsError *error = records_writer_start(&writer, records_kind_error, 0);
     error->code = records_code_execution_error;
     error->surface = 0;
     error->component = RECORDS_NONE;
     error->path = records_writer_tail(&writer, "/x", 2);
     error->message = records_writer_tail(&writer, "bad \"call\"", 10);
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     return writer.used;
 }
 
@@ -368,7 +368,7 @@ static void close_surfaces_waits_for_room(ctest_t *test) {
     CHECK(test, fed < input_length());
     CHECK(test, !protocol_close_surfaces(&protocol));
     uint32_t length = 0;
-    protocol_records(&protocol, &length);
+    (void)protocol_records(&protocol, &length);
     protocol_records_drained(&protocol, length);
     CHECK(test, protocol_close_surfaces(&protocol));
     harness_reset(&other);

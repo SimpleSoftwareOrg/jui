@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "rt/conv.h"
 
 #include <string.h>
 
@@ -60,7 +61,7 @@ static void put_node(Sink *sink, const JuiData *data, Place place) {
     bool indexed = jui_data_kind(data, data->parent[place.node]) == jui_kind_array;
     bool flag = jui_data_flag(data, place.node);
     uint32_t kind = jui_data_kind(data, place.node) | (indexed ? snapshot_value_indexed : 0) | (flag ? snapshot_value_true : 0);
-    uint8_t head[] = {kind & UINT8_MAX, place.depth & UINT8_MAX};
+    uint8_t head[] = {conv_low_u8(kind), conv_low_u8(place.depth)};
     put(sink, head, sizeof head);
     if (indexed) {
         put_number(sink, data->slot[place.node]);

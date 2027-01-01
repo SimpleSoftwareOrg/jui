@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "conformance/tests/runner/internal.h"
+#include "rt/conv.h"
 
 enum {
     payload_bytes = 2097152,
@@ -45,22 +46,22 @@ static void put_number(uint32_t value) {
 static void put_copy(const char *text, uint32_t index) {
     const char *found = strstr(text, marker);
     while (found != NULL) {
-        put(text, (strlen(text) - strlen(found)) & UINT32_MAX);
+        put(text, conv_at_most_u32(strlen(text) - strlen(found)));
         put_number(index);
         text = found + sizeof marker - 1;
         found = strstr(text, marker);
     }
-    put(text, strlen(text) & UINT32_MAX);
+    put(text, conv_at_most_u32(strlen(text)));
 }
 
 static void put_piece(const ConformancePiece *piece, uint32_t size) {
     if (!piece->repeat) {
-        put(piece->text, strlen(piece->text) & UINT32_MAX);
+        put(piece->text, conv_at_most_u32(strlen(piece->text)));
         return;
     }
     for (uint32_t i = 0; i < size; i++) {
         if (i > 0) {
-            put(piece->separator, strlen(piece->separator) & UINT32_MAX);
+            put(piece->separator, conv_at_most_u32(strlen(piece->separator)));
         }
         put_copy(piece->text, i);
     }

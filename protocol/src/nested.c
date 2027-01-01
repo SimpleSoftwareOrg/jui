@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "protocol/src/internal.h"
+#include "rt/conv.h"
 
 enum { link_none = UINT16_MAX, decimal_base = 10, member_pair = 2 };
 
@@ -31,8 +32,8 @@ __attribute__((minsize)) static void link_children(const RecordsOp *ops, uint32_
         uint32_t last = end - 1;
         uint32_t start = op_subtree_start(ops, last);
         bool value = item % member_pair == 0 && start > 0;
-        links->parent[last] = container & UINT16_MAX;
-        links->member[last] = (object ? (value ? start - 1 : link_none) : item - 1) & UINT16_MAX;
+        links->parent[last] = conv_low_u16(container);
+        links->member[last] = conv_low_u16(object ? (value ? start - 1 : link_none) : item - 1);
         end = start;
     }
 }

@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "protocol/src/internal.h"
+#include "rt/conv.h"
 
 static const uint32_t value_owner = 0x80000000u;
 
@@ -34,7 +35,7 @@ uint32_t node_allocate(Protocol *protocol, uint32_t kind) {
     if (node == 0) {
         return 0;
     }
-    data->kind[node] = kind & UINT8_MAX;
+    data->kind[node] = conv_low_u8(kind);
     data->parent[node] = 0;
     data->first_child[node] = 0;
     data->last_child[node] = 0;
@@ -52,21 +53,21 @@ static void node_release(Protocol *protocol, uint32_t node) {
     ProtocolData *data = &protocol->data;
     data->room_bytes -= room_node(protocol, node);
     data->kind[node] = node_free;
-    data->next_sibling[node] = data->free_head & UINT16_MAX;
+    data->next_sibling[node] = conv_low_u16(data->free_head);
     data->free_head = node;
     data->live--;
 }
 
 void node_append_child(Protocol *protocol, uint32_t parent, uint32_t child) {
     ProtocolData *data = &protocol->data;
-    data->parent[child] = parent & UINT16_MAX;
+    data->parent[child] = conv_low_u16(parent);
     data->next_sibling[child] = 0;
     if (data->last_child[parent] == 0) {
-        data->first_child[parent] = child & UINT16_MAX;
+        data->first_child[parent] = conv_low_u16(child);
     } else {
-        data->next_sibling[data->last_child[parent]] = child & UINT16_MAX;
+        data->next_sibling[data->last_child[parent]] = conv_low_u16(child);
     }
-    data->last_child[parent] = child & UINT16_MAX;
+    data->last_child[parent] = conv_low_u16(child);
     data->child_count[parent]++;
 }
 
@@ -94,7 +95,7 @@ void node_unlink(Protocol *protocol, uint32_t child) {
         data->next_sibling[previous] = data->next_sibling[child];
     }
     if (data->last_child[parent] == child) {
-        data->last_child[parent] = previous & UINT16_MAX;
+        data->last_child[parent] = conv_low_u16(previous);
     }
     data->child_count[parent]--;
     data->parent[child] = 0;
@@ -137,12 +138,12 @@ void node_replace(Protocol *protocol, uint32_t old_node, uint32_t new_node) {
     data->parent[new_node] = parent & UINT16_MAX;
     data->next_sibling[new_node] = data->next_sibling[old_node];
     if (previous == 0) {
-        data->first_child[parent] = new_node & UINT16_MAX;
+        data->first_child[parent] = conv_low_u16(new_node);
     } else {
-        data->next_sibling[previous] = new_node & UINT16_MAX;
+        data->next_sibling[previous] = conv_low_u16(new_node);
     }
     if (data->last_child[parent] == old_node) {
-        data->last_child[parent] = new_node & UINT16_MAX;
+        data->last_child[parent] = conv_low_u16(new_node);
     }
     move_key(data, old_node, new_node);
     data->parent[old_node] = 0;

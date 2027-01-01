@@ -129,7 +129,7 @@ void smooth_page(uint32_t scale) {
     kit_template(&smooth_engine, slot_root, slot_card, "/items");
     build_card();
     smooth_rows(first_id, row_total);
-    text_atlas_reset(&atlas, NULL, atlas_side);
+    (void)text_atlas_reset(&atlas, NULL, atlas_side);
     jui_draw_open(&drawing, &atlas);
     kit_tick(&smooth_engine, start_time);
     smooth_draw();

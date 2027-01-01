@@ -5,6 +5,7 @@ c_library(
     small_wasm = True,
     srcs = ["src/log.c"],
     headers = ["log.h"],
+    deps = ["gate//rt:conv"],
     exported_deps = [
         "//core/bytes:bytes",
         "//records:records",

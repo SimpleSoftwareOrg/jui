@@ -68,7 +68,7 @@ static uint32_t paint_fixture_title(void *context) {
     render_list_reset(&state->list, chrome_items, test_chrome_instances, &surface);
     struct render_box_style fill = {{0, 0, 0, 0}, 0, {255, 255, 255, 255}, {0, 0, 0, 0}};
     struct render_area whole = {0, 0, test_width * test_subpixel, test_title_height * test_subpixel};
-    render_list_box(&state->list, &whole, &fill);
+    (void)render_list_box(&state->list, &whole, &fill);
     struct render_colour ink = {0, 0, 0, 224};
     struct text_style title_style = {&state->strong, 14 * test_subpixel, ink};
     struct text_style icon_style = {&state->regular, 16 * test_subpixel, ink};

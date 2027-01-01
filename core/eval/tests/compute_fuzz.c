@@ -107,12 +107,12 @@ static void value_op(uint32_t depth) {
 
 static void put(const char *path, JuiKind kind, int64_t mantissa, const char *text) {
     JuiScalar value = {kind, false, {mantissa, 0}, {(const uint8_t *)text, (uint32_t)strlen(text)}};
-    jui_data_put(&data, 0, (JuiBytes){(const uint8_t *)path, (uint32_t)strlen(path)}, &value);
+    (void)jui_data_put(&data, 0, (JuiBytes){(const uint8_t *)path, (uint32_t)strlen(path)}, &value);
 }
 
 static void prepare(void) {
     jui_data_init(&data);
-    jui_data_open(&data, 0);
+    (void)jui_data_open(&data, 0);
     put("/list", jui_kind_array, 0, "");
     put("/list/0/cents", jui_kind_number, 1250, "");
     put("/list/0/state", jui_kind_string, 0, "paid");

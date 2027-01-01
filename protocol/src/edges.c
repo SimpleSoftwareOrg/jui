@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "protocol/src/internal.h"
+#include "rt/conv.h"
 
 static uint32_t live_run(const Protocol *protocol, uint32_t edge) {
     uint32_t owner = protocol->edges.owner[edge];
@@ -19,7 +20,7 @@ static void compact(Protocol *protocol) {
             read++;
             continue;
         }
-        protocol->slots.first_edge[edges->owner[read]] = write & UINT16_MAX;
+        protocol->slots.first_edge[edges->owner[read]] = conv_low_u16(write);
         memmove(&edges->owner[write], &edges->owner[read], run * sizeof edges->owner[0]);
         memmove(&edges->target[write], &edges->target[read], run * sizeof edges->target[0]);
         read += run;
@@ -41,8 +42,8 @@ void edges_add(Protocol *protocol, uint32_t slot, uint32_t target) {
     if (edges->used >= protocol_edge_cap) {
         return;
     }
-    edges->owner[edges->used] = slot & UINT16_MAX;
-    edges->target[edges->used] = target & UINT16_MAX;
+    edges->owner[edges->used] = conv_low_u16(slot);
+    edges->target[edges->used] = conv_low_u16(target);
     edges->used++;
     protocol->slots.edge_count[slot]++;
 }

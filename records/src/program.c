@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "records/records.h"
+#include "rt/conv.h"
 
 typedef struct {
     uint8_t code;
@@ -37,12 +38,12 @@ static uint8_t operand_of(uint32_t code) {
 
 void records_op_pack(const RecordsOp *instruction, uint8_t *out) {
     uint8_t operand = operand_of(instruction->code);
-    PackedOp packed = {instruction->code & UINT8_MAX, 0, instruction->count, instruction->offset, instruction->length};
+    PackedOp packed = {conv_low_u8(instruction->code), 0, instruction->count, instruction->offset, instruction->length};
     if (operand == records_operand_function) {
-        packed.catalog = instruction->count == RECORDS_NO_CATALOG ? packed_no_catalog : instruction->count & UINT8_MAX;
+        packed.catalog = instruction->count == RECORDS_NO_CATALOG ? packed_no_catalog : conv_low_u8(instruction->count);
     }
     if (operand == records_operand_function || operand == records_operand_component) {
-        packed.wide = instruction->index & UINT16_MAX;
+        packed.wide = conv_at_most_u16(instruction->index);
     }
     memcpy(out, &packed, sizeof packed);
 }
@@ -202,15 +203,15 @@ void records_program_text(RecordsProgramWriter *writer, uint32_t code, const uin
     }
     instruction->index = call ? RECORDS_NONE : 0;
     if (length > 0) {
-        instruction->offset = pool_append(writer, text, length) & UINT16_MAX;
-        instruction->length = length & UINT16_MAX;
+        instruction->offset = conv_at_most_u16(pool_append(writer, text, length));
+        instruction->length = conv_at_most_u16(length);
     }
 }
 
 void records_program_number(RecordsProgramWriter *writer, double value) {
     RecordsOp *instruction = next_op(writer, records_op_number, 0);
     if (instruction != NULL) {
-        instruction->offset = pool_append(writer, &value, records_size_number) & UINT16_MAX;
+        instruction->offset = conv_low_u16(pool_append(writer, &value, records_size_number));
         instruction->length = records_size_number;
     }
 }
@@ -221,7 +222,7 @@ void records_program_resolve(RecordsProgramWriter *writer, uint32_t catalog, uin
         writer->failed = true;
         return;
     }
-    last->count = catalog & UINT16_MAX;
+    last->count = conv_low_u16(catalog);
     last->index = function;
 }
 
@@ -258,11 +259,11 @@ uint32_t records_program_finish(const RecordsProgramWriter *writer, uint8_t *out
     if (writer->failed || writer->op_count == 0 || capacity < pool_start || writer->pool_used > capacity - pool_start) {
         return 0;
     }
-    RecordsProgram head = {writer->op_count & UINT16_MAX, writer->pool_used & UINT16_MAX};
+    RecordsProgram head = {conv_at_most_u16(writer->op_count), conv_at_most_u16(writer->pool_used)};
     memcpy(out, &head, sizeof head);
     for (uint32_t i = 0; i < writer->op_count; i++) {
         RecordsOp instruction = writer->ops[i];
-        instruction.offset = (instruction.offset + (pooled(&instruction) ? pool_start : 0)) & UINT16_MAX;
+        instruction.offset = conv_at_most_u16(instruction.offset + (pooled(&instruction) ? pool_start : 0));
         records_op_pack(&instruction, out + records_program_header_bytes + i * records_size_op);
     }
     if (writer->pool_used > 0) {
@@ -296,7 +297,7 @@ static bool place(const RecordsProgramWriter *writer, uint32_t position, Placing
     if (pooled(&instruction)) {
         uint32_t earlier = placed_before(writer, position, out->bytes);
         const uint8_t *text = writer->pool + instruction.offset;
-        instruction.offset = (earlier != 0 ? earlier : out->used) & UINT16_MAX;
+        instruction.offset = conv_at_most_u16(earlier != 0 ? earlier : out->used);
         if (earlier == 0) {
             if (instruction.length > out->capacity - out->used) {
                 return false;
@@ -319,7 +320,7 @@ uint32_t records_program_share(const RecordsProgramWriter *writer, uint8_t *out,
     if (!fits) {
         return 0;
     }
-    RecordsProgram head = {writer->op_count & UINT16_MAX, (placing.used - pool_start) & UINT16_MAX};
+    RecordsProgram head = {conv_at_most_u16(writer->op_count), conv_at_most_u16(placing.used - pool_start)};
     memcpy(out, &head, sizeof head);
     return placing.used;
 }

@@ -1,4 +1,5 @@
 #include "core/log/log.h"
+#include "rt/conv.h"
 
 #include <stdbool.h>
 #include <string.h>
@@ -78,7 +79,7 @@ static JuiLog *ring_take(JuiLogs *logs, uint32_t surface, uint32_t component, bo
 static uint32_t line_length(JuiBytes span, uint32_t start) {
     const uint8_t *line = span.bytes + start;
     const uint8_t *end = memchr(line, 0, span.length - start);
-    return end != 0 ? (size_t)(end - line) & UINT32_MAX : span.length - start;
+    return end != 0 ? conv_at_most_u32((size_t)(end - line)) : span.length - start;
 }
 
 static bool record_valid(const RecordsLogAppend *record, JuiBytes span) {

@@ -81,10 +81,10 @@ static inline void msdf_shape_line(struct msdf_shape *shape, struct msdf_point p
 static inline void msdf_shape_quad(struct msdf_shape *shape, struct msdf_point control, struct msdf_point point) {
     msdf_shape_quad_raw(shape, &control, &point);
 }
-bool msdf_shape_finish(struct msdf_shape *shape);
-bool msdf_generate(struct msdf_shape *shape, struct msdf_tile *tile, uint8_t *pixels, int32_t stride);
-double msdf_floor(double value);
-double msdf_ceiling(double value);
-int32_t msdf_whole(double value);
+__attribute__((warn_unused_result)) bool msdf_shape_finish(struct msdf_shape *shape);
+__attribute__((warn_unused_result)) bool msdf_generate(struct msdf_shape *shape, struct msdf_tile *tile, uint8_t *pixels, int32_t stride);
+__attribute__((warn_unused_result)) double msdf_floor(double value);
+__attribute__((warn_unused_result)) double msdf_ceiling(double value);
+__attribute__((warn_unused_result)) int32_t msdf_whole(double value);
 
 #endif

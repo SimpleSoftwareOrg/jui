@@ -4,6 +4,6 @@
 #include "core/frame/frame.h"
 
 void jui_frame_refuse(JuiFrame *frame, JuiLimit limit, uint32_t cap, uint32_t node);
-SdkSize jui_frame_window(const JuiEngine *engine);
+__attribute__((warn_unused_result)) SdkSize jui_frame_window(const JuiEngine *engine);
 
 #endif

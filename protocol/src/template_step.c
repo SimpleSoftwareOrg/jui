@@ -1,4 +1,5 @@
 #include "protocol/src/template.h"
+#include "rt/conv.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -23,8 +24,8 @@ __attribute__((minsize)) void template_slice(Template *template, uint32_t code, 
     RecordsProgramWriter *program = &template->protocol->program;
     records_program_text(program, code, NULL, 0);
     if (!program->failed && length > 0) {
-        program->ops[program->op_count - 1].offset = (template->base + start) & UINT16_MAX;
-        program->ops[program->op_count - 1].length = length & UINT16_MAX;
+        program->ops[program->op_count - 1].offset = conv_at_most_u16(template->base + start);
+        program->ops[program->op_count - 1].length = conv_at_most_u16(length);
     }
 }
 

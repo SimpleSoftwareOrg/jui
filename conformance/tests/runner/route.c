@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "conformance/tests/runner/route.h"
+#include "rt/conv.h"
 
 enum { response_bytes = 16384 };
 
@@ -60,7 +61,7 @@ static void evaluate_step(const ConformanceRouteStep *step, uint32_t first) {
     route_feed(step->message);
     if (step->role == route_as_binding || step->role == route_as_check) {
         VTree *tree = &runner.model.tree;
-        uint32_t rule = step->rule == NULL ? 0 : vtree_parse(tree, (const uint8_t *)step->rule, strlen(step->rule) & UINT32_MAX);
+        uint32_t rule = step->rule == NULL ? 0 : vtree_parse(tree, (const uint8_t *)step->rule, conv_at_most_u32(strlen(step->rule)));
         route_add_binding(first, step->role == route_as_check, rule);
     } else {
         route_start_pipeline(step, first, step->role == route_as_event);
@@ -83,7 +84,7 @@ static uint32_t act(const ConformanceRouteStep *step, uint32_t first) {
 }
 
 static uint32_t parse(const char *text) {
-    return vtree_parse(tree_of(), (const uint8_t *)text, strlen(text) & UINT32_MAX);
+    return vtree_parse(tree_of(), (const uint8_t *)text, conv_at_most_u32(strlen(text)));
 }
 
 static bool listed_once(const uint32_t *list, uint32_t count, uint32_t wanted) {

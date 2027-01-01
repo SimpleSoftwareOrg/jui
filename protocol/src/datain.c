@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "protocol/src/internal.h"
+#include "rt/conv.h"
 
 static uint32_t node_error(Protocol *protocol) {
     return protocol_fail(protocol, records_code_data_error, limit_data);
@@ -15,7 +16,7 @@ static uint32_t kind_for(uint32_t event) {
 
 static uint32_t fill_node(Protocol *protocol, uint32_t node, const JsonEvent *event) {
     uint32_t kind = kind_for(event->kind);
-    protocol->data.kind[node] = kind & UINT8_MAX;
+    protocol->data.kind[node] = conv_low_u8(kind);
     if (kind == node_string || kind == node_number) {
         ProtocolText text = {event->text, event->length};
         if (!node_set_text(protocol, node, &text, true)) {

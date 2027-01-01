@@ -11,10 +11,10 @@ enum {
     jui_draw_cpu_instance_cap = 256
 };
 
-bool jui_draw_cpu_open(JuiDrawing *drawing);
-bool jui_draw_cpu_settle(JuiDrawing *drawing, const JuiEngine *engine);
-bool jui_draw_cpu_raster(JuiDrawing *drawing, const JuiEngine *engine, struct raster_rows *rows);
+__attribute__((warn_unused_result)) bool jui_draw_cpu_open(JuiDrawing *drawing);
+__attribute__((warn_unused_result)) bool jui_draw_cpu_settle(JuiDrawing *drawing, const JuiEngine *engine);
+__attribute__((warn_unused_result)) bool jui_draw_cpu_raster(JuiDrawing *drawing, const JuiEngine *engine, struct raster_rows *rows);
 void jui_draw_cpu_pictures(const struct render_picture *shown, uint32_t count);
-struct render_atlas jui_draw_cpu_view(void);
+__attribute__((warn_unused_result)) struct render_atlas jui_draw_cpu_view(void);
 
 #endif

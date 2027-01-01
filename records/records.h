@@ -478,11 +478,11 @@ extern const uint64_t records_layout_hash;
 extern const RecordsLayout records_layouts[records_kind_count];
 extern const char *const records_code_names[records_code_count];
 
-uint32_t records_check(const uint8_t *bytes, uint32_t available);
-bool records_from_protocol(uint32_t kind);
-bool records_hello_matches(const RecordsHello *hello);
-const uint8_t *records_span_bytes(const RecordsHeader *header, RecordsSpan span);
-bool records_child(const RecordsChildren *children, uint32_t position, uint32_t *component);
+__attribute__((warn_unused_result)) uint32_t records_check(const uint8_t *bytes, uint32_t available);
+__attribute__((warn_unused_result)) bool records_from_protocol(uint32_t kind);
+__attribute__((warn_unused_result)) bool records_hello_matches(const RecordsHello *hello);
+__attribute__((warn_unused_result)) const uint8_t *records_span_bytes(const RecordsHeader *header, RecordsSpan span);
+__attribute__((warn_unused_result)) bool records_child(const RecordsChildren *children, uint32_t position, uint32_t *component);
 
 #include "records/program.h"
 #include "records/writer.h"

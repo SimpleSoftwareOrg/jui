@@ -186,7 +186,7 @@ static void screen(const uint32_t *children, uint32_t count) {
     kit_viewport(&engine, view_width, view_height);
     kit_catalog(&engine, catalog, "https://example.org/pads.json", test_hash);
     page(children, count);
-    jui_engine_register(&engine, &pads);
+    (void)jui_engine_register(&engine, &pads);
     draw();
 }
 

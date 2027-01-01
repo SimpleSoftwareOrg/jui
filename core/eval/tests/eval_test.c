@@ -48,12 +48,12 @@ static void with_path(const char *name, const char *path) {
 static void put_text(const char *path, const char *text) {
     JuiScalar scalar = {jui_kind_string, false, {0, 0}, {(const uint8_t *)text, (uint32_t)strlen(text)}};
     JuiBytes where = {(const uint8_t *)path, (uint32_t)strlen(path)};
-    jui_data_put(&data, 0, where, &scalar);
+    (void)jui_data_put(&data, 0, where, &scalar);
 }
 
 static void reset_model(void) {
     jui_data_init(&data);
-    jui_data_open(&data, 0);
+    (void)jui_data_open(&data, 0);
     put_text("/amount", "1234.5");
     put_text("/travelers", "3");
     put_text("/blank", "   ");

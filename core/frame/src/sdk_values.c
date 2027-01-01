@@ -69,7 +69,7 @@ static uint64_t unit_of(uint32_t decimals) {
     return unit;
 }
 
-static JuiBytes formatted(ValueText *out, int64_t value, uint32_t format) {
+static void format_into(ValueText *out, int64_t value, uint32_t format) {
     uint32_t decimals = format & sdk_format_decimals_mask;
     uint64_t unit = unit_of(decimals);
     uint64_t magnitude = value < 0 ? 0u - (uint64_t)value : (uint64_t)value;
@@ -86,6 +86,10 @@ static JuiBytes formatted(ValueText *out, int64_t value, uint32_t format) {
     if ((format & sdk_format_percent) != 0) {
         put(out, &symbol_marks[symbol_percent], 1);
     }
+}
+
+static JuiBytes formatted(ValueText *out, int64_t value, uint32_t format) {
+    format_into(out, value, format);
     return (JuiBytes){out->bytes, out->used};
 }
 
@@ -127,7 +131,7 @@ uint32_t sdk_figure(SdkNode node, uint32_t slot, uint32_t item, uint32_t format)
         items_value(node, slot, item - 1, &value);
     }
     if (value.type == jui_type_number && jui_expr_held_raw(&value, figure_most)) {
-        (void)formatted(&figure, jui_expr_whole_raw(&value), format);
+        format_into(&figure, jui_expr_whole_raw(&value), format);
         return sdk_ref_figure;
     }
     figure.used = 0;

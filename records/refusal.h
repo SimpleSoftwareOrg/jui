@@ -3,6 +3,6 @@
 
 #include "records/records.h"
 
-uint32_t records_refusal(RecordsWriter *writer, const uint8_t *record, uint32_t length, uint32_t code);
+__attribute__((warn_unused_result)) uint32_t records_refusal(RecordsWriter *writer, const uint8_t *record, uint32_t length, uint32_t code);
 
 #endif

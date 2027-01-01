@@ -21,6 +21,7 @@ c_library(
         "regex.h",
         "src/internal.h",
     ],
+    deps = ["gate//rt:conv"],
     exported_deps = ["//core/bytes:bytes"],
     visibility = ["PUBLIC"],
 )

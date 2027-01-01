@@ -49,7 +49,7 @@ static uint32_t check_left(ctest_t *test, uint32_t wanted) {
 static void the_texts_begin_at_one_place_whatever_the_figure(ctest_t *test) {
     static const Shown shown[] = {{9, 0}, {42, 5}, {99400, 125}, {128400, -125}, {-1234567, 1125}, {2147483647, -99999}, {7, 0}};
     for (uint32_t density = 0; density < JUI_THEME_DENSITY_COUNT; density++) {
-        jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, density);
+        (void)jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, density);
         uint32_t before = 0;
         for (uint32_t width = narrowest; width <= widest; width++) {
             uint32_t left = 0;

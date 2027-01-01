@@ -1,4 +1,5 @@
 #include "core/regex/src/internal.h"
+#include "rt/conv.h"
 
 typedef struct {
     uint32_t minimum;
@@ -145,10 +146,10 @@ static uint32_t enter_group(RegexSpace *space, uint32_t index) {
         regex_emit(machine, regex_encode(code, open->minimum));
         return (uint32_t)close->link - 1;
     }
-    machine->stack[machine->depth] = index & regex_half_mask;
+    machine->stack[machine->depth] = conv_low_u16(index);
     machine->depth++;
-    close->minimum = machine->size & regex_half_mask;
-    close->maximum = machine->size & regex_half_mask;
+    close->minimum = conv_low_u16(machine->size);
+    close->maximum = conv_low_u16(machine->size);
     close->value = chain_none | (machine->used << pool_shift);
     return index - 1;
 }
@@ -164,7 +165,7 @@ static void next_branch(RegexSpace *space) {
     }
     machine->program[start] = regex_encode(regex_op_split, machine->size);
     close->value = (close->value & ~(uint32_t)chain_mask) | (machine->size - 1);
-    close->maximum = machine->size & regex_half_mask;
+    close->maximum = conv_low_u16(machine->size);
 }
 
 static void patch(RegexMachine *machine, uint32_t head) {
@@ -221,7 +222,7 @@ static void compile_automaton(RegexSpace *space, uint32_t open, uint32_t close) 
         index = compile_token(space, index, open);
     }
     regex_emit(machine, regex_encode(regex_op_accept, identity));
-    machine->limits[identity] = machine->size & regex_half_mask;
+    machine->limits[identity] = conv_low_u16(machine->size);
     machine->automata++;
 }
 

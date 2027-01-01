@@ -417,7 +417,7 @@ static uint64_t start_editor_glide(void) {
     kit_typed(&engine, field, turn_catalog, 0);
     kit_slot_bound(&engine, field, 0, "/note");
     kit_data_text(&engine, "/note", "Hello");
-    jui_engine_register(&engine, &editor_package);
+    (void)jui_engine_register(&engine, &editor_package);
     jui_engine_frame(&engine);
     scroll(wheel);
     kit_click(&engine, 20, jui_unsigned_part(height_of(field) + 10));

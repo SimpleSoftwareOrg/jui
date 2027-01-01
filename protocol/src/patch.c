@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "protocol/src/internal.h"
+#include "rt/conv.h"
 
 static bool has_surface(uint32_t kind) {
     return kind == records_kind_surface_create || kind == records_kind_surface_delete || kind == records_kind_component ||
@@ -75,8 +76,8 @@ static uint32_t apply_component(Protocol *protocol, const uint8_t *record) {
     ProtocolSlots *slots = &protocol->slots;
     slots->defined[component.component] = 1;
     slots->weighted[component.component] = false;
-    slots->catalog[component.component] = component.catalog & UINT8_MAX;
-    slots->type[component.component] = component.type & UINT16_MAX;
+    slots->catalog[component.component] = conv_low_u8(component.catalog);
+    slots->type[component.component] = conv_low_u16(component.type);
     edges_begin(protocol, component.component);
     return component.component;
 }

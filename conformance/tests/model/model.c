@@ -29,10 +29,9 @@ VText model_span(const RecordsHeader *header, RecordsSpan span) {
     return text;
 }
 
-uint32_t model_member(Model *model, uint32_t object, const char *key, uint32_t value) {
+void model_member(Model *model, uint32_t object, const char *key, uint32_t value) {
     vtree_set_key(&model->tree, value, vtree_cstring(key));
     vtree_put(&model->tree, object, value);
-    return value;
 }
 
 static void drop_component(Model *model, uint32_t slot) {

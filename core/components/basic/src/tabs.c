@@ -44,10 +44,14 @@ static uint32_t selected_tab(SdkNode node) {
     return found < count ? found : place < count ? place : 0;
 }
 
-static uint32_t select_tab(SdkNode node, uint32_t index) {
+static void show_tab(SdkNode node, uint32_t index) {
     if (index < tab_count(node)) {
         sdk_set_state(node, tab_part(node, index) << place_bits | (index & place_mask));
     }
+}
+
+static uint32_t select_tab(SdkNode node, uint32_t index) {
+    show_tab(node, index);
     return 1;
 }
 
@@ -55,7 +59,7 @@ void basic_tabs_constrain(SdkNode node, SdkSize max) {
     uint32_t bar = sdk_token(sdk_token_control_height);
     uint32_t height = sdk_height(max) < sdk_pack_mask && sdk_height(max) > bar ? sdk_height(max) - bar : sdk_height(max);
     uint32_t selected = selected_tab(node);
-    (void)select_tab(node, selected);
+    show_tab(node, selected);
     for (uint32_t i = 0; i < sdk_child_count(node); i++) {
         if (i == selected) {
             sdk_constrain(sdk_child(node, i), sdk_size(sdk_width(max), height));

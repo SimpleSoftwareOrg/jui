@@ -4,6 +4,6 @@
 #include "core/sdk/sdk.h"
 
 extern const SdkPackage log_descriptor;
-const SdkPackage *log_package(void);
+__attribute__((warn_unused_result)) const SdkPackage *log_package(void);
 
 #endif

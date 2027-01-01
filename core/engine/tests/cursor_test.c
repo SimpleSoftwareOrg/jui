@@ -99,7 +99,7 @@ static void probe(uint32_t role) {
     open_with(children, 1);
     kit_catalog(&engine, probe_catalog, "https://example.org/probe.json", probe_hash);
     kit_typed(&engine, slot_probe, probe_catalog, 0);
-    jui_engine_register(&engine, &probe_package);
+    (void)jui_engine_register(&engine, &probe_package);
     jui_engine_frame(&engine);
 }
 

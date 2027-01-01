@@ -61,7 +61,11 @@ __attribute__((minsize)) uint32_t answer_close(Protocol *protocol) {
     if (message->answer_count > 1) {
         place_path(protocol, &(ProtocolPlace){message->components, {NULL, 0}, {NULL, 0}, RECORDS_NONE});
     }
-    return taken ? protocol_tell(protocol) : protocol_fail_here(protocol);
+    if (!taken) {
+        return protocol_fail_here(protocol);
+    }
+    protocol_tell(protocol);
+    return 0;
 }
 
 void answer_undrawn(Protocol *protocol) {
@@ -70,7 +74,7 @@ void answer_undrawn(Protocol *protocol) {
     writer_text(&writer, "this type is not drawn yet; only its words and what is inside it are shown");
     message->answer_used = writer.used;
     place_path(protocol, &(ProtocolPlace){message->components, {NULL, 0}, {NULL, 0}, RECORDS_NONE});
-    (void)protocol_tell(protocol);
+    protocol_tell(protocol);
 }
 
 __attribute__((noinline, minsize)) static ProtocolWriter sentence(Protocol *protocol, const AnswerPlace *place) {

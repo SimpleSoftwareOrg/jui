@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "route.h"
+#include "rt/conv.h"
 
 static const uint64_t hash_basis = 1469598103934665603u;
 static const uint64_t hash_prime = 1099511628211u;
@@ -45,7 +46,7 @@ __attribute__((minsize)) uint64_t route_canonical_raw(JuiRouteScratch *scratch, 
     RecordsOp instruction = {0, 0, 0, 0, 0};
     uint32_t used = 0;
     for (uint32_t i = 0; records_program_op(bytes, length, i, &instruction); i++) {
-        uint32_t pops = records_op_pops(&instruction) & UINT32_MAX;
+        uint32_t pops = conv_at_most_u32(records_op_pops(&instruction));
         if (pops > used || instruction.code >= records_op_count || used - pops >= depth_cap) {
             return jui_bytes_mix_raw(hash_basis, bytes, length);
         }
@@ -71,7 +72,7 @@ void route_map_templates_raw(JuiRouteScratch *scratch, const uint8_t *bytes, uin
     uint32_t used = 0;
     memset(scratch->template_map, 0, sizeof scratch->template_map);
     for (uint32_t i = 0; records_program_op(bytes, length, i, &instruction) && i < records_cap_program_ops; i++) {
-        uint32_t pops = instruction.code < records_op_count ? records_op_pops(&instruction) & UINT32_MAX : used + 1;
+        uint32_t pops = instruction.code < records_op_count ? conv_at_most_u32(records_op_pops(&instruction)) : used + 1;
         if (pops > used || used - pops >= depth_cap) {
             return;
         }
@@ -91,7 +92,7 @@ bool route_in_template(const JuiRouteScratch *scratch, uint32_t position) {
 
 void route_marker(uint32_t marker, JuiValue *value) {
     eval_blank(jui_type_absent, value);
-    value->first = marker & UINT16_MAX;
+    value->first = conv_low_u16(marker);
 }
 
 static uint32_t marker_of(const JuiValue *value) {
@@ -151,7 +152,7 @@ static void scalar_value(JuiBytes program, const RecordsOp *instruction, JuiValu
 
 static bool gather(JuiValue *decoded, JuiExpr *expr, uint32_t *used, const RecordsOp *instruction) {
     uint32_t code = instruction->code;
-    uint32_t pops = records_op_pops(instruction) & UINT32_MAX;
+    uint32_t pops = conv_at_most_u32(records_op_pops(instruction));
     if (pops > *used || pops > jui_expr_room(expr)) {
         return false;
     }
@@ -161,8 +162,8 @@ static bool gather(JuiValue *decoded, JuiExpr *expr, uint32_t *used, const Recor
         memcpy(&expr->members[expr->member_used], target, pops * sizeof decoded[0]);
     }
     eval_blank(code == records_op_list ? jui_type_list : jui_type_object, target);
-    target->first = expr->member_used & UINT16_MAX;
-    target->count = pops & UINT16_MAX;
+    target->first = conv_low_u16(expr->member_used);
+    target->count = conv_at_most_u16(pops);
     expr->member_used += pops;
     *used += 1;
     return true;

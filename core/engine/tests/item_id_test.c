@@ -10,6 +10,10 @@ enum {
     slot_root,
     slot_item,
     slot_label,
+    slot_wide,
+    slot_groups,
+    wide_groups = 10,
+    wide_parts = 3,
     view_width = 300,
     view_height = 600,
     few = 3,
@@ -145,6 +149,49 @@ static void a_focused_item_far_away_is_found(ctest_t *test) {
     CHECK_EQ_U64(test, engine.focus.index, many - 1);
 }
 
+static void put_wide_item(void) {
+    uint32_t groups[wide_groups];
+    kit_component(&engine, slot_wide, "wide", "Column");
+    for (uint32_t i = 0; i < wide_groups; i++) {
+        char name[text_bytes];
+        uint32_t parts[wide_parts] = {slot_label, i == wide_groups - 1 ? slot_item : slot_label, slot_label};
+        groups[i] = slot_groups + i;
+        snprintf(name, sizeof name, "group-%u", i);
+        kit_component(&engine, groups[i], name, "Row");
+        kit_children(&engine, groups[i], parts, wide_parts);
+    }
+    kit_children(&engine, slot_wide, groups, wide_groups);
+    kit_template(&engine, slot_root, slot_wide, "/rows");
+}
+
+static void the_focus_deep_in_a_wide_item_keeps_it_built(ctest_t *test) {
+    static uint32_t rows[many];
+    for (uint32_t i = 0; i < many; i++) {
+        rows[i] = i;
+    }
+    screen();
+    put_wide_item();
+    order(rows, many);
+    focus(0);
+    CHECK(test, focused_index() != jui_row_none);
+    kit_scroll(&engine, 1, 1, UINT16_MAX);
+    jui_engine_frame(&engine);
+    CHECK(test, key_of(0) != jui_row_none);
+}
+
+static void the_search_for_the_focus_ends_in_an_item_that_holds_itself(ctest_t *test) {
+    static const uint32_t rows[] = {1, 2, 3};
+    static const uint32_t parts[] = {slot_label, slot_wide};
+    screen();
+    kit_component(&engine, slot_wide, "wide", "Column");
+    kit_children(&engine, slot_wide, parts, 2);
+    kit_template(&engine, slot_root, slot_wide, "/rows");
+    order(rows, few);
+    focus(0);
+    CHECK_EQ_U64(test, focused_index(), jui_row_none);
+    CHECK(test, key_of(0) != jui_row_none);
+}
+
 static void numbers_and_missing_ids(ctest_t *test) {
     screen();
     kit_data_length(&engine, "/rows", few);
@@ -208,7 +255,7 @@ static void a_replay_keeps_the_focused_item_built(ctest_t *test) {
     CHECK_EQ_U64(test, focused_index(), 1);
     live = engine;
     jui_replay_init(&replay, 1);
-    jui_snapshot_write(&engine, &replay);
+    (void)jui_snapshot_write(&engine, &replay);
     counted(many);
     CHECK(test, restore((JuiBytes){log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)}));
     jui_engine_frame(&engine);
@@ -252,6 +299,8 @@ static void a_key_after_a_change_gets_a_frame_first(ctest_t *test) {
 }
 
 CTEST_SUITE("item_id",
+            { "the_search_for_the_focus_ends_in_an_item_that_holds_itself", the_search_for_the_focus_ends_in_an_item_that_holds_itself },
+            { "the_focus_deep_in_a_wide_item_keeps_it_built", the_focus_deep_in_a_wide_item_keeps_it_built },
             { "a_key_after_a_change_gets_a_frame_first", a_key_after_a_change_gets_a_frame_first },
             { "a_double_in_view_of_a_focus_far_below", a_double_in_view_of_a_focus_far_below },
             { "a_replay_keeps_the_focused_item_built", a_replay_keeps_the_focused_item_built },

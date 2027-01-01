@@ -130,11 +130,11 @@ static void the_batches_are_the_frame_in_pieces(ctest_t *test) {
 }
 
 static uint32_t work_of_page(uint32_t capacity) {
-    jui_draw_frame(&drawing, &engine, storage, capacity);
+    (void)jui_draw_frame(&drawing, &engine, storage, capacity);
     uint32_t work = drawing.list.total;
     for (uint32_t batch = 1; batch < jui_draw_batches(&drawing); batch++) {
         uint32_t before = drawing.list.next.before;
-        jui_draw_batch(&drawing, &engine, batch);
+        (void)jui_draw_batch(&drawing, &engine, batch);
         work += drawing.list.total - before;
     }
     return work;
@@ -154,7 +154,7 @@ static void all_batches_together_cost_no_more_than_three_paintings(ctest_t *test
 static void a_batch_asked_for_out_of_order_is_right(ctest_t *test) {
     page(large_page);
     paint_whole();
-    jui_draw_frame(&drawing, &engine, storage, batch_cap);
+    (void)jui_draw_frame(&drawing, &engine, storage, batch_cap);
     static const uint32_t order[] = {4, 2, 3, 3, 0, 1};
     for (uint32_t i = 0; i < sizeof order / sizeof order[0]; i++) {
         CHECK(test, jui_draw_batch(&drawing, &engine, order[i]));

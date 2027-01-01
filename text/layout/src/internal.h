@@ -25,9 +25,9 @@ static inline void walk_open(struct text_walk *walk, const struct text_style *st
     *walk = (struct text_walk){.style = style, .span = span};
 }
 
-bool walk_next(struct text_walk *walk);
-int32_t walk_scale(int32_t units, int32_t size, int32_t per_em);
-int32_t walk_sign_side(int32_t size);
-int32_t walk_size(const struct text_style *style);
+__attribute__((warn_unused_result)) bool walk_next(struct text_walk *walk);
+__attribute__((warn_unused_result)) int32_t walk_scale(int32_t units, int32_t size, int32_t per_em);
+__attribute__((warn_unused_result)) int32_t walk_sign_side(int32_t size);
+__attribute__((warn_unused_result)) int32_t walk_size(const struct text_style *style);
 
 #endif

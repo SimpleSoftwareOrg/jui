@@ -84,7 +84,7 @@ static uint32_t container_slot(Protocol *protocol, const JsonEvent *event, uint3
     if (event->kind != expected) {
         return protocol_fail(protocol, records_code_validation_failed, message);
     }
-    frame_push(protocol, context, expected == json_event_array_begin);
+    (void)frame_push(protocol, context, expected == json_event_array_begin);
     return 0;
 }
 

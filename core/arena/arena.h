@@ -24,12 +24,13 @@ typedef struct {
 } JuiArenaResize;
 
 void jui_arena_init(JuiArena *arena, JuiArenaStorage storage);
-uint8_t *jui_arena_reserve(JuiArena *arena, uint32_t handle, uint32_t length);
+__attribute__((warn_unused_result)) uint8_t *jui_arena_reserve(JuiArena *arena, uint32_t handle, uint32_t length);
 void jui_arena_drop(JuiArena *arena, uint32_t handle);
 void jui_arena_move(JuiArena *arena, uint32_t source, uint32_t target);
-const uint8_t *jui_arena_payload(const JuiArena *arena, uint32_t handle);
-uint32_t jui_arena_length(const JuiArena *arena, uint32_t handle);
-uint32_t jui_arena_used(const JuiArena *arena);
-bool jui_arena_fits(const JuiArena *arena, uint32_t new_count, uint32_t new_length, JuiArenaResize resize);
+__attribute__((warn_unused_result)) const uint8_t *jui_arena_payload(const JuiArena *arena, uint32_t handle);
+__attribute__((warn_unused_result)) uint32_t jui_arena_length(const JuiArena *arena, uint32_t handle);
+__attribute__((warn_unused_result)) uint32_t jui_arena_used(const JuiArena *arena);
+__attribute__((warn_unused_result)) bool jui_arena_fits(const JuiArena *arena, uint32_t new_count, uint32_t new_length,
+                                                        JuiArenaResize resize);
 
 #endif

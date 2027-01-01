@@ -15,8 +15,7 @@ static uint32_t reserved_length;
 void core_fonts_clear(void) {
     used = 0;
     reserved_file = jui_font_file_count;
-    bool noted = core_tell(core_fonts_gone, (JuiBytes){0, 0});
-    (void)noted;
+    core_tell(core_fonts_gone, (JuiBytes){0, 0});
 }
 
 uint32_t jui_web_font_window(void) {
@@ -52,8 +51,7 @@ uint32_t jui_web_font_commit(uint32_t file) {
     }
     uint32_t room = sizeof window - reserved_start;
     used = reserved_start + (aligned(reserved_length) < room ? aligned(reserved_length) : room);
-    bool noted = core_tell(core_font_added, (JuiBytes){bytes, reserved_length});
-    (void)noted;
+    core_tell(core_font_added, (JuiBytes){bytes, reserved_length});
     core_redraw();
     return jui_core_font_ok;
 }

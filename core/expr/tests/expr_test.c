@@ -58,8 +58,8 @@ static void setup(void) {
     JuiBytes path = {(const uint8_t *)"/user/name", strlen("/user/name")};
     JuiScalar name = {jui_kind_string, false, {0, 0}, {(const uint8_t *)"Ann", strlen("Ann")}};
     jui_data_init(&data);
-    jui_data_open(&data, 0);
-    jui_data_put(&data, 0, path, &name);
+    (void)jui_data_open(&data, 0);
+    (void)jui_data_put(&data, 0, path, &name);
     records_program_reset(&writer);
 }
 

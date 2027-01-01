@@ -184,7 +184,7 @@ static void unended_function_names_are_malformed(ctest_t *test) {
 
 static void a_pending_argument_holds_the_call(ctest_t *test) {
     screen(true);
-    jui_engine_register(&engine, &counter);
+    (void)jui_engine_register(&engine, &counter);
     press();
     CHECK_EQ_U64(test, counted(), counter_start);
     CHECK_EQ_U64(test, sent(records_kind_agent_call), 1);
@@ -198,7 +198,7 @@ static void a_pending_argument_holds_the_call(ctest_t *test) {
 
 static void an_answered_argument_feeds_the_call(ctest_t *test) {
     screen(true);
-    jui_engine_register(&engine, &counter);
+    (void)jui_engine_register(&engine, &counter);
     press();
     settle(0, true);
     press();

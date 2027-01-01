@@ -1,4 +1,5 @@
 #include "edit.h"
+#include "rt/conv.h"
 
 #include <string.h>
 
@@ -19,7 +20,7 @@ enum {
 };
 
 static uint8_t byte_of(uint32_t value) {
-    return value & byte_mask;
+    return conv_low_u8(value);
 }
 
 uint32_t edit_low(const Edit *edit) {
