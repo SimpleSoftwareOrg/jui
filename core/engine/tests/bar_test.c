@@ -5,9 +5,8 @@
 #include "kit.h"
 
 enum {
-    slot_root, slot_item, slot_label,
-    item_total = 200, bar_x = 395, touch_x = 370, slack = 3,
-    start_time = 1000000, step_time = 8000, early_us = 200000, late_us = 1900000
+    slot_root, slot_item, slot_label, item_total = 200, bar_x = 395, touch_x = 370, slack = 3,
+    start_time = 1000000, step_time = 8000, rest_time = 50000, early_us = 200000, late_us = 1900000
 };
 
 static JuiEngine engine;
@@ -236,6 +235,7 @@ static void show_bar(uint32_t profile) {
     pointer(records_pointer_down, 100, 150);
     pointer(records_pointer_move, 100, 120);
     pointer(records_pointer_move, 100, 110);
+    tick(rest_time);
     pointer(records_pointer_up, 100, 110);
     tick(200000);
     jui_engine_outbox_clear(&engine);

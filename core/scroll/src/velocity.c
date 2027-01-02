@@ -8,7 +8,16 @@ enum {
     half_ms = 500,
     ms_per_second = 1000,
     speed_reach = 1000000,
-    turn_least = 4 * jui_velocity_sub
+    turn_least = 4 * jui_velocity_sub,
+    places_per_second = 1000000 / jui_velocity_sub,
+    before_share = 7,
+    first_share = 12,
+    all_shares = 20,
+    smooth_share = 4,
+    smooth_least = 1262,
+    touch_us = 8333,
+    slow_touch_us = 16667,
+    lift_us = 2000
 };
 
 typedef struct {
@@ -130,4 +139,39 @@ int64_t jui_velocity_estimate(const JuiVelocity *velocity, uint64_t now) {
     }
     bool thrown_back = against(slope, -sums.place) && against(slope, last_way(velocity));
     return thrown_back ? 0 : within(slope / jui_velocity_sub, speed_reach);
+}
+
+static uint64_t step_time(const JuiVelocity *velocity, uint32_t back) {
+    return back + 1 < velocity->count ? velocity->time[slot_back(velocity, back)] - velocity->time[slot_back(velocity, back + 1)] : 0;
+}
+
+static bool rested(const JuiVelocity *velocity, uint32_t back) {
+    bool rest = false;
+    for (uint32_t newer = 0; newer < back; newer++) {
+        rest = rest || step_time(velocity, newer) > jui_velocity_stopped_us;
+    }
+    return rest;
+}
+
+static int64_t step_speed(const JuiVelocity *velocity, uint32_t back, int64_t otherwise) {
+    int64_t span = (int64_t)step_time(velocity, back);
+    int32_t way = (int32_t)(velocity->place[slot_back(velocity, back)] - velocity->place[slot_back(velocity, back + 1)]);
+    return span > 0 && !rested(velocity, back) ? (int64_t)way * places_per_second / span : otherwise;
+}
+
+static uint64_t quiet_touches(const JuiVelocity *velocity, uint64_t now) {
+    uint64_t step = step_time(velocity, 0);
+    uint64_t every = step < touch_us ? touch_us : (step > slow_touch_us ? slow_touch_us : step);
+    uint64_t quiet = now - velocity->time[slot_back(velocity, 0)];
+    return quiet > lift_us ? (quiet - lift_us) / every : 0;
+}
+
+int64_t jui_velocity_ios(const JuiVelocity *velocity, uint64_t now) {
+    uint64_t quiet = quiet_touches(velocity, now);
+    uint32_t back = quiet > 0 ? 0 : 1;
+    int64_t newest = quiet > 0 ? 0 : step_speed(velocity, 0, 0);
+    int64_t before = quiet > 1 ? 0 : step_speed(velocity, back, newest);
+    int64_t speed = newest + before * before_share + step_speed(velocity, back + 1, before) * first_share;
+    int64_t smooth = newest + before * smooth_share;
+    return smooth <= smooth_least && smooth >= -smooth_least ? 0 : speed / all_shares;
 }

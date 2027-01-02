@@ -263,6 +263,23 @@ static void repeated_flicks_speed_up(ctest_t *test) {
     CHECK(test, thrice <= 24000u * 1000u);
 }
 
+static uint32_t release_speed_of_a_sharp_flick(uint32_t profile) {
+    items_screen();
+    kit_preferences(&engine, records_motion_full, profile);
+    jui_engine_frame(&engine);
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 190, start_time});
+    for (uint32_t i = 1; i <= 7; i++) {
+        kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190 - 3 * i * i, start_time + i * move_time});
+    }
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 43, start_time + 7 * move_time});
+    return engine.drag.velocity;
+}
+
+static void a_sharp_flick_glides_slower_in_the_ios_feel(ctest_t *test) {
+    CHECK_EQ_U64(test, release_speed_of_a_sharp_flick(records_scroll_android), 5250);
+    CHECK_EQ_U64(test, release_speed_of_a_sharp_flick(records_scroll_ios), 3712);
+}
+
 static void pull_past_the_top_is_bounded_and_springs_back(ctest_t *test) {
     ios_screen(records_motion_full);
     kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 20, clock_now});
@@ -470,6 +487,7 @@ CTEST_SUITE("scroll",
            { "ios_fling_slows_down_and_stops", ios_fling_slows_down_and_stops },
            { "repeated_flicks_speed_up", repeated_flicks_speed_up },
            { "two_flicks_go_further", two_flicks_go_further },
+           { "a_sharp_flick_glides_slower_in_the_ios_feel", a_sharp_flick_glides_slower_in_the_ios_feel },
            { "a_fling_glides_like_ios", a_fling_glides_like_ios },
            { "a_finger_that_catches_the_bounce_holds_it", a_finger_that_catches_the_bounce_holds_it },
            { "a_caught_list_follows_the_first_move", a_caught_list_follows_the_first_move },

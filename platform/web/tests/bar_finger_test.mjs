@@ -10,8 +10,8 @@ import { frameMs, pass, picture, realFrame, stands } from './stepped.mjs';
 
 const [stage, profile, icd, pictures] = process.argv.slice(2);
 const barFrames = 7;
-// The boxes are told when the list rests: an iPhone's bounce at the end takes five frames longer than Android's stop.
-const flickFrames = { android: 51, iphone: 56 };
+// The boxes are told when the list rests. On an iPhone it runs into its end later, with a slower flick, and bounces there.
+const flickFrames = { android: 51, iphone: 95 };
 const [width, height] = [390, 700];
 const [inset, thicker, dotsPerPixel] = [2, 2, 2];
 const distances = [5, 15, 25, 35, 42];

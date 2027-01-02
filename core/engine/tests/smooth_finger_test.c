@@ -73,10 +73,34 @@ static void a_place_past_every_screen_stops_at_its_edge(ctest_t *test) {
     smooth_touch(records_pointer_move, past_all, now);
     now = smooth_show(now);
     CHECK_EQ_U64(test, scroll->offset, 0);
-    CHECK_EQ_I64(test, smooth_fine(), 0);
+    CHECK(test, scroll->over < 0 && scroll->over >= -view_css_height);
     smooth_touch(records_pointer_move, -past_all, now);
     (void)smooth_show(now);
     CHECK_EQ_U64(test, scroll->offset, drag_start_dev / scale_three);
+}
+
+static uint32_t speed_with(uint32_t profile, int32_t made_up) {
+    static const int32_t touches[] = {1500, 1480, 1450, 1350, 1330, 1310};
+    smooth_page(scale_three);
+    kit_preferences(&smooth_engine, records_motion_full, profile);
+    smooth_touch(records_pointer_down, touches[0] * jui_pointer_unit, start_time);
+    for (uint32_t i = 1; i < sizeof touches / sizeof touches[0]; i++) {
+        uint64_t now = start_time + i * 16667u;
+        RecordsPointer between = {.phase = records_pointer_move, .pos_x = 585 * jui_pointer_unit, .pos_y = (touches[i - 1] + touches[i]) * jui_pointer_unit / 2,
+                                  .delta_y = -1, .buttons = (uint32_t)records_button_touch | 1u, .time = now - 9000};
+        for (int32_t part = 0; part < made_up; part++) {
+            smooth_pointer(&between);
+        }
+        smooth_touch(records_pointer_move, touches[i] * jui_pointer_unit, now);
+    }
+    smooth_touch(records_pointer_up, touches[5] * jui_pointer_unit, start_time + 5 * 16667 + 4500);
+    return smooth_engine.drag.velocity;
+}
+
+static void a_place_made_up_between_two_touches_has_no_ios_speed(ctest_t *test) {
+    CHECK_EQ_U64(test, speed_with(records_scroll_ios, 1), speed_with(records_scroll_ios, 0));
+    CHECK(test, speed_with(records_scroll_ios, 0) > 1350 && speed_with(records_scroll_ios, 0) < 1370);
+    CHECK(test, speed_with(records_scroll_android, 1) != speed_with(records_scroll_android, 0));
 }
 
 static void check_rest(ctest_t *test, uint32_t profile, uint32_t motion) {
@@ -124,6 +148,7 @@ static void what_ends_a_glide_leaves_whole_pixels(ctest_t *test) {
 }
 
 CTEST_SUITE("smooth_finger",
+           { "a_place_made_up_between_two_touches_has_no_ios_speed", a_place_made_up_between_two_touches_has_no_ios_speed },
             { "a_finger_that_catches_a_glide_holds_the_picture", a_finger_that_catches_a_glide_holds_the_picture },
             { "a_finger_on_the_bar_of_a_glide_holds_the_picture", a_finger_on_the_bar_of_a_glide_holds_the_picture },
             { "rows_that_come_above_leave_the_picture_under_the_finger", rows_that_come_above_leave_the_picture_under_the_finger },

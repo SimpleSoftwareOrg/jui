@@ -164,7 +164,7 @@ static void move(JuiEngine *engine, const PointerInput *pointer) {
     bool barred = bar_move(engine, pointer);
     press_drag(engine, pointer);
     bool taken = barred || capture_move(engine, pointer->point) || select_drag(engine, pointer->point) || pan_move(engine, pointer->point);
-    bool scrolled = !taken && scroll_move(engine, pointer->point, pointer->time);
+    bool scrolled = !taken && scroll_move(engine, pointer->point, pointer->time, pointer->amount != 0);
     if (scrolled) {
         hover_clear(engine);
     } else if (!taken) {

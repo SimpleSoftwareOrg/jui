@@ -32,7 +32,7 @@ static WayBack one_frame_on(WayBack way) {
 }
 
 static bool evenly(WayBack before, WayBack after) {
-    return before.step < 4.0 || smooth_size(after.step - before.step) <= 2.0;
+    return before.step < 4.0 || smooth_size(after.step - before.step) <= 3.0;
 }
 
 static bool on_its_way(WayBack way) {

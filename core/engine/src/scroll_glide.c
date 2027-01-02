@@ -8,7 +8,6 @@ enum {
     per_mille = 1000,
     per_million = glide_million,
     ios_keep = 998,
-    ios_min_speed = 50,
     ios_stop_speed = 20,
     ios_max_speed = 8000,
     carried_max_speed = 24000,
@@ -72,7 +71,7 @@ static void fling_ios(JuiEngine *engine, bool dragged) {
     uint32_t fling = parts_min(drag->velocity, ios_max_speed) * per_mille;
     drag->speed = parts_min(fling + (same ? drag->carried : 0), carried_max_speed * per_mille);
     drag->travel = jui_signed_part((int64_t)drag->fine * (drag->forward ? travel_parts : -travel_parts) / glide_scale(engine));
-    drag->gliding = dragged && !reduced(engine) && drag->velocity >= ios_min_speed;
+    drag->gliding = dragged && !reduced(engine) && drag->velocity > 0;
 }
 
 static void fling_spline(JuiEngine *engine, bool dragged) {
