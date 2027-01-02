@@ -375,6 +375,9 @@ jobs:
       - name: Gate and pinned Buck2
         run: .github/ci/setup.sh
       - uses: ./.github/actions/llvm-tree
+      # Ubuntu starts its crash reporter for every test that a change makes crash, also with a core limit of 0; they filled the 16 GB of the machine.
+      - name: No crash reporter
+        run: sudo sysctl -q -w kernel.core_pattern=core
       - name: One library, broken on purpose one place at a time - which changes does no test notice? (.github/ci/mutants.sh)
         env:
           MODULE: ${{ inputs.only == 'mutants' && inputs.names || '' }}
