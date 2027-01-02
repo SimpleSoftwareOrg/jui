@@ -9,8 +9,11 @@ enum {
     per_million = glide_million,
     ios_keep = 998,
     ios_stop_speed = 20,
-    ios_max_speed = 8000,
-    carried_max_speed = 24000,
+    normal_flicks = 3,
+    gain_most = 16 * per_mille,
+    gain_way = 216,
+    gain_whole = 480,
+    series_slowest = 550,
     bounce_min_speed = 60,
     hundred = 100,
     over_percent = 30,
@@ -60,6 +63,16 @@ static void spring_from(JuiDrag *drag, int64_t place, int64_t speed) {
     drag->gliding = false;
 }
 
+__attribute__((minsize)) static void speed_up(JuiDrag *drag) {
+    int64_t travel = glide_magnitude((int64_t)drag->last - scroll_along(drag->pan.start, drag->axis)) - ios_slop;
+    uint32_t way = parts_min(jui_unsigned_part(travel), gain_way);
+    bool again = drag->velocity >= series_slowest && drag->forward == drag->carried_forward;
+    drag->flicks = again ? drag->flicks : 0;
+    uint32_t more = drag->flicks >= normal_flicks ? (drag->flicks - 1) * way * per_mille / gain_whole : 0;
+    drag->gain = drag->flicks > 0 ? parts_min(drag->gain + more, gain_most) : per_mille;
+    drag->flicks++;
+}
+
 static void fling_ios(JuiEngine *engine, bool dragged) {
     JuiDrag *drag = &engine->drag;
     int64_t outward = drag->forward ? (int64_t)drag->velocity * per_million : -(int64_t)drag->velocity * per_million;
@@ -67,9 +80,8 @@ static void fling_ios(JuiEngine *engine, bool dragged) {
         spring_from(drag, glide_exact(engine, drag->over), dragged ? outward : 0);
         return;
     }
-    bool same = drag->carried > 0 && drag->carried_forward == drag->forward;
-    uint32_t fling = parts_min(drag->velocity, ios_max_speed) * per_mille;
-    drag->speed = parts_min(fling + (same ? drag->carried : 0), carried_max_speed * per_mille);
+    speed_up(drag);
+    drag->speed = drag->velocity * drag->gain;
     drag->travel = jui_signed_part((int64_t)drag->fine * (drag->forward ? travel_parts : -travel_parts) / glide_scale(engine));
     drag->gliding = dragged && !reduced(engine) && drag->velocity > 0;
 }

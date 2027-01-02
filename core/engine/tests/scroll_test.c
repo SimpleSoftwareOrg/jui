@@ -242,25 +242,11 @@ static void a_fling_glides_like_ios(ctest_t *test) {
     CHECK(test, ticks * 8 > 2250 && ticks * 8 < 2800);
 }
 
-static void two_flicks_go_further(ctest_t *test) {
-    ios_screen(records_motion_full);
-    flick(140, 100);
-    uint32_t once = run_for(31);
-    ios_screen(records_motion_full);
-    flick(140, 100);
-    run_for(4);
-    flick(140, 100);
-    uint32_t twice = run_for(25);
-    CHECK(test, twice > once + once / 2);
-}
-
-static void repeated_flicks_speed_up(ctest_t *test) {
+static void a_flick_into_a_glide_starts_at_its_own_speed(ctest_t *test) {
     uint32_t once = glide_speed_after(1);
-    uint32_t twice = glide_speed_after(2);
-    uint32_t thrice = glide_speed_after(3);
     CHECK_EQ_U64(test, once, 1875000);
-    CHECK(test, twice > once && thrice > twice);
-    CHECK(test, thrice <= 24000u * 1000u);
+    CHECK_EQ_U64(test, glide_speed_after(2), once);
+    CHECK_EQ_U64(test, glide_speed_after(3), once);
 }
 
 static uint32_t release_speed_of_a_sharp_flick(uint32_t profile) {
@@ -485,8 +471,7 @@ CTEST_SUITE("scroll",
            { "a_leave_after_the_release_keeps_the_glide", a_leave_after_the_release_keeps_the_glide },
            { "keys_page_and_jump", keys_page_and_jump },
            { "ios_fling_slows_down_and_stops", ios_fling_slows_down_and_stops },
-           { "repeated_flicks_speed_up", repeated_flicks_speed_up },
-           { "two_flicks_go_further", two_flicks_go_further },
+           { "a_flick_into_a_glide_starts_at_its_own_speed", a_flick_into_a_glide_starts_at_its_own_speed },
            { "a_sharp_flick_glides_slower_in_the_ios_feel", a_sharp_flick_glides_slower_in_the_ios_feel },
            { "a_fling_glides_like_ios", a_fling_glides_like_ios },
            { "a_finger_that_catches_the_bounce_holds_it", a_finger_that_catches_the_bounce_holds_it },

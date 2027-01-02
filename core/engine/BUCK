@@ -653,6 +653,18 @@ c_test(
 )
 
 c_test(
+    name = "series_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/series_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "kept_words_test",
     srcs = [
         "tests/kept_words_test.c",

@@ -3,7 +3,7 @@
 
 #include "parts.h"
 
-enum { glide_raw_parts = jui_scale_unit / jui_pointer_unit, glide_million = 1000000 };
+enum { glide_raw_parts = jui_scale_unit / jui_pointer_unit, glide_million = 1000000, ios_slop = 10 };
 
 int64_t glide_magnitude(int64_t value);
 bool glide_bouncy(const JuiEngine *engine);

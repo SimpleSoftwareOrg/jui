@@ -258,8 +258,9 @@ const uint64_t jui_snapshot_layout_hash =
     LAYOUT_FIELD(tag_drag, JuiDrag, rest, LAYOUT_NAME_04("rest")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, speed, LAYOUT_NAME_08("speed")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, travel, LAYOUT_NAME_08("travel")) +
-    LAYOUT_FIELD(tag_drag, JuiDrag, carried, LAYOUT_NAME_08("carried")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, carried_forward, LAYOUT_NAME_16("carried_forward")) +
+    LAYOUT_FIELD(tag_drag, JuiDrag, flicks, LAYOUT_NAME_08("flicks")) +
+    LAYOUT_FIELD(tag_drag, JuiDrag, gain, LAYOUT_NAME_04("gain")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, springing, LAYOUT_NAME_12("springing")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, held, LAYOUT_NAME_04("held")) +
     LAYOUT_FIELD(tag_drag, JuiDrag, hovering, LAYOUT_NAME_08("hovering")) +
