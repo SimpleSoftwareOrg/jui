@@ -8,6 +8,7 @@
 #include "core/frame/panels.h"
 #include "core/frame/window.h"
 #include "core/frame/acts.h"
+#include "rt/conv.h"
 
 static uint32_t kind_of(const JuiEngine *engine, uint32_t node) {
     if (node >= engine->frame.nodes || jui_basic_package.abi_hash != sdk_abi_hash) {
@@ -92,7 +93,7 @@ SdkSize parts_measure(JuiEngine *engine, uint32_t node, SdkSize max) {
         return jui_frame_is_pane(&engine->frame, node) ? 0 : placeholder(engine, node, max);
     }
     JuiEngine *outer = call_part(engine, node, part);
-    engine->frame.marks.values[node] = part->value & sdk_value_slots;
+    engine->frame.marks.values[node] = conv_low_u8(part->value);
     engine->frame.marks.asks[node] |= (engine->call_unheld ? jui_asks_free : 0) | ((part->value & sdk_value_form) != 0 ? jui_asks_form : 0) |
                                       ((part->value & sdk_value_pair) != 0 ? jui_asks_pair : 0);
     SdkSize measured = part->measure(node, max);

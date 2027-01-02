@@ -4,6 +4,6 @@
 #include "core/sdk/sdk.h"
 
 extern const SdkPackage overlay_descriptor;
-const SdkPackage *overlay_package(void);
+__attribute__((warn_unused_result)) const SdkPackage *overlay_package(void);
 
 #endif

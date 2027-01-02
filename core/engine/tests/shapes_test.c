@@ -31,8 +31,8 @@ static uint32_t line_from(SdkPoint point) {
     uint32_t left = sdk_left(point) * quarter;
     uint32_t top = sdk_top(point) * quarter;
     uint32_t first = sdk_path_point(sdk_point(left, top + plot_height * quarter));
-    sdk_path_point(sdk_point(left + plot_width * quarter / 2, top));
-    sdk_path_point(sdk_point(left + plot_width * quarter, top + plot_height * quarter / 2));
+    (void)sdk_path_point(sdk_point(left + plot_width * quarter / 2, top));
+    (void)sdk_path_point(sdk_point(left + plot_width * quarter, top + plot_height * quarter / 2));
     return first;
 }
 
@@ -80,7 +80,7 @@ static void plot_paint(SdkNode node, SdkPoint point, SdkSize size) {
     sdk_stroke(first, 4, blue, pen);
     sdk_stroke(sdk_path_none, 2, blue, pen);
     for (uint32_t index = 0; index < extra_points; index++) {
-        sdk_path_point(point);
+        (void)sdk_path_point(point);
     }
     if (layered) {
         sdk_layer(node);
@@ -108,7 +108,7 @@ static void screen(uint32_t points, bool layer) {
     kit_component(&engine, slot_root, "root", "Column");
     kit_children(&engine, slot_root, root, 1);
     kit_typed(&engine, slot_plot, plot_catalog, 0);
-    jui_engine_register(&engine, &plot);
+    (void)jui_engine_register(&engine, &plot);
     kit_data_container(&engine, "/values", records_value_array);
     kit_data_number(&engine, "/values/0", 12.4);
     kit_data_number(&engine, "/values/1", -3);

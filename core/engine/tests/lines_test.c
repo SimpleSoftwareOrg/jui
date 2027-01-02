@@ -147,7 +147,7 @@ static uint32_t underline_runs(void) {
 
 static void compose_over(uint32_t start, uint32_t end) {
     JuiTextInput input = {records_text_compose_region, {0, 0}, start, end};
-    jui_frame_editor_text(&engine, &input);
+    (void)jui_frame_editor_text(&engine, &input);
 }
 
 static void a_composition_is_underlined_on_each_line(ctest_t *test) {
@@ -277,7 +277,7 @@ static void limited_height_ends_last_line_with_ellipsis(ctest_t *test) {
 static void preedit(const char *bytes) {
     uint32_t length = (uint32_t)strlen(bytes);
     JuiTextInput input = {records_text_preedit, {(const uint8_t *)bytes, length}, length, length};
-    jui_frame_editor_text(&engine, &input);
+    (void)jui_frame_editor_text(&engine, &input);
 }
 
 static bool note_is(const char *text) {

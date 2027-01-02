@@ -130,7 +130,7 @@ static void other_rows_keep_the_focus(ctest_t *test) {
     put_list(&twin, slot_paid, "paid", "/paid");
     CHECK(test, jui_component_row(&twin.tables, slot_paid) != jui_component_row(&engine.tables, slot_paid));
     jui_replay_init(&replay, 1);
-    jui_snapshot_write(&engine, &replay);
+    (void)jui_snapshot_write(&engine, &replay);
     CHECK(test, restore((JuiBytes){log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)}));
     jui_engine_frame(&twin);
     CHECK_EQ_U64(test, twin.focus.item, engine.focus.item);

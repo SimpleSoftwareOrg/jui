@@ -77,7 +77,10 @@ static uint32_t live_text(Model *model, uint32_t value) {
 void model_accessibility(Model *model, uint32_t object, uint32_t key, uint32_t value) {
     VTree *tree = &model->tree;
     uint32_t holder = vtree_member(tree, object, vtree_cstring("@accessibility"));
-    holder = holder != 0 ? holder : model_member(model, object, "@accessibility", vtree_add(tree, vtree_object));
+    if (holder == 0) {
+        holder = vtree_add(tree, vtree_object);
+        model_member(model, object, "@accessibility", holder);
+    }
     uint32_t attribute = key == records_accessibility_live ? live_text(model, value) : value;
     if (holder == 0 || attribute == 0) {
         model->refused++;

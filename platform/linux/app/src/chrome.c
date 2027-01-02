@@ -94,7 +94,7 @@ bool app_chrome_holds(struct app_state *app, const char *title) {
 static void box(struct app_state *app, struct app_hit place, struct render_colour fill, struct render_colour border) {
     struct render_box_style style = {{0, 0, 0, 0}, border.alpha == 0 ? 0 : app_device(app, 1), fill, border};
     struct render_area area = {app_device(app, place.left), app_device(app, place.top), app_device(app, place.width), app_device(app, place.height)};
-    render_list_box(&app->chrome.list, &area, &style);
+    (void)render_list_box(&app->chrome.list, &area, &style);
 }
 
 static void add_hit(struct app_chrome *chrome, uint32_t kind, struct app_hit place) {

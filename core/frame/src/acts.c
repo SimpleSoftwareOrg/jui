@@ -1,18 +1,19 @@
 #include "core/frame/acts.h"
 
 #include "context.h"
+#include "rt/conv.h"
 
 uint16_t jui_act_hash(JuiEngine *engine, uint32_t node) {
     uint32_t slot = jui_component_event(&engine->tables, engine->frame.row[node]);
     if (slot == 0) {
-        return sdk_mark(node) & UINT16_MAX;
+        return conv_low_u16(sdk_mark(node));
     }
     engine->routing.mute_refusal = true;
     JuiSpace space = jui_frame_payload(engine);
     JuiValue value;
     context_action_value(node, slot - 1, &value);
     uint32_t length = jui_expr_constant_raw(&engine->expr, &engine->data, &value, &space);
-    return jui_bytes_hash((JuiBytes){space.bytes, length}) & UINT16_MAX;
+    return conv_low_u16(jui_bytes_hash((JuiBytes){space.bytes, length}));
 }
 
 bool jui_act_changed(JuiEngine *engine, uint32_t node) {

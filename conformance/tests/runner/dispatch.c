@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "conformance/tests/runner/internal.h"
+#include "rt/conv.h"
 
 enum { dispatch_record_words = 4096, dispatch_line_bytes = 4096, dispatch_time_ms = 1 };
 
@@ -183,6 +184,6 @@ uint32_t runner_dispatch_case(const ConformanceCase *test_case) {
         return runner_fail_node("unexpected error ", runner.error.code);
     }
     const char *expected = test_case->expected != NULL ? test_case->expected : "";
-    uint32_t spec = vtree_parse(tree_of(), (const uint8_t *)expected, strlen(expected) & UINT32_MAX);
+    uint32_t spec = vtree_parse(tree_of(), (const uint8_t *)expected, conv_at_most_u32(strlen(expected)));
     return spec == 0 ? runner_fail("unreadable dispatch expectation", "") : dispatch(spec);
 }

@@ -59,6 +59,7 @@ c_library(
         "//core/eval:eval",
         "//core/host:host",
         "//text/layout:layout",
+        "gate//rt:conv",
     ],
     exported_deps = ["//core/frame:frame"],
     small_wasm = True,

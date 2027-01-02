@@ -96,7 +96,7 @@ static void rows_screen(uint32_t width) {
     define_row();
     kit_data_flag(&engine, "/rows", 1);
     kit_data_container(&engine, "/items", records_value_array);
-    jui_engine_register(&engine, &opening_package);
+    (void)jui_engine_register(&engine, &opening_package);
 }
 
 static uint32_t row_at(uint32_t item) {
@@ -232,7 +232,7 @@ static void group_screen(void) {
     kit_children(&engine, slot_group, group_kids, 2);
     kit_data_flag(&engine, "/group_rows", 1);
     kit_data_container(&engine, "/groups", records_value_array);
-    jui_engine_register(&engine, &opening_package);
+    (void)jui_engine_register(&engine, &opening_package);
 }
 
 static void a_row_in_a_group_column_is_marked(ctest_t *test) {
@@ -263,7 +263,7 @@ static void two_groups_screen(void) {
     kit_data_flag(&engine, "/right_rows", 1);
     kit_data_container(&engine, "/left", records_value_array);
     kit_data_container(&engine, "/right", records_value_array);
-    jui_engine_register(&engine, &opening_package);
+    (void)jui_engine_register(&engine, &opening_package);
 }
 
 static void two_groups_mark_only_the_right_row(ctest_t *test) {

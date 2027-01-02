@@ -63,7 +63,7 @@ static void user_session(void) {
 
 static JuiBytes snapshot_log(void) {
     jui_replay_init(&replay, 1);
-    jui_snapshot_write(&engine, &replay);
+    (void)jui_snapshot_write(&engine, &replay);
     JuiBytes log = {log_bytes, jui_replay_export(&replay, log_bytes, sizeof log_bytes)};
     return log;
 }
@@ -174,6 +174,33 @@ static void local_texts_are_restored(ctest_t *test) {
     CHECK_EQ_U64(test, jui_component_slot_id(&twin.tables, twin.local_texts.texts[0].row), slot_note);
     CHECK_EQ_U64(test, twin.local_texts.texts[0].item, text->item);
     CHECK(test, twin.local_texts.texts[0].length == 5 && memcmp(twin.local_texts.texts[0].bytes, "draft", 5) == 0);
+}
+
+static JuiSnapshotStatus status_with_bytes(size_t field, uint8_t fill, size_t width) {
+    JuiBytes log = snapshot_log();
+    static JuiSnapshotState state;
+    uint32_t offset = 0;
+    if (jui_snapshot_find(log, &offset, &state) != jui_snapshot_ok) {
+        return jui_snapshot_layout;
+    }
+    agent_messages(&twin);
+    JuiReplayEntry entry;
+    JuiSnapshotStatus status = jui_snapshot_ok;
+    while (status == jui_snapshot_ok && jui_replay_next(log, &offset, &entry)) {
+        if (entry.kind == jui_replay_state) {
+            memset(log_bytes + (entry.bytes.bytes - log.bytes) + field, fill, width);
+        }
+        status = jui_snapshot_apply(&twin, &entry);
+    }
+    return status;
+}
+
+static void typed_texts_that_are_cut_short_are_refused(ctest_t *test) {
+    size_t count = sizeof(JuiSnapshotState) + jui_scope_cap * sizeof(JuiScope);
+    user_session();
+    CHECK_EQ_U64(test, status_with_bytes(count, 0, 1), jui_snapshot_ok);
+    CHECK_EQ_U64(test, status_with_bytes(count, 1, 1), jui_snapshot_malformed);
+    CHECK_EQ_U64(test, twin.local_texts.count, 0);
 }
 
 static void lost_start_is_not_a_snapshot(ctest_t *test) {
@@ -355,7 +382,7 @@ static void marker_screen(JuiEngine *target) {
     kit_component(target, slot_root, "root", "Column");
     kit_children(target, slot_root, children, 1);
     kit_typed(target, slot_item, 1, 0);
-    jui_engine_register(target, &marker_package);
+    (void)jui_engine_register(target, &marker_package);
 }
 
 static void a_hover_point_survives_a_snapshot(ctest_t *test) {
@@ -430,25 +457,6 @@ static void a_non_default_theme_survives_a_snapshot(ctest_t *test) {
     reset_theme(test);
 }
 
-static JuiSnapshotStatus status_with_bytes(size_t field, uint8_t fill, size_t width) {
-    JuiBytes log = snapshot_log();
-    static JuiSnapshotState state;
-    uint32_t offset = 0;
-    if (jui_snapshot_find(log, &offset, &state) != jui_snapshot_ok) {
-        return jui_snapshot_layout;
-    }
-    agent_messages(&twin);
-    JuiReplayEntry entry;
-    JuiSnapshotStatus status = jui_snapshot_ok;
-    while (status == jui_snapshot_ok && jui_replay_next(log, &offset, &entry)) {
-        if (entry.kind == jui_replay_state) {
-            memset(log_bytes + (entry.bytes.bytes - log.bytes) + field, fill, width);
-        }
-        status = jui_snapshot_apply(&twin, &entry);
-    }
-    return status;
-}
-
 static void a_theme_out_of_range_is_refused(ctest_t *test) {
     reset_theme(test);
     agent_messages(&engine);
@@ -477,6 +485,7 @@ CTEST_SUITE("snapshot",
             { "a_non_default_theme_survives_a_snapshot", a_non_default_theme_survives_a_snapshot },
             { "a_theme_out_of_range_is_refused", a_theme_out_of_range_is_refused },
             { "local_texts_are_restored", local_texts_are_restored },
+            { "typed_texts_that_are_cut_short_are_refused", typed_texts_that_are_cut_short_are_refused },
             { "lost_start_is_not_a_snapshot", lost_start_is_not_a_snapshot },
             { "boundaries_make_snapshots_due", boundaries_make_snapshots_due },
             { "a_pending_agent_call_survives_a_snapshot", a_pending_agent_call_survives_a_snapshot },

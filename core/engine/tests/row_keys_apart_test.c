@@ -118,7 +118,7 @@ static void open_menu_above_rows(void) {
     kit_children(&engine, slot_menu, menu, 2);
     kit_component(&engine, slot_root, "root", "Column");
     kit_children(&engine, slot_root, root, 3);
-    jui_engine_register(&engine, &menus);
+    (void)jui_engine_register(&engine, &menus);
     jui_engine_frame(&engine);
 }
 

@@ -1,4 +1,5 @@
 #include "layout.h"
+#include "rt/conv.h"
 
 uint32_t dock_settle(DockLayout *layout, uint32_t state) {
     uint32_t before = state >> dock_known_most;
@@ -20,7 +21,7 @@ void dock_choose(DockLayout *layout, uint32_t state) {
     for (uint32_t i = 0; i < layout->panel_count; i++) {
         const DockPanel *panel = &layout->panels[i];
         if (panel->tab != dock_nothing && (state & dock_tabs_in(layout, panel->group)) == dock_bit_of(panel->tab)) {
-            layout->nodes[panel->group].open = i & dock_byte_mask;
+            layout->nodes[panel->group].open = conv_low_u8(i);
         }
     }
 }

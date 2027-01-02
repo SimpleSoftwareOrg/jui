@@ -27,7 +27,7 @@ static JuiDataStatus put_null(const char *path) {
 
 static void setup(void) {
     jui_data_init(&data);
-    jui_data_open(&data, 0);
+    (void)jui_data_open(&data, 0);
     put_string("/user/name", "Alice");
     put_string("/user/settings/theme", "dark");
     put_string("/items/0", "a");

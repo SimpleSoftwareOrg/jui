@@ -1,4 +1,5 @@
 #include "parts.h"
+#include "rt/conv.h"
 
 static const uint8_t nice_steps[] = {1, 2, 5, 10};
 static const int64_t sum_limit = 1152921504606846976;
@@ -38,7 +39,7 @@ ChartScale chart_scale_of(int64_t lowest, int64_t highest) {
 }
 
 uint32_t chart_tick_count(const ChartScale *scale, uint32_t limit) {
-    uint32_t steps = ((scale->high - scale->low) / scale->step) & UINT32_MAX;
+    uint32_t steps = conv_low_u32((uint64_t)((scale->high - scale->low) / scale->step));
     return chart_less(steps + 1, limit);
 }
 
@@ -51,7 +52,7 @@ uint32_t chart_ratio(int64_t part, int64_t whole, uint32_t most, uint32_t scale)
         part >>= 1;
         whole >>= 1;
     }
-    return (part * scale / (whole > 0 ? whole : 1)) & UINT32_MAX;
+    return conv_low_u32((uint64_t)(part * scale / (whole > 0 ? whole : 1)));
 }
 
 uint32_t chart_offset(const ChartScale *scale, int64_t value, uint32_t extent) {

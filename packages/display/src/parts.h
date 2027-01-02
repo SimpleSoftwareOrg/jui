@@ -20,33 +20,33 @@ enum {
     display_picture_width = 240
 };
 
-uint32_t display_less(uint32_t first, uint32_t second);
-uint32_t display_more(uint32_t first, uint32_t second);
-uint32_t display_centered(uint32_t outer, uint32_t inner);
-uint32_t display_fill(SdkSize max, uint32_t fallback);
+__attribute__((warn_unused_result)) uint32_t display_less(uint32_t first, uint32_t second);
+__attribute__((warn_unused_result)) uint32_t display_more(uint32_t first, uint32_t second);
+__attribute__((warn_unused_result)) uint32_t display_centered(uint32_t outer, uint32_t inner);
+__attribute__((warn_unused_result)) uint32_t display_fill(SdkSize max, uint32_t fallback);
 void display_item_constrain(SdkNode node, SdkSize max);
-uint32_t display_choice(SdkNode node, uint32_t slot, uint32_t count);
+__attribute__((warn_unused_result)) uint32_t display_choice(SdkNode node, uint32_t slot, uint32_t count);
 
-uint32_t display_read_text(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);
+__attribute__((warn_unused_result)) uint32_t display_read_text(SdkNode node, uint32_t slot, uint8_t *out, uint32_t capacity);
 void display_select(SdkNode item);
-bool display_tree_open(SdkNode node);
-uint32_t display_item_key(SdkNode node, uint32_t key);
-uint32_t display_item_letter(SdkNode node, uint32_t letter);
+__attribute__((warn_unused_result)) bool display_tree_open(SdkNode node);
+__attribute__((warn_unused_result)) uint32_t display_item_key(SdkNode node, uint32_t key);
+__attribute__((warn_unused_result)) uint32_t display_item_letter(SdkNode node, uint32_t letter);
 
-SdkSize display_tree_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize display_tree_measure(SdkNode node, SdkSize max);
 void display_tree_paint(SdkNode node, SdkPoint point, SdkSize size);
-SdkSize display_item_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize display_item_measure(SdkNode node, SdkSize max);
 void display_item_paint(SdkNode node, SdkPoint point, SdkSize size);
-uint32_t display_item_event(SdkNode node, uint32_t kind, uint32_t argument);
+__attribute__((warn_unused_result)) uint32_t display_item_event(SdkNode node, uint32_t kind, uint32_t argument);
 void display_timeline_constrain(SdkNode node, SdkSize max);
-SdkSize display_timeline_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize display_timeline_measure(SdkNode node, SdkSize max);
 void display_timeline_paint(SdkNode node, SdkPoint point, SdkSize size);
 void display_event_constrain(SdkNode node, SdkSize max);
-SdkSize display_event_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize display_event_measure(SdkNode node, SdkSize max);
 void display_event_paint(SdkNode node, SdkPoint point, SdkSize size);
-SdkSize display_picture_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize display_picture_measure(SdkNode node, SdkSize max);
 void display_picture_paint(SdkNode node, SdkPoint point, SdkSize size);
-SdkSize display_qr_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize display_qr_measure(SdkNode node, SdkSize max);
 void display_qr_paint(SdkNode node, SdkPoint point, SdkSize size);
 
 #endif

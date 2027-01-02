@@ -19,32 +19,32 @@ typedef struct {
     uint32_t place;
 } Edit;
 
-static inline JuiBytes edit_text(const Edit *edit) {
+__attribute__((warn_unused_result)) static inline JuiBytes edit_text(const Edit *edit) {
     JuiBytes text = {edit->bytes, edit->length};
     return text;
 }
 
-uint32_t edit_low(const Edit *edit);
-uint32_t edit_high(const Edit *edit);
-uint32_t edit_room(const Edit *edit, uint32_t start, uint32_t end);
-bool edit_replace(Edit *edit, uint32_t low, uint32_t high, JuiBytes insert);
-uint32_t edit_encode(uint32_t code_point, uint8_t *out);
-JuiBytes edit_shown(uint32_t node, uint32_t slot, uint32_t style);
-uint32_t edit_plain(uint32_t style);
-uint32_t edit_wrap_width(SdkNode node);
-JuiBytes edit_held(JuiBytes text, uint32_t style, uint32_t width);
-uint32_t edit_shift(uint32_t node, uint32_t slot, uint32_t style);
+__attribute__((warn_unused_result)) uint32_t edit_low(const Edit *edit);
+__attribute__((warn_unused_result)) uint32_t edit_high(const Edit *edit);
+__attribute__((warn_unused_result)) uint32_t edit_room(const Edit *edit, uint32_t start, uint32_t end);
+__attribute__((warn_unused_result)) bool edit_replace(Edit *edit, uint32_t low, uint32_t high, JuiBytes insert);
+__attribute__((warn_unused_result)) uint32_t edit_encode(uint32_t code_point, uint8_t *out);
+__attribute__((warn_unused_result)) JuiBytes edit_shown(uint32_t node, uint32_t slot, uint32_t style);
+__attribute__((warn_unused_result)) uint32_t edit_plain(uint32_t style);
+__attribute__((warn_unused_result)) uint32_t edit_wrap_width(SdkNode node);
+__attribute__((warn_unused_result)) JuiBytes edit_held(JuiBytes text, uint32_t style, uint32_t width);
+__attribute__((warn_unused_result)) uint32_t edit_shift(uint32_t node, uint32_t slot, uint32_t style);
 void edit_register(uint32_t node, uint32_t slot);
-bool edit_open(Edit *edit);
-bool edit_store(const Edit *edit);
+__attribute__((warn_unused_result)) bool edit_open(Edit *edit);
+__attribute__((warn_unused_result)) bool edit_store(const Edit *edit);
 void edit_select(uint32_t caret, uint32_t anchor);
 void edit_follow(const Edit *old);
-uint32_t edit_flags(void);
-bool edit_masked(uint32_t node);
+__attribute__((warn_unused_result)) uint32_t edit_flags(void);
+__attribute__((warn_unused_result)) bool edit_masked(uint32_t node);
 void edit_cut(void);
 void edit_mark_money(void);
 void edit_read(void);
-uint32_t edit_loss(uint32_t node, uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t edit_loss(uint32_t node, uint32_t slot);
 void edit_underline(uint32_t node, uint32_t slot, JuiRect rect, uint32_t style);
 
 #endif

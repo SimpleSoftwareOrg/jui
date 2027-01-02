@@ -72,19 +72,19 @@ extern RouteState route_state;
 
 void route_feed(const char *message);
 void route_pump(void);
-uint32_t route_doubles_take(uint8_t *records, uint32_t used);
+__attribute__((warn_unused_result)) uint32_t route_doubles_take(uint8_t *records, uint32_t used);
 void route_report(const char *code, VText message);
 void route_evaluate_all(void);
-uint32_t route_data_node(void);
+__attribute__((warn_unused_result)) uint32_t route_data_node(void);
 void route_start_pipeline(const ConformanceRouteStep *step, uint32_t first, bool event);
 void route_add_binding(uint32_t probe, bool check, uint32_t rule);
 void route_drop_pipelines(void);
-const JuiData *runner_shadow_data(void);
-const RecordsFunctionCall *runner_shadow_call(void);
+__attribute__((warn_unused_result)) const JuiData *runner_shadow_data(void);
+__attribute__((warn_unused_result)) const RecordsFunctionCall *runner_shadow_call(void);
 void runner_template_open(const ConformanceCase *test_case);
-JuiBytes runner_template_refusal(void);
-bool runner_called(const JuiExpr *expr, const char *name);
-JuiExprStatus runner_leaf_double(JuiExpr *expr, const JuiData *data);
-JuiExprStatus runner_template_answer(JuiExpr *expr, JuiExprInput input);
+__attribute__((warn_unused_result)) JuiBytes runner_template_refusal(void);
+__attribute__((warn_unused_result)) bool runner_called(const JuiExpr *expr, const char *name);
+__attribute__((warn_unused_result)) JuiExprStatus runner_leaf_double(JuiExpr *expr, const JuiData *data);
+__attribute__((warn_unused_result)) JuiExprStatus runner_template_answer(JuiExpr *expr, JuiExprInput input);
 
 #endif

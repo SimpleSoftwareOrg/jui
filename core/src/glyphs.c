@@ -31,11 +31,11 @@ uint32_t jui_web_signs_ready(void) {
     return (uint32_t)text_atlas_height(&atlas);
 }
 
-bool core_atlas_reset(void) {
+void core_atlas_reset(void) {
     holding = false;
     announced = false;
     atlas.sign_source = true;
-    return text_atlas_reset(&atlas, NULL, jui_core_atlas_side);
+    (void)text_atlas_reset(&atlas, NULL, jui_core_atlas_side);
 }
 
 void core_atlas_forget(void) {

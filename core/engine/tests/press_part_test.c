@@ -96,7 +96,7 @@ static void screen(void) {
     kit_children(&engine, slot_root, children, 2);
     kit_typed(&engine, slot_gap, catalog, kind_gap);
     kit_typed(&engine, slot_pad, catalog, kind_pad);
-    jui_engine_register(&engine, &pads);
+    (void)jui_engine_register(&engine, &pads);
     jui_engine_frame(&engine);
 }
 

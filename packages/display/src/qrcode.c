@@ -23,7 +23,7 @@ static void paint_paper(SdkPoint point, SdkSize size) {
     uint32_t left = sdk_left(point) + display_centered(sdk_width(size), side);
     uint32_t top = sdk_top(point) + display_centered(sdk_height(size), side);
     uint32_t first = sdk_path_point(sdk_point(left * quarters, top * quarters));
-    sdk_path_point(sdk_point((left + side) * quarters, (top + side) * quarters));
+    (void)sdk_path_point(sdk_point((left + side) * quarters, (top + side) * quarters));
     sdk_fill(first, display_halves, (uint32_t)paper);
 }
 

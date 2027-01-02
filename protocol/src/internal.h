@@ -169,18 +169,18 @@ typedef struct {
     const RecordsOp *ops;
 } ConstantTree;
 
-uint32_t arena_put(ProtocolArena *arena, const uint8_t *text, uint32_t length, uint32_t owner);
-uint32_t arena_next(const ProtocolArena *arena, uint32_t block, uint32_t *owner);
-uint32_t arena_move(ProtocolArena *arena, uint32_t block, uint32_t write);
+__attribute__((warn_unused_result)) uint32_t arena_put(ProtocolArena *arena, const uint8_t *text, uint32_t length, uint32_t owner);
+__attribute__((warn_unused_result)) uint32_t arena_next(const ProtocolArena *arena, uint32_t block, uint32_t *owner);
+__attribute__((warn_unused_result)) uint32_t arena_move(ProtocolArena *arena, uint32_t block, uint32_t write);
 void arena_compact(Protocol *protocol, uint32_t which);
-uint32_t arena_store(Protocol *protocol, uint32_t which, const ProtocolText *text, uint32_t owner);
+__attribute__((warn_unused_result)) uint32_t arena_store(Protocol *protocol, uint32_t which, const ProtocolText *text, uint32_t owner);
 
-void *outbox_start(ProtocolOutbox *outbox, uint32_t kind);
-uint32_t outbox_align(ProtocolOutbox *outbox);
-bool outbox_append(ProtocolOutbox *outbox, const void *bytes, uint32_t length);
-uint8_t *outbox_cursor(ProtocolOutbox *outbox, uint32_t *room);
-RecordsSpan outbox_tail(ProtocolOutbox *outbox, const void *bytes, uint32_t length);
-bool outbox_finish(ProtocolOutbox *outbox);
+__attribute__((warn_unused_result)) void *outbox_start(ProtocolOutbox *outbox, uint32_t kind);
+__attribute__((warn_unused_result)) uint32_t outbox_align(ProtocolOutbox *outbox);
+__attribute__((warn_unused_result)) bool outbox_append(ProtocolOutbox *outbox, const void *bytes, uint32_t length);
+__attribute__((warn_unused_result)) uint8_t *outbox_cursor(ProtocolOutbox *outbox, uint32_t *room);
+__attribute__((warn_unused_result)) RecordsSpan outbox_tail(ProtocolOutbox *outbox, const void *bytes, uint32_t length);
+__attribute__((warn_unused_result)) bool outbox_finish(ProtocolOutbox *outbox);
 void outbox_rotate(ProtocolOutbox *outbox, uint32_t start, uint32_t middle);
 
 void writer_raw(ProtocolWriter *writer, const void *bytes, uint32_t length);
@@ -192,78 +192,81 @@ void writer_number(ProtocolWriter *writer, double value, uint32_t *limbs);
 void writer_timestamp(ProtocolWriter *writer, uint64_t milliseconds);
 void writer_hex(ProtocolWriter *writer, uint64_t value);
 
-double number_parse(const ProtocolText *text);
-bool number_literal_valid(const ProtocolText *text);
+__attribute__((warn_unused_result)) double number_parse(const ProtocolText *text);
+__attribute__((warn_unused_result)) bool number_literal_valid(const ProtocolText *text);
 
 void slots_open(ProtocolSlots *slots);
-uint32_t hash_text(uint32_t hash, const ProtocolText *text);
-uint32_t slot_find(const Protocol *protocol, uint32_t surface, const ProtocolText *text);
-uint32_t slot_intern(Protocol *protocol, uint32_t surface, const ProtocolText *text);
+__attribute__((warn_unused_result)) uint32_t hash_text(uint32_t hash, const ProtocolText *text);
+__attribute__((warn_unused_result)) uint32_t slot_find(const Protocol *protocol, uint32_t surface, const ProtocolText *text);
+__attribute__((warn_unused_result)) uint32_t slot_intern(Protocol *protocol, uint32_t surface, const ProtocolText *text);
 void slot_release(Protocol *protocol, uint32_t slot);
 void slot_rollback(Protocol *protocol);
 void slot_resolve_pending(Protocol *protocol, uint32_t surface);
-uint32_t slot_settled(const Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t slot_settled(const Protocol *protocol);
 void slot_apply_pending(Protocol *protocol, uint32_t surface);
 void slot_free_surface(Protocol *protocol, uint32_t surface);
 
-ProtocolText catalog_name(const Protocol *protocol, uint32_t slot);
-bool catalog_configured(const Protocol *protocol, uint32_t slot);
-uint32_t catalog_add(Protocol *protocol, const ProtocolText *text);
-ProtocolText catalog_text(const ProtocolCatalog *catalog, uint32_t offset);
-bool catalog_usable(const Protocol *protocol, uint32_t slot);
-uint32_t catalog_type(const ProtocolCatalog *catalog, const ProtocolText *type);
-uint32_t catalog_function(const ProtocolCatalog *catalog, const ProtocolText *name);
-uint32_t catalog_member(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *key);
-uint32_t catalog_listed_at(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text);
-bool catalog_announce(Protocol *protocol);
-uint32_t location_kind(const CatalogScope *scope, const ProtocolText *pointer);
-bool location_nested(const CatalogScope *scope, uint32_t key);
-bool location_is_nested(const ProtocolText *pointer);
+__attribute__((warn_unused_result)) ProtocolText catalog_name(const Protocol *protocol, uint32_t slot);
+__attribute__((warn_unused_result)) bool catalog_configured(const Protocol *protocol, uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t catalog_add(Protocol *protocol, const ProtocolText *text);
+__attribute__((warn_unused_result)) ProtocolText catalog_text(const ProtocolCatalog *catalog, uint32_t offset);
+__attribute__((warn_unused_result)) bool catalog_usable(const Protocol *protocol, uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t catalog_type(const ProtocolCatalog *catalog, const ProtocolText *type);
+__attribute__((warn_unused_result)) uint32_t catalog_function(const ProtocolCatalog *catalog, const ProtocolText *name);
+__attribute__((warn_unused_result)) uint32_t catalog_member(const ProtocolCatalog *catalog, uint32_t first, uint32_t count,
+                                                            const ProtocolText *key);
+__attribute__((warn_unused_result)) uint32_t catalog_listed_at(const ProtocolCatalog *catalog, uint32_t first, uint32_t count,
+                                                               const ProtocolText *text);
+__attribute__((warn_unused_result)) bool catalog_announce(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t location_kind(const CatalogScope *scope, const ProtocolText *pointer);
+__attribute__((warn_unused_result)) bool location_nested(const CatalogScope *scope, uint32_t key);
+__attribute__((warn_unused_result)) bool location_is_nested(const ProtocolText *pointer);
 
-uint32_t surface_find(const Protocol *protocol, const ProtocolName *name);
-uint32_t surface_vacant(const Protocol *protocol);
-uint32_t surface_from(const Protocol *protocol, uint32_t first);
+__attribute__((warn_unused_result)) uint32_t surface_find(const Protocol *protocol, const ProtocolName *name);
+__attribute__((warn_unused_result)) uint32_t surface_vacant(const Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t surface_from(const Protocol *protocol, uint32_t first);
 void surface_activate(Protocol *protocol, uint32_t slot, uint32_t data_root);
 void surface_destroy(Protocol *protocol, uint32_t slot);
 
-bool edges_room(Protocol *protocol, uint32_t needed);
+__attribute__((warn_unused_result)) bool edges_room(Protocol *protocol, uint32_t needed);
 void edges_add(Protocol *protocol, uint32_t slot, uint32_t target);
 
 void nodes_open(Protocol *protocol);
-uint32_t node_allocate(Protocol *protocol, uint32_t kind);
+__attribute__((warn_unused_result)) uint32_t node_allocate(Protocol *protocol, uint32_t kind);
 void node_append_child(Protocol *protocol, uint32_t parent, uint32_t child);
 void node_unlink(Protocol *protocol, uint32_t child);
 void node_free_tree(Protocol *protocol, uint32_t root);
 void node_replace(Protocol *protocol, uint32_t old_node, uint32_t new_node);
-uint32_t node_member(const Protocol *protocol, uint32_t object, const ProtocolText *key);
-bool node_set_text(Protocol *protocol, uint32_t node, const ProtocolText *text, bool is_value);
+__attribute__((warn_unused_result)) uint32_t node_member(const Protocol *protocol, uint32_t object, const ProtocolText *key);
+__attribute__((warn_unused_result)) bool node_set_text(Protocol *protocol, uint32_t node, const ProtocolText *text, bool is_value);
 
 typedef struct {
     uint32_t nodes;
     uint32_t bytes;
 } ProtocolRoom;
 
-uint32_t room_node(const Protocol *protocol, uint32_t node);
-bool room_enough(const Protocol *protocol, uint32_t replaced, const ProtocolRoom *more);
+__attribute__((warn_unused_result)) uint32_t room_node(const Protocol *protocol, uint32_t node);
+__attribute__((warn_unused_result)) bool room_enough(const Protocol *protocol, uint32_t replaced, const ProtocolRoom *more);
 
 void shortage_begin(Protocol *protocol, uint32_t code, const char *text);
-bool shortage_over(const Protocol *protocol);
-bool shortage_tell(Protocol *protocol, uint32_t code);
+__attribute__((warn_unused_result)) bool shortage_over(const Protocol *protocol);
+__attribute__((warn_unused_result)) bool shortage_tell(Protocol *protocol, uint32_t code);
 
-uint32_t path_parse(Protocol *protocol, const ProtocolText *source);
-bool segment_numeric(const Protocol *protocol, uint32_t segment);
-uint32_t text_index(const ProtocolText *text, uint32_t *value);
-uint32_t segment_position(const Protocol *protocol, uint32_t array, uint32_t segment, uint32_t *position);
-uint32_t lookup_child(const Protocol *protocol, uint32_t node, uint32_t segment);
-uint32_t array_index(Protocol *protocol, uint32_t array, uint32_t segment, uint32_t *index);
-uint32_t step_existing(Protocol *protocol, uint32_t cursor, uint32_t segment, uint32_t *child);
-uint32_t walk_existing(Protocol *protocol, uint32_t *cursor, uint32_t *segment);
-uint32_t data_plan(Protocol *protocol, uint32_t cursor, uint32_t first);
+__attribute__((warn_unused_result)) uint32_t path_parse(Protocol *protocol, const ProtocolText *source);
+__attribute__((warn_unused_result)) bool segment_numeric(const Protocol *protocol, uint32_t segment);
+__attribute__((warn_unused_result)) uint32_t text_index(const ProtocolText *text, uint32_t *value);
+__attribute__((warn_unused_result)) uint32_t segment_position(const Protocol *protocol, uint32_t array, uint32_t segment,
+                                                              uint32_t *position);
+__attribute__((warn_unused_result)) uint32_t lookup_child(const Protocol *protocol, uint32_t node, uint32_t segment);
+__attribute__((warn_unused_result)) uint32_t array_index(Protocol *protocol, uint32_t array, uint32_t segment, uint32_t *index);
+__attribute__((warn_unused_result)) uint32_t step_existing(Protocol *protocol, uint32_t cursor, uint32_t segment, uint32_t *child);
+__attribute__((warn_unused_result)) uint32_t walk_existing(Protocol *protocol, uint32_t *cursor, uint32_t *segment);
+__attribute__((warn_unused_result)) uint32_t data_plan(Protocol *protocol, uint32_t cursor, uint32_t first);
 void data_apply(Protocol *protocol, uint32_t *root, uint32_t value);
-uint32_t flat_escaped(Protocol *protocol, uint32_t place, const ProtocolText *segment);
-uint32_t flat_index(Protocol *protocol, uint32_t place, uint32_t index);
-bool flat_tree(Protocol *protocol, uint32_t root, uint32_t path_length);
-bool flat_update(Protocol *protocol, uint32_t root, uint32_t value);
+__attribute__((warn_unused_result)) uint32_t flat_escaped(Protocol *protocol, uint32_t place, const ProtocolText *segment);
+__attribute__((warn_unused_result)) uint32_t flat_index(Protocol *protocol, uint32_t place, uint32_t index);
+__attribute__((warn_unused_result)) bool flat_tree(Protocol *protocol, uint32_t root, uint32_t path_length);
+__attribute__((warn_unused_result)) bool flat_update(Protocol *protocol, uint32_t root, uint32_t value);
 
 extern const char limit_depth[];
 extern const char limit_string[];
@@ -284,149 +287,157 @@ extern const char extension_press_key[];
 extern const char extension_answered_key[];
 extern const char extension_basic_key[];
 
-bool text_is(const ProtocolText *text, const char *expected);
-bool name_set(ProtocolName *name, const ProtocolText *text);
+__attribute__((warn_unused_result)) bool text_is(const ProtocolText *text, const char *expected);
+__attribute__((warn_unused_result)) bool name_set(ProtocolName *name, const ProtocolText *text);
 
-uint32_t protocol_fail(Protocol *protocol, uint32_t code, const char *message);
-uint32_t protocol_fail_value(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *argument);
-uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message, const ProtocolText *path);
-uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message, const char *field);
-uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message, const ProtocolPlace *place);
-uint32_t protocol_fail_here(Protocol *protocol);
-uint32_t protocol_tell(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t protocol_fail(Protocol *protocol, uint32_t code, const char *message);
+__attribute__((warn_unused_result)) uint32_t protocol_fail_value(Protocol *protocol, uint32_t code, const char *message,
+                                                                 const ProtocolText *argument);
+__attribute__((warn_unused_result)) uint32_t protocol_fail_at(Protocol *protocol, uint32_t code, const char *message,
+                                                              const ProtocolText *path);
+__attribute__((warn_unused_result)) uint32_t protocol_fail_component(Protocol *protocol, uint32_t code, const char *message,
+                                                                     const char *field);
+__attribute__((warn_unused_result)) uint32_t protocol_fail_place(Protocol *protocol, uint32_t code, const char *message,
+                                                                 const ProtocolPlace *place);
+__attribute__((warn_unused_result)) uint32_t protocol_fail_here(Protocol *protocol);
+void protocol_tell(Protocol *protocol);
 void place_member(Protocol *protocol, const ProtocolPlace *place, const ProtocolText *member);
 void place_path(Protocol *protocol, const ProtocolPlace *place);
 void path_set_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
-bool json_room(Protocol *protocol, uint32_t needed);
-bool json_error_text(Protocol *protocol, const ProtocolError *error);
-bool json_error_synced(Protocol *protocol, const ProtocolError *error);
+__attribute__((warn_unused_result)) bool json_room(Protocol *protocol, uint32_t needed);
+__attribute__((warn_unused_result)) bool json_error_text(Protocol *protocol, const ProtocolError *error);
+__attribute__((warn_unused_result)) bool json_error_synced(Protocol *protocol, const ProtocolError *error);
 void line_open(ProtocolWriter *writer, const Protocol *protocol);
 void line_close(ProtocolWriter *writer, const Protocol *protocol);
 
-ProtocolFrame *frame_push(Protocol *protocol, uint32_t context, bool is_array);
-uint32_t skip_value(Protocol *protocol, uint32_t kind);
+__attribute__((warn_unused_result)) ProtocolFrame *frame_push(Protocol *protocol, uint32_t context, bool is_array);
+__attribute__((warn_unused_result)) uint32_t skip_value(Protocol *protocol, uint32_t kind);
 
-uint32_t envelope_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
-uint32_t envelope_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
-uint32_t payload_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
-uint32_t payload_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t envelope_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
+__attribute__((warn_unused_result)) uint32_t envelope_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t payload_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
+__attribute__((warn_unused_result)) uint32_t payload_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
 
-uint32_t component_begin(Protocol *protocol, const JsonEvent *event);
-uint32_t component_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
-uint32_t component_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
-uint32_t component_end(Protocol *protocol);
-uint32_t property_finish(Protocol *protocol);
-uint32_t property_plain(Protocol *protocol, const JsonEvent *event);
-uint32_t children_convert(Protocol *protocol, bool *converted);
-uint32_t children_single(Protocol *protocol, const ProtocolText *text);
-uint32_t list_begin(Protocol *protocol, const JsonEvent *event);
-bool list_keeps(Protocol *protocol, const JsonEvent *event);
-uint32_t list_item(Protocol *protocol, const JsonEvent *event);
-uint32_t list_close(Protocol *protocol, const ProtocolFrame *frame);
-uint32_t component_intern(Protocol *protocol, const ProtocolText *text, uint32_t *slot);
-bool component_key_taken(const Protocol *protocol, const ProtocolText *key);
-RecordsProperty *property_start(Protocol *protocol, uint32_t value);
-uint32_t property_done(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t component_begin(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t component_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
+__attribute__((warn_unused_result)) uint32_t component_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t component_end(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t property_finish(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t property_plain(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t children_convert(Protocol *protocol, bool *converted);
+__attribute__((warn_unused_result)) uint32_t children_single(Protocol *protocol, const ProtocolText *text);
+__attribute__((warn_unused_result)) uint32_t list_begin(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) bool list_keeps(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t list_item(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t list_close(Protocol *protocol, const ProtocolFrame *frame);
+__attribute__((warn_unused_result)) uint32_t component_intern(Protocol *protocol, const ProtocolText *text, uint32_t *slot);
+__attribute__((warn_unused_result)) bool component_key_taken(const Protocol *protocol, const ProtocolText *key);
+__attribute__((warn_unused_result)) RecordsProperty *property_start(Protocol *protocol, uint32_t value);
+__attribute__((warn_unused_result)) uint32_t property_done(Protocol *protocol);
 
-uint32_t accessibility_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
-uint32_t accessibility_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
-uint32_t accessibility_finish(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t accessibility_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
+__attribute__((warn_unused_result)) uint32_t accessibility_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t accessibility_finish(Protocol *protocol);
 
-uint32_t program_begin(Protocol *protocol, const JsonEvent *event);
-uint32_t program_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
-uint32_t program_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
-uint32_t program_close(Protocol *protocol, ProtocolFrame *frame);
+__attribute__((warn_unused_result)) uint32_t program_begin(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t program_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
+__attribute__((warn_unused_result)) uint32_t program_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t program_close(Protocol *protocol, ProtocolFrame *frame);
 void program_scalar(Protocol *protocol, const JsonEvent *event);
-uint32_t program_reduce_call(Protocol *protocol, ProtocolFrame *frame);
+__attribute__((warn_unused_result)) uint32_t program_reduce_call(Protocol *protocol, ProtocolFrame *frame);
 
-uint32_t op_subtree_start(const RecordsOp *ops, uint32_t end);
-OpMember op_member_previous(const RecordsOp *ops, const OpMember *after);
-bool program_load(Protocol *protocol, const uint8_t *blob, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t op_subtree_start(const RecordsOp *ops, uint32_t end);
+__attribute__((warn_unused_result)) OpMember op_member_previous(const RecordsOp *ops, const OpMember *after);
+__attribute__((warn_unused_result)) bool program_load(Protocol *protocol, const uint8_t *blob, uint32_t length);
 
-const CatalogType *component_entry(const Protocol *protocol, uint32_t slot, const ProtocolCatalog **catalog);
-bool legacy_catalog(const Protocol *protocol, const ProtocolText *key);
-const char *legacy_envelope(const Protocol *protocol, const ProtocolText *key);
-uint32_t metadata_check(Protocol *protocol);
-uint32_t metadata_finish(Protocol *protocol);
-uint32_t program_store(Protocol *protocol, RecordsSpan *span);
-uint32_t function_resolve(Protocol *protocol, const ProtocolText *name, uint32_t count, RecordsOp *call);
-uint32_t late_calls(Protocol *protocol);
-uint32_t references_convert(Protocol *protocol);
-uint32_t references_nested(Protocol *protocol, uint32_t place, const CatalogScope *scope, uint32_t key);
+__attribute__((warn_unused_result)) const CatalogType *component_entry(const Protocol *protocol, uint32_t slot,
+                                                                       const ProtocolCatalog **catalog);
+__attribute__((warn_unused_result)) bool legacy_catalog(const Protocol *protocol, const ProtocolText *key);
+__attribute__((warn_unused_result)) const char *legacy_envelope(const Protocol *protocol, const ProtocolText *key);
+__attribute__((warn_unused_result)) uint32_t metadata_check(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t metadata_finish(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t program_store(Protocol *protocol, RecordsSpan *span);
+__attribute__((warn_unused_result)) uint32_t function_resolve(Protocol *protocol, const ProtocolText *name, uint32_t count,
+                                                              RecordsOp *call);
+__attribute__((warn_unused_result)) uint32_t late_calls(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t references_convert(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t references_nested(Protocol *protocol, uint32_t place, const CatalogScope *scope, uint32_t key);
 
 enum { xid_none = 0, xid_continue = 1, xid_start = 2 };
 
 extern const uint32_t xid_runs;
 extern const uint8_t xid_steps[];
-uint32_t xid_class(const uint8_t *bytes, uint32_t length, uint32_t *size);
-bool xid_identifier(const uint8_t *bytes, uint32_t length);
-uint32_t template_compile(Protocol *protocol, const RecordsOp *string, uint32_t catalog);
+__attribute__((warn_unused_result)) uint32_t xid_class(const uint8_t *bytes, uint32_t length, uint32_t *size);
+__attribute__((warn_unused_result)) bool xid_identifier(const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t template_compile(Protocol *protocol, const RecordsOp *string, uint32_t catalog);
 
-uint32_t data_begin(Protocol *protocol, const JsonEvent *event);
-uint32_t data_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
-uint32_t data_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
-uint32_t window_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
-uint32_t window_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
-uint32_t window_apply(Protocol *protocol);
-uint32_t log_message_value(Protocol *protocol, const ProtocolFrame *frame, const JsonEvent *event);
-uint32_t log_message_line(Protocol *protocol, const JsonEvent *event);
-uint32_t log_message_close(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t data_begin(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t data_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
+__attribute__((warn_unused_result)) uint32_t data_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t window_key(Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
+__attribute__((warn_unused_result)) uint32_t window_value(Protocol *protocol, ProtocolFrame *frame, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t window_apply(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t log_message_value(Protocol *protocol, const ProtocolFrame *frame, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t log_message_line(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t log_message_close(Protocol *protocol);
 
-uint32_t commit_version_one(Protocol *protocol);
-uint32_t commit_message(Protocol *protocol);
-uint32_t validate_components(Protocol *protocol, uint32_t surface_catalog);
-uint32_t shape_of_op(uint32_t code);
-bool kind_takes(const ProtocolCatalog *catalog, const CatalogProperty *property, uint32_t shape, const ProtocolText *literal);
-uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t type);
+__attribute__((warn_unused_result)) uint32_t commit_version_one(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t commit_message(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t validate_components(Protocol *protocol, uint32_t surface_catalog);
+__attribute__((warn_unused_result)) uint32_t shape_of_op(uint32_t code);
+__attribute__((warn_unused_result)) bool kind_takes(const ProtocolCatalog *catalog, const CatalogProperty *property, uint32_t shape,
+                                                    const ProtocolText *literal);
+__attribute__((warn_unused_result)) uint32_t schema_check(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog,
+                                                          uint32_t type);
 void constraint_members(Protocol *protocol, uint32_t place, const ProtocolCatalog *catalog, uint32_t row);
-uint32_t graph_check(Protocol *protocol);
-uint32_t composition_check(Protocol *protocol);
-ProtocolPlace graph_component_place(const Protocol *protocol, uint32_t slot);
-ProtocolPlace graph_edge_place(const Protocol *protocol, uint32_t slot, uint32_t edge);
+__attribute__((warn_unused_result)) uint32_t graph_check(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t composition_check(Protocol *protocol);
+__attribute__((warn_unused_result)) ProtocolPlace graph_component_place(const Protocol *protocol, uint32_t slot);
+__attribute__((warn_unused_result)) ProtocolPlace graph_edge_place(const Protocol *protocol, uint32_t slot, uint32_t edge);
 void patch_records(Protocol *protocol);
 void apply_components(Protocol *protocol);
-uint32_t commit_data(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t commit_data(Protocol *protocol);
 
-bool constant_tree(Protocol *protocol, const uint8_t *program, uint32_t length, ConstantTree *tree);
-bool constant_call(Protocol *protocol, ProtocolText program, ConstantTree *tree, RecordsOp *call);
+__attribute__((warn_unused_result)) bool constant_tree(Protocol *protocol, const uint8_t *program, uint32_t length, ConstantTree *tree);
+__attribute__((warn_unused_result)) bool constant_call(Protocol *protocol, ProtocolText program, ConstantTree *tree, RecordsOp *call);
 void constant_write(ProtocolWriter *writer, const ConstantTree *tree, uint32_t root);
 void defaults_write(ProtocolWriter *writer, const ProtocolCatalog *catalog, const CatalogFunction *entry, const ConstantTree *tree);
 
-bool batch_begin(Protocol *protocol, const JsonEvent *event);
-bool batch_wrapper(const Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
-uint32_t batch_list(Protocol *protocol, const JsonEvent *event);
-bool batch_event(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) bool batch_begin(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) bool batch_wrapper(const Protocol *protocol, ProtocolFrame *frame, const ProtocolText *key);
+__attribute__((warn_unused_result)) uint32_t batch_list(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) bool batch_event(Protocol *protocol, const JsonEvent *event);
 void batch_after(Protocol *protocol, const JsonEvent *event);
 void finish_message(Protocol *protocol);
 
-uint32_t call_id_value(Protocol *protocol, const JsonEvent *event);
-uint32_t commit_call(Protocol *protocol);
-uint32_t call_defer(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t call_id_value(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t commit_call(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t call_defer(Protocol *protocol);
 void call_scan(Protocol *protocol, const JsonEvent *event);
 void call_answer(Protocol *protocol);
 void response_error(ProtocolWriter *writer, uint32_t code, const ProtocolText *message);
-bool result_json(Protocol *protocol, const uint8_t *record, bool *valid);
+__attribute__((warn_unused_result)) bool result_json(Protocol *protocol, const uint8_t *record, bool *valid);
 
 enum { receive_ok = 0, receive_blocked = 1, receive_bad = 2, receive_wait = 3 };
 
-uint32_t agent_receive(Protocol *protocol, const uint8_t *record);
-uint32_t calls_find(const Protocol *protocol, const ProtocolText *ident);
-uint32_t response_value(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t agent_receive(Protocol *protocol, const uint8_t *record);
+__attribute__((warn_unused_result)) uint32_t calls_find(const Protocol *protocol, const ProtocolText *ident);
+__attribute__((warn_unused_result)) uint32_t response_value(Protocol *protocol, const JsonEvent *event);
 
 
-uint32_t commit_response(Protocol *protocol);
-uint32_t outbox_full(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t commit_response(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t outbox_full(Protocol *protocol);
 
-bool page_gone(const Protocol *protocol, uint32_t surface, uint32_t seen);
-bool record_late(Protocol *protocol, const uint8_t *record, uint32_t kind);
+__attribute__((warn_unused_result)) bool page_gone(const Protocol *protocol, uint32_t surface, uint32_t seen);
+__attribute__((warn_unused_result)) bool record_late(Protocol *protocol, const uint8_t *record, uint32_t kind);
 void press_sent(Protocol *protocol, uint32_t input);
-uint32_t press_answered(Protocol *protocol, const JsonEvent *event);
-uint32_t press_commit(Protocol *protocol);
+__attribute__((warn_unused_result)) uint32_t press_answered(Protocol *protocol, const JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t press_commit(Protocol *protocol);
 void press_tell(Protocol *protocol);
-bool press_unsent(Protocol *protocol, uint32_t action);
-bool action_json(Protocol *protocol, const uint8_t *record, bool *valid);
-bool error_json(Protocol *protocol, const uint8_t *record, bool *valid);
-ProtocolWriter json_writer(Protocol *protocol);
+__attribute__((warn_unused_result)) bool press_unsent(Protocol *protocol, uint32_t action);
+__attribute__((warn_unused_result)) bool action_json(Protocol *protocol, const uint8_t *record, bool *valid);
+__attribute__((warn_unused_result)) bool error_json(Protocol *protocol, const uint8_t *record, bool *valid);
+__attribute__((warn_unused_result)) ProtocolWriter json_writer(Protocol *protocol);
 
 #include "protocol/src/inline.h"
 

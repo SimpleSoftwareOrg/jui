@@ -182,7 +182,7 @@ static void a_recording_says_first_that_the_regex_is_not_there_yet(ctest_t *test
 
 static void asks_for_a_package_and_refuses_outside_windows(ctest_t *test) {
     jui_web_start();
-    jui_web_commands_take();
+    (void)jui_web_commands_take();
     open_inbox();
     RecordsCatalog *catalog = start(records_kind_catalog);
     catalog->catalog = 2;

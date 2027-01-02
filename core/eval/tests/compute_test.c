@@ -117,7 +117,7 @@ static const char *said(const char *written) {
 }
 
 static void put(const char *path, const JuiScalar *value) {
-    jui_data_put(&data, 0, (JuiBytes){(const uint8_t *)path, (uint32_t)strlen(path)}, value);
+    (void)jui_data_put(&data, 0, (JuiBytes){(const uint8_t *)path, (uint32_t)strlen(path)}, value);
 }
 
 static void put_number(const char *path, int64_t mantissa, uint32_t scale) {
@@ -142,7 +142,7 @@ static void put_kind(const char *path, JuiKind kind) {
 
 static void costs(void) {
     jui_data_init(&data);
-    jui_data_open(&data, 0);
+    (void)jui_data_open(&data, 0);
     put_kind("/empty", jui_kind_array);
     put_kind("/costs", jui_kind_array);
     put_number("/costs/0/cents", 12050, 0);
@@ -385,7 +385,7 @@ static void what_was_left_out_is_not_known(ctest_t *test) {
         {"juiSum(values:/costs,field:'cents',is:5,where:", ")"}, {"juiSum(values:/costs,field:", ")"}, {"juiCount(values:/costs,where:'state',is:", ")"},
         {"juiCount(values:", ")"}, {"juiChoose(then:'yes',else:'no',if:", ")"}, {"juiPick(from:{a:1},otherwise:'other',value:", ")"}
     };
-    char line[256];
+    static char line[256];
     for (uint32_t i = 0; i < sizeof values / sizeof values[0] * (sizeof around / sizeof around[0]); i++) {
         const char *const *outer = around[i / (sizeof values / sizeof values[0])];
         snprintf(line, sizeof line, "%s%s%s", outer[0], values[i % (sizeof values / sizeof values[0])], outer[1]);

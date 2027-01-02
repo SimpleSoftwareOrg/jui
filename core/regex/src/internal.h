@@ -166,84 +166,84 @@ typedef struct {
     uint16_t high;
 } RegexRange;
 
-bool regex_utf8_valid(JuiBytes text);
-uint32_t regex_decode(const uint8_t *bytes, uint32_t length, uint32_t offset, uint32_t *width);
-uint32_t regex_peek(const RegexScanner *scanner);
-uint32_t regex_peek_second(const RegexScanner *scanner);
-uint32_t regex_next(RegexScanner *scanner);
+__attribute__((warn_unused_result)) bool regex_utf8_valid(JuiBytes text);
+__attribute__((warn_unused_result)) uint32_t regex_decode(const uint8_t *bytes, uint32_t length, uint32_t offset, uint32_t *width);
+__attribute__((warn_unused_result)) uint32_t regex_peek(const RegexScanner *scanner);
+__attribute__((warn_unused_result)) uint32_t regex_peek_second(const RegexScanner *scanner);
+__attribute__((warn_unused_result)) uint32_t regex_next(RegexScanner *scanner);
 void regex_skip(RegexScanner *scanner);
-uint32_t regex_letter(const uint8_t *letters, uint32_t point);
-bool regex_eat(RegexScanner *scanner, uint32_t point);
-uint32_t regex_next_hex(RegexScanner *scanner);
+__attribute__((warn_unused_result)) uint32_t regex_letter(const uint8_t *letters, uint32_t point);
+__attribute__((warn_unused_result)) bool regex_eat(RegexScanner *scanner, uint32_t point);
+__attribute__((warn_unused_result)) uint32_t regex_next_hex(RegexScanner *scanner);
 
-bool regex_read_escape(RegexScanner *scanner, bool in_class, RegexItem *item);
-bool regex_read_item(RegexScanner *scanner, RegexItem *item);
-bool regex_member(const RegexSpace *space, uint32_t index, uint32_t point);
-RegexScanner regex_class_scanner(const RegexSpace *space, const RegexToken *token);
-bool regex_both(const RegexSpace *space, uint32_t left, uint32_t right, uint32_t point);
-bool regex_meet(const RegexSpace *space, uint32_t left, uint32_t right);
-const RegexRange *regex_table_ranges(uint32_t table, uint32_t *count);
-bool regex_table_has(uint32_t table, uint32_t point);
-bool regex_word(uint32_t point);
+__attribute__((warn_unused_result)) bool regex_read_escape(RegexScanner *scanner, bool in_class, RegexItem *item);
+__attribute__((warn_unused_result)) bool regex_read_item(RegexScanner *scanner, RegexItem *item);
+__attribute__((warn_unused_result)) bool regex_member(const RegexSpace *space, uint32_t index, uint32_t point);
+__attribute__((warn_unused_result)) RegexScanner regex_class_scanner(const RegexSpace *space, const RegexToken *token);
+__attribute__((warn_unused_result)) bool regex_both(const RegexSpace *space, uint32_t left, uint32_t right, uint32_t point);
+__attribute__((warn_unused_result)) bool regex_meet(const RegexSpace *space, uint32_t left, uint32_t right);
+__attribute__((warn_unused_result)) const RegexRange *regex_table_ranges(uint32_t table, uint32_t *count);
+__attribute__((warn_unused_result)) bool regex_table_has(uint32_t table, uint32_t point);
+__attribute__((warn_unused_result)) bool regex_word(uint32_t point);
 
 static inline void regex_fail(RegexParser *parser) {
     parser->scanner.failed = true;
 }
 
 void regex_add_token(RegexParser *parser, uint32_t kind, uint32_t value, uint32_t flags);
-bool regex_parse(RegexSpace *space, JuiBytes pattern);
+__attribute__((warn_unused_result)) bool regex_parse(RegexSpace *space, JuiBytes pattern);
 
-static inline uint32_t regex_term_end(const RegexSpace *space, uint32_t index) {
+__attribute__((warn_unused_result)) static inline uint32_t regex_term_end(const RegexSpace *space, uint32_t index) {
     const RegexToken *token = &space->tokens[index];
     return token->kind == regex_kind_open ? token->link + 1u : index + 1;
 }
 
-static inline bool regex_ends_alternative(const RegexSpace *space, uint32_t index) {
+__attribute__((warn_unused_result)) static inline bool regex_ends_alternative(const RegexSpace *space, uint32_t index) {
     uint8_t kind = space->tokens[index].kind;
     return kind == regex_kind_bar || kind == regex_kind_close;
 }
 
-uint32_t regex_next_alternative(const RegexSpace *space, uint32_t start);
+__attribute__((warn_unused_result)) uint32_t regex_next_alternative(const RegexSpace *space, uint32_t start);
 
-static inline bool regex_charset(const RegexToken *token) {
+__attribute__((warn_unused_result)) static inline bool regex_charset(const RegexToken *token) {
     return token->kind == regex_kind_point || token->kind == regex_kind_class || token->kind == regex_kind_escape;
 }
 
-bool regex_lookahead(const RegexToken *token);
+__attribute__((warn_unused_result)) bool regex_lookahead(const RegexToken *token);
 
-static inline bool regex_quantified(const RegexToken *token) {
+__attribute__((warn_unused_result)) static inline bool regex_quantified(const RegexToken *token) {
     return (token->flags & regex_flag_quantified) != 0;
 }
 
-static inline bool regex_unbounded(const RegexToken *token) {
+__attribute__((warn_unused_result)) static inline bool regex_unbounded(const RegexToken *token) {
     return (token->flags & regex_flag_unbounded) != 0;
 }
 
-bool regex_vanishes(const RegexToken *token);
-uint32_t regex_body_length(const RegexSpace *space, uint32_t index);
-uint32_t regex_term_length(const RegexSpace *space, uint32_t index);
+__attribute__((warn_unused_result)) bool regex_vanishes(const RegexToken *token);
+__attribute__((warn_unused_result)) uint32_t regex_body_length(const RegexSpace *space, uint32_t index);
+__attribute__((warn_unused_result)) uint32_t regex_term_length(const RegexSpace *space, uint32_t index);
 void regex_measure(RegexSpace *space);
 
-JuiRegexVerdict regex_check(RegexSpace *space);
+__attribute__((warn_unused_result)) JuiRegexVerdict regex_check(RegexSpace *space);
 
-static inline uint32_t regex_encode(uint32_t code, uint32_t operand) {
+__attribute__((warn_unused_result)) static inline uint32_t regex_encode(uint32_t code, uint32_t operand) {
     return code | (operand << regex_code_bits);
 }
 
-static inline uint32_t regex_code(uint32_t word) {
+__attribute__((warn_unused_result)) static inline uint32_t regex_code(uint32_t word) {
     return word & regex_code_mask;
 }
 
-static inline uint32_t regex_operand(uint32_t word) {
+__attribute__((warn_unused_result)) static inline uint32_t regex_operand(uint32_t word) {
     return word >> regex_code_bits;
 }
 void regex_emit(RegexMachine *machine, uint32_t word);
 void regex_insert_slot(RegexMachine *machine, uint32_t place);
-uint32_t regex_allocate(RegexMachine *machine, uint32_t words);
-uint32_t regex_data_word(uint32_t top, uint32_t offset, bool sticky);
+__attribute__((warn_unused_result)) uint32_t regex_allocate(RegexMachine *machine, uint32_t words);
+__attribute__((warn_unused_result)) uint32_t regex_data_word(uint32_t top, uint32_t offset, bool sticky);
 void regex_copy_block(RegexMachine *machine, uint32_t source, uint32_t width);
-bool regex_compile(RegexSpace *space, uint32_t length);
+__attribute__((warn_unused_result)) bool regex_compile(RegexSpace *space, uint32_t length);
 
-bool regex_run(RegexSpace *space, JuiBytes value, uint32_t length);
+__attribute__((warn_unused_result)) bool regex_run(RegexSpace *space, JuiBytes value, uint32_t length);
 
 #endif

@@ -30,6 +30,7 @@ c_library(
         "src/internal.h",
         "src/route.h",
     ],
+    deps = ["gate//rt:conv"],
     exported_deps = ["//core/expr:expr", "//core/regex:regex"],
     small_wasm = True,
     visibility = ["PUBLIC"],

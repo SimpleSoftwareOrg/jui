@@ -414,23 +414,26 @@ typedef struct {
     uint8_t told[protocol_told_bytes];
 } Protocol;
 
-ProtocolConfig protocol_config_default(void);
-uint32_t protocol_capabilities(const ProtocolConfig *config, uint8_t *out, uint32_t capacity);
+__attribute__((warn_unused_result)) ProtocolConfig protocol_config_default(void);
+__attribute__((warn_unused_result)) uint32_t protocol_capabilities(const ProtocolConfig *config, uint8_t *out, uint32_t capacity);
 void protocol_open(Protocol *protocol, const ProtocolConfig *config);
-uint32_t protocol_add_catalogs(Protocol *protocol, const ProtocolCatalog *const *catalogs, uint32_t count);
-uint32_t protocol_feed(Protocol *protocol, const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t protocol_add_catalogs(Protocol *protocol, const ProtocolCatalog *const *catalogs,
+                                                                   uint32_t count);
+__attribute__((warn_unused_result)) uint32_t protocol_feed(Protocol *protocol, const uint8_t *bytes, uint32_t length);
 void protocol_finish(Protocol *protocol);
-bool protocol_idle(const Protocol *protocol);
+__attribute__((warn_unused_result)) bool protocol_idle(const Protocol *protocol);
 void protocol_discard(Protocol *protocol);
-bool protocol_close_surfaces(Protocol *protocol);
-bool protocol_act_lost(Protocol *protocol);
-const uint8_t *protocol_records(const Protocol *protocol, uint32_t *length);
+__attribute__((warn_unused_result)) bool protocol_close_surfaces(Protocol *protocol);
+__attribute__((warn_unused_result)) bool protocol_act_lost(Protocol *protocol);
+__attribute__((warn_unused_result)) const uint8_t *protocol_records(const Protocol *protocol, uint32_t *length);
 void protocol_records_drained(Protocol *protocol, uint32_t length);
-uint32_t protocol_receive(Protocol *protocol, const uint8_t *records, uint32_t length);
-uint32_t protocol_action_metadata(Protocol *protocol, uint32_t cause, const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t protocol_receive(Protocol *protocol, const uint8_t *records, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t protocol_action_metadata(Protocol *protocol, uint32_t cause, const uint8_t *bytes,
+                                                                      uint32_t length);
 void protocol_press_session(Protocol *protocol, uint64_t number);
-const uint8_t *protocol_json(const Protocol *protocol, uint32_t *length);
+__attribute__((warn_unused_result)) const uint8_t *protocol_json(const Protocol *protocol, uint32_t *length);
 void protocol_json_drained(Protocol *protocol, uint32_t length);
-uint32_t protocol_data_model(const Protocol *protocol, uint32_t surface, uint8_t *out, uint32_t capacity);
+__attribute__((warn_unused_result)) uint32_t protocol_data_model(const Protocol *protocol, uint32_t surface, uint8_t *out,
+                                                                 uint32_t capacity);
 
 #endif

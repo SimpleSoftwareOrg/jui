@@ -19,19 +19,19 @@ enum {
 };
 
 void parts_constrain(JuiEngine *engine, uint32_t node, SdkSize max);
-SdkSize parts_measure(JuiEngine *engine, uint32_t node, SdkSize max);
-bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size);
-uint32_t parts_word(JuiEngine *engine, uint32_t node, bool held);
-bool parts_moved(JuiEngine *engine, uint32_t node, bool held);
-uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
-uint32_t parts_min(uint32_t first, uint32_t second);
-uint32_t parts_scrolls(const JuiEngine *engine, uint32_t node);
-bool pane_paint(JuiEngine *engine, uint32_t node);
-bool parts_unbound(const JuiEngine *engine, uint32_t node);
-bool parts_keeps_name(const JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) SdkSize parts_measure(JuiEngine *engine, uint32_t node, SdkSize max);
+__attribute__((warn_unused_result)) bool parts_paint(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size);
+__attribute__((warn_unused_result)) uint32_t parts_word(JuiEngine *engine, uint32_t node, bool held);
+__attribute__((warn_unused_result)) bool parts_moved(JuiEngine *engine, uint32_t node, bool held);
+__attribute__((warn_unused_result)) uint32_t parts_event(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
+__attribute__((warn_unused_result)) uint32_t parts_min(uint32_t first, uint32_t second);
+__attribute__((warn_unused_result)) uint32_t parts_scrolls(const JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) bool pane_paint(JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) bool parts_unbound(const JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) bool parts_keeps_name(const JuiEngine *engine, uint32_t node);
 void input_press_frame(JuiEngine *engine);
 void gutters_recall(JuiFrame *frame);
-bool gutters_hold(JuiFrame *frame, uint32_t node, uint32_t height);
+__attribute__((warn_unused_result)) bool gutters_hold(JuiFrame *frame, uint32_t node, uint32_t height);
 void gutters_note(JuiFrame *frame, uint32_t node, uint32_t height);
 
 typedef struct {
@@ -42,18 +42,18 @@ typedef struct {
     JuiBytes text;
 } PropertyInput;
 
-uint32_t parts_catalog_named_raw(const uint8_t *bytes, uint32_t length);
-SdkSize catalogs_hint(const JuiEngine *engine, uint32_t slot, uint32_t kind);
-JuiApplyStatus catalogs_announce(JuiEngine *engine, const RecordsCatalog *record);
+__attribute__((warn_unused_result)) uint32_t parts_catalog_named_raw(const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) SdkSize catalogs_hint(const JuiEngine *engine, uint32_t slot, uint32_t kind);
+__attribute__((warn_unused_result)) JuiApplyStatus catalogs_announce(JuiEngine *engine, const RecordsCatalog *record);
 void catalogs_reset(JuiEngine *engine);
-uint32_t parts_kind_named_raw(const uint8_t *bytes, uint32_t length);
-uint32_t parts_slot_named_raw(uint32_t kind, const uint8_t *bytes, uint32_t length);
-JuiBytes parts_property_program(JuiEngine *engine, const PropertyInput *input);
-bool parts_attribute_record_raw(const uint8_t *bytes, uint32_t length);
-JuiBytes parts_attribute_program(JuiEngine *engine, JuiBytes existing, const PropertyInput *input);
-JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind);
-uint32_t parts_enum_value(uint32_t kind, JuiBytes key, JuiBytes text);
-bool build_nodes(JuiEngine *engine, bool only_if_it_fits);
+__attribute__((warn_unused_result)) uint32_t parts_kind_named_raw(const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t parts_slot_named_raw(uint32_t kind, const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) JuiBytes parts_property_program(JuiEngine *engine, const PropertyInput *input);
+__attribute__((warn_unused_result)) bool parts_attribute_record_raw(const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) JuiBytes parts_attribute_program(JuiEngine *engine, JuiBytes existing, const PropertyInput *input);
+__attribute__((warn_unused_result)) JuiApplyStatus convert_input(JuiEngine *engine, const void *view, uint32_t kind);
+__attribute__((warn_unused_result)) uint32_t parts_enum_value(uint32_t kind, JuiBytes key, JuiBytes text);
+__attribute__((warn_unused_result)) bool build_nodes(JuiEngine *engine, bool only_if_it_fits);
 void build_reset(JuiFrame *frame);
 void build_frame(JuiEngine *engine);
 typedef struct {
@@ -73,48 +73,48 @@ void anchor_top(JuiEngine *engine, uint32_t node);
 void turn_keep(JuiEngine *engine);
 void anchor_shift(JuiEngine *engine, uint32_t node, int64_t delta);
 void hold_keep(JuiEngine *engine, bool due);
-bool hold_settle(JuiEngine *engine);
-const JuiHold *hold_turn(JuiEngine *engine, const JuiScroll *scroll);
-bool turn_settle(JuiEngine *engine, const JuiScroll *scroll);
-bool layout_unsettled(JuiEngine *engine, bool final);
+__attribute__((warn_unused_result)) bool hold_settle(JuiEngine *engine);
+__attribute__((warn_unused_result)) const JuiHold *hold_turn(JuiEngine *engine, const JuiScroll *scroll);
+__attribute__((warn_unused_result)) bool turn_settle(JuiEngine *engine, const JuiScroll *scroll);
+__attribute__((warn_unused_result)) bool layout_unsettled(JuiEngine *engine, bool final);
 void anchor_register(JuiEngine *engine, uint32_t node, JuiRect rect, uint32_t axis);
-bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index);
-bool parts_is_list(const JuiEngine *engine, uint32_t row);
-bool parts_is_dialog(const JuiEngine *engine, uint32_t node);
-uint32_t parts_focus_item(const JuiEngine *engine);
-uint32_t crowd_short(const JuiEngine *engine);
-uint32_t crowd_items(const JuiEngine *engine, uint32_t node, uint32_t wanted);
+__attribute__((warn_unused_result)) bool anchor_go(JuiEngine *engine, uint32_t node, uint32_t index);
+__attribute__((warn_unused_result)) bool parts_is_list(const JuiEngine *engine, uint32_t row);
+__attribute__((warn_unused_result)) bool parts_is_dialog(const JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) uint32_t parts_focus_item(const JuiEngine *engine);
+__attribute__((warn_unused_result)) uint32_t crowd_short(const JuiEngine *engine);
+__attribute__((warn_unused_result)) uint32_t crowd_items(const JuiEngine *engine, uint32_t node, uint32_t wanted);
 void frame_now(JuiEngine *engine);
-JuiApplyStatus record_applied(JuiEngine *engine, const void *view, uint32_t kind);
+__attribute__((warn_unused_result)) JuiApplyStatus record_applied(JuiEngine *engine, const void *view, uint32_t kind);
 typedef struct {
     uint32_t code;
     uint32_t surface;
     uint32_t component;
 } ErrorPlace;
 
-bool parts_error(JuiEngine *engine, ErrorPlace place, JuiBytes message);
+__attribute__((warn_unused_result)) bool parts_error(JuiEngine *engine, ErrorPlace place, JuiBytes message);
 void diagnose_fixed(JuiEngine *engine, uint32_t node);
 void diagnose_unheld(JuiEngine *engine, uint32_t node);
 void diagnose_painted(JuiEngine *engine, uint32_t node);
-bool diagnose_node(JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) bool diagnose_node(JuiEngine *engine, uint32_t node);
 void passes_run(JuiEngine *engine);
 
-uint32_t page_basic_kind(const JuiEngine *engine, uint32_t node);
-bool page_list_along(const JuiEngine *engine, uint32_t node, bool across);
-uint32_t page_edge(const JuiEngine *engine, uint32_t node, bool last);
-uint32_t page_edges(const JuiEngine *engine, uint32_t node);
-uint32_t page_space(const JuiEngine *engine, uint32_t node);
-bool page_held(const JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) uint32_t page_basic_kind(const JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) bool page_list_along(const JuiEngine *engine, uint32_t node, bool across);
+__attribute__((warn_unused_result)) uint32_t page_edge(const JuiEngine *engine, uint32_t node, bool last);
+__attribute__((warn_unused_result)) uint32_t page_edges(const JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) uint32_t page_space(const JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) bool page_held(const JuiEngine *engine, uint32_t node);
 void page_free(JuiEngine *engine, uint32_t node, SdkSize max);
-SdkSize page_own(JuiEngine *engine, uint32_t node, SdkSize box);
+__attribute__((warn_unused_result)) SdkSize page_own(JuiEngine *engine, uint32_t node, SdkSize box);
 void page_paint(JuiEngine *engine, uint32_t node, SdkSize given);
 void notice_open(JuiEngine *engine);
-JuiBytes notice_words(uint32_t said);
+__attribute__((warn_unused_result)) JuiBytes notice_words(uint32_t said);
 void notice_draw(JuiEngine *engine);
 void notice_place(JuiEngine *engine);
-bool notice_turns(JuiEngine *engine);
+__attribute__((warn_unused_result)) bool notice_turns(JuiEngine *engine);
 void notice_window(JuiEngine *engine, SdkSize viewport);
-JuiApplyStatus notice_refused(JuiEngine *engine, const RecordsError *record);
+__attribute__((warn_unused_result)) JuiApplyStatus notice_refused(JuiEngine *engine, const RecordsError *record);
 void notice_incomplete(JuiEngine *engine, const RecordsHeader *header, JuiApplyStatus status);
 void notice_forget(JuiEngine *engine, uint32_t surface);
 void window_report(JuiEngine *engine);
@@ -130,126 +130,127 @@ typedef struct {
 
 void input_pointer(JuiEngine *engine, const PointerInput *pointer);
 void select_press(JuiEngine *engine, const JuiTarget *target, const PointerInput *pointer, uint32_t anchor);
-bool select_drag(JuiEngine *engine, SdkPoint point);
-bool capture_press(JuiEngine *engine, SdkPoint point);
-bool capture_at(const JuiFrame *frame, SdkPoint point);
-bool capture_move(JuiEngine *engine, SdkPoint point);
+__attribute__((warn_unused_result)) bool select_drag(JuiEngine *engine, SdkPoint point);
+__attribute__((warn_unused_result)) bool capture_press(JuiEngine *engine, SdkPoint point);
+__attribute__((warn_unused_result)) bool capture_at(const JuiFrame *frame, SdkPoint point);
+__attribute__((warn_unused_result)) bool capture_move(JuiEngine *engine, SdkPoint point);
 void capture_release(JuiEngine *engine);
-bool capture_over(const JuiEngine *engine, uint32_t node);
-JuiApplyStatus apply_log(JuiEngine *engine, const RecordsLogAppend *record);
-uint32_t parts_node_at(const JuiFrame *frame, SdkPoint point);
+__attribute__((warn_unused_result)) bool capture_over(const JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) JuiApplyStatus apply_log(JuiEngine *engine, const RecordsLogAppend *record);
+__attribute__((warn_unused_result)) uint32_t parts_node_at(const JuiFrame *frame, SdkPoint point);
 void pan_press(JuiEngine *engine, SdkPoint point);
-bool pan_move(JuiEngine *engine, SdkPoint point);
-bool pan_sideways(const JuiDrag *drag, SdkPoint point);
+__attribute__((warn_unused_result)) bool pan_move(JuiEngine *engine, SdkPoint point);
+__attribute__((warn_unused_result)) bool pan_sideways(const JuiDrag *drag, SdkPoint point);
 void pan_release(JuiEngine *engine);
-bool select_hold(JuiEngine *engine, const JuiTarget *target, SdkPoint point);
-bool select_near(SdkPoint first, SdkPoint second);
-bool select_same_place(SdkPoint first, SdkPoint second);
-bool parts_edits_text(const JuiFrame *frame, uint32_t node);
-bool parts_inside_raw(SdkPoint origin, SdkSize size, SdkPoint point);
-uint32_t parts_focused_target(const JuiEngine *engine);
-bool parts_context_held(JuiEngine *engine, const JuiTarget *target, SdkPoint within);
-uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item);
+__attribute__((warn_unused_result)) bool select_hold(JuiEngine *engine, const JuiTarget *target, SdkPoint point);
+__attribute__((warn_unused_result)) bool select_near(SdkPoint first, SdkPoint second);
+__attribute__((warn_unused_result)) bool select_same_place(SdkPoint first, SdkPoint second);
+__attribute__((warn_unused_result)) bool parts_edits_text(const JuiFrame *frame, uint32_t node);
+__attribute__((warn_unused_result)) bool parts_inside_raw(SdkPoint origin, SdkSize size, SdkPoint point);
+__attribute__((warn_unused_result)) uint32_t parts_focused_target(const JuiEngine *engine);
+__attribute__((warn_unused_result)) bool parts_context_held(JuiEngine *engine, const JuiTarget *target, SdkPoint within);
+__attribute__((warn_unused_result)) uint32_t parts_target_of(const JuiFrame *frame, uint32_t row, uint32_t item);
 void tab_move(JuiEngine *engine, bool backward);
-bool tab_resume(JuiEngine *engine);
-bool tab_fixup(JuiEngine *engine);
-uint32_t parts_focused_node(const JuiEngine *engine);
-bool parts_activates_nothing(const JuiEngine *engine, uint32_t key);
-bool parts_holds_focus(const JuiEngine *engine, uint32_t row);
-uint32_t parts_list_held(const JuiEngine *engine, uint32_t node);
-bool parts_says(const JuiEngine *engine, uint32_t row, uint32_t fact);
-bool settle_user_input(uint32_t kind);
-bool settle_beside(JuiEngine *engine, const RecordsPointer *pointer);
-bool settle_first(const JuiEngine *engine, const RecordsHeader *header);
-uint32_t parts_add_node(JuiFrame *frame, uint32_t row, uint32_t context, uint32_t parent);
-uint32_t parts_listed_row_raw(const JuiEngine *engine, const uint8_t *bytes, uint32_t length, uint32_t index);
-uint32_t parts_list_count(const JuiEngine *engine, uint32_t node);
-uint32_t parts_list_position(const JuiEngine *engine, uint32_t child);
-uint32_t parts_item_key(const JuiEngine *engine, uint32_t child);
+__attribute__((warn_unused_result)) bool tab_resume(JuiEngine *engine);
+__attribute__((warn_unused_result)) bool tab_fixup(JuiEngine *engine);
+__attribute__((warn_unused_result)) uint32_t parts_focused_node(const JuiEngine *engine);
+__attribute__((warn_unused_result)) bool parts_activates_nothing(const JuiEngine *engine, uint32_t key);
+__attribute__((warn_unused_result)) bool parts_holds_focus(const JuiEngine *engine, uint32_t row);
+__attribute__((warn_unused_result)) uint32_t parts_list_held(const JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) bool parts_says(const JuiEngine *engine, uint32_t row, uint32_t fact);
+__attribute__((warn_unused_result)) bool settle_user_input(uint32_t kind);
+__attribute__((warn_unused_result)) bool settle_beside(JuiEngine *engine, const RecordsPointer *pointer);
+__attribute__((warn_unused_result)) bool settle_first(const JuiEngine *engine, const RecordsHeader *header);
+__attribute__((warn_unused_result)) uint32_t parts_add_node(JuiFrame *frame, uint32_t row, uint32_t context, uint32_t parent);
+__attribute__((warn_unused_result)) uint32_t parts_listed_row_raw(const JuiEngine *engine, const uint8_t *bytes, uint32_t length,
+                                                                  uint32_t index);
+__attribute__((warn_unused_result)) uint32_t parts_list_count(const JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) uint32_t parts_list_position(const JuiEngine *engine, uint32_t child);
+__attribute__((warn_unused_result)) uint32_t parts_item_key(const JuiEngine *engine, uint32_t child);
 void parts_cancel_press(JuiEngine *engine);
 void parts_focus_reset(JuiFocus *focus);
 void parts_drag_reset(JuiDrag *drag);
 void parts_page_gone(JuiEngine *engine);
-uint32_t scroll_owner(const JuiEngine *engine, SdkPoint point, uint32_t amount);
-bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount);
+__attribute__((warn_unused_result)) uint32_t scroll_owner(const JuiEngine *engine, SdkPoint point, uint32_t amount);
+__attribute__((warn_unused_result)) bool scroll_wheel(JuiEngine *engine, SdkPoint point, uint32_t amount);
 void scroll_input(JuiEngine *engine, SdkPoint point, uint32_t amount);
-const JuiScroll *scroll_around(const JuiFrame *frame, uint32_t node);
-const JuiScroll *scroll_outside(const JuiFrame *frame, const JuiScroll *scroll);
-int64_t scroll_view_start(const JuiEngine *engine, const JuiScroll *scroll);
+__attribute__((warn_unused_result)) const JuiScroll *scroll_around(const JuiFrame *frame, uint32_t node);
+__attribute__((warn_unused_result)) const JuiScroll *scroll_outside(const JuiFrame *frame, const JuiScroll *scroll);
+__attribute__((warn_unused_result)) int64_t scroll_view_start(const JuiEngine *engine, const JuiScroll *scroll);
 static const JuiPlace parts_nowhere = {jui_row_none, jui_row_none};
 
-const JuiScroll *rows_under(const JuiFrame *frame, SdkPoint point, const JuiScroll *around);
-bool rows_open(const JuiScroll *scroll, bool back);
+__attribute__((warn_unused_result)) const JuiScroll *rows_under(const JuiFrame *frame, SdkPoint point, const JuiScroll *around);
+__attribute__((warn_unused_result)) bool rows_open(const JuiScroll *scroll, bool back);
 void rows_show(JuiEngine *engine, const JuiScroll *scroll, uint32_t offset);
 void rows_follow(JuiEngine *engine, const JuiScroll *scroll, int64_t way);
-uint32_t rows_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back);
-const JuiScroll *scroll_of_place(const JuiFrame *frame, JuiPlace place);
+__attribute__((warn_unused_result)) uint32_t rows_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back);
+__attribute__((warn_unused_result)) const JuiScroll *scroll_of_place(const JuiFrame *frame, JuiPlace place);
 enum { scroll_step_back = 1, scroll_step_keep = 2 };
-uint32_t scroll_step(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, uint32_t flags);
-uint32_t scroll_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back);
-uint32_t scroll_along(uint32_t packed, uint32_t axis);
+__attribute__((warn_unused_result)) uint32_t scroll_step(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, uint32_t flags);
+__attribute__((warn_unused_result)) uint32_t scroll_by(JuiEngine *engine, const JuiScroll *scroll, uint32_t delta, bool back);
+__attribute__((warn_unused_result)) uint32_t scroll_along(uint32_t packed, uint32_t axis);
 void scroll_mark(JuiEngine *engine, uint32_t node);
-bool bar_press(JuiEngine *engine, const PointerInput *pointer);
-bool bar_move(JuiEngine *engine, const PointerInput *pointer);
-bool bar_release(JuiEngine *engine);
+__attribute__((warn_unused_result)) bool bar_press(JuiEngine *engine, const PointerInput *pointer);
+__attribute__((warn_unused_result)) bool bar_move(JuiEngine *engine, const PointerInput *pointer);
+__attribute__((warn_unused_result)) bool bar_release(JuiEngine *engine);
 void bar_hand_back(JuiEngine *engine, uint64_t time);
-bool bar_hover(JuiEngine *engine, SdkPoint point);
+__attribute__((warn_unused_result)) bool bar_hover(JuiEngine *engine, SdkPoint point);
 void bar_leave(JuiEngine *engine);
 void bar_tick(JuiEngine *engine);
-uint32_t scroll_shifted(JuiEngine *engine, uint32_t offset);
+__attribute__((warn_unused_result)) uint32_t scroll_shifted(JuiEngine *engine, uint32_t offset);
 void scroll_press(JuiEngine *engine, SdkPoint point, uint64_t time, bool finger);
-bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time, bool between);
-bool scroll_release(JuiEngine *engine, uint64_t time);
+__attribute__((warn_unused_result)) bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time, bool between);
+__attribute__((warn_unused_result)) bool scroll_release(JuiEngine *engine, uint64_t time);
 void scroll_tick(JuiEngine *engine, uint64_t time);
 void scroll_key(JuiEngine *engine, uint32_t key);
-bool rows_key(JuiEngine *engine, uint32_t key, uint32_t from);
+__attribute__((warn_unused_result)) bool rows_key(JuiEngine *engine, uint32_t key, uint32_t from);
 void scroll_reveal(JuiEngine *engine, uint32_t index);
 void scroll_reveal_rect_raw(JuiEngine *engine, uint32_t node, SdkPoint point, SdkSize size);
-bool scroll_target_shown(const JuiEngine *engine, uint32_t index);
-bool scroll_reveal_caret(JuiEngine *engine);
+__attribute__((warn_unused_result)) bool scroll_target_shown(const JuiEngine *engine, uint32_t index);
+__attribute__((warn_unused_result)) bool scroll_reveal_caret(JuiEngine *engine);
 void input_key(JuiEngine *engine, uint32_t key);
 void input_text(JuiEngine *engine, uint32_t code_point);
 void input_reveal_moved(JuiEngine *engine, uint32_t from);
 void input_context(JuiEngine *engine);
 void input_activate(JuiEngine *engine, uint32_t index, SdkPoint point);
 void input_focus_shown(JuiEngine *engine, uint32_t index);
-JuiApplyStatus access_action(JuiEngine *engine, const RecordsA11yAction *record);
-bool parts_reachable(const JuiFrame *frame, uint32_t node);
-bool parts_reached(const JuiFrame *frame, uint32_t node, SdkPoint point);
+__attribute__((warn_unused_result)) JuiApplyStatus access_action(JuiEngine *engine, const RecordsA11yAction *record);
+__attribute__((warn_unused_result)) bool parts_reachable(const JuiFrame *frame, uint32_t node);
+__attribute__((warn_unused_result)) bool parts_reached(const JuiFrame *frame, uint32_t node, SdkPoint point);
 void scroll_pages(JuiEngine *engine, uint32_t node, uint32_t count, bool back);
 void input_tick(JuiEngine *engine);
-bool input_hover_again(JuiEngine *engine);
+__attribute__((warn_unused_result)) bool input_hover_again(JuiEngine *engine);
 void input_scrolled(JuiEngine *engine, uint32_t node);
-uint64_t input_hover_wake(const JuiEngine *engine);
-JuiApplyStatus route_arrived(JuiEngine *engine, const RecordsRoute *record);
+__attribute__((warn_unused_result)) uint64_t input_hover_wake(const JuiEngine *engine);
+__attribute__((warn_unused_result)) JuiApplyStatus route_arrived(JuiEngine *engine, const RecordsRoute *record);
 void route_flush(JuiEngine *engine);
-uint32_t parts_bubble(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
+__attribute__((warn_unused_result)) uint32_t parts_bubble(JuiEngine *engine, uint32_t node, uint32_t kind, uint32_t argument);
 void overlays_open(JuiEngine *engine);
 void overlays_enter(JuiEngine *engine, const uint32_t *order, uint32_t count);
 void overlays_reset(JuiEngine *engine);
-uint32_t overlays_order(const JuiEngine *engine, uint32_t *order);
-bool overlays_dismiss_outside(JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) uint32_t overlays_order(const JuiEngine *engine, uint32_t *order);
+__attribute__((warn_unused_result)) bool overlays_dismiss_outside(JuiEngine *engine, uint32_t node);
 void overlays_dismiss_tab(JuiEngine *engine, uint32_t mark);
-bool overlays_dismiss_unseen(JuiEngine *engine, uint32_t overlay);
-uint32_t overlays_top_caller(const JuiEngine *engine);
-uint32_t overlays_top_modal(const JuiEngine *engine);
-SdkSize overlays_toast_room(JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) bool overlays_dismiss_unseen(JuiEngine *engine, uint32_t overlay);
+__attribute__((warn_unused_result)) uint32_t overlays_top_caller(const JuiEngine *engine);
+__attribute__((warn_unused_result)) uint32_t overlays_top_modal(const JuiEngine *engine);
+__attribute__((warn_unused_result)) SdkSize overlays_toast_room(JuiEngine *engine, uint32_t node);
 enum {
     jui_scope_notice = 2,
     jui_scope_page = 3,
     jui_scope_back = 4
 };
 
-bool openers_due(const JuiEngine *engine);
+__attribute__((warn_unused_result)) bool openers_due(const JuiEngine *engine);
 void opener_alone(JuiEngine *engine, uint32_t row, uint32_t item);
-bool openers_settle(JuiEngine *engine, uint32_t index);
+__attribute__((warn_unused_result)) bool openers_settle(JuiEngine *engine, uint32_t index);
 void openers_leave(JuiEngine *engine);
-bool scope_add(JuiEngine *engine, uint32_t row, uint32_t item, uint32_t trap);
+__attribute__((warn_unused_result)) bool scope_add(JuiEngine *engine, uint32_t row, uint32_t item, uint32_t trap);
 void scope_drop(JuiEngine *engine, uint32_t index);
 void scope_return(JuiEngine *engine, const JuiScope *scope);
 void scopes_settle(JuiEngine *engine);
 void scopes_notice(JuiEngine *engine, const JuiTarget *target);
-bool scopes_allow(const JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) bool scopes_allow(const JuiEngine *engine, uint32_t node);
 typedef struct {
     uint32_t mark;
     uint32_t caller;
@@ -257,41 +258,41 @@ typedef struct {
     bool items;
 } JuiLeft;
 
-bool scopes_beside(const JuiFrame *frame, uint32_t node, uint32_t marked);
+__attribute__((warn_unused_result)) bool scopes_beside(const JuiFrame *frame, uint32_t node, uint32_t marked);
 void scopes_left_by_tab(const JuiEngine *engine, uint32_t node, JuiLeft *left);
-uint32_t input_first_within(const JuiEngine *engine, uint32_t node, bool wrong);
+__attribute__((warn_unused_result)) uint32_t input_first_within(const JuiEngine *engine, uint32_t node, bool wrong);
 void input_focus_target(JuiEngine *engine, uint32_t index);
 void collection_register(JuiEngine *engine, uint32_t node);
-bool collection_press(JuiEngine *engine, const JuiTarget *target, uint32_t anchor);
+__attribute__((warn_unused_result)) bool collection_press(JuiEngine *engine, const JuiTarget *target, uint32_t anchor);
 void collection_release(JuiEngine *engine, const JuiTarget *target, uint32_t modifiers);
-bool collection_hold(JuiEngine *engine, const JuiTarget *target);
-bool collection_key(JuiEngine *engine, const RecordsKey *key);
-bool collection_tab_stop(const JuiEngine *engine, uint32_t index);
+__attribute__((warn_unused_result)) bool collection_hold(JuiEngine *engine, const JuiTarget *target);
+__attribute__((warn_unused_result)) bool collection_key(JuiEngine *engine, const RecordsKey *key);
+__attribute__((warn_unused_result)) bool collection_tab_stop(const JuiEngine *engine, uint32_t index);
 void shortcut_register(JuiEngine *engine, uint32_t node);
-bool parts_accessibility_key_raw(const uint8_t *bytes, uint32_t length);
-bool shortcut_key(JuiEngine *engine, const RecordsKey *key, uint32_t mapped);
+__attribute__((warn_unused_result)) bool parts_accessibility_key_raw(const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) bool shortcut_key(JuiEngine *engine, const RecordsKey *key, uint32_t mapped);
 
-static inline uint32_t parts_catalog_named(JuiBytes name) {
+__attribute__((warn_unused_result)) static inline uint32_t parts_catalog_named(JuiBytes name) {
     return parts_catalog_named_raw(name.bytes, name.length);
 }
 
-static inline uint32_t parts_kind_named(JuiBytes name) {
+__attribute__((warn_unused_result)) static inline uint32_t parts_kind_named(JuiBytes name) {
     return parts_kind_named_raw(name.bytes, name.length);
 }
 
-static inline uint32_t parts_slot_named(uint32_t kind, JuiBytes key) {
+__attribute__((warn_unused_result)) static inline uint32_t parts_slot_named(uint32_t kind, JuiBytes key) {
     return parts_slot_named_raw(kind, key.bytes, key.length);
 }
 
-static inline bool parts_attribute_record(JuiBytes key) {
+__attribute__((warn_unused_result)) static inline bool parts_attribute_record(JuiBytes key) {
     return parts_attribute_record_raw(key.bytes, key.length);
 }
 
-static inline bool parts_inside(JuiRect rect, SdkPoint point) {
+__attribute__((warn_unused_result)) static inline bool parts_inside(JuiRect rect, SdkPoint point) {
     return parts_inside_raw(rect.point, rect.size, point);
 }
 
-static inline uint32_t parts_listed_row(const JuiEngine *engine, JuiBytes children, uint32_t index) {
+__attribute__((warn_unused_result)) static inline uint32_t parts_listed_row(const JuiEngine *engine, JuiBytes children, uint32_t index) {
     return parts_listed_row_raw(engine, children.bytes, children.length, index);
 }
 
@@ -299,7 +300,7 @@ static inline void scroll_reveal_rect(JuiEngine *engine, uint32_t node, JuiRect 
     scroll_reveal_rect_raw(engine, node, rect.point, rect.size);
 }
 
-static inline bool parts_accessibility_key(JuiBytes key) {
+__attribute__((warn_unused_result)) static inline bool parts_accessibility_key(JuiBytes key) {
     return parts_accessibility_key_raw(key.bytes, key.length);
 }
 

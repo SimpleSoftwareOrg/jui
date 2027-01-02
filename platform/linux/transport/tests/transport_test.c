@@ -599,7 +599,7 @@ static uint32_t action_records(void) {
     action->component = 1;
     action->time = 1000;
     action->payload = records_writer_tail(&writer, payload, length);
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     return writer.used;
 }
 

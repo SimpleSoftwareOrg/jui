@@ -49,7 +49,7 @@ void events_run(const EventInput *source, uint32_t split, uint32_t piece, EventL
     json_end_of_input(&tokenizer);
     JsonEvent event;
     do {
-        json_next(&tokenizer, NULL, 0, &event);
+        (void)json_next(&tokenizer, NULL, 0, &event);
         if (event.kind != json_event_none) {
             log_event(log, &event);
         }

@@ -54,10 +54,10 @@ typedef struct {
     uint16_t text_scale_percent;
 } jui_theme_request;
 
-int32_t jui_theme_select(const jui_theme_request *request, jui_theme_mode *selected);
-uint32_t jui_theme_scale_percent_of(const jui_theme_mode *mode);
-uint32_t jui_theme_colour(const jui_theme_mode *mode, uint32_t slot);
-int32_t jui_theme_metric(const jui_theme_mode *mode, uint32_t slot);
-const jui_theme_shadow *jui_theme_shadow_of(const jui_theme_mode *mode, uint32_t slot);
+__attribute__((warn_unused_result)) int32_t jui_theme_select(const jui_theme_request *request, jui_theme_mode *selected);
+__attribute__((warn_unused_result)) uint32_t jui_theme_scale_percent_of(const jui_theme_mode *mode);
+__attribute__((warn_unused_result)) uint32_t jui_theme_colour(const jui_theme_mode *mode, uint32_t slot);
+__attribute__((warn_unused_result)) int32_t jui_theme_metric(const jui_theme_mode *mode, uint32_t slot);
+__attribute__((warn_unused_result)) const jui_theme_shadow *jui_theme_shadow_of(const jui_theme_mode *mode, uint32_t slot);
 
 #endif

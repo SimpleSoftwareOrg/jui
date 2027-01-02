@@ -1,5 +1,6 @@
 #include "packages/form/money.h"
 #include "parts.h"
+#include "rt/conv.h"
 
 enum {
     usual_decimals = 2,
@@ -193,10 +194,10 @@ static void draw_cell_content(SdkNode grid, uint32_t row, SdkNode column, Cell *
     uint32_t decimals = figures(cell->type) ? table_decimals(column) : no_figure;
     uint32_t entry = table_cell_a11y(grid, row, column, cell->point);
     cell->text = told_text(grid, cell->field, decimals, entry);
-    cell->inner = table_less(text_width(grid, cell->text), UINT16_MAX) & UINT16_MAX;
+    cell->inner = conv_at_most_u16(text_width(grid, cell->text));
     if (decimals != no_figure && cell->inner > cell_span(cell->width)) {
         cell->text = short_text(grid, cell->field, decimals, cell_span(cell->width));
-        cell->inner = table_less(text_width(grid, cell->text), UINT16_MAX) & UINT16_MAX;
+        cell->inner = conv_at_most_u16(text_width(grid, cell->text));
     }
     uint32_t second = decimals == no_figure && cell->has_line2 != 0 ? line2_ref(grid, row, column) : 0;
     if (second != 0) {
@@ -213,9 +214,9 @@ void table_draw_cell(SdkNode grid, const TableRowDraw *draw, SdkNode column, Sdk
         return;
     }
     uint32_t type = table_type(column);
-    uint16_t col_width = table_less(sdk_width(sdk_child_size(column)), UINT16_MAX) & UINT16_MAX;
-    uint8_t col_align = align_of(column, type) & UINT8_MAX;
-    Cell cell = {point, 0, field, col_width, 0, draw->line, col_align, type & UINT8_MAX, draw->has_line2};
+    uint16_t col_width = conv_at_most_u16(sdk_width(sdk_child_size(column)));
+    uint8_t col_align = conv_low_u8(align_of(column, type));
+    Cell cell = {point, 0, field, col_width, 0, draw->line, col_align, conv_low_u8(type), draw->has_line2};
     if (type == table_data_column_type_boolean) {
         draw_answer(table_cell_a11y(grid, draw->row, column, point), column, &cell, sdk_number(grid, field) != 0);
         return;

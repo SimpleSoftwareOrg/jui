@@ -20,7 +20,7 @@ c_library(
         "src/move_list.c",
     ],
     headers = ["work.h", "src/catalog.h", "src/bar_draw.h", "src/split_bar.h", "src/split_lay.h"],
-    deps = ["//core/frame:frame", "//packages/shared:shared"],
+    deps = ["//core/frame:frame", "//packages/shared:shared", "gate//rt:conv"],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],
     small_wasm = True,
@@ -84,7 +84,7 @@ c_library(
     name = "kit",
     srcs = ["tests/kit.c"],
     headers = ["tests/kit.h"],
-    deps = ["//packages/shared:scene"],
+    deps = ["//packages/shared:scene", "gate//rt:conv"],
     exported_deps = [":work", "//core/engine:engine", "//records:records"],
 )
 

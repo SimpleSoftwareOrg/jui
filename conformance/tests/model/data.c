@@ -130,7 +130,7 @@ void model_write(Model *model, uint32_t surface, VText path, uint32_t value) {
         return;
     }
     uint32_t parent = walk_to_parent(model, surface, path, &last);
-    model_next_segment(model, path, &last);
+    (void)model_next_segment(model, path, &last);
     place(model, parent, value);
 }
 
@@ -141,7 +141,7 @@ void model_erase(Model *model, uint32_t surface, VText path) {
         return;
     }
     uint32_t parent = walk_to_parent(model, surface, path, &last);
-    model_next_segment(model, path, &last);
+    (void)model_next_segment(model, path, &last);
     uint32_t child = step(model, parent);
     if (child == 0) {
         model->refused++;

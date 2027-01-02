@@ -109,7 +109,7 @@ static void screen(double off) {
     kit_typed(&engine, slot_open, marks_catalog, 1);
     kit_data_text(&engine, "/label", "Deposit");
     kit_data_number(&engine, "/off", off);
-    jui_engine_register(&engine, &package);
+    (void)jui_engine_register(&engine, &package);
     jui_engine_frame(&engine);
     pressed = 0;
 }
@@ -230,7 +230,7 @@ static void late_screen(uint32_t dummies) {
     kit_data_text(&engine, "/form/name", "Ana");
     kit_data_text(&engine, "/errors/name", "");
     kit_data_number(&engine, "/off", 0);
-    jui_engine_register(&engine, &package);
+    (void)jui_engine_register(&engine, &package);
     jui_engine_frame(&engine);
 }
 

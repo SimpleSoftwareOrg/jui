@@ -15,7 +15,7 @@ void jui_frame_record_applied(JuiEngine *engine, uint32_t kind) {
                                        1u << records_kind_frame | 1u << records_kind_a11y_action | 1u << records_kind_log_append |
                                        1u << records_kind_answered;
     engine->frame.applied = true;
-    jui_expr_forget(&engine->expr);
+    (void)jui_expr_forget(&engine->expr);
     if ((unchanging >> kind & 1u) == 0) {
         engine->tree_unsettled = true;
         jui_frame_content_changed(engine);
@@ -58,7 +58,7 @@ __attribute__((noinline, minsize)) static JuiApplyStatus finish_change(JuiEngine
             }
             length -= length > 1 ? 1 : 0;
         }
-        jui_tables_mark_raw(&engine->tables, target->surface, target->bytes, length);
+        (void)jui_tables_mark_raw(&engine->tables, target->surface, target->bytes, length);
     }
     data_changed(engine, status);
     return status_of(status);

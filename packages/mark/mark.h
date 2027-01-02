@@ -4,6 +4,6 @@
 #include "core/sdk/sdk.h"
 
 extern const SdkPackage mark_descriptor;
-const SdkPackage *mark_package(void);
+__attribute__((warn_unused_result)) const SdkPackage *mark_package(void);
 
 #endif

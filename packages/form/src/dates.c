@@ -65,7 +65,7 @@ uint32_t form_serial_in(SdkNode node, uint32_t slot) {
 
 void form_write_serial(SdkNode node, uint32_t slot, uint32_t serial, uint32_t length) {
     uint8_t text[form_date_bytes];
-    (void)form_date_format(form_date_of(serial), text);
+    form_date_format(form_date_of(serial), text);
     form_write_text(node, slot, text, length);
 }
 
@@ -75,7 +75,8 @@ bool form_allowed(const FormDayMarks *marks, uint32_t serial) {
 
 void form_scratch_date(uint32_t serial) {
     uint8_t text[form_date_bytes];
-    form_scratch_of(text, form_date_format(form_date_of(serial), text));
+    form_date_format(form_date_of(serial), text);
+    form_scratch_of(text, form_date_bytes);
 }
 
 void form_put_bytes(const uint8_t *text, uint32_t length) {
@@ -100,7 +101,7 @@ void form_put_times(void) {
 void form_month_title(uint32_t shown) {
     uint8_t text[form_date_bytes];
     FormDate date = form_date_of(shown);
-    (void)form_date_format(date, text);
+    form_date_format(date, text);
     sdk_scratch_clear();
     form_put_month(date.month);
     (void)sdk_scratch_put(' ');

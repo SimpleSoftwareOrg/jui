@@ -102,7 +102,7 @@ static void every_pie(ctest_t *test, uint32_t count) {
 }
 
 static void a_slice_of_zero_takes_no_colour(ctest_t *test) {
-    jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE);
+    (void)jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE);
     for (uint32_t count = values_least; count <= values_most; count++) {
         every_pie(test, count);
     }

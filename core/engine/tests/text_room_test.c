@@ -116,7 +116,7 @@ static void start(const uint32_t *children, uint32_t count) {
     kit_children(&engine, slot_root, children, count);
     kit_data_text(&engine, "/label", "Deposit");
     kit_data_text(&engine, "/other", "Balance");
-    jui_engine_register(&engine, &package);
+    (void)jui_engine_register(&engine, &package);
 }
 
 static void line(uint32_t slot, uint32_t kind, const char *path) {

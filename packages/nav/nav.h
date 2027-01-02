@@ -4,6 +4,6 @@
 #include "core/sdk/sdk.h"
 
 extern const SdkPackage nav_descriptor;
-const SdkPackage *nav_package(void);
+__attribute__((warn_unused_result)) const SdkPackage *nav_package(void);
 
 #endif

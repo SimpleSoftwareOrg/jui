@@ -28,8 +28,8 @@ typedef struct {
     _Alignas(records_align) uint8_t actions[protocol_thread_action_bytes];
 } ProtocolThread;
 
-bool protocol_thread_open(ProtocolThread *thread, const ProtocolConfig *config);
-bool protocol_thread_step(ProtocolThread *thread);
+__attribute__((warn_unused_result)) bool protocol_thread_open(ProtocolThread *thread, const ProtocolConfig *config);
+__attribute__((warn_unused_result)) bool protocol_thread_step(ProtocolThread *thread);
 void protocol_thread_run(ProtocolThread *thread, const _Atomic bool *stop);
 
 #endif

@@ -10,10 +10,10 @@ enum {
     compute_more = 4
 };
 
-bool compute_aligned(JuiNumber *left, JuiNumber *right);
-bool compute_amount(const JuiValue *value, JuiNumber *number);
-bool compute_added(JuiNumber *total, JuiNumber *other);
-uint32_t compute_order(const JuiValue *left, const JuiValue *right, bool same_only);
+__attribute__((warn_unused_result)) bool compute_aligned(JuiNumber *left, JuiNumber *right);
+__attribute__((warn_unused_result)) bool compute_amount(const JuiValue *value, JuiNumber *number);
+__attribute__((warn_unused_result)) bool compute_added(JuiNumber *total, JuiNumber *other);
+__attribute__((warn_unused_result)) uint32_t compute_order(const JuiValue *left, const JuiValue *right, bool same_only);
 void compute_list(const EvalCall *call, EvalFunction function, JuiValue *given, JuiValue *result);
 
 #endif

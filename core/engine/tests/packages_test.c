@@ -308,7 +308,7 @@ static void owned_screen(void) {
     kit_data_text(&engine, "/source/name", "Tea");
     kit_data_flag(&engine, "/source/open", 1);
     kit_data_text(&engine, "/picked", "");
-    jui_engine_register(&engine, &chart);
+    (void)jui_engine_register(&engine, &chart);
     jui_engine_frame(&engine);
     jui_frame_enter(&engine);
 }

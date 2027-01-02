@@ -124,7 +124,7 @@ static uint32_t action_record(uint64_t digest) {
     action->component = 0;
     action->digest = digest;
     action->payload = records_writer_tail(&writer, payload, length);
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     return writer.used;
 }
 

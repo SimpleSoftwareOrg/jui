@@ -129,7 +129,7 @@ static void setup_base(void) {
     kit_text(&engine, slot_item, "text", "Entry");
     kit_typed(&engine, slot_detail, custom_catalog, kind_detail);
     kit_slot_bound(&engine, slot_detail, 0, "/tall");
-    jui_engine_register(&engine, &package);
+    (void)jui_engine_register(&engine, &package);
 }
 
 static void a_hidden_child_comes_back_with_its_subtree(ctest_t *test) {

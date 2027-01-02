@@ -381,7 +381,7 @@ static void probe_screen(void) {
     kit_children(&engine, slot_root, children, 2);
     kit_typed(&engine, slot_item, probe_catalog, 0);
     kit_typed(&engine, slot_other, probe_catalog, 0);
-    jui_engine_register(&engine, &probe_package);
+    (void)jui_engine_register(&engine, &probe_package);
     jui_engine_frame(&engine);
     pressed_at = sdk_hover_none;
 }

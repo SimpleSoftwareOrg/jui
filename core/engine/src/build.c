@@ -10,6 +10,7 @@
 
 enum {
     held_rows = 32,
+    searched_rows = 1024,
     held_least = 2,
     items_ahead = 32
 };
@@ -39,16 +40,20 @@ uint32_t parts_list_count(const JuiEngine *engine, uint32_t node) {
     return jui_data_count(&engine->data, jui_data_find(&engine->data, engine->frame.context[node], path));
 }
 
-static bool pushed(uint32_t *rows, uint32_t *count, uint32_t row) {
-    if (row == jui_row_none || *count >= held_rows) {
-        return false;
+typedef struct Waiting {
+    uint32_t rows[held_rows];
+    uint32_t added;
+    uint32_t taken;
+} Waiting;
+
+static void push(Waiting *waiting, uint32_t row) {
+    if (row != jui_row_none && waiting->added - waiting->taken < held_rows) {
+        waiting->rows[waiting->added % held_rows] = row;
+        waiting->added++;
     }
-    rows[*count] = row;
-    *count += 1;
-    return true;
 }
 
-static void push_children(const JuiEngine *engine, uint32_t row, uint32_t *rows, uint32_t *count) {
+static void push_children(const JuiEngine *engine, uint32_t row, Waiting *waiting) {
     JuiBytes children = jui_component_field(&engine->tables, row, jui_field_children);
     uint32_t template_slot = 0;
     JuiBytes path = {0, 0};
@@ -57,19 +62,20 @@ static void push_children(const JuiEngine *engine, uint32_t row, uint32_t *rows,
     }
     uint32_t slot = 0;
     for (uint32_t i = 0; jui_children_at(children, i, &slot); i++) {
-        (void)pushed(rows, count, jui_component_row(&engine->tables, slot));
+        push(waiting, jui_component_row(&engine->tables, slot));
     }
 }
 
 bool parts_holds_focus(const JuiEngine *engine, uint32_t row) {
-    uint32_t rows[held_rows];
-    uint32_t count = 0;
-    (void)pushed(rows, &count, row);
-    for (uint32_t seen = 0; seen < count; seen++) {
-        if (rows[seen] == engine->focus.row) {
+    Waiting waiting = {{0}, 0, 0};
+    push(&waiting, row);
+    while (waiting.taken < waiting.added && waiting.taken < searched_rows) {
+        uint32_t seen = waiting.rows[waiting.taken % held_rows];
+        waiting.taken++;
+        if (seen == engine->focus.row) {
             return true;
         }
-        push_children(engine, rows[seen], rows, &count);
+        push_children(engine, seen, &waiting);
     }
     return false;
 }
@@ -476,7 +482,7 @@ bool build_nodes(JuiEngine *engine, bool only_if_it_fits) {
     if (row == jui_row_none) {
         return true;
     }
-    parts_add_node(frame, row, jui_data_root(&engine->data, engine->surface), jui_row_none);
+    (void)parts_add_node(frame, row, jui_data_root(&engine->data, engine->surface), jui_row_none);
     for (uint32_t node = 0; node < frame->nodes && !(only_if_it_fits && frame->crowded); node++) {
         expand(engine, node);
     }

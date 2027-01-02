@@ -15,12 +15,12 @@ static struct text_style style;
 static const char sample[] = "alpha beta gamma\n\xD0\xB4\xD0\xB5\xD0\xBB\xD1\x82\xD0\xB0 end";
 
 static struct text_block open_block(const char *text, uint32_t length) {
-    font_open(&faces[0], noto_regular_latin, (uint32_t)noto_regular_latin_len);
-    font_open(&faces[1], noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len);
+    (void)font_open(&faces[0], noto_regular_latin, (uint32_t)noto_regular_latin_len);
+    (void)font_open(&faces[1], noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len);
     font = (struct text_font){{&faces[0], &faces[1]}, {0, 1}, 2};
     style = (struct text_style){&font, size, {0, 0, 0, 255}};
     struct text_span span = {(const uint8_t *)text, length};
-    text_wrap(&style, span, wrap, &lines);
+    (void)text_wrap(&style, span, wrap, &lines);
     struct text_block block = {&style, span, &lines, 10 * pixel, 20 * pixel, line};
     return block;
 }

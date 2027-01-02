@@ -4,22 +4,24 @@
 #include <stddef.h>
 #include <string.h>
 
+#include "rt/conv.h"
+
 enum { arena_block_header_bytes = 8, core_block_align_bytes = 4, single_value_ops = 2 };
 
-static inline uint32_t text_size(const char *text) {
-    return strlen(text) & UINT32_MAX;
+__attribute__((warn_unused_result)) static inline uint32_t text_size(const char *text) {
+    return conv_at_most_u32(strlen(text));
 }
 
-static inline ProtocolText name_text(const ProtocolName *name) {
+__attribute__((warn_unused_result)) static inline ProtocolText name_text(const ProtocolName *name) {
     ProtocolText text = {name->text, name->length};
     return text;
 }
 
-static inline uint32_t arena_room(const ProtocolArena *arena) {
+__attribute__((warn_unused_result)) static inline uint32_t arena_room(const ProtocolArena *arena) {
     return arena->capacity - arena->used;
 }
 
-static inline uint32_t arena_block_bytes(uint32_t length) {
+__attribute__((warn_unused_result)) static inline uint32_t arena_block_bytes(uint32_t length) {
     return arena_block_header_bytes + length;
 }
 
@@ -27,11 +29,11 @@ static inline void arena_commit(ProtocolArena *arena) {
     arena->mark = arena->used;
 }
 
-static inline uint8_t *outbox_bytes(ProtocolOutbox *outbox) {
+__attribute__((warn_unused_result)) static inline uint8_t *outbox_bytes(ProtocolOutbox *outbox) {
     return (uint8_t *)outbox->words;
 }
 
-static inline const uint8_t *outbox_view(const ProtocolOutbox *outbox) {
+__attribute__((warn_unused_result)) static inline const uint8_t *outbox_view(const ProtocolOutbox *outbox) {
     return (const uint8_t *)outbox->words;
 }
 
@@ -39,7 +41,7 @@ static inline void outbox_advance(ProtocolOutbox *outbox, uint32_t length) {
     outbox->used += length;
 }
 
-static inline void *outbox_record(ProtocolOutbox *outbox) {
+__attribute__((warn_unused_result)) static inline void *outbox_record(ProtocolOutbox *outbox) {
     return outbox_bytes(outbox) + outbox->record;
 }
 
@@ -58,21 +60,21 @@ static inline void outbox_commit(ProtocolOutbox *outbox) {
     outbox->committed = outbox->used;
 }
 
-static inline uint32_t outbox_record_length(const ProtocolOutbox *outbox, uint32_t position) {
+__attribute__((warn_unused_result)) static inline uint32_t outbox_record_length(const ProtocolOutbox *outbox, uint32_t position) {
     uint32_t length = 0;
     memcpy(&length, outbox_view(outbox) + position, sizeof length);
     return length;
 }
 
-static inline uint32_t outbox_record_kind(const ProtocolOutbox *outbox, uint32_t position) {
+__attribute__((warn_unused_result)) static inline uint32_t outbox_record_kind(const ProtocolOutbox *outbox, uint32_t position) {
     RecordsHeader header = {0, 0, 0, 0};
     memcpy(&header, outbox_view(outbox) + position, sizeof header);
     return header.kind;
 }
 
-bool xid_identifier(const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) bool xid_identifier(const uint8_t *bytes, uint32_t length);
 
-static inline bool text_identifier(const ProtocolText *text) {
+__attribute__((warn_unused_result)) static inline bool text_identifier(const ProtocolText *text) {
     return xid_identifier(text->bytes, text->length);
 }
 
@@ -99,7 +101,7 @@ static inline void outbox_drain(ProtocolOutbox *outbox, uint32_t length) {
     outbox->drained += length < waiting ? length : waiting;
 }
 
-static inline RecordsSpan outbox_span(const ProtocolOutbox *outbox, uint32_t offset) {
+__attribute__((warn_unused_result)) static inline RecordsSpan outbox_span(const ProtocolOutbox *outbox, uint32_t offset) {
     RecordsSpan span = {offset, outbox->used - outbox->record - offset};
     span.offset = span.length == 0 ? 0 : span.offset;
     return span;
@@ -113,25 +115,25 @@ static inline void shortage_open(Protocol *protocol) {
     protocol->shortage.surface = RECORDS_NONE;
 }
 
-static inline uint32_t node_free_count(const Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline uint32_t node_free_count(const Protocol *protocol) {
     return protocol_node_cap - protocol->data.live;
 }
 
-static inline uint32_t room_text(uint32_t length) {
+__attribute__((warn_unused_result)) static inline uint32_t room_text(uint32_t length) {
     return arena_block_header_bytes + (length + core_block_align_bytes - 1) / core_block_align_bytes * core_block_align_bytes;
 }
 
-static inline uint32_t data_error(Protocol *protocol, const char *detail) {
+__attribute__((warn_unused_result)) static inline uint32_t data_error(Protocol *protocol, const char *detail) {
     protocol->path.detail = detail;
     return records_code_data_error;
 }
 
-static inline ProtocolText path_segment(const Protocol *protocol, uint32_t segment) {
+__attribute__((warn_unused_result)) static inline ProtocolText path_segment(const Protocol *protocol, uint32_t segment) {
     ProtocolText text = {protocol->path.text + protocol->path.start[segment], protocol->path.length[segment]};
     return text;
 }
 
-static inline ProtocolFrame *frame_top(Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline ProtocolFrame *frame_top(Protocol *protocol) {
     return &protocol->message.frames[protocol->message.depth];
 }
 
@@ -141,20 +143,20 @@ static inline void frame_pop(Protocol *protocol) {
     message->depth--;
 }
 
-static inline uint32_t batch_base(const Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline uint32_t batch_base(const Protocol *protocol) {
     return protocol->batch.mode == batch_open ? protocol->batch.depth : 0;
 }
 
-static inline ProtocolText surface_id(const Protocol *protocol, uint32_t slot) {
+__attribute__((warn_unused_result)) static inline ProtocolText surface_id(const Protocol *protocol, uint32_t slot) {
     ProtocolText text = {protocol->surfaces.ids[slot], protocol->surfaces.id_lengths[slot]};
     return text;
 }
 
-static inline bool call_requested(const Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline bool call_requested(const Protocol *protocol) {
     return protocol->message.kind == message_call_renderer_function;
 }
 
-static inline uint32_t call_finish(Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline uint32_t call_finish(Protocol *protocol) {
     protocol->message.has_call = true;
     return 0;
 }
@@ -163,11 +165,11 @@ static inline void call_refuse(Protocol *protocol) {
     protocol->message.answer = protocol->message.answer || !protocol->message.failed;
 }
 
-static inline uint32_t function_caller(const Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline uint32_t function_caller(const Protocol *protocol) {
     return call_requested(protocol) ? catalog_function_agent : catalog_function_renderer;
 }
 
-static inline ProtocolText op_text(const Protocol *protocol, uint32_t entry) {
+__attribute__((warn_unused_result)) static inline ProtocolText op_text(const Protocol *protocol, uint32_t entry) {
     const RecordsOp *instruction = &protocol->program.ops[entry];
     ProtocolText text = {protocol->program.pool + instruction->offset, instruction->length};
     return text;
@@ -177,20 +179,21 @@ static inline void catalog_commit(Protocol *protocol) {
     protocol->catalogs.announced |= protocol->message.catalogs_used;
 }
 
-static inline const ProtocolCatalog *catalog_table(const Protocol *protocol, uint32_t slot) {
+__attribute__((warn_unused_result)) static inline const ProtocolCatalog *catalog_table(const Protocol *protocol, uint32_t slot) {
     return slot < protocol->catalogs.count ? protocol->catalogs.table[slot] : NULL;
 }
 
-static inline uint32_t catalog_slot(const ProtocolCatalog *catalog, uint32_t first, uint32_t index) {
+__attribute__((warn_unused_result)) static inline uint32_t catalog_slot(const ProtocolCatalog *catalog, uint32_t first, uint32_t index) {
     uint32_t slot = catalog->properties[first + index].slot;
     return slot < records_accessibility_label ? slot : RECORDS_NONE;
 }
 
-static inline const ProtocolCatalog *catalog_names_owner(const ProtocolCatalog *catalog, const CatalogProperty *property) {
+__attribute__((warn_unused_result)) static inline const ProtocolCatalog *catalog_names_owner(const ProtocolCatalog *catalog,
+                                                                                             const CatalogProperty *property) {
     return (property->flags & catalog_property_basic_names) != 0 ? &protocol_catalog_basic : catalog;
 }
 
-static inline bool slot_room(const Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline bool slot_room(const Protocol *protocol) {
     return protocol->slots.free_head != RECORDS_NONE || protocol->slots.high_water < records_cap_component;
 }
 
@@ -203,31 +206,31 @@ static inline void slot_commit(Protocol *protocol) {
     arena_commit(&protocol->slots.arena);
 }
 
-static inline uint32_t slot_final(const Protocol *protocol, uint32_t slot) {
+__attribute__((warn_unused_result)) static inline uint32_t slot_final(const Protocol *protocol, uint32_t slot) {
     return slot < records_cap_component ? protocol->slots.forward[slot] : slot;
 }
 
-static inline ProtocolText constant_text(const ConstantTree *tree, uint32_t node) {
+__attribute__((warn_unused_result)) static inline ProtocolText constant_text(const ConstantTree *tree, uint32_t node) {
     const RecordsOp *instruction = &tree->ops[node];
     ProtocolText text = {tree->program + instruction->offset, instruction->length};
     return text;
 }
 
-static inline const char *protocol_version_name(const Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline const char *protocol_version_name(const Protocol *protocol) {
     (void)protocol;
     return "1.0";
 }
 
-static inline uint32_t version_find(const ProtocolText *text) {
+__attribute__((warn_unused_result)) static inline uint32_t version_find(const ProtocolText *text) {
     return text_is(text, "1.0") ? 0 : RECORDS_NONE;
 }
 
-static inline uint32_t version_dispatch(Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline uint32_t version_dispatch(Protocol *protocol) {
     return protocol->message.version == 0 ? commit_version_one(protocol) : RECORDS_NONE;
 }
 
 static inline void edges_begin(Protocol *protocol, uint32_t slot) {
-    protocol->slots.first_edge[slot] = protocol->edges.used & UINT16_MAX;
+    protocol->slots.first_edge[slot] = conv_low_u16(protocol->edges.used);
     protocol->slots.edge_count[slot] = 0;
 }
 
@@ -235,7 +238,7 @@ static inline void json_commit(Protocol *protocol, const ProtocolWriter *writer)
     protocol->json.used += writer->failed ? 0 : writer->used;
 }
 
-static inline const char *function_boundary(const Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline const char *function_boundary(const Protocol *protocol) {
     return call_requested(protocol) ? "rendererOnly function called by the agent" : "agentOnly function called by the renderer";
 }
 
@@ -246,7 +249,7 @@ static inline void catalog_rollback(Protocol *protocol) {
     }
 }
 
-static inline uint32_t unknown_key(Protocol *protocol, ProtocolFrame *frame, const char *message) {
+__attribute__((warn_unused_result)) static inline uint32_t unknown_key(Protocol *protocol, ProtocolFrame *frame, const char *message) {
     if (protocol->strict) {
         return protocol_fail(protocol, records_code_validation_failed, message);
     }
@@ -259,7 +262,7 @@ static inline void response_open(ProtocolWriter *writer, const ProtocolText *cal
     writer_string(writer, call_id->bytes, call_id->length);
 }
 
-static inline uint32_t accessibility_claim(Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline uint32_t accessibility_claim(Protocol *protocol) {
     ProtocolComponent *component = &protocol->message.component;
     if (component->accessibility) {
         return protocol_fail(protocol, records_code_validation_failed, "Duplicate component property");
@@ -268,19 +271,19 @@ static inline uint32_t accessibility_claim(Protocol *protocol) {
     return 0;
 }
 
-static inline uint32_t accessibility_begin(Protocol *protocol, const JsonEvent *event) {
+__attribute__((warn_unused_result)) static inline uint32_t accessibility_begin(Protocol *protocol, const JsonEvent *event) {
     if (event->kind != json_event_object_begin) {
         return protocol_fail(protocol, records_code_validation_failed, "@accessibility must be an object");
     }
-    frame_push(protocol, context_accessibility, false);
+    (void)frame_push(protocol, context_accessibility, false);
     return 0;
 }
 
-static inline bool slot_owns(const Protocol *protocol, uint32_t owner, uint32_t block) {
+__attribute__((warn_unused_result)) static inline bool slot_owns(const Protocol *protocol, uint32_t owner, uint32_t block) {
     return owner < records_cap_component && protocol->slots.surface[owner] != surface_free && protocol->slots.block[owner] == block;
 }
 
-static inline bool node_owns(const Protocol *protocol, uint32_t owner, uint32_t block) {
+__attribute__((warn_unused_result)) static inline bool node_owns(const Protocol *protocol, uint32_t owner, uint32_t block) {
     static const uint32_t value_owner = 0x80000000u;
     uint32_t node = owner & ~value_owner;
     if (node == 0 || node > protocol_node_cap || protocol->data.kind[node] == node_free) {
@@ -299,7 +302,7 @@ static inline void node_moved(Protocol *protocol, uint32_t owner, uint32_t block
     }
 }
 
-static inline bool op_is_string(const Protocol *protocol, uint32_t start, uint32_t end) {
+__attribute__((warn_unused_result)) static inline bool op_is_string(const Protocol *protocol, uint32_t start, uint32_t end) {
     return start != RECORDS_NONE && end == start + single_value_ops && protocol->program.ops[start + 1].code == records_op_string;
 }
 
@@ -310,7 +313,7 @@ static inline void surfaces_open(Protocol *protocol) {
     shortage_open(protocol);
 }
 
-static inline const uint8_t *arena_text(const ProtocolArena *arena, uint32_t block, uint32_t *length) {
+__attribute__((warn_unused_result)) static inline const uint8_t *arena_text(const ProtocolArena *arena, uint32_t block, uint32_t *length) {
     *length = 0;
     if (block == RECORDS_NONE || block < arena_block_header_bytes) {
         return arena->bytes;
@@ -319,30 +322,30 @@ static inline const uint8_t *arena_text(const ProtocolArena *arena, uint32_t blo
     return arena->bytes + block;
 }
 
-static inline ProtocolText node_key(const Protocol *protocol, uint32_t node) {
+__attribute__((warn_unused_result)) static inline ProtocolText node_key(const Protocol *protocol, uint32_t node) {
     ProtocolText text = {NULL, 0};
     text.bytes = arena_text(&protocol->data.arena, protocol->data.key_block[node], &text.length);
     return text;
 }
 
-static inline ProtocolText node_value(const Protocol *protocol, uint32_t node) {
+__attribute__((warn_unused_result)) static inline ProtocolText node_value(const Protocol *protocol, uint32_t node) {
     ProtocolText text = {NULL, 0};
     text.bytes = arena_text(&protocol->data.arena, protocol->data.value_block[node], &text.length);
     return text;
 }
 
-static inline ProtocolText slot_text(const Protocol *protocol, uint32_t slot) {
+__attribute__((warn_unused_result)) static inline ProtocolText slot_text(const Protocol *protocol, uint32_t slot) {
     ProtocolText text = {NULL, 0};
     text.bytes = arena_text(&protocol->slots.arena, protocol->slots.block[slot], &text.length);
     return text;
 }
 
-static inline bool call_at_root(const Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline bool call_at_root(const Protocol *protocol) {
     const ProtocolMessage *message = &protocol->message;
     return call_requested(protocol) && message->depth > 0 && message->frames[message->depth - 1].context == context_payload;
 }
 
-static inline uint32_t response_program(Protocol *protocol, uint32_t slot) {
+__attribute__((warn_unused_result)) static inline uint32_t response_program(Protocol *protocol, uint32_t slot) {
     protocol->message.has_value = protocol->message.has_value || slot == slot_response_value;
     protocol->message.has_error = protocol->message.has_error || slot == slot_response_error;
     return 0;
@@ -382,16 +385,16 @@ static inline void message_rollback(Protocol *protocol) {
     protocol->message.data_root = 0;
 }
 
-static inline uint32_t window_begin(Protocol *protocol, const JsonEvent *event) {
+__attribute__((warn_unused_result)) static inline uint32_t window_begin(Protocol *protocol, const JsonEvent *event) {
     if (event->kind != json_event_object_begin) {
         return protocol_fail(protocol, records_code_validation_failed, "juiWindow must be an object");
     }
     protocol->message.has_window = true;
-    frame_push(protocol, context_window, false);
+    (void)frame_push(protocol, context_window, false);
     return 0;
 }
 
-static inline uint32_t default_catalog(const Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline uint32_t default_catalog(const Protocol *protocol) {
     const ProtocolMessage *message = &protocol->message;
     if (message->kind == message_create_surface) {
         return message->catalog_slot;
@@ -413,7 +416,7 @@ static inline void outbox_open(ProtocolOutbox *outbox) {
     outbox->failed = false;
 }
 
-static inline bool outbox_room_for_message(ProtocolOutbox *outbox) {
+__attribute__((warn_unused_result)) static inline bool outbox_room_for_message(ProtocolOutbox *outbox) {
     uint32_t waiting = outbox->committed - outbox->drained;
     if (outbox->drained > 0) {
         memmove(outbox_bytes(outbox), outbox_bytes(outbox) + outbox->drained, waiting);
@@ -435,7 +438,7 @@ static inline void catalogs_open(Protocol *protocol, const ProtocolConfig *confi
     memset(catalogs->name_lengths, 0, sizeof catalogs->name_lengths);
 }
 
-static inline bool template_wanted(const ProtocolText *text) {
+__attribute__((warn_unused_result)) static inline bool template_wanted(const ProtocolText *text) {
     for (uint32_t i = 0; i + 1 < text->length; i++) {
         if (text->bytes[i] == '$' && text->bytes[i + 1] == '{') {
             return true;
@@ -444,7 +447,7 @@ static inline bool template_wanted(const ProtocolText *text) {
     return false;
 }
 
-static inline uint32_t node_child_at(const Protocol *protocol, uint32_t array, uint32_t index) {
+__attribute__((warn_unused_result)) static inline uint32_t node_child_at(const Protocol *protocol, uint32_t array, uint32_t index) {
     uint32_t cursor = protocol->data.first_child[array];
     for (uint32_t i = 0; cursor != 0 && i < index; i++) {
         cursor = protocol->data.next_sibling[cursor];
@@ -452,7 +455,7 @@ static inline uint32_t node_child_at(const Protocol *protocol, uint32_t array, u
     return cursor;
 }
 
-static inline ProtocolText record_key_text(const Protocol *protocol, uint32_t place) {
+__attribute__((warn_unused_result)) static inline ProtocolText record_key_text(const Protocol *protocol, uint32_t place) {
     RecordsSpan span = {0, 0};
     uint32_t kind = outbox_record_kind(&protocol->outbox, place);
     size_t offset = kind == records_kind_property ? offsetof(RecordsProperty, key_name) : offsetof(RecordsChildren, key_name);
@@ -462,24 +465,25 @@ static inline ProtocolText record_key_text(const Protocol *protocol, uint32_t pl
     return text;
 }
 
-static inline bool catalog_listed(const ProtocolCatalog *catalog, uint32_t first, uint32_t count, const ProtocolText *text) {
+__attribute__((warn_unused_result)) static inline bool catalog_listed(const ProtocolCatalog *catalog, uint32_t first, uint32_t count,
+                                                                      const ProtocolText *text) {
     return catalog_listed_at(catalog, first, count, text) != RECORDS_NONE;
 }
 
-static inline uint32_t segment_index(const Protocol *protocol, uint32_t segment, uint32_t *value) {
+__attribute__((warn_unused_result)) static inline uint32_t segment_index(const Protocol *protocol, uint32_t segment, uint32_t *value) {
     return segment_position(protocol, 0, segment, value);
 }
 
-static inline uint32_t container_kind_for(const Protocol *protocol, uint32_t segment) {
+__attribute__((warn_unused_result)) static inline uint32_t container_kind_for(const Protocol *protocol, uint32_t segment) {
     return segment_numeric(protocol, segment) ? node_array : node_object;
 }
 
-static inline OpMember op_member_last(const RecordsOp *ops, uint32_t object) {
+__attribute__((warn_unused_result)) static inline OpMember op_member_last(const RecordsOp *ops, uint32_t object) {
     OpMember member = {object, object, object};
     return op_member_previous(ops, &member);
 }
 
-static inline uint32_t component_catalog(const Protocol *protocol) {
+__attribute__((warn_unused_result)) static inline uint32_t component_catalog(const Protocol *protocol) {
     uint32_t slot = protocol->message.component.catalog_slot;
     return slot != RECORDS_NONE ? slot : default_catalog(protocol);
 }

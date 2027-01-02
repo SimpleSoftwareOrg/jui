@@ -28,6 +28,7 @@ c_library(
     deps = [
         "//core/frame:frame",
         "//packages/form:money",
+        "gate//rt:conv",
     ],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],

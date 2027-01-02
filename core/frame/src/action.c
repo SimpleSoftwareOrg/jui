@@ -2,6 +2,7 @@
 #include "context.h"
 #include "core/frame/acts.h"
 #include "core/frame/refuse.h"
+#include "rt/conv.h"
 
 static bool named_action(JuiEngine *engine, const JuiValue *value) {
     static const uint8_t name[] = "name";
@@ -63,7 +64,7 @@ bool jui_frame_send(JuiEngine *engine, uint32_t row, uint32_t length) {
 __attribute__((noinline)) void jui_frame_say(JuiEngine *engine, uint32_t row, uint32_t kind) {
     JuiNotice *notice = &engine->notices[engine->surface];
     if (notice->said != kind) {
-        notice->said = kind & UINT8_MAX;
+        notice->said = conv_low_u8(kind);
         notice->times = 0;
         notice->revision = 0;
         engine->frame.loss[jui_limit_action] = (JuiLoss){row, jui_outbox_bytes};

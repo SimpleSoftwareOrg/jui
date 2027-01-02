@@ -156,7 +156,7 @@ static void setup_field(uint32_t type, uint32_t flags) {
     send_record();
     set_binding("/v");
     data_text("/v", "");
-    jui_engine_register(&engine, &package);
+    (void)jui_engine_register(&engine, &package);
     jui_engine_frame(&engine);
     send_key(records_key_named_base + records_named_tab, 0);
     jui_engine_frame(&engine);

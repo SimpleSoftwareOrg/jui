@@ -8,8 +8,8 @@ enum {
 };
 
 void work_sparkline_constrain(SdkNode node, SdkSize max);
-SdkSize work_sparkline_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize work_sparkline_measure(SdkNode node, SdkSize max);
 void work_sparkline_paint(SdkNode node, SdkPoint point, SdkSize size);
-uint32_t work_sparkline_event(SdkNode node, uint32_t kind, uint32_t argument);
+__attribute__((warn_unused_result)) uint32_t work_sparkline_event(SdkNode node, uint32_t kind, uint32_t argument);
 
 #endif

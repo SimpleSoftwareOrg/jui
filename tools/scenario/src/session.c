@@ -55,8 +55,7 @@ void session_options(uint32_t options) {
 
 static void load_packages(void) {
     if (!late && packages_load(&engine) > 0) {
-        bool noted = jui_snapshot_note_packages(&engine, &replay);
-        (void)noted;
+        jui_snapshot_note_packages(&engine, &replay);
     }
 }
 
@@ -67,8 +66,7 @@ void session_packages(uint32_t bound, bool wanted) {
         return;
     }
     packages_bind(&engine, bound);
-    bool noted = jui_snapshot_note_packages(&engine, &replay);
-    (void)noted;
+    jui_snapshot_note_packages(&engine, &replay);
 }
 
 JuiApplyStatus session_apply(JuiBytes record) {

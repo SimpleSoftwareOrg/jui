@@ -118,53 +118,57 @@ typedef struct {
     bool unread;
 } JuiRouted;
 
-JuiExprStatus jui_eval_raw(JuiExpr *expr, const JuiExprInput *input, JuiValue *result);
-JuiExprStatus jui_eval_answer(JuiExpr *expr, const JuiData *data);
+__attribute__((warn_unused_result)) JuiExprStatus jui_eval_raw(JuiExpr *expr, const JuiExprInput *input, JuiValue *result);
+__attribute__((warn_unused_result)) JuiExprStatus jui_eval_answer(JuiExpr *expr, const JuiData *data);
 enum { jui_eval_no_regex = 0x40000000 };
 
 void jui_eval_regex_set(const JuiRegexPart *part);
-bool jui_eval_regex_here(void);
-bool jui_eval_regex_missed(void);
-bool jui_eval_boolean_raw(const JuiExpr *expr, const JuiData *data, const JuiValue *value);
-JuiBytes jui_eval_reason(void);
+__attribute__((warn_unused_result)) bool jui_eval_regex_here(void);
+__attribute__((warn_unused_result)) bool jui_eval_regex_missed(void);
+__attribute__((warn_unused_result)) bool jui_eval_boolean_raw(const JuiExpr *expr, const JuiData *data, const JuiValue *value);
+__attribute__((warn_unused_result)) JuiBytes jui_eval_reason(void);
 
-uint32_t jui_eval_function_bit_raw(const uint8_t *bytes, uint32_t length);
-JuiRouted jui_eval_route_raw(JuiExpr *expr, const JuiExprInput *input, const JuiRoute *route, JuiValue *result);
-uint32_t jui_eval_route_scope(JuiRouting *routing);
+__attribute__((warn_unused_result)) uint32_t jui_eval_function_bit_raw(const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) JuiRouted jui_eval_route_raw(JuiExpr *expr, const JuiExprInput *input, const JuiRoute *route,
+                                                                 JuiValue *result);
+__attribute__((warn_unused_result)) uint32_t jui_eval_route_scope(JuiRouting *routing);
 void jui_eval_route_release(JuiRouting *routing, uint32_t scope);
-bool jui_eval_route_open(JuiRouting *routing, uint32_t scope);
-uint32_t jui_eval_route_send(JuiRouting *routing, RecordsWriter *writer, uint32_t cause);
-bool jui_eval_route_settle(JuiRouting *routing, const RecordsFunctionResult *result);
+__attribute__((warn_unused_result)) bool jui_eval_route_open(JuiRouting *routing, uint32_t scope);
+__attribute__((warn_unused_result)) uint32_t jui_eval_route_send(JuiRouting *routing, RecordsWriter *writer, uint32_t cause);
+__attribute__((warn_unused_result)) bool jui_eval_route_settle(JuiRouting *routing, const RecordsFunctionResult *result);
 void jui_eval_route_cancel(JuiRouting *routing, uint32_t surface);
 void jui_eval_route_touch(JuiRouting *routing, uint32_t surface);
 void jui_eval_route_forget(JuiRouting *routing, uint32_t surface);
-bool jui_eval_route_error(JuiRouting *routing, JuiRouteError *error);
+__attribute__((warn_unused_result)) bool jui_eval_route_error(JuiRouting *routing, JuiRouteError *error);
 void jui_eval_route_reset(JuiRouting *routing);
-uint32_t jui_eval_route_open_state(const JuiRouting *routing);
-bool jui_eval_route_take_open(JuiRouting *routing, JuiBytes *url);
-bool jui_eval_route_valid(const JuiRouting *routing);
-bool jui_eval_names_has_raw(const JuiRouteNames *names, uint32_t slot, const uint8_t *bytes, uint32_t length);
+__attribute__((warn_unused_result)) uint32_t jui_eval_route_open_state(const JuiRouting *routing);
+__attribute__((warn_unused_result)) bool jui_eval_route_take_open(JuiRouting *routing, JuiBytes *url);
+__attribute__((warn_unused_result)) bool jui_eval_route_valid(const JuiRouting *routing);
+__attribute__((warn_unused_result)) bool jui_eval_names_has_raw(const JuiRouteNames *names, uint32_t slot, const uint8_t *bytes,
+                                                                uint32_t length);
 void jui_eval_names_add_raw(JuiRouteNames *names, uint32_t slot, const uint8_t *bytes, uint32_t length);
 void jui_eval_names_drop(JuiRouteNames *names, uint32_t slot);
-uint32_t jui_eval_rpc(JuiExpr *expr, const JuiData *data, const RecordsFunctionCall *call, RecordsWriter *writer);
+__attribute__((warn_unused_result)) uint32_t jui_eval_rpc(JuiExpr *expr, const JuiData *data, const RecordsFunctionCall *call,
+                                                          RecordsWriter *writer);
 
-static inline JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
+__attribute__((warn_unused_result)) static inline JuiExprStatus jui_eval(JuiExpr *expr, JuiExprInput input, JuiValue *result) {
     return jui_eval_raw(expr, &input, result);
 }
 
-static inline JuiRouted jui_eval_route(JuiExpr *expr, JuiExprInput input, const JuiRoute *route, JuiValue *result) {
+__attribute__((warn_unused_result)) static inline JuiRouted jui_eval_route(JuiExpr *expr, JuiExprInput input, const JuiRoute *route,
+                                                                           JuiValue *result) {
     return jui_eval_route_raw(expr, &input, route, result);
 }
 
-static inline bool jui_eval_boolean(const JuiExpr *expr, const JuiData *data, JuiValue value) {
+__attribute__((warn_unused_result)) static inline bool jui_eval_boolean(const JuiExpr *expr, const JuiData *data, JuiValue value) {
     return jui_eval_boolean_raw(expr, data, &value);
 }
 
-static inline uint32_t jui_eval_function_bit(JuiBytes name) {
+__attribute__((warn_unused_result)) static inline uint32_t jui_eval_function_bit(JuiBytes name) {
     return jui_eval_function_bit_raw(name.bytes, name.length);
 }
 
-static inline bool jui_eval_names_has(const JuiRouteNames *names, uint32_t slot, JuiBytes name) {
+__attribute__((warn_unused_result)) static inline bool jui_eval_names_has(const JuiRouteNames *names, uint32_t slot, JuiBytes name) {
     return jui_eval_names_has_raw(names, slot, name.bytes, name.length);
 }
 

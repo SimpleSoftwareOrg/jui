@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "conformance/tests/runner/nodes.h"
+#include "rt/conv.h"
 
 enum { decimal_base = 10, row_digits_cap = 6, role_count = 26, checked_flag = 2 };
 
@@ -74,7 +75,7 @@ uint32_t runner_match_row(const ConformanceComponent *expected) {
     if (found == 0) {
         return runner_fail("missing component ", expected->ident);
     }
-    uint32_t wanted = vtree_parse(tree_of(), (const uint8_t *)expected->properties, strlen(expected->properties) & UINT32_MAX);
+    uint32_t wanted = vtree_parse(tree_of(), (const uint8_t *)expected->properties, conv_at_most_u32(strlen(expected->properties)));
     uint32_t outcome = wanted == 0 ? runner_fail("cannot read the expected properties of ", expected->ident) : outcome_pass;
     for (uint32_t member = tree_of()->first[wanted]; outcome == outcome_pass && member != 0; member = tree_of()->next[member]) {
         outcome = row_holds(found - 1, member) ? outcome_pass : runner_fail("property mismatch on row ", expected->ident);
@@ -120,7 +121,7 @@ uint32_t runner_match_core_text(VText ident, uint32_t wanted) {
     if (entry && member == 0) {
         return outcome_pass;
     }
-    runner_fail(entry ? "accessibility tree mismatch on component " : "no accessibility entry for component ", "");
+    (void)runner_fail(entry ? "accessibility tree mismatch on component " : "no accessibility entry for component ", "");
     runner_say_text(ident);
     runner_say(entry ? ": " : "");
     runner_say_text(entry ? vtree_key(tree_of(), member) : vtree_cstring(""));

@@ -23,6 +23,7 @@ c_library(
     ],
     deps = [
         "//core/host:host",
+        "gate//rt:conv",
     ],
     small_wasm = True,
     visibility = ["PUBLIC"],

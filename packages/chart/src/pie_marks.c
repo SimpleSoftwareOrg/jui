@@ -75,7 +75,7 @@ uint32_t chart_pie_at(const ChartPie *pie, SdkPoint point) {
 
 static void gap(const ChartPie *pie, uint32_t turn) {
     uint32_t first = sdk_path_point(chart_pie_spoke(pie, turn, pie->inner));
-    sdk_path_point(chart_pie_spoke(pie, turn, pie->radius * chart_quarter));
+    (void)sdk_path_point(chart_pie_spoke(pie, turn, pie->radius * chart_quarter));
     sdk_stroke(first, chart_halves, sdk_token(sdk_token_color_background), gap_pen);
 }
 

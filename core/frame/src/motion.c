@@ -4,6 +4,7 @@
 #include "core/frame/window.h"
 #include "core/host/host.h"
 #include "core/scroll/scroll.h"
+#include "rt/conv.h"
 #include "theme/theme_axes.h"
 
 #include <string.h>
@@ -66,7 +67,7 @@ static void turn(JuiDraw *way, uint32_t style, uint32_t now) {
 static void move(JuiEngine *engine, JuiDraw *way) {
     JuiFrame *frame = &engine->frame;
     JuiDraw *draw = &frame->draws[frame->draw_count - 1];
-    uint32_t now = engine->clock & UINT32_MAX;
+    uint32_t now = conv_low_u32(engine->clock);
     if (frame->draw_count > frame->ways.drawn || !same_box(frame, way, draw) || stands_at_once(way->style, draw->style)) {
         return;
     }
@@ -86,7 +87,7 @@ static uint32_t ease_out_circ(uint32_t elapsed, uint32_t duration) {
         return jui_motion_full;
     }
     uint32_t left = circ_unit - elapsed * circ_unit / duration;
-    uint32_t root = jui_square_root((uint64_t)(circ_unit * circ_unit - left * left)) & UINT32_MAX;
+    uint32_t root = conv_low_u32(jui_square_root((uint64_t)(circ_unit * circ_unit - left * left)));
     return root * jui_motion_full / circ_unit;
 }
 
@@ -99,7 +100,7 @@ static uint32_t ease_out(uint32_t elapsed, uint32_t duration) {
 }
 
 void jui_effect_start(JuiEngine *engine, JuiPlace place, uint32_t point, bool held) {
-    uint32_t now = engine->clock & UINT32_MAX;
+    uint32_t now = conv_low_u32(engine->clock);
     bool moves = jui_host_token(sdk_token_motion_duration) != 0;
     uint8_t flags = (moves ? jui_effect_live | (held ? jui_effect_held : jui_effect_counted) : 0) & UINT8_MAX;
     engine->effect = (JuiPressEffect){place, point, now, held ? 0 : now, flags};
@@ -108,7 +109,7 @@ void jui_effect_start(JuiEngine *engine, JuiPlace place, uint32_t point, bool he
 void jui_effect_end(JuiEngine *engine, bool counted) {
     JuiPressEffect *effect = &engine->effect;
     if ((effect->flags & jui_effect_held) != 0) {
-        effect->lifted = engine->clock & UINT32_MAX;
+        effect->lifted = conv_low_u32(engine->clock);
         effect->flags = (jui_effect_live | (counted ? jui_effect_counted : 0)) & UINT8_MAX;
     }
 }
@@ -171,7 +172,7 @@ static void effect_draw(JuiEngine *engine, uint32_t index, uint32_t box) {
     if (!effect_matches(engine, &engine->frame.draws[index], box)) {
         return;
     }
-    uint32_t now = engine->clock & UINT32_MAX;
+    uint32_t now = conv_low_u32(engine->clock);
     if (jui_host_theme_id() == JUI_THEME_ID_MATERIAL) {
         effect_ripple(engine, index, now);
     } else {

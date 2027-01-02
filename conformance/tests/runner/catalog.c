@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "conformance/tests/runner/internal.h"
+#include "rt/conv.h"
 
 enum { caller_bits = catalog_function_renderer | catalog_function_agent };
 
@@ -138,8 +139,8 @@ static bool same_json(const char *actual, const char *wanted) {
         return actual == wanted;
     }
     VTree *tree = &runner.model.tree;
-    uint32_t left = vtree_parse(tree, (const uint8_t *)actual, strlen(actual) & UINT32_MAX);
-    uint32_t right = vtree_parse(tree, (const uint8_t *)wanted, strlen(wanted) & UINT32_MAX);
+    uint32_t left = vtree_parse(tree, (const uint8_t *)actual, conv_at_most_u32(strlen(actual)));
+    uint32_t right = vtree_parse(tree, (const uint8_t *)wanted, conv_at_most_u32(strlen(wanted)));
     bool same = left != 0 && right != 0 && vtree_equal(tree, left, right);
     vtree_release(tree, left);
     vtree_release(tree, right);

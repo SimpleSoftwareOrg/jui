@@ -2,6 +2,7 @@
 
 #include "catalog.h"
 #include "packages/shared/shared.h"
+#include "rt/conv.h"
 
 static const uint32_t fnv_basis = 2166136261u;
 static const uint32_t fnv_prime = 16777619u;
@@ -59,7 +60,7 @@ static bool row_valid(SdkNode node, uint32_t raw) {
 
 void palette_iter_start(SdkNode node, PaletteIter *iter) {
     uint32_t count = sdk_list_count(node, work_palette_rows);
-    *iter = (PaletteIter){0, palette_less(count, palette_max_rows) & UINT16_MAX, 0, 0, {0, 0}, false};
+    *iter = (PaletteIter){0, conv_at_most_u16(palette_less(count, palette_max_rows)), 0, 0, {0, 0}, false};
 }
 
 static bool next_valid(SdkNode node, PaletteIter *iter) {

@@ -81,7 +81,7 @@ static bool put_bound(SdkNode node, uint32_t slot, uint32_t shape, const char *b
         basic_put_text(before);
     }
     for (uint32_t i = 0; i < length; i++) {
-        sdk_scratch_put(shown(bound[i]));
+        (void)sdk_scratch_put(shown(bound[i]));
     }
     return length > 0;
 }
@@ -127,7 +127,7 @@ static bool spaced_moment(uint8_t *bytes, uint32_t length) {
 static void put_written(SdkNode node, const uint8_t *written, uint32_t length) {
     sdk_scratch_clear();
     for (uint32_t i = 0; i < length; i++) {
-        sdk_scratch_put(written[i]);
+        (void)sdk_scratch_put(written[i]);
     }
     sdk_write_text(node, jui_basic_date_value, sdk_ref_scratch);
 }
@@ -160,7 +160,7 @@ bool basic_date_note(SdkNode node, uint32_t fault) {
     }
     if (fault == basic_date_fine) {
         for (uint32_t i = 0; i < basic_date_lengths[shape]; i++) {
-            sdk_scratch_put(shown((uint8_t)basic_date_formats[basic_date_format_at[shape] + i]));
+            (void)sdk_scratch_put(shown((uint8_t)basic_date_formats[basic_date_format_at[shape] + i]));
         }
     } else if (fault == basic_date_outside) {
         put_range(node, shape);
@@ -181,7 +181,7 @@ bool basic_date_worded(SdkNode node) {
     sdk_scratch_clear();
     uint32_t count = 0;
     for (uint32_t byte = sdk_text_byte(node, jui_basic_date_value, 0); byte != sdk_byte_end; byte = sdk_text_byte(node, jui_basic_date_value, count)) {
-        sdk_scratch_put(shown(byte));
+        (void)sdk_scratch_put(shown(byte));
         count++;
     }
     return count > 0;

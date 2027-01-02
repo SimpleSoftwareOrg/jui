@@ -3,6 +3,6 @@
 
 #include "core/data/data.h"
 
-JuiBytes number_read(JuiBytes text, bool *money);
+__attribute__((warn_unused_result)) JuiBytes number_read(JuiBytes text, bool *money);
 
 #endif

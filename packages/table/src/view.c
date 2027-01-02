@@ -1,4 +1,5 @@
 #include "parts.h"
+#include "rt/conv.h"
 
 enum {
     key_cap = 24,
@@ -308,7 +309,7 @@ void table_view_filter(TableView *slot, SdkNode grid, uint32_t total) {
     (void)table_name_columns(grid, table_data_grid_filter);
     slot->count = walk.kept <= clause_cap ? total : 0;
     for (uint32_t row = 0; row < total; row++) {
-        order[row] = row & UINT8_MAX;
+        order[row] = conv_low_u8(row);
     }
     walk_clauses(grid, table_data_grid_filter);
     while (slot->count > 0 && next_clause()) {

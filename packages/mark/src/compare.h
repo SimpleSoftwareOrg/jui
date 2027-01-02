@@ -8,8 +8,8 @@ enum {
 };
 
 void mark_compare_constrain(SdkNode node, SdkSize max);
-SdkSize mark_compare_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize mark_compare_measure(SdkNode node, SdkSize max);
 void mark_compare_paint(SdkNode node, SdkPoint point, SdkSize size);
-uint32_t mark_compare_event(SdkNode node, uint32_t kind, uint32_t argument);
+__attribute__((warn_unused_result)) uint32_t mark_compare_event(SdkNode node, uint32_t kind, uint32_t argument);
 
 #endif

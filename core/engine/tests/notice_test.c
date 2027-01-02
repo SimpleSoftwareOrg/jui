@@ -56,7 +56,7 @@ static SdkSize filler_measure(SdkNode node, SdkSize max) {
 static void put_line(SdkNode node, SdkPoint point, uint32_t index) {
     sdk_scratch_clear();
     for (uint32_t i = 0; i < line_bytes; i++) {
-        sdk_scratch_put(i == 0 ? 'A' + index % letters : 'a');
+        (void)sdk_scratch_put(i == 0 ? 'A' + index % letters : 'a');
     }
     sdk_text_draw(node, sdk_ref_scratch, point, sdk_style_body | sdk_text_one_line);
 }
@@ -67,7 +67,7 @@ static void put_one(SdkNode node, SdkPoint point, SdkSize size, uint32_t index) 
         sdk_rect(point, size, sdk_box_card);
     }
     if (every || filled == fill_points) {
-        sdk_path_point(point);
+        (void)sdk_path_point(point);
     }
     if (every || filled == fill_controls) {
         sdk_focus(node, point, size);
@@ -109,7 +109,7 @@ static void start(void) {
     jui_engine_init(&engine);
     kit_viewport(&engine, width, height);
     kit_catalog(&engine, filler_catalog, "https://example.org/filler.json", filler_hash);
-    jui_engine_register(&engine, &package);
+    (void)jui_engine_register(&engine, &package);
     page();
 }
 

@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "conformance/tests/runner/route.h"
+#include "rt/conv.h"
 
 enum { outbound_words = 4096, word_cap = 64, probe_digits_cap = 8, decimal_base = 10 };
 
@@ -198,9 +199,9 @@ static void push_bytes(const uint8_t *bytes, uint32_t length) {
 }
 
 void route_feed(const char *message) {
-    push_bytes((const uint8_t *)message, strlen(message) & UINT32_MAX);
+    push_bytes((const uint8_t *)message, conv_at_most_u32(strlen(message)));
     push_bytes(newline, 1);
-    protocol_feed(&runner.protocol, newline, 0);
+    (void)protocol_feed(&runner.protocol, newline, 0);
     drain();
 }
 

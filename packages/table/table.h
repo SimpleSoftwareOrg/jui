@@ -65,23 +65,23 @@ typedef struct {
 } TableTextSort;
 
 extern const SdkPackage table_descriptor;
-const SdkPackage *table_package(void);
-uint32_t table_format_fixed(int64_t value, uint32_t precision, uint8_t *out, uint32_t capacity);
-uint32_t table_format_elapsed(uint32_t elapsed, uint8_t *out, uint32_t capacity);
-bool table_csv_special(uint32_t byte);
+__attribute__((warn_unused_result)) const SdkPackage *table_package(void);
+__attribute__((warn_unused_result)) uint32_t table_format_fixed(int64_t value, uint32_t precision, uint8_t *out, uint32_t capacity);
+__attribute__((warn_unused_result)) uint32_t table_format_elapsed(uint32_t elapsed, uint8_t *out, uint32_t capacity);
+__attribute__((warn_unused_result)) bool table_csv_special(uint32_t byte);
 void table_sort(const int64_t *keys, uint16_t *order, uint32_t count, bool descending);
 void table_sort_order(int64_t *keys, uint8_t *order, uint32_t count, bool descending);
 void table_sort_texts(int64_t *keys, uint8_t *order, uint32_t count, const TableTextSort *sort);
-bool table_number_passes(int64_t value, uint32_t operation, int64_t bound);
-bool table_sort_clause(TableBytes text, uint32_t start, TableClause *clause);
-bool table_filter_clause(TableBytes text, uint32_t start, TableClause *clause);
-uint32_t table_clause_end(const TableClause *clause);
-uint32_t table_sort_state(TableBytes text, TableBytes field);
-bool table_sort_edit(TableBytes old, TableSortEdit edit, TableText *out);
-bool table_text_passes(TableBytes value, uint32_t operation, TableBytes bound);
-int32_t table_text_compare(TableBytes first, TableBytes second);
-bool table_parse_fixed(TableBytes text, uint32_t precision, int64_t *value);
-int64_t table_text_key(TableBytes text);
-int64_t table_digits_key(TableBytes text);
+__attribute__((warn_unused_result)) bool table_number_passes(int64_t value, uint32_t operation, int64_t bound);
+__attribute__((warn_unused_result)) bool table_sort_clause(TableBytes text, uint32_t start, TableClause *clause);
+__attribute__((warn_unused_result)) bool table_filter_clause(TableBytes text, uint32_t start, TableClause *clause);
+__attribute__((warn_unused_result)) uint32_t table_clause_end(const TableClause *clause);
+__attribute__((warn_unused_result)) uint32_t table_sort_state(TableBytes text, TableBytes field);
+__attribute__((warn_unused_result)) bool table_sort_edit(TableBytes old, TableSortEdit edit, TableText *out);
+__attribute__((warn_unused_result)) bool table_text_passes(TableBytes value, uint32_t operation, TableBytes bound);
+__attribute__((warn_unused_result)) int32_t table_text_compare(TableBytes first, TableBytes second);
+__attribute__((warn_unused_result)) bool table_parse_fixed(TableBytes text, uint32_t precision, int64_t *value);
+__attribute__((warn_unused_result)) int64_t table_text_key(TableBytes text);
+__attribute__((warn_unused_result)) int64_t table_digits_key(TableBytes text);
 
 #endif

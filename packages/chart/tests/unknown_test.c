@@ -22,7 +22,7 @@ static const int32_t third[places] = {0, 0, 1, 0, 0};
 static const int32_t all[places] = {1, 1, 1, 1, 1};
 
 static void start(uint32_t kind, uint32_t labels) {
-    jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
+    (void)jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
     chart_screen(&engine, kind);
     chart_words(&engine, "/days", days, places);
     kit_slot_bound(&engine, slot_chart, labels, "/days");

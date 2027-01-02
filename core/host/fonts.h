@@ -23,8 +23,8 @@ enum {
 };
 
 void jui_fonts_reset(struct text_atlas *atlas);
-bool jui_fonts_add(uint32_t file, const uint8_t *bytes, uint32_t size);
-bool jui_fonts_present(uint32_t file);
-struct paint_fonts jui_fonts_current(void);
+__attribute__((warn_unused_result)) bool jui_fonts_add(uint32_t file, const uint8_t *bytes, uint32_t size);
+__attribute__((warn_unused_result)) bool jui_fonts_present(uint32_t file);
+__attribute__((warn_unused_result)) struct paint_fonts jui_fonts_current(void);
 
 #endif

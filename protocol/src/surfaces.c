@@ -3,6 +3,7 @@
 
 #include "protocol/src/held.h"
 #include "protocol/src/internal.h"
+#include "rt/conv.h"
 
 uint32_t surface_find(const Protocol *protocol, const ProtocolName *name) {
     const ProtocolSurfaces *surfaces = &protocol->surfaces;
@@ -18,7 +19,7 @@ uint32_t surface_find(const Protocol *protocol, const ProtocolName *name) {
 __attribute__((noinline, minsize)) static uint32_t surface_that(const Protocol *protocol, uint32_t first, bool active) {
     const bool *slots = protocol->surfaces.active;
     const bool *found = memchr(slots + first, active, records_cap_surface - first);
-    return found != NULL ? (size_t)(found - slots) & UINT32_MAX : RECORDS_NONE;
+    return found != NULL ? conv_at_most_u32((size_t)(found - slots)) : RECORDS_NONE;
 }
 
 uint32_t surface_vacant(const Protocol *protocol) {

@@ -1,4 +1,5 @@
 #include "layout.h"
+#include "rt/conv.h"
 
 static void join(DockNode *split, const DockNode *node) {
     bool row = split->kind == dock_row;
@@ -46,7 +47,7 @@ static void stack(DockLayout *layout, uint32_t tab) {
         DockPanel *panel = &layout->panels[i];
         panel->group = 0;
         group->parts += panel->tab != dock_nothing ? 1 : 0;
-        group->open = panel->tab == open ? i & dock_byte_mask : group->open;
+        group->open = panel->tab == open ? conv_low_u8(i) : group->open;
     }
     layout->node_count = 1;
     layout->stacked = true;

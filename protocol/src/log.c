@@ -33,7 +33,7 @@ static uint32_t log_lines(Protocol *protocol, const JsonEvent *event) {
     }
     protocol->message.log_record = protocol->outbox.record;
     protocol->message.log_lines = true;
-    frame_push(protocol, context_log, true);
+    (void)frame_push(protocol, context_log, true);
     return 0;
 }
 

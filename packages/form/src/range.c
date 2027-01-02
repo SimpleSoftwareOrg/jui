@@ -81,19 +81,19 @@ static bool put_saved(SdkNode node) {
     return true;
 }
 
-static bool put_range(SdkNode node) {
+static void put_range(SdkNode node) {
     uint32_t chosen = pending(node);
-    if (chosen == 0) {
-        return put_saved(node);
+    if (chosen != 0) {
+        form_scratch_date(chosen);
+        form_put_bytes(range_separator, range_separator_bytes);
+    } else if (!put_saved(node)) {
+        sdk_scratch_clear();
     }
-    form_scratch_date(chosen);
-    form_put_bytes(range_separator, range_separator_bytes);
-    return true;
 }
 
 static bool two_lines(SdkNode node, uint32_t width) {
     if (!put_saved(node)) {
-        (void)put_range(node);
+        put_range(node);
     }
     uint32_t taken = sdk_token(sdk_token_control_padding) * form_halves + sdk_token(sdk_token_icon_size) + sdk_token(sdk_token_gap);
     return sdk_width(sdk_text_size(node, sdk_ref_scratch, sdk_style_body, sdk_pack_mask)) + taken > width;
@@ -146,7 +146,7 @@ static void draw_range(SdkNode node, SdkPoint inside, uint32_t width) {
     uint32_t inner = width > edges ? width - edges : 0;
     uint32_t style = sdk_style_body | sdk_text_one_line | inner << sdk_text_width_shift;
     if (!two_lines(node, width)) {
-        (void)put_range(node);
+        put_range(node);
         draw_line(node, inside, style);
         return;
     }
@@ -187,7 +187,7 @@ static void paint_field(SdkNode node, SdkPoint point, SdkSize size) {
 
 static void announce_closed(SdkNode node) {
     sdk_a11y(node, sdk_role_button, form_date_range_picker_label);
-    (void)put_range(node);
+    put_range(node);
     sdk_a11y_state(node, sdk_a11y_has_expanded, sdk_ref_scratch);
 }
 

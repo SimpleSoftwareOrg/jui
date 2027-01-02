@@ -181,7 +181,7 @@ bool jui_draw_batch(JuiDrawing *drawing, const JuiEngine *engine, uint32_t batch
 bool jui_draw_settle(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity) {
     bool drawn = jui_draw_frame(drawing, engine, storage, capacity);
     for (uint32_t round = 0; round < jui_draw_glyph_rounds && drawn && drawing->missing != 0 && drawing->atlas != NULL; round++) {
-        text_atlas_step(drawing->atlas, jui_draw_glyphs_per_round);
+        (void)text_atlas_step(drawing->atlas, jui_draw_glyphs_per_round);
         text_atlas_next_frame(drawing->atlas);
         drawn = jui_draw_frame(drawing, engine, storage, capacity);
     }

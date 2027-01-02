@@ -2,6 +2,7 @@
 
 #include "catalog.h"
 #include "packages/shared/shared.h"
+#include "rt/conv.h"
 
 static uint32_t row_height(void) {
     return palette_more(sdk_token(sdk_token_control_height), sdk_token(sdk_token_line_height_body));
@@ -34,12 +35,12 @@ static PaletteLayout compute_layout(SdkNode node, SdkSize view) {
     uint32_t max_h = narrow ? view_h : view_h * palette_height_num / palette_height_den;
     uint32_t left = narrow ? 0 : (view_w - width) / palette_halves;
     uint32_t top = narrow ? 0 : view_h / palette_top_divisor;
-    uint32_t row_h = row_height();
-    uint32_t head_h = sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_gap);
-    uint32_t div_h = sdk_token(sdk_token_divider_thickness);
+    uint16_t row_h = conv_at_most_u16(row_height());
+    uint16_t head_h = conv_at_most_u16(sdk_token(sdk_token_line_height_caption) + sdk_token(sdk_token_gap));
+    uint16_t div_h = conv_at_most_u16(sdk_token(sdk_token_divider_thickness));
     SdkSize size = sdk_size(width, 0);
-    PaletteLayout layout = {sdk_point(left, top), size, row_h & UINT16_MAX, div_h & UINT16_MAX, row_h & UINT16_MAX, head_h & UINT16_MAX, 0, narrow};
-    layout.body_h = body_of(node, &layout, max_h) & UINT16_MAX;
+    PaletteLayout layout = {sdk_point(left, top), size, row_h, div_h, row_h, head_h, 0, narrow};
+    layout.body_h = conv_at_most_u16(body_of(node, &layout, max_h));
     layout.size = sdk_size(width, layout.field_h + (layout.body_h > 0 ? layout.div_h + layout.body_h : 0));
     return layout;
 }

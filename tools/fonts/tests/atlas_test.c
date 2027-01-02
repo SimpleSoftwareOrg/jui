@@ -41,8 +41,8 @@ static uint32_t drain_gpu(void) {
 
 static void request_all(void) {
     for (uint32_t index = 0; index < letters; index++) {
-        text_atlas_lookup(&cpu_atlas, 0, font_glyph(&face, codepoints[index]));
-        text_atlas_lookup(&gpu_atlas, 0, font_glyph(&face, codepoints[index]));
+        (void)text_atlas_lookup(&cpu_atlas, 0, font_glyph(&face, codepoints[index]));
+        (void)text_atlas_lookup(&gpu_atlas, 0, font_glyph(&face, codepoints[index]));
     }
 }
 

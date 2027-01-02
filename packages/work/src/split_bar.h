@@ -8,10 +8,10 @@ enum {
     work_split_part_writes = 0
 };
 
-SdkSize work_split_bar_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize work_split_bar_measure(SdkNode node, SdkSize max);
 void work_split_bar_paint(SdkNode node, SdkPoint point, SdkSize size);
 
-SdkSize work_split_part_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize work_split_part_measure(SdkNode node, SdkSize max);
 void work_split_part_paint(SdkNode node, SdkPoint point, SdkSize size);
 
 #endif

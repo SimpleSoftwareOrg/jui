@@ -51,6 +51,6 @@ extern const uint32_t breaks_ranges[];
 extern const uint32_t breaks_range_count;
 extern const uint64_t breaks_pairs[breaks_line_count];
 
-uint32_t breaks_range_of(uint32_t codepoint);
+__attribute__((warn_unused_result)) uint32_t breaks_range_of(uint32_t codepoint);
 
 #endif

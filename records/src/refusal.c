@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "records/refusal.h"
+#include "rt/conv.h"
 
 enum {
     refusal_surface_offset = 16,
@@ -47,7 +48,7 @@ static const char *refusal_name(uint32_t kind) {
 }
 
 static uint32_t refusal_text(const char *name, char *text) {
-    uint32_t length = strlen(name) & UINT32_MAX;
+    uint32_t length = conv_at_most_u32(strlen(name));
     uint32_t middle = length < refusal_name_cap ? length : refusal_name_cap;
     memcpy(text, refusal_head, refusal_head_bytes);
     memcpy(text + refusal_head_bytes, name, middle);

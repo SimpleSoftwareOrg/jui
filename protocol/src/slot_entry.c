@@ -1,5 +1,6 @@
 #include "protocol/src/held.h"
 #include "protocol/src/slots.h"
+#include "rt/conv.h"
 
 void slot_insert(Protocol *protocol, uint32_t slot) {
     ProtocolText text = slot_text(protocol, slot);
@@ -10,7 +11,7 @@ void slot_insert(Protocol *protocol, uint32_t slot) {
     if (protocol->slots.index[position] == index_tombstone) {
         protocol->slots.tombstones--;
     }
-    protocol->slots.index[position] = (slot + 1) & UINT16_MAX;
+    protocol->slots.index[position] = conv_low_u16(slot + 1);
 }
 
 void slot_give(Protocol *protocol, uint32_t slot) {

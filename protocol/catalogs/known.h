@@ -8,6 +8,6 @@
 extern const ProtocolCatalog *const protocol_catalog_known[];
 extern const uint32_t protocol_catalog_known_count;
 
-const ProtocolCatalog *protocol_catalog_find(const char *catalog_id);
+__attribute__((warn_unused_result)) const ProtocolCatalog *protocol_catalog_find(const char *catalog_id);
 
 #endif

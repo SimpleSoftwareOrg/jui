@@ -78,7 +78,7 @@ static uint32_t result_records(uint32_t code, uint32_t value_length) {
         result->value = records_writer_tail(&writer, program, value_length);
         result->message = records_writer_tail(&writer, "no", 2);
     }
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     return writer.used;
 }
 

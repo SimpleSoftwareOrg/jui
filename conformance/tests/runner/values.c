@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "conformance/tests/runner/internal.h"
+#include "rt/conv.h"
 
 enum { join_bytes = 16384, pending_cap = 512, strip_cap = 256, case_bit = 0x20 };
 
@@ -237,7 +238,7 @@ uint32_t runner_refused_values(const ConformanceStep *step) {
     for (uint32_t i = 0; outcome == outcome_pass && i < step->value_count; i++) {
         const ConformanceValue *value = &step->values[i];
         uint32_t surface = model_surface(&runner.model, vtree_cstring(value->surface));
-        uint32_t call = vtree_parse(tree_of(), (const uint8_t *)value->call, strlen(value->call) & UINT32_MAX);
+        uint32_t call = vtree_parse(tree_of(), (const uint8_t *)value->call, conv_at_most_u32(strlen(value->call)));
         outcome = call == 0 ? runner_fail("cannot read the call of ", value->component) : judge_expression(value, surface, call);
     }
     return outcome;

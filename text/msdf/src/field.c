@@ -1,4 +1,5 @@
 #include "internal.h"
+#include "rt/conv.h"
 
 enum { line_kinds = 2, byte_mask = 255 };
 
@@ -160,7 +161,7 @@ static uint8_t quantised(float value) {
         return 0;
     }
     float bounded = value > 1.0f ? 1.0f : value;
-    return msdf_whole((double)(bounded * byte_scale + field_half)) & byte_mask;
+    return conv_low_u8((uint32_t)msdf_whole((double)(bounded * byte_scale + field_half)));
 }
 
 static void write_pixels(const struct msdf_tile *tile, uint8_t *pixels, int32_t stride) {

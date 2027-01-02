@@ -23,7 +23,7 @@ static void reset_all(void) {
     jui_eval_route_reset(&routing);
     route.routing = &routing;
     jui_data_init(&data);
-    jui_data_open(&data, 0);
+    (void)jui_data_open(&data, 0);
     route.scope = 0;
     route.activated = false;
     route.listener = true;
@@ -33,7 +33,7 @@ static void reset_all(void) {
 static void put_text(const char *path, const char *text) {
     JuiScalar scalar = {jui_kind_string, false, {0, 0}, {(const uint8_t *)text, (uint32_t)strlen(text)}};
     JuiBytes where = {(const uint8_t *)path, (uint32_t)strlen(path)};
-    jui_data_put(&data, 0, where, &scalar);
+    (void)jui_data_put(&data, 0, where, &scalar);
 }
 
 static void ask(const char *function, const char *key, const char *value) {
@@ -100,8 +100,8 @@ static void settle_text(const RecordsAgentCall *call, uint32_t code, const char 
     result->call_id = records_writer_tail(&writer_in, records_span_bytes(&call->header, call->call_id), call->call_id.length);
     result->value = records_writer_tail(&writer_in, bytes, code == 0 ? length : 0);
     result->message = records_writer_tail(&writer_in, value, code == 0 ? 0 : (uint32_t)strlen(value));
-    records_writer_finish(&writer_in);
-    jui_eval_route_settle(route.routing, (const RecordsFunctionResult *)inbox);
+    (void)records_writer_finish(&writer_in);
+    (void)jui_eval_route_settle(route.routing, (const RecordsFunctionResult *)inbox);
 }
 
 static int text_is(JuiValue value, const char *expected) {
@@ -257,7 +257,7 @@ static void renderer_calls_are_answered(ctest_t *test) {
     call->surface = 0;
     call->call_id = records_writer_tail(&writer_in, "c1", 2);
     call->program = records_writer_tail(&writer_in, program, program_length);
-    records_writer_finish(&writer_in);
+    (void)records_writer_finish(&writer_in);
     records_writer_open(&sender, (uint8_t *)outbox, sizeof outbox, 1);
     CHECK_EQ_U64(test, jui_eval_rpc(&expr, &data, (const RecordsFunctionCall *)inbox, &sender), 1);
     const RecordsFunctionResult *result = (const RecordsFunctionResult *)outbox;
@@ -270,7 +270,7 @@ static void renderer_calls_are_answered(ctest_t *test) {
     call->surface = RECORDS_NONE;
     call->call_id = records_writer_tail(&writer_in, "c2", 2);
     call->program = records_writer_tail(&writer_in, program, program_length);
-    records_writer_finish(&writer_in);
+    (void)records_writer_finish(&writer_in);
     records_writer_open(&sender, (uint8_t *)outbox, sizeof outbox, 1);
     CHECK_EQ_U64(test, jui_eval_rpc(&expr, &data, (const RecordsFunctionCall *)inbox, &sender), 1);
     CHECK_EQ_U64(test, result->code, records_code_invalid_function_call);

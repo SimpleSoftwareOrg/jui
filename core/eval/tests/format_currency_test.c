@@ -81,7 +81,7 @@ static int check_case(const CurrencyCase *row, const char *call_name) {
 
 static void currency_uses_minor_digits(ctest_t *test) {
     jui_data_init(&data);
-    jui_data_open(&data, 0);
+    (void)jui_data_open(&data, 0);
     for (size_t i = 0; i < sizeof currency_cases / sizeof currency_cases[0]; i++) {
         CHECK(test, check_case(&currency_cases[i], "formatCurrency"));
     }
@@ -89,7 +89,7 @@ static void currency_uses_minor_digits(ctest_t *test) {
 
 static void minor_units_still_move_point(ctest_t *test) {
     jui_data_init(&data);
-    jui_data_open(&data, 0);
+    (void)jui_data_open(&data, 0);
     const CurrencyCase eur = {25047, "EUR", -1, -1, "\xe2\x82\xac" "250.47"};
     const CurrencyCase jpy = {1500, "JPY", -1, -1, "\xc2\xa5" "1,500"};
     const CurrencyCase kwd = {1234, "KWD", -1, -1, "KWD\xc2\xa0" "1.234"};

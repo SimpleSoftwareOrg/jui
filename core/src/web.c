@@ -62,12 +62,12 @@ static bool inside(const JuiWindow *window, uint32_t start, uint32_t size) {
     return jui_frame_range_inside((JuiRange){window->start, window->end}, start, size);
 }
 
-bool core_tell(uint32_t moment, JuiBytes bytes) {
-    return core_listener.hear(&engine, moment, bytes);
+void core_tell(uint32_t moment, JuiBytes bytes) {
+    core_listener.hear(&engine, moment, bytes);
 }
 
-static bool tell(uint32_t moment) {
-    return core_tell(moment, (JuiBytes){0, 0});
+static void tell(uint32_t moment) {
+    core_tell(moment, (JuiBytes){0, 0});
 }
 
 void core_redraw(void) {
@@ -78,12 +78,11 @@ void jui_web_redraw(void) {
     core_redraw();
 }
 
-bool core_open_atlas(void) {
+void core_open_atlas(void) {
     fill_rounds = 0;
-    bool reset = core_atlas_reset();
+    core_atlas_reset();
     jui_draw_open(&drawing, core_atlas());
     changed = true;
-    return reset;
 }
 
 void jui_web_device_lost(uint32_t time_ms) {
@@ -101,12 +100,12 @@ void jui_web_device_returned(void) {
 void jui_web_start(void) {
     jui_engine_init(&engine);
     jui_a11y_reset(&mirror);
-    (void)tell(core_started);
+    tell(core_started);
     accepted = 0;
     look_again = false;
     shown_known = false;
     cursor_told = jui_cursor_default;
-    (void)core_open_atlas();
+    core_open_atlas();
     core_fonts_clear();
     core_edit_reset();
     core_blank_reset();
@@ -430,7 +429,7 @@ static bool register_regex(const JuiWindow *window, uint32_t descriptor) {
     }
     jui_eval_regex_set(part);
     changed = true;
-    (void)tell(core_package_added);
+    tell(core_package_added);
     return true;
 }
 
@@ -445,7 +444,7 @@ static uint32_t register_package(const JuiWindow *window, uint32_t descriptor) {
     if (status == jui_package_ok) {
         jui_frame_package_window(&engine, package, window->start, window->end);
         changed = true;
-        (void)tell(core_package_added);
+        tell(core_package_added);
     }
     return status;
 }

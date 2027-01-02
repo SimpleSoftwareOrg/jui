@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "conformance/tests/runner/internal.h"
+#include "rt/conv.h"
 
 enum { category_count = 7, category_codes_cap = 9 };
 
@@ -116,7 +117,7 @@ uint32_t runner_match_data_error(const ConformanceError *expected, const char *p
 
 bool runner_values_match(uint32_t actual, const char *expected) {
     VTree *tree = &runner.model.tree;
-    uint32_t wanted = vtree_parse(tree, (const uint8_t *)expected, strlen(expected) & UINT32_MAX);
+    uint32_t wanted = vtree_parse(tree, (const uint8_t *)expected, conv_at_most_u32(strlen(expected)));
     bool same = wanted != 0 && vtree_equal(tree, actual, wanted);
     vtree_release(tree, wanted);
     return same;
@@ -138,12 +139,12 @@ static bool property_matches(uint32_t surface, uint32_t actual, uint32_t wanted)
 
 static uint32_t match_properties(uint32_t surface, uint32_t component, const ConformanceComponent *expected) {
     VTree *tree = &runner.model.tree;
-    uint32_t wanted = vtree_parse(tree, (const uint8_t *)expected->properties, strlen(expected->properties) & UINT32_MAX);
+    uint32_t wanted = vtree_parse(tree, (const uint8_t *)expected->properties, conv_at_most_u32(strlen(expected->properties)));
     uint32_t outcome = wanted == 0 ? runner_fail("cannot read the expected properties of ", expected->ident) : outcome_pass;
     for (uint32_t member = tree->first[wanted]; outcome == outcome_pass && member != 0; member = tree->next[member]) {
         VText key = vtree_key(tree, member);
         if (!property_matches(surface, vtree_member(tree, component, key), member)) {
-            runner_fail("property mismatch on component ", expected->ident);
+            (void)runner_fail("property mismatch on component ", expected->ident);
             runner_say(": ");
             runner_say_text(key);
             outcome = outcome_fail;
@@ -166,7 +167,7 @@ static uint32_t resolved(uint32_t surface, uint32_t value) {
 static uint32_t match_attributes(uint32_t surface, uint32_t component, const ConformanceComponent *expected) {
     VTree *tree = &runner.model.tree;
     VText envelope = vtree_cstring("@accessibility");
-    uint32_t wanted = vtree_parse(tree, (const uint8_t *)expected->properties, strlen(expected->properties) & UINT32_MAX);
+    uint32_t wanted = vtree_parse(tree, (const uint8_t *)expected->properties, conv_at_most_u32(strlen(expected->properties)));
     uint32_t actual = vtree_member(tree, component, envelope);
     uint32_t outcome = wanted == 0 ? runner_fail("cannot read the expected attributes of ", expected->ident) : outcome_pass;
     uint32_t core = wanted == 0 ? 0 : vtree_member(tree, wanted, vtree_cstring("@core"));
@@ -213,7 +214,7 @@ static uint32_t match_components(uint32_t surface, const ConformanceSurface *exp
 
 static uint32_t match_data(uint32_t surface, const ConformanceSurface *expected) {
     uint32_t root = 0;
-    model_data(&runner.model, surface, vtree_cstring("/"), &root);
+    (void)model_data(&runner.model, surface, vtree_cstring("/"), &root);
     return runner_values_match(root, expected->data_model) ? outcome_pass : runner_fail("dataModel mismatch on surface ", expected->ident);
 }
 

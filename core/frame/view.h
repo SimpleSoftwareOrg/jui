@@ -15,7 +15,7 @@ typedef struct {
 
 void jui_view_of(const JuiRect *rect, JuiShift shift, uint32_t unit, JuiView *view);
 void jui_view_cut(const JuiView *view, const JuiView *bounds, JuiView *out);
-JuiRect jui_frame_visible_box(const JuiFrame *frame, uint32_t node);
-JuiView jui_frame_view(const JuiFrame *frame, uint32_t node, uint32_t clip, uint32_t unit);
+__attribute__((warn_unused_result)) JuiRect jui_frame_visible_box(const JuiFrame *frame, uint32_t node);
+__attribute__((warn_unused_result)) JuiView jui_frame_view(const JuiFrame *frame, uint32_t node, uint32_t clip, uint32_t unit);
 
 #endif

@@ -20,16 +20,16 @@ typedef struct {
     JuiBytes path;
 } JuiVisibleRange;
 
-static inline bool jui_frame_range_inside(JuiRange range, uintptr_t address, uintptr_t size) {
+__attribute__((warn_unused_result)) static inline bool jui_frame_range_inside(JuiRange range, uintptr_t address, uintptr_t size) {
     return address >= range.start && address <= range.end && size <= range.end - address;
 }
 
 void jui_frame_package_window(JuiEngine *engine, const SdkPackage *package, uintptr_t start, uintptr_t end);
 void jui_frame_package_windows_clear(void);
-const SdkPackage *jui_frame_package_of(const JuiEngine *engine, uint32_t row);
-uint32_t jui_frame_list_path(const JuiEngine *engine, uint32_t node, JuiBytes *path);
-uint32_t jui_frame_list_of(const JuiEngine *engine, uint32_t node);
-bool jui_frame_window_send(JuiEngine *engine, const JuiVisibleRange *seen);
+__attribute__((warn_unused_result)) const SdkPackage *jui_frame_package_of(const JuiEngine *engine, uint32_t row);
+__attribute__((warn_unused_result)) uint32_t jui_frame_list_path(const JuiEngine *engine, uint32_t node, JuiBytes *path);
+__attribute__((warn_unused_result)) uint32_t jui_frame_list_of(const JuiEngine *engine, uint32_t node);
+__attribute__((warn_unused_result)) bool jui_frame_window_send(JuiEngine *engine, const JuiVisibleRange *seen);
 void jui_frame_missing(JuiFrame *frame, uint32_t node);
 void jui_frame_hide_unmounted(JuiFrame *frame, uint32_t node);
 void jui_frame_hide_below(JuiFrame *frame, uint32_t node);

@@ -76,7 +76,7 @@ static void screen(const char *root) {
         kit_action(&engine, children[i], names[i], "/open");
     }
     kit_children(&engine, slot_panel, children, entries);
-    jui_engine_register(&engine, &panels);
+    (void)jui_engine_register(&engine, &panels);
     show(1);
 }
 

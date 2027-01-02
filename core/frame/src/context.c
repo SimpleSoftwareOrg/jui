@@ -173,12 +173,17 @@ static JuiBytes whole_text(uint32_t node, uint32_t slot) {
     return (JuiBytes){text.bytes, known ? text.length : 0};
 }
 
-static JuiBytes heading_text(uint32_t node, uint32_t slot) {
+static const JuiHeading *heading_at(uint32_t node, uint32_t slot) {
     JuiHeading *heading = &context_engine()->frame.heading;
     if (!heading->kept || heading->node != node || heading->slot != slot) {
         JuiBytes text = whole_text(node, slot);
         *heading = (JuiHeading){text, node, slot, heading_marks(text), true};
     }
+    return heading;
+}
+
+static JuiBytes heading_text(uint32_t node, uint32_t slot) {
+    const JuiHeading *heading = heading_at(node, slot);
     uint32_t skipped = heading->marks > 0 ? heading->marks + 1 : 0;
     return (JuiBytes){heading->text.bytes + skipped, heading->text.length - skipped};
 }
@@ -196,8 +201,7 @@ uint32_t sdk_heading(SdkNode node, uint32_t slot) {
         return 0;
     }
     context_engine()->frame.heading.kept = false;
-    (void)heading_text(node, slot);
-    return context_engine()->frame.heading.marks;
+    return heading_at(node, slot)->marks;
 }
 
 uint32_t context_keep_text_raw(const uint8_t *bytes, uint32_t length) {

@@ -140,7 +140,7 @@ static bool send_press(uint32_t component) {
     action->surface = 0;
     action->component = component;
     action->payload = records_writer_tail(&writer, payload, length);
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     return records_ring_write(&bench.thread.actions_in, bytes_of(bench.outgoing), writer.used);
 }
 

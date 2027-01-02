@@ -48,65 +48,65 @@ typedef struct {
 extern const SdkFunction nav_calls[nav_call_total];
 extern const char *const nav_texts[nav_text_total];
 
-static inline uint32_t nav_less(uint32_t first, uint32_t second) {
+__attribute__((warn_unused_result)) static inline uint32_t nav_less(uint32_t first, uint32_t second) {
     return first < second ? first : second;
 }
 
-static inline uint32_t nav_minus(uint32_t whole, uint32_t part) {
+__attribute__((warn_unused_result)) static inline uint32_t nav_minus(uint32_t whole, uint32_t part) {
     return whole > part ? whole - part : 0;
 }
 
-static inline uint32_t nav_more(uint32_t first, uint32_t second) {
+__attribute__((warn_unused_result)) static inline uint32_t nav_more(uint32_t first, uint32_t second) {
     return first > second ? first : second;
 }
 
-static inline uint32_t nav_centered(uint32_t outer, uint32_t inner) {
+__attribute__((warn_unused_result)) static inline uint32_t nav_centered(uint32_t outer, uint32_t inner) {
     return outer > inner ? (outer - inner) / nav_halves : 0;
 }
 
-static inline uint32_t nav_stack_word(uint32_t axis, uint32_t justify, uint32_t align) {
+__attribute__((warn_unused_result)) static inline uint32_t nav_stack_word(uint32_t axis, uint32_t justify, uint32_t align) {
     return axis << sdk_stack_axis_shift | justify << sdk_stack_justify_shift | align << sdk_stack_align_shift |
            sdk_token_gap << sdk_stack_gap_shift;
 }
-uint32_t nav_flow_line(SdkNode node, uint32_t height);
-uint32_t nav_fitted(const TrailFlow *flow, uint32_t width);
-uint32_t nav_flow_next(TrailFlow *flow, uint32_t width);
-uint32_t nav_icon_side(void);
-uint32_t nav_marker_side(void);
-uint32_t nav_step_width(SdkSize title);
+__attribute__((warn_unused_result)) uint32_t nav_flow_line(SdkNode node, uint32_t height);
+__attribute__((warn_unused_result)) uint32_t nav_fitted(const TrailFlow *flow, uint32_t width);
+__attribute__((warn_unused_result)) uint32_t nav_flow_next(TrailFlow *flow, uint32_t width);
+__attribute__((warn_unused_result)) uint32_t nav_icon_side(void);
+__attribute__((warn_unused_result)) uint32_t nav_marker_side(void);
+__attribute__((warn_unused_result)) uint32_t nav_step_width(SdkSize title);
 void nav_mark_items(SdkNode node, uint32_t slot, uint32_t row);
 void nav_put_text(const char *word);
-uint32_t nav_put_slot(SdkNode node, uint32_t slot, uint32_t points);
-uint32_t nav_child_inset(SdkNode child);
-uint32_t nav_side_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t flags);
+__attribute__((warn_unused_result)) uint32_t nav_put_slot(SdkNode node, uint32_t slot, uint32_t points);
+__attribute__((warn_unused_result)) uint32_t nav_child_inset(SdkNode child);
+__attribute__((warn_unused_result)) uint32_t nav_side_place(SdkNode node, SdkPoint point, SdkSize size, uint32_t flags);
 void nav_host_history(SdkNode node);
 void nav_go(SdkNode item);
 void nav_host_constrain(SdkNode node, SdkSize max);
 void nav_drawer_constrain(SdkNode node, SdkSize max);
 
-SdkSize nav_host_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize nav_host_measure(SdkNode node, SdkSize max);
 void nav_host_paint(SdkNode node, SdkPoint point, SdkSize size);
-uint32_t nav_host_event(SdkNode node, uint32_t kind, uint32_t argument);
-SdkSize nav_item_measure(SdkNode node, SdkSize max);
-uint32_t nav_item_words(uint32_t state);
-uint32_t nav_item_words_top(SdkPoint point, SdkSize size);
+__attribute__((warn_unused_result)) uint32_t nav_host_event(SdkNode node, uint32_t kind, uint32_t argument);
+__attribute__((warn_unused_result)) SdkSize nav_item_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) uint32_t nav_item_words(uint32_t state);
+__attribute__((warn_unused_result)) uint32_t nav_item_words_top(SdkPoint point, SdkSize size);
 void nav_item_paint(SdkNode node, SdkPoint point, SdkSize size);
-uint32_t nav_item_event(SdkNode node, uint32_t kind, uint32_t argument);
+__attribute__((warn_unused_result)) uint32_t nav_item_event(SdkNode node, uint32_t kind, uint32_t argument);
 void nav_edge_constrain(SdkNode node, SdkSize max);
-SdkSize nav_bar_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize nav_bar_measure(SdkNode node, SdkSize max);
 void nav_bar_paint(SdkNode node, SdkPoint point, SdkSize size);
-SdkSize nav_rail_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize nav_rail_measure(SdkNode node, SdkSize max);
 void nav_rail_paint(SdkNode node, SdkPoint point, SdkSize size);
-SdkSize nav_drawer_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize nav_drawer_measure(SdkNode node, SdkSize max);
 void nav_drawer_paint(SdkNode node, SdkPoint point, SdkSize size);
-uint32_t nav_drawer_event(SdkNode node, uint32_t kind, uint32_t argument);
-SdkSize nav_crumbs_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) uint32_t nav_drawer_event(SdkNode node, uint32_t kind, uint32_t argument);
+__attribute__((warn_unused_result)) SdkSize nav_crumbs_measure(SdkNode node, SdkSize max);
 void nav_crumbs_paint(SdkNode node, SdkPoint point, SdkSize size);
-SdkSize nav_steps_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize nav_steps_measure(SdkNode node, SdkSize max);
 void nav_steps_paint(SdkNode node, SdkPoint point, SdkSize size);
 void nav_panes_constrain(SdkNode node, SdkSize max);
-SdkSize nav_panes_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize nav_panes_measure(SdkNode node, SdkSize max);
 void nav_panes_paint(SdkNode node, SdkPoint point, SdkSize size);
-uint32_t nav_panes_event(SdkNode node, uint32_t kind, uint32_t argument);
+__attribute__((warn_unused_result)) uint32_t nav_panes_event(SdkNode node, uint32_t kind, uint32_t argument);
 
 #endif

@@ -20,9 +20,10 @@ typedef struct {
     uint32_t key;
 } JuiWalkProperty;
 
-uint32_t jui_walk_count(const JuiEngine *engine);
-bool jui_walk_node(const JuiEngine *engine, uint32_t node, JuiWalkNode *out);
-bool jui_walk_binding(const JuiEngine *engine, uint32_t node, const JuiWalkProperty *property, JuiBytes *path);
-bool jui_walk_value(JuiEngine *engine, uint32_t node, const JuiWalkProperty *property, JuiValue *value);
+__attribute__((warn_unused_result)) uint32_t jui_walk_count(const JuiEngine *engine);
+__attribute__((warn_unused_result)) bool jui_walk_node(const JuiEngine *engine, uint32_t node, JuiWalkNode *out);
+__attribute__((warn_unused_result)) bool jui_walk_binding(const JuiEngine *engine, uint32_t node, const JuiWalkProperty *property,
+                                                          JuiBytes *path);
+__attribute__((warn_unused_result)) bool jui_walk_value(JuiEngine *engine, uint32_t node, const JuiWalkProperty *property, JuiValue *value);
 
 #endif

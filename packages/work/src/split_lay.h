@@ -27,11 +27,11 @@ typedef struct {
     uint32_t flags;
 } SplitBox;
 
-static inline uint32_t split_box_left(const SplitBox *box) {
+__attribute__((warn_unused_result)) static inline uint32_t split_box_left(const SplitBox *box) {
     return box->span & UINT16_MAX;
 }
 
-static inline uint32_t split_box_right(const SplitBox *box) {
+__attribute__((warn_unused_result)) static inline uint32_t split_box_right(const SplitBox *box) {
     return box->span >> split_box_shift;
 }
 

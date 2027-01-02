@@ -49,7 +49,7 @@ static void screen(void) {
     kit_component(&engine, slot_root, "root", "Column");
     kit_children(&engine, slot_root, root, 1);
     kit_typed(&engine, slot_pad, keys_catalog, 0);
-    jui_engine_register(&engine, &package);
+    (void)jui_engine_register(&engine, &package);
     jui_engine_frame(&engine);
     typed_count = 0;
     keys = 0;

@@ -53,10 +53,10 @@ static struct text_span span_of(const char *text) {
 }
 
 static void open_fonts(void) {
-    font_open(&faces[0], noto_regular_latin, (uint32_t)noto_regular_latin_len);
-    font_open(&faces[1], noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len);
-    font_open(&faces[2], noto_regular_greek, (uint32_t)noto_regular_greek_len);
-    text_atlas_reset(&atlas, atlas_texels, atlas_side);
+    (void)font_open(&faces[0], noto_regular_latin, (uint32_t)noto_regular_latin_len);
+    (void)font_open(&faces[1], noto_regular_cyrillic, (uint32_t)noto_regular_cyrillic_len);
+    (void)font_open(&faces[2], noto_regular_greek, (uint32_t)noto_regular_greek_len);
+    (void)text_atlas_reset(&atlas, atlas_texels, atlas_side);
     font.count = script_count;
     for (uint32_t index = 0; index < font.count; index++) {
         font.faces[index] = &faces[index];
@@ -67,7 +67,7 @@ static void open_fonts(void) {
 static uint32_t draw_paragraph(struct text_span span, int32_t size, int32_t *top, int32_t scale) {
     struct text_style style = {&font, size * pixel * scale, ink};
     struct text_lines lines = {line_storage, line_capacity, 0};
-    text_wrap(&style, span, (sample_width - margin * 2) * pixel * scale, &lines);
+    (void)text_wrap(&style, span, (sample_width - margin * 2) * pixel * scale, &lines);
     struct text_canvas canvas = {.list = &list, .atlas = &atlas};
     uint32_t missing = 0;
     for (uint32_t index = 0; index < lines.count; index++) {
@@ -97,7 +97,7 @@ static uint64_t render_text(const char *text, int32_t scale) {
         if (missing == 0) {
             break;
         }
-        text_atlas_step(&atlas, glyphs_per_round);
+        (void)text_atlas_step(&atlas, glyphs_per_round);
         text_atlas_next_frame(&atlas);
     }
     struct render_atlas view = text_atlas_view(&atlas);

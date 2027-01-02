@@ -177,7 +177,7 @@ static void run_case(const char *hint, const char *format, uint32_t room_after_h
     set_slot_bound(slot_pad, prop_first, "/chunk");
     set_slot_bound(slot_pad, prop_second, "/rem");
     set_slot_bound(slot_target, prop_first, "/hint");
-    jui_engine_register(&engine, &package);
+    (void)jui_engine_register(&engine, &package);
     memset(engine.frame.text, 'Z', sizeof engine.frame.text);
     jui_engine_frame(&engine);
 }

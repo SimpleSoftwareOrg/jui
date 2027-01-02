@@ -38,7 +38,7 @@ enum {
     shared_icon_none = -1
 };
 
-static inline int32_t shared_icon_of(int32_t value) {
+__attribute__((warn_unused_result)) static inline int32_t shared_icon_of(int32_t value) {
     if (value <= 0 || value > shared_icon_local_bar_enum) {
         return shared_icon_none;
     }
@@ -60,7 +60,7 @@ enum {
     shared_utf8_code_max = 0x10FFFF
 };
 
-static inline uint32_t shared_encode_letter(uint32_t code, uint8_t *out) {
+__attribute__((warn_unused_result)) static inline uint32_t shared_encode_letter(uint32_t code, uint8_t *out) {
     if (code == ' ' || code == 0 || code > shared_utf8_code_max) {
         return 0;
     }
@@ -77,7 +77,7 @@ static inline uint32_t shared_encode_letter(uint32_t code, uint8_t *out) {
     return bytes;
 }
 
-static inline uint32_t shared_letter_fold(SdkNode node, uint32_t letter, uint8_t *out) {
+__attribute__((warn_unused_result)) static inline uint32_t shared_letter_fold(SdkNode node, uint32_t letter, uint8_t *out) {
     uint32_t length = shared_encode_letter(letter, out);
     if (length == 0) {
         return 0;
@@ -87,7 +87,8 @@ static inline uint32_t shared_letter_fold(SdkNode node, uint32_t letter, uint8_t
     return length;
 }
 
-static inline bool shared_starts_with(SdkNode node, uint32_t slot, const uint8_t *want, uint32_t length) {
+__attribute__((warn_unused_result)) static inline bool shared_starts_with(SdkNode node, uint32_t slot, const uint8_t *want,
+                                                                          uint32_t length) {
     uint8_t head[shared_letter_bytes];
     SdkTextSpan span = {head, length, 0};
     if (length == 0 || length > shared_letter_bytes || sdk_text_copy(node, slot, &span) < length) {
@@ -102,17 +103,17 @@ static inline bool shared_starts_with(SdkNode node, uint32_t slot, const uint8_t
     return true;
 }
 
-uint32_t shared_tone(SdkNode node, uint32_t slot);
-uint32_t shared_sign(SdkNode node, uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t shared_tone(SdkNode node, uint32_t slot);
+__attribute__((warn_unused_result)) uint32_t shared_sign(SdkNode node, uint32_t slot);
 
-uint32_t shared_row_field(SdkNode node, uint32_t slot, uint32_t row, const char *field);
-uint32_t shared_row_tone(SdkNode node, uint32_t slot, uint32_t row);
-uint32_t shared_row_sign(SdkNode node, uint32_t slot, uint32_t row);
+__attribute__((warn_unused_result)) uint32_t shared_row_field(SdkNode node, uint32_t slot, uint32_t row, const char *field);
+__attribute__((warn_unused_result)) uint32_t shared_row_tone(SdkNode node, uint32_t slot, uint32_t row);
+__attribute__((warn_unused_result)) uint32_t shared_row_sign(SdkNode node, uint32_t slot, uint32_t row);
 
 void shared_stub_constrain_children(SdkNode node, SdkSize max);
-SdkSize shared_stub_measure(SdkNode node, uint32_t slot, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize shared_stub_measure(SdkNode node, uint32_t slot, SdkSize max);
 void shared_stub_paint(SdkNode node, uint32_t slot, SdkPoint point, SdkSize size);
-SdkSize shared_stub_measure_all(SdkNode node, uint32_t slot, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize shared_stub_measure_all(SdkNode node, uint32_t slot, SdkSize max);
 void shared_stub_paint_all(SdkNode node, uint32_t slot, SdkPoint point, SdkSize size);
 
 #endif

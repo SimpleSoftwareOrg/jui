@@ -203,10 +203,9 @@ static void tell(Protocol *protocol, const char *text) {
     error_count(protocol, write_refusal(protocol, records_code_validation_failed, text));
 }
 
-uint32_t protocol_tell(Protocol *protocol) {
+void protocol_tell(Protocol *protocol) {
     tell(protocol, "");
     answer_open(protocol);
-    return 0;
 }
 
 static void surface_lose(Protocol *protocol) {

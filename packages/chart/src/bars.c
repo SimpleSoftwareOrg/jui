@@ -110,7 +110,7 @@ void chart_bar_paint(SdkNode node, SdkPoint point, SdkSize size) {
     chart_follow(node);
     ChartFrame frame = chart_frame_of(node, point, size);
     ChartPlot plot = chart_plot_of(&frame, chart_kind_scale(node));
-    chart_legend(node, point, sdk_width(size));
+    (void)chart_legend(node, point, sdk_width(size));
     chart_axis_known(node, &plot);
     chart_category_axis(node, chart_bar_chart_labels, &plot);
     band_mark(&plot, chart_mark_aside(node, plot.count, chart_shown(node, &plot)));

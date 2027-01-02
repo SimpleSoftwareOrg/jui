@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "protocol/src/internal.h"
+#include "rt/conv.h"
 
 enum { index_pattern_ops = 3, index_wrapper_ops = 2 };
 
@@ -141,7 +142,7 @@ __attribute__((minsize)) uint32_t program_reduce_call(Protocol *protocol, Protoc
     if (text_is(&text, "@index")) {
         return reduce_index(protocol, frame, count);
     }
-    RecordsOp resolved = {records_op_call, catalog & UINT16_MAX, RECORDS_NONE, 0, 0};
+    RecordsOp resolved = {records_op_call, conv_low_u16(catalog), RECORDS_NONE, 0, 0};
     code = function_resolve(protocol, &text, count, &resolved);
     return code == 0 ? emit_call(protocol, frame, count, &resolved) : code;
 }

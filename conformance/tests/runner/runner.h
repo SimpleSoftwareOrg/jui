@@ -278,6 +278,6 @@ typedef struct {
 } ConformanceVerdict;
 
 void runner_run(const ConformanceCase *test_case, ConformanceVerdict *verdict);
-int32_t runner_main(int32_t argc, char **argv, const ConformanceCase *cases, uint32_t count);
+__attribute__((warn_unused_result)) int32_t runner_main(int32_t argc, char **argv, const ConformanceCase *cases, uint32_t count);
 
 #endif

@@ -3,6 +3,7 @@
 #include "core/frame/motion.h"
 #include "core/host/host.h"
 #include "render/paint/src/internal.h"
+#include "rt/conv.h"
 #include "theme/theme_axes.h"
 
 enum mark_geometry {
@@ -46,7 +47,7 @@ void paint_faint(uint32_t share) {
 }
 
 static uint8_t fainter(uint8_t alpha) {
-    return alpha * faint / jui_motion_full & UINT8_MAX;
+    return conv_low_u8(alpha * faint / jui_motion_full);
 }
 
 struct render_colour paint_rgba(uint32_t value) {
@@ -175,7 +176,7 @@ void paint_check_mark(struct paint_target *target, uint32_t box, const struct re
     int32_t pen = side * (dot != 0 ? dot_pens + (ring ? 1 : 0) : 1) / mark_pen_divisor;
     pen = pen > render_subpixels ? pen : render_subpixels;
     struct render_stroke_style style = {pen, 0, 0, 0, render_cap_round, render_join_round, ring ? rim : mark_colour(box)};
-    render_list_stroke(target->canvas.list, &path, &style);
+    (void)render_list_stroke(target->canvas.list, &path, &style);
 }
 
 static int32_t signed_scaled(int32_t pixels, int32_t scale) {
@@ -192,9 +193,9 @@ static void lift_layer(struct render_list *list, const JuiHostShadow *layer, int
     struct render_area cast = {area->left + signed_scaled(layer->across, scale) - spread, area->top + signed_scaled(layer->down, scale) - spread,
                                area->width + spread * sigma_share, area->height + spread * sigma_share};
     struct render_shadow_style style = {radius > 0 ? radius : 0, signed_scaled(layer->blur, scale) / sigma_share, paint_rgba(layer->colour)};
-    style.colour.alpha = faint > lift_begins ? style.colour.alpha * (faint - lift_begins) / (jui_motion_full - lift_begins) & UINT8_MAX : 0;
+    style.colour.alpha = faint > lift_begins ? conv_low_u8(style.colour.alpha * (faint - lift_begins) / (jui_motion_full - lift_begins)) : 0;
     if (style.colour.alpha > 0 && cast.width > 0 && cast.height > 0) {
-        render_list_shadow(list, &cast, &style);
+        (void)render_list_shadow(list, &cast, &style);
     }
 }
 

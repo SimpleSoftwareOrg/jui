@@ -163,7 +163,8 @@ static void dates_parse_and_format(ctest_t *test) {
     CHECK(test, !form_date_parse((const uint8_t *)"2025-13-01", form_date_bytes, &date));
     CHECK(test, !form_date_parse((const uint8_t *)"2025/01/01", form_date_bytes, &date));
     date = (FormDate){2026, 3, 7};
-    CHECK_EQ_MEM(test, text, form_date_format(date, text), "2026-03-07", form_date_bytes);
+    form_date_format(date, text);
+    CHECK_EQ_MEM(test, text, form_date_bytes, "2026-03-07", form_date_bytes);
 }
 
 static bool same_date(FormDate first, FormDate second) {

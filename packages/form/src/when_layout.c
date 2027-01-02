@@ -1,4 +1,5 @@
 #include "parts.h"
+#include "rt/conv.h"
 
 enum {
     when_false_len = 5,
@@ -45,7 +46,7 @@ uint32_t form_when_pack(uint32_t serial, uint32_t minutes, bool has_time) {
 }
 
 static uint16_t short_of(uint32_t value) {
-    return form_less(value, UINT16_MAX) & UINT16_MAX;
+    return conv_at_most_u16(value);
 }
 
 static uint32_t read_pair(const uint8_t *text) {
@@ -129,7 +130,7 @@ void form_when_scratch_time(uint32_t minutes) {
 void form_when_scratch_words(uint32_t moment, bool with_time) {
     uint8_t text[form_date_bytes];
     FormDate date = form_date_of(form_when_serial(moment));
-    (void)form_date_format(date, text);
+    form_date_format(date, text);
     sdk_scratch_clear();
     form_put_weekday(form_weekday(date), when_weekday_letters);
     (void)sdk_scratch_put(' ');

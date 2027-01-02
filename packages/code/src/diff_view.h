@@ -8,8 +8,8 @@ enum {
 };
 
 void code_diff_view_constrain(SdkNode node, SdkSize max);
-SdkSize code_diff_view_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize code_diff_view_measure(SdkNode node, SdkSize max);
 void code_diff_view_paint(SdkNode node, SdkPoint point, SdkSize size);
-uint32_t code_diff_view_event(SdkNode node, uint32_t kind, uint32_t argument);
+__attribute__((warn_unused_result)) uint32_t code_diff_view_event(SdkNode node, uint32_t kind, uint32_t argument);
 
 #endif

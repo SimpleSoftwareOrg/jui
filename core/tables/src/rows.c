@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "rt/conv.h"
 
 enum {
     bind_word_shift = 5,
@@ -13,7 +14,7 @@ static const uint32_t hash_prime = 16777619u;
 _Static_assert(jui_row_cap < jui_row_short_none, "every row number and the none mark fit a row_of entry");
 
 static void keep_row_of(JuiTables *tables, uint32_t slot, uint32_t row) {
-    tables->row_of[slot] = row & jui_row_short_none;
+    tables->row_of[slot] = conv_low_u16(row);
 }
 
 static void drop_slot(JuiBindIndex *bind, uint32_t slot) {

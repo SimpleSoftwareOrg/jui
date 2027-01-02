@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "conformance/tests/tree/tree.h"
+#include "rt/conv.h"
 
 void vtree_open(VTree *tree) {
     tree->free_head = 0;
@@ -33,7 +34,7 @@ uint32_t vtree_add(VTree *tree, uint32_t kind) {
     if (node == 0) {
         return 0;
     }
-    tree->kind[node] = kind & UINT8_MAX;
+    tree->kind[node] = conv_low_u8(kind);
     tree->parent[node] = 0;
     tree->first[node] = 0;
     tree->last[node] = 0;
@@ -92,7 +93,7 @@ VText vtree_text(const VTree *tree, uint32_t node) {
 }
 
 VText vtree_cstring(const char *text) {
-    VText result = {(const uint8_t *)text, strlen(text) & UINT32_MAX};
+    VText result = {(const uint8_t *)text, conv_at_most_u32(strlen(text))};
     return result;
 }
 

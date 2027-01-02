@@ -110,11 +110,10 @@ static void digits_into(uint8_t *out, uint32_t from, uint32_t end, uint32_t valu
     }
 }
 
-uint32_t form_date_format(FormDate date, uint8_t *out) {
+void form_date_format(FormDate date, uint8_t *out) {
     digits_into(out, 0, first_dash, date.year);
     out[first_dash] = '-';
     digits_into(out, first_dash + 1, second_dash, date.month);
     out[second_dash] = '-';
     digits_into(out, second_dash + 1, form_date_bytes, date.day);
-    return form_date_bytes;
 }

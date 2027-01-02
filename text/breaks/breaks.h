@@ -20,10 +20,10 @@ struct breaks_cluster {
 };
 
 void breaks_line_reset(struct breaks_line *state);
-enum breaks_kind breaks_line_next(struct breaks_line *state, uint32_t codepoint);
-bool breaks_cluster_boundary(uint32_t before, uint32_t after);
-bool breaks_cluster_next(struct breaks_cluster *state, uint32_t codepoint);
-bool breaks_pictured(uint32_t codepoint);
-bool breaks_word_part(uint32_t codepoint);
+__attribute__((warn_unused_result)) enum breaks_kind breaks_line_next(struct breaks_line *state, uint32_t codepoint);
+__attribute__((warn_unused_result)) bool breaks_cluster_boundary(uint32_t before, uint32_t after);
+__attribute__((warn_unused_result)) bool breaks_cluster_next(struct breaks_cluster *state, uint32_t codepoint);
+__attribute__((warn_unused_result)) bool breaks_pictured(uint32_t codepoint);
+__attribute__((warn_unused_result)) bool breaks_word_part(uint32_t codepoint);
 
 #endif

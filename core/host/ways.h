@@ -7,6 +7,6 @@
 
 enum { jui_way_end = 256 };
 
-uint32_t jui_host_way(uint32_t kind, uint32_t step);
+__attribute__((warn_unused_result)) uint32_t jui_host_way(uint32_t kind, uint32_t step);
 
 #endif

@@ -238,7 +238,7 @@ static void page_with_sheet(void) {
     kit_component(&engine, slot_cover, "cover", "Button");
     kit_component(&engine, slot_page, "root", "Column");
     kit_children(&engine, slot_page, parts, 2);
-    jui_engine_register(&engine, &sheets);
+    (void)jui_engine_register(&engine, &sheets);
     tick(step_time);
 }
 

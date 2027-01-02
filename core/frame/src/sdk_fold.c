@@ -1,4 +1,5 @@
 #include "context.h"
+#include "rt/conv.h"
 
 enum {
     rest_shift = 6,
@@ -41,7 +42,7 @@ static void fold_at(uint8_t *place, uint32_t before) {
         return;
     }
     uint32_t code = small_letter(pair ? (before & lead_bits) << rest_shift | (byte & rest_bits) : byte);
-    place[0] = (pair ? rest_least | (code & rest_bits) : code) & UINT8_MAX;
+    place[0] = conv_low_u8(pair ? rest_least | (code & rest_bits) : code);
     if (pair) {
         place[-1] = (lead_least | code >> rest_shift) & UINT8_MAX;
     }

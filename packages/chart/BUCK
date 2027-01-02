@@ -22,7 +22,7 @@ c_library(
         "src/unknown.c",
     ],
     headers = ["chart.h", "src/catalog.h", "src/parts.h", "src/pie.h"],
-    deps = ["//core/frame:frame"],
+    deps = ["//core/frame:frame", "gate//rt:conv"],
     exported_deps = ["//core/sdk:sdk"],
     visibility = ["PUBLIC"],
     small_wasm = True,

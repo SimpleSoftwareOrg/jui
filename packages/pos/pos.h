@@ -16,10 +16,10 @@ enum {
 };
 
 extern const SdkPackage pos_descriptor;
-const SdkPackage *pos_package(void);
-uint32_t pos_keypad_apply(uint32_t value, uint32_t key, uint32_t max);
-uint32_t pos_keypad_digit(uint32_t value, uint32_t digit, uint32_t max);
-uint32_t pos_grid_rows(uint32_t count, uint32_t columns);
-uint32_t pos_grid_cell(uint32_t width, uint32_t columns, uint32_t gap);
+__attribute__((warn_unused_result)) const SdkPackage *pos_package(void);
+__attribute__((warn_unused_result)) uint32_t pos_keypad_apply(uint32_t value, uint32_t key, uint32_t max);
+__attribute__((warn_unused_result)) uint32_t pos_keypad_digit(uint32_t value, uint32_t digit, uint32_t max);
+__attribute__((warn_unused_result)) uint32_t pos_grid_rows(uint32_t count, uint32_t columns);
+__attribute__((warn_unused_result)) uint32_t pos_grid_cell(uint32_t width, uint32_t columns, uint32_t gap);
 
 #endif

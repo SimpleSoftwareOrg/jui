@@ -88,7 +88,7 @@ static void screen(uint32_t motion) {
     kit_children(&engine, slot_root, root, 2);
     dialog(slot_low, kind_low, slot_low_button, "low");
     dialog(slot_high, kind_high, slot_high_button, "high");
-    jui_engine_register(&engine, &dialogs);
+    (void)jui_engine_register(&engine, &dialogs);
     now = begun;
     kit_tick(&engine, now);
     jui_engine_frame(&engine);

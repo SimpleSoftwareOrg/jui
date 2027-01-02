@@ -62,16 +62,18 @@ typedef struct {
 } JuiDrawing;
 
 void jui_draw_open(JuiDrawing *drawing, struct text_atlas *atlas);
-struct render_surface jui_draw_surface(const JuiEngine *engine, int32_t atlas_side);
-bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity);
-uint64_t jui_draw_digest(const JuiEngine *engine);
-uint32_t jui_draw_batches(const JuiDrawing *drawing);
-bool jui_draw_batch(JuiDrawing *drawing, const JuiEngine *engine, uint32_t batch);
-bool jui_draw_image_request(JuiDrawing *drawing, const JuiEngine *engine, JuiImageRequest *request);
-bool jui_draw_image_ready(JuiDrawing *drawing, uint32_t number, uint32_t loaded);
+__attribute__((warn_unused_result)) struct render_surface jui_draw_surface(const JuiEngine *engine, int32_t atlas_side);
+__attribute__((warn_unused_result)) bool jui_draw_frame(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage,
+                                                        uint32_t capacity);
+__attribute__((warn_unused_result)) uint64_t jui_draw_digest(const JuiEngine *engine);
+__attribute__((warn_unused_result)) uint32_t jui_draw_batches(const JuiDrawing *drawing);
+__attribute__((warn_unused_result)) bool jui_draw_batch(JuiDrawing *drawing, const JuiEngine *engine, uint32_t batch);
+__attribute__((warn_unused_result)) bool jui_draw_image_request(JuiDrawing *drawing, const JuiEngine *engine, JuiImageRequest *request);
+__attribute__((warn_unused_result)) bool jui_draw_image_ready(JuiDrawing *drawing, uint32_t number, uint32_t loaded);
 void draw_images_open(JuiDrawing *drawing);
 void jui_draw_images_lost(JuiDrawing *drawing);
 void draw_images_resolve(JuiDrawing *drawing, const JuiEngine *engine, int32_t scale);
-bool jui_draw_settle(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage, uint32_t capacity);
+__attribute__((warn_unused_result)) bool jui_draw_settle(JuiDrawing *drawing, const JuiEngine *engine, struct render_instance *storage,
+                                                         uint32_t capacity);
 
 #endif

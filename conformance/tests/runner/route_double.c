@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "conformance/tests/runner/route.h"
+#include "rt/conv.h"
 
 enum { settle_words = 512 };
 
@@ -58,7 +59,7 @@ static void settle(const RecordsAgentCall *call, const ConformanceRouteDouble *h
     result->code = code_of(held->code);
     result->call_id = records_writer_tail(&writer, records_span_bytes(&call->header, call->call_id), call->call_id.length);
     result->value = records_writer_tail(&writer, null_program, held->code == NULL ? length : 0);
-    result->message = records_writer_tail(&writer, held->message, held->message != NULL ? strlen(held->message) & UINT32_MAX : 0);
+    result->message = records_writer_tail(&writer, held->message, held->message != NULL ? conv_at_most_u32(strlen(held->message)) : 0);
     route_state.overflow = records_writer_finish(&writer) == 0 || route_state.overflow;
     const void *settled = settle_space;
     route_state.moved = jui_eval_route_settle(&route_state.routing, settled) || route_state.moved;

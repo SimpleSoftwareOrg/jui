@@ -96,11 +96,12 @@ static void simple_and_composite_outlines(ctest_t *test) {
 }
 
 static void kerning_reads_pair_formats(ctest_t *test) {
-    struct font_face empty = {0};
+    static struct font_face empty;
     empty.bytes = gpos_bytes;
     empty.size = sizeof gpos_bytes;
     CHECK_EQ_I64(test, font_kerning(&empty, gpos_glyph_a, gpos_glyph_b), 0);
-    struct font_face face = empty;
+    static struct font_face face;
+    face = empty;
     face.positioning = gpos_start;
     CHECK_EQ_I64(test, font_kerning(&face, gpos_glyph_a, gpos_glyph_b), gpos_pair_pos_1);
     CHECK_EQ_I64(test, font_kerning(&face, gpos_glyph_c, gpos_glyph_d), gpos_pair_pos_2);

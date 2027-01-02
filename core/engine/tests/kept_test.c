@@ -78,7 +78,7 @@ static void two_lists_stay_side_by_side(ctest_t *test) {
     send_options(slot_first, records_op_string, "one");
     send_options(slot_second, records_op_string, "three");
     show();
-    jui_expr_forget(&engine.expr);
+    (void)jui_expr_forget(&engine.expr);
     for (uint32_t i = 0; i < options; i++) {
         CHECK_EQ_U64(test, length_of(slot_first, i), 3);
         CHECK_EQ_U64(test, length_of(slot_second, i), 5);
@@ -144,7 +144,7 @@ static void long_numbers_are_read_one_by_one(ctest_t *test) {
     uint32_t first = kit_node_of(&engine, slot_first);
     uint32_t second = kit_node_of(&engine, slot_second);
     CHECK_EQ_U64(test, sdk_list_count(first, text_slot), numbers);
-    jui_expr_forget(&engine.expr);
+    (void)jui_expr_forget(&engine.expr);
     engine.expr.member_used = 0;
     for (uint32_t i = 0; i < numbers; i++) {
         CHECK_EQ_U64(test, sdk_list_value(first, text_slot, i), i);

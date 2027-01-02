@@ -1,6 +1,7 @@
 #include "core/frame/motion.h"
 #include "icons/icons.h"
 #include "render/paint/src/internal.h"
+#include "rt/conv.h"
 
 enum {
     half = 2,
@@ -54,7 +55,7 @@ void paint_clip_around(struct paint_target *target, const JuiFrame *frame, uint3
 }
 
 static uint8_t blended(uint8_t before, uint8_t after, uint32_t share) {
-    return (before * (jui_motion_full - share) + after * share) / jui_motion_full & UINT8_MAX;
+    return conv_low_u8((before * (jui_motion_full - share) + after * share) / jui_motion_full);
 }
 
 static struct render_colour mixed(struct render_colour before, struct render_colour after, uint32_t share) {
@@ -85,7 +86,7 @@ static struct render_colour effect_colour(bool ripple, uint32_t box, uint32_t sh
     uint32_t token = ripple ? tokens[slot | error] : (error ? sdk_token_color_error : sdk_token_color_primary);
     uint32_t base = ripple ? alphas[slot] : jui_wave_alpha;
     struct render_colour colour = paint_colour(token);
-    colour.alpha = colour.alpha * (base * share / jui_motion_full) / UINT8_MAX & UINT8_MAX;
+    colour.alpha = conv_low_u8(colour.alpha * (base * share / jui_motion_full) / UINT8_MAX);
     return colour;
 }
 
@@ -139,13 +140,13 @@ __attribute__((noinline)) static void paint_rect(struct paint_target *target, co
         style.border_width = style.border_width > from.border_width ? style.border_width : from.border_width;
     }
     paint_lift(target->canvas.list, draw->style, target->scale, &area);
-    render_list_box(target->canvas.list, &area, &style);
+    (void)render_list_box(target->canvas.list, &area, &style);
     if (frame->ways.effect.kind != jui_way_effect_none && frame->ways.effect.draw == index) {
         paint_effect(target, &frame->ways.effect, &(struct effect_box){area, style, draw->style});
     }
     paint_check_mark(target, draw->style, &area, style.border);
     if (paint_outline(draw->style, target->scale, &area, &style)) {
-        render_list_box(target->canvas.list, &area, &style);
+        (void)render_list_box(target->canvas.list, &area, &style);
     }
 }
 

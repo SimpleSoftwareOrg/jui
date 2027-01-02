@@ -91,25 +91,27 @@ struct text_atlas {
     uint32_t refusals;
 };
 
-bool text_atlas_reset(struct text_atlas *atlas, uint8_t *texels, int32_t side);
+__attribute__((warn_unused_result)) bool text_atlas_reset(struct text_atlas *atlas, uint8_t *texels, int32_t side);
 void text_atlas_forget(struct text_atlas *atlas);
-uint32_t text_atlas_add_face(struct text_atlas *atlas, const struct font_face *face);
-const struct text_atlas_glyph *text_atlas_lookup(struct text_atlas *atlas, uint32_t face, uint32_t glyph);
-enum text_atlas_sign_state text_atlas_sign(struct text_atlas *atlas, struct text_atlas_words words, struct render_area *texels);
-static inline int32_t text_atlas_height(const struct text_atlas *atlas) {
+__attribute__((warn_unused_result)) uint32_t text_atlas_add_face(struct text_atlas *atlas, const struct font_face *face);
+__attribute__((warn_unused_result)) const struct text_atlas_glyph *text_atlas_lookup(struct text_atlas *atlas, uint32_t face,
+                                                                                     uint32_t glyph);
+__attribute__((warn_unused_result)) enum text_atlas_sign_state text_atlas_sign(struct text_atlas *atlas, struct text_atlas_words words,
+                                                                               struct render_area *texels);
+__attribute__((warn_unused_result)) static inline int32_t text_atlas_height(const struct text_atlas *atlas) {
     return atlas->sign_rows ? atlas->side + text_atlas_sign_pitch * text_atlas_sign_columns : atlas->side;
 }
 
-uint32_t text_atlas_step(struct text_atlas *atlas, uint32_t budget);
+__attribute__((warn_unused_result)) uint32_t text_atlas_step(struct text_atlas *atlas, uint32_t budget);
 
 static inline void text_atlas_next_frame(struct text_atlas *atlas) {
     atlas->frame++;
 }
 
-bool text_atlas_take_upload(struct text_atlas *atlas, struct text_atlas_upload *upload);
-bool text_atlas_take_dirty(struct text_atlas *atlas, struct render_area *area);
+__attribute__((warn_unused_result)) bool text_atlas_take_upload(struct text_atlas *atlas, struct text_atlas_upload *upload);
+__attribute__((warn_unused_result)) bool text_atlas_take_dirty(struct text_atlas *atlas, struct render_area *area);
 
-static inline struct render_atlas text_atlas_view(const struct text_atlas *atlas) {
+__attribute__((warn_unused_result)) static inline struct render_atlas text_atlas_view(const struct text_atlas *atlas) {
     struct render_atlas view = {atlas->texels, (uint32_t)atlas->side, (uint32_t)atlas->side};
     return view;
 }

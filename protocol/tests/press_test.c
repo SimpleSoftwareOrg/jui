@@ -69,7 +69,7 @@ static void put(Press press) {
     action->digest = press.digest;
     action->seen = press.seen;
     action->payload = records_writer_tail(&writer, payload, length);
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     inbound_used += writer.used;
 }
 
@@ -293,7 +293,7 @@ static void error_put(uint32_t seen) {
     error->code = records_code_data_error;
     error->surface = 0;
     error->component = RECORDS_NONE;
-    records_writer_finish(&writer);
+    (void)records_writer_finish(&writer);
     inbound_used = writer.used;
 }
 

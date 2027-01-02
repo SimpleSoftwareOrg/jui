@@ -16,6 +16,6 @@ struct icons_letter {
 };
 
 extern const struct icons_name icons_names[icons_count];
-struct icons_letter icons_spelled(uint32_t icon);
+__attribute__((warn_unused_result)) struct icons_letter icons_spelled(uint32_t icon);
 
 #endif

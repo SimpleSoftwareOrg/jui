@@ -196,11 +196,11 @@ static const Golden goldens[] = {
 static void every_chart_matches_its_golden(ctest_t *test) {
     for (uint32_t index = 0; index < sizeof goldens / sizeof goldens[0]; index++) {
         const Golden *golden = &goldens[index];
-        jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
+        (void)jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
         golden->build();
         CHECK_EQ_U64(test, engine.frame.refused, 0);
         uint64_t ant = picture(golden->name, "ant") ^ jui_frame_digest(&engine.frame);
-        jui_host_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE);
+        (void)jui_host_theme(JUI_THEME_ID_MATERIAL, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE);
         golden->build();
         uint64_t material = picture(golden->name, "material") ^ jui_frame_digest(&engine.frame);
         if (getenv("CHART_PRINT") != NULL) {
@@ -310,7 +310,7 @@ static void check_borders(ctest_t *test, Builder build, uint32_t nearest) {
 }
 
 static void the_slice_under_a_point_is_the_drawn_one(ctest_t *test) {
-    jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
+    (void)jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
     check_borders(test, pie_plain, 12);
     check_borders(test, pie_donut, 64);
 }
@@ -379,14 +379,14 @@ static void check_named_colours(ctest_t *test) {
 static void a_named_colour_is_that_colour(ctest_t *test) {
     for (uint32_t theme = 0; theme < JUI_THEME_ID_COUNT; theme++) {
         for (uint32_t mode = 0; mode < JUI_THEME_MODE_COUNT; mode++) {
-            jui_host_theme(theme, mode, JUI_THEME_DENSITY_COMFORTABLE);
+            (void)jui_host_theme(theme, mode, JUI_THEME_DENSITY_COMFORTABLE);
             check_named_colours(test);
         }
     }
 }
 
 static void a_figure_rises_in_green_and_falls_in_red(ctest_t *test) {
-    jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
+    (void)jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
     kpi();
     CHECK_EQ_U64(test, drawn_in(jui_draw_fill, 129), 1);
     kit_slot_number(&engine, slot_chart, chart_kpi_delta, -125);
@@ -445,7 +445,7 @@ static uint32_t check_ring(ctest_t *test, const char *ring) {
 }
 
 static void a_pie_closes_with_colours_that_stay_apart(ctest_t *test) {
-    jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE);
+    (void)jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_DARK, JUI_THEME_DENSITY_COMFORTABLE);
     for (uint32_t index = 0; index < sizeof rings / sizeof rings[0]; index++) {
         uint32_t count = (uint32_t)strlen(rings[index]);
         pie_of(count);
@@ -472,7 +472,7 @@ static void a_share_that_does_not_fit_is_left_out_whole(ctest_t *test) {
     for (uint32_t index = 0; index < 64; index++) {
         shares[index] = index < 2 || index == 63 ? 100 : 1;
     }
-    jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
+    (void)jui_host_theme(JUI_THEME_ID_ANT, JUI_THEME_MODE_LIGHT, JUI_THEME_DENSITY_COMFORTABLE);
     chart_screen(&engine, chart_pie_chart);
     chart_numbers(&engine, "/shares", shares, 64);
     kit_slot_bound(&engine, slot_chart, chart_pie_chart_values, "/shares");

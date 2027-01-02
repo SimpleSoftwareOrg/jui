@@ -5,6 +5,6 @@
 
 typedef void *(*PairBody)(void *argument);
 
-bool pair_run(PairBody first, PairBody second, void *argument);
+__attribute__((warn_unused_result)) bool pair_run(PairBody first, PairBody second, void *argument);
 
 #endif

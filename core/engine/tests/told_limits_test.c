@@ -70,7 +70,7 @@ static void hand_over(void) {
         offset += record.length;
     }
     protocol_records_drained(&protocol, length);
-    protocol_json(&protocol, &length);
+    (void)protocol_json(&protocol, &length);
     protocol_json_drained(&protocol, length);
 }
 

@@ -49,27 +49,27 @@ typedef struct {
     uint32_t used;
 } LogBack;
 
-uint32_t log_line_height(void);
-bool log_following(SdkNode node);
+__attribute__((warn_unused_result)) uint32_t log_line_height(void);
+__attribute__((warn_unused_result)) bool log_following(SdkNode node);
 void log_follow(SdkNode node, bool following, uint32_t top);
-uint32_t log_font_style(SdkNode node);
-uint32_t log_text_width(SdkNode node);
-bool log_overflows(SdkNode node);
-uint32_t log_more_bytes(uint32_t more);
-LogFit log_rows_after(SdkNode node, uint32_t first, uint32_t end, uint32_t most);
-uint32_t log_row_bytes(SdkNode node, uint32_t index);
-LogBack log_rows_before(SdkNode node, uint32_t low, uint32_t end, uint32_t most);
-LogLayout log_layout(SdkNode node, uint32_t height);
-uint32_t log_height(SdkNode node);
-LogLayout log_shown(SdkNode node, uint32_t *widest);
-uint32_t log_side(SdkNode node, uint32_t widest);
-uint32_t log_side_to(SdkNode node, uint32_t place);
-uint32_t log_slid(SdkNode node, uint32_t amount, bool back);
-SdkPoint log_jump_corner(SdkNode node, uint32_t widest);
-bool log_on_jump(SdkNode node, SdkPoint point, uint32_t widest);
+__attribute__((warn_unused_result)) uint32_t log_font_style(SdkNode node);
+__attribute__((warn_unused_result)) uint32_t log_text_width(SdkNode node);
+__attribute__((warn_unused_result)) bool log_overflows(SdkNode node);
+__attribute__((warn_unused_result)) uint32_t log_more_bytes(uint32_t more);
+__attribute__((warn_unused_result)) LogFit log_rows_after(SdkNode node, uint32_t first, uint32_t end, uint32_t most);
+__attribute__((warn_unused_result)) uint32_t log_row_bytes(SdkNode node, uint32_t index);
+__attribute__((warn_unused_result)) LogBack log_rows_before(SdkNode node, uint32_t low, uint32_t end, uint32_t most);
+__attribute__((warn_unused_result)) LogLayout log_layout(SdkNode node, uint32_t height);
+__attribute__((warn_unused_result)) uint32_t log_height(SdkNode node);
+__attribute__((warn_unused_result)) LogLayout log_shown(SdkNode node, uint32_t *widest);
+__attribute__((warn_unused_result)) uint32_t log_side(SdkNode node, uint32_t widest);
+__attribute__((warn_unused_result)) uint32_t log_side_to(SdkNode node, uint32_t place);
+__attribute__((warn_unused_result)) uint32_t log_slid(SdkNode node, uint32_t amount, bool back);
+__attribute__((warn_unused_result)) SdkPoint log_jump_corner(SdkNode node, uint32_t widest);
+__attribute__((warn_unused_result)) bool log_on_jump(SdkNode node, SdkPoint point, uint32_t widest);
 void log_view_constrain(SdkNode node, SdkSize max);
-SdkSize log_view_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize log_view_measure(SdkNode node, SdkSize max);
 void log_view_paint(SdkNode node, SdkPoint point, SdkSize size);
-uint32_t log_view_event(SdkNode node, uint32_t kind, uint32_t argument);
+__attribute__((warn_unused_result)) uint32_t log_view_event(SdkNode node, uint32_t kind, uint32_t argument);
 
 #endif

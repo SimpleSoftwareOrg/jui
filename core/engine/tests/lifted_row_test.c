@@ -48,7 +48,7 @@ static void start(uint32_t kind) {
     }
     kit_component(&engine, slot_root, "root", "List");
     kit_children(&engine, slot_root, children, row_total);
-    jui_engine_register(&engine, &package);
+    (void)jui_engine_register(&engine, &package);
     jui_engine_frame(&engine);
 }
 

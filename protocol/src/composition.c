@@ -173,7 +173,7 @@ static void tell_dock(Protocol *protocol, const ProtocolPlace *place, const Prot
     component->ident.present = name_set(&component->ident, &place->component);
     component->type.present = name_set(&component->type, &dock_type);
     place_member(protocol, place, member);
-    (void)protocol_tell(protocol);
+    protocol_tell(protocol);
 }
 
 static void dock_count_tell(Protocol *protocol, const DockFound *dock, uint32_t tabs, uint32_t kids) {

@@ -93,7 +93,7 @@ static void screen(bool acts) {
     if (acts) {
         add_action();
     }
-    jui_engine_register(&engine, &package);
+    (void)jui_engine_register(&engine, &package);
     draw_at(settled_us);
     draw_at(2 * settled_us);
 }

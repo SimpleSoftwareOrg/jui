@@ -327,7 +327,7 @@ static void put_descriptions(void) {
     kit_children(&engine, slot_root, children, 1);
     kit_typed(&engine, slot_button, desc_catalog, 0);
     kit_slot_bound(&engine, slot_button, desc_slot, "/note");
-    jui_engine_register(&engine, &package);
+    (void)jui_engine_register(&engine, &package);
     desc_evals_before = 0;
     desc_evals_after = 0;
     desc_heading_kept = false;

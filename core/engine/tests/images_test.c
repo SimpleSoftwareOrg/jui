@@ -81,8 +81,8 @@ static void screen(void) {
     for (uint32_t i = 0; i < url_count; i++) {
         kit_data_text(&engine, picture_texts[i], picture_urls[i]);
     }
-    jui_engine_register(&engine, &package);
-    text_atlas_reset(&atlas, NULL, atlas_side);
+    (void)jui_engine_register(&engine, &package);
+    (void)text_atlas_reset(&atlas, NULL, atlas_side);
     jui_draw_open(&drawing, &atlas);
 }
 
@@ -102,7 +102,7 @@ static uint32_t image_instances(void) {
 
 static void paint(void) {
     jui_engine_frame(&engine);
-    jui_draw_frame(&drawing, &engine, storage, instance_cap);
+    (void)jui_draw_frame(&drawing, &engine, storage, instance_cap);
 }
 
 static bool asked(void) {

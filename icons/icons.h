@@ -16,8 +16,8 @@ struct icons_mark {
     struct render_colour colour;
 };
 
-uint32_t icons_find(struct text_span name);
-uint32_t icons_codepoint(uint32_t icon);
-uint32_t icons_draw(struct text_canvas *canvas, const struct text_font *font, struct icons_mark mark);
+__attribute__((warn_unused_result)) uint32_t icons_find(struct text_span name);
+__attribute__((warn_unused_result)) uint32_t icons_codepoint(uint32_t icon);
+__attribute__((warn_unused_result)) uint32_t icons_draw(struct text_canvas *canvas, const struct text_font *font, struct icons_mark mark);
 
 #endif

@@ -11,7 +11,7 @@ c_library(
         "src/surface.c",
     ],
     headers = ["tables.h", "src/block.h"],
-    deps = ["//core/expr:expr"],
+    deps = ["//core/expr:expr", "gate//rt:conv"],
     exported_deps = [
         "//core/arena:arena",
         "//core/data:data",

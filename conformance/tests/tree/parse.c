@@ -167,7 +167,7 @@ static void finish(VTree *tree, const uint8_t *bytes) {
     bool going = true;
     for (uint32_t round = 0; going && round < event_rounds; round++) {
         JsonEvent event;
-        json_next(&tree->tokenizer, bytes, 0, &event);
+        (void)json_next(&tree->tokenizer, bytes, 0, &event);
         going = take_event(tree, &event) && event.kind != json_event_none;
     }
 }

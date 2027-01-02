@@ -31,15 +31,15 @@ void send_key(uint32_t code, uint32_t mods);
 void send_text(uint32_t phase, const char *text);
 void send_pointer(uint32_t phase, uint32_t left, uint32_t top);
 void setup_scene(bool opened, const char *query);
-bool data_flag(const char *path);
-bool data_is_text(const char *path, const char *wanted);
-bool draws_text(const char *wanted);
-uint32_t action_count(const char *last_has);
-const JuiDraw *find_draw_text(const char *wanted);
-uint32_t count_role(uint32_t role);
-const JuiA11yRow *find_role(uint32_t role, uint32_t index);
-JuiBytes row_name(const JuiA11yRow *row);
-bool bytes_are(JuiBytes got, const char *wanted);
+__attribute__((warn_unused_result)) bool data_flag(const char *path);
+__attribute__((warn_unused_result)) bool data_is_text(const char *path, const char *wanted);
+__attribute__((warn_unused_result)) bool draws_text(const char *wanted);
+__attribute__((warn_unused_result)) uint32_t action_count(const char *last_has);
+__attribute__((warn_unused_result)) const JuiDraw *find_draw_text(const char *wanted);
+__attribute__((warn_unused_result)) uint32_t count_role(uint32_t role);
+__attribute__((warn_unused_result)) const JuiA11yRow *find_role(uint32_t role, uint32_t index);
+__attribute__((warn_unused_result)) JuiBytes row_name(const JuiA11yRow *row);
+__attribute__((warn_unused_result)) bool bytes_are(JuiBytes got, const char *wanted);
 void setup_wide(bool bind_chosen, uint32_t width, const char *query);
 
 #endif

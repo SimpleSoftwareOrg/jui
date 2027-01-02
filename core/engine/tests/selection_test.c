@@ -276,7 +276,7 @@ static void badge_keeps_its_tone_in_chosen_row(ctest_t *test) {
     kit_template(&engine, slot_list, slot_item, "/items");
     kit_bound(&engine, slot_list, "juiSelection", "/picked");
     kit_text(&engine, slot_list, "juiSelectionMode", "multiple");
-    jui_engine_register(&engine, &ink_package);
+    (void)jui_engine_register(&engine, &ink_package);
     jui_engine_frame(&engine);
     uint32_t first = engine.frame.first[kit_node_of(&engine, slot_list)];
     CHECK_EQ_U64(test, text_style_of(first), want);
@@ -298,7 +298,7 @@ static void badge_keeps_its_tone_and_size_under_ink(ctest_t *test) {
     kit_text(&engine, slot_list, "variant", "primary");
     kit_child_at(&engine, slot_list, "child", slot_item);
     kit_typed(&engine, slot_item, ink_catalog, 0);
-    jui_engine_register(&engine, &ink_package);
+    (void)jui_engine_register(&engine, &ink_package);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), want);
     jui_engine_init(&engine);
@@ -310,7 +310,7 @@ static void badge_keeps_its_tone_and_size_under_ink(ctest_t *test) {
     kit_typed(&engine, slot_list, ink_catalog, 1);
     kit_children(&engine, slot_list, child, 1);
     kit_typed(&engine, slot_item, ink_catalog, 0);
-    jui_engine_register(&engine, &ink_package);
+    (void)jui_engine_register(&engine, &ink_package);
     jui_engine_frame(&engine);
     CHECK_EQ_U64(test, text_style_of(kit_node_of(&engine, slot_item)), want);
 }

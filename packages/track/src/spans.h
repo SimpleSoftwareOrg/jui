@@ -8,8 +8,8 @@ enum {
 };
 
 void track_spans_constrain(SdkNode node, SdkSize max);
-SdkSize track_spans_measure(SdkNode node, SdkSize max);
+__attribute__((warn_unused_result)) SdkSize track_spans_measure(SdkNode node, SdkSize max);
 void track_spans_paint(SdkNode node, SdkPoint point, SdkSize size);
-uint32_t track_spans_event(SdkNode node, uint32_t kind, uint32_t argument);
+__attribute__((warn_unused_result)) uint32_t track_spans_event(SdkNode node, uint32_t kind, uint32_t argument);
 
 #endif

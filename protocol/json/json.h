@@ -68,8 +68,8 @@ typedef struct {
 } JsonTokenizer;
 
 void json_open(JsonTokenizer *tokenizer);
-uint32_t json_next(JsonTokenizer *tokenizer, const uint8_t *bytes, uint32_t length, JsonEvent *event);
+__attribute__((warn_unused_result)) uint32_t json_next(JsonTokenizer *tokenizer, const uint8_t *bytes, uint32_t length, JsonEvent *event);
 void json_end_of_input(JsonTokenizer *tokenizer);
-bool json_idle(const JsonTokenizer *tokenizer);
+__attribute__((warn_unused_result)) bool json_idle(const JsonTokenizer *tokenizer);
 
 #endif

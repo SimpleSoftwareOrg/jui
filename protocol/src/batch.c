@@ -58,10 +58,10 @@ bool batch_event(Protocol *protocol, const JsonEvent *event) {
     }
     batch->idle = false;
     if (event->kind != json_event_object_begin) {
-        protocol_fail(protocol, records_code_validation_failed, "A message must be a JSON object");
+        (void)protocol_fail(protocol, records_code_validation_failed, "A message must be a JSON object");
         return true;
     }
-    frame_push(protocol, context_envelope, false);
+    (void)frame_push(protocol, context_envelope, false);
     return true;
 }
 

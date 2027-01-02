@@ -41,6 +41,6 @@ void chart_disc(uint32_t left, uint32_t top, uint32_t radius, uint32_t colour) {
 
 void chart_block(SdkPoint corner, SdkPoint far, uint32_t colour) {
     uint32_t first = sdk_path_point(corner);
-    sdk_path_point(far);
+    (void)sdk_path_point(far);
     sdk_fill(first, chart_halves, colour);
 }

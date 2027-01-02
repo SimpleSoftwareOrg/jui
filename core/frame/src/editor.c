@@ -6,6 +6,7 @@
 #include "core/frame/editing.h"
 #include "core/host/host.h"
 #include "core/tables/tables.h"
+#include "rt/conv.h"
 
 enum {
     masked_bytes = 768,
@@ -18,7 +19,7 @@ static const uint8_t bullet[] = "\xe2\x80\xa2";
 _Static_assert(sdk_slot_count < UINT8_MAX, "a masked node keeps its slot and one more in a byte");
 
 static void note_masked(uint32_t node, uint32_t slot) {
-    context_engine()->frame.masked[node] = (context_min(slot, sdk_slot_count) + 1) & UINT8_MAX;
+    context_engine()->frame.masked[node] = conv_at_most_u8(context_min(slot, sdk_slot_count) + 1);
 }
 
 static bool masked_node(const JuiFrame *frame, uint32_t node) {

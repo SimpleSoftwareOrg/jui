@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "protocol/src/internal.h"
+#include "rt/conv.h"
 
 enum { session_digits = 16, press_shortest = 18, press_longest = 27, base_ten = 10, base_sixteen = 16 };
 
@@ -97,7 +98,7 @@ static bool name_read(const JsonEvent *event, PressName *name) {
     bool plain = digits == 1 || input[0] != '0';
     uint64_t number = 0;
     bool whole = digits_read(event->text, session_digits, base_sixteen, &name->session) && digits_read(input, digits, base_ten, &number);
-    name->input = number & UINT32_MAX;
+    name->input = conv_low_u32(number);
     return plain && whole && number <= UINT32_MAX;
 }
 
