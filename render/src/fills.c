@@ -157,6 +157,12 @@ static float first_column(const struct fill_job *job) {
     return column;
 }
 
+static uint32_t sides_of(const struct fill_job *job, float right, bool is_first) {
+    float beyond = right;
+    const uint32_t left_side = is_first ? render_code_left_side : 0u;
+    return next_column(job, right, &beyond) ? left_side : left_side | render_code_right_side;
+}
+
 bool render_list_fill(struct render_list *list, const struct render_path *path, const struct render_paint *paint) {
     if (path->count > render_fill_points || path->count == 0) {
         list->refused += path->count > 0 ? 1u : 0u;
@@ -168,13 +174,11 @@ bool render_list_fill(struct render_list *list, const struct render_path *path, 
     float last = first;
     bool done = true;
     for (bool more = next_column(&job, strip.right, &last); more && done; more = next_column(&job, strip.right, &last)) {
-        uint32_t sides = strip.right == first ? render_code_left_side : 0u;
+        const bool is_first = strip.right == first;
         strip.left = strip.right;
         strip.right = last;
-        float beyond = last;
-        sides |= next_column(&job, last, &beyond) ? 0u : render_code_right_side;
         collect_crossings(&strip, list, path);
-        done = emit_strip(list, &strip, sides, paint);
+        done = emit_strip(list, &strip, sides_of(&job, last, is_first), paint);
     }
     return done;
 }

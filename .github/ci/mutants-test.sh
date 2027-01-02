@@ -13,13 +13,14 @@ program gate/tools/mutants.sh <<'END'
 echo "$*" >> "$WORK/calls"
 case "$1" in
   choose) [ -z "${NO_TURN:-}" ] || exit 2; echo //a:a ;;
-  plan) mkdir -p grade/jui; echo jui//grade/jui/gate-mutants:mutants ;;
+  plan) [ -z "${NO_PLAN:-}" ] || exit 2; mkdir -p grade/jui; echo jui//grade/jui/gate-mutants:mutants ;;
   report) [ -z "${NO_LIST:-}" ] || exit 2; [ -n "${EMPTY:-}" ] || printf '### %s: 3 changes\n' "$3" ;;
 esac
 END
 program buck2 <<'END'
 if [ "$1" = uquery ]; then [ -z "${NO_TARGETS:-}" ] || exit 3; echo '{}'; exit; fi
 [ -z "${NO_BUILD:-}" ] || exit 3
+[ -d grade/jui ] && [[ "$*" == *" -c rigor.grade_root=jui//grade -c rigor.mutants_list=1 "* ]] || { echo "not what c_mutants needs: $*" >&2; exit 9; }
 echo "gate//toolchains:judge $WORK/judge"
 [ -n "${NO_REPORT:-}" ] || { echo '{}' > "$WORK/report.json"; echo "jui//grade/jui/gate-mutants:mutants $WORK/report.json"; }
 END
@@ -45,6 +46,7 @@ expect "the summary of the run" 0 "3 changes" "GITHUB_STEP_SUMMARY=$work/summary
 cases=$((cases + 1)); grep -q '### //a:a' "$work/summary" || { echo "mutants-test: the summary is empty"; fail=1; }
 expect "Buck2 names no target" 1 "could not name the libraries" NO_TARGETS=1
 expect "no library is next" 1 "no library is next" NO_TURN=1
+expect "no plan" 1 "no plan for //a:a" NO_PLAN=1
 expect "no judge" 1 "names no judge" JUDGE=
 expect "a build that fails" 1 "did not build" NO_BUILD=1
 expect "no report" 1 "no report of //a:a" NO_REPORT=1
