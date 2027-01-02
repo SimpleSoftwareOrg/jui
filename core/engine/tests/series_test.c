@@ -193,9 +193,9 @@ static void a_flick_that_leaves_backwards_ends_its_series(ctest_t *test) {
     kit_touch_at(&engine, records_pointer_down, (KitPlace){50, 460, clock_now});
     for (uint32_t i = 1; i <= stroke_moves + 3; i++) {
         uint32_t back = i > stroke_moves ? (i - stroke_moves) * 3 : 0;
-        uint32_t up = i > stroke_moves ? stroke_moves : i;
+        uint32_t upward = i > stroke_moves ? stroke_moves : i;
         clock_now += i > stroke_moves ? move_time / 4 : move_time;
-        kit_touch_at(&engine, records_pointer_move, (KitPlace){50, 460 - up * 14 + back, clock_now});
+        kit_touch_at(&engine, records_pointer_move, (KitPlace){50, 460 - upward * 14 + back, clock_now});
     }
     kit_touch_at(&engine, records_pointer_up, (KitPlace){50, 460 - stroke_moves * 14 + 9, clock_now});
     CHECK(test, engine.drag.gliding && !engine.drag.forward && engine.drag.velocity > 550);
