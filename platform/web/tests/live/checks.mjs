@@ -10,8 +10,8 @@ import { wrongNamesQuery } from './names.mjs';
 
 // The mirror writes a value that no reader says into the name, after it (a group's into the label, a button's into its text): this is the name alone.
 // How many frames a picture stays the same before it counts as the last one, and after how many a held clock gives the core one frame.
-const stillFrames = settleReads * 2;
-const nudgeFrames = 60;
+const stillFrames = 8;
+const nudgeFrames = 20;
 
 const named = '(box) => { const [role, label, value] = ["role", "aria-label", "aria-valuetext"].map((each) => box.getAttribute(each)); '
   + 'const said = label ?? (role === "textbox" ? null : box.textContent); '
