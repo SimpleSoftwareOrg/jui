@@ -1,28 +1,39 @@
 {
   "profile": "ios",
   "sources": {
-    "momentum": "UIScrollView.DecelerationRate.normal: the speed keeps 0.998 of itself per millisecond (Apple developer documentation). The glide ends when the speed falls under 20 px/s, which gives the 990 px over about 2.3 s of a 2000 px/s flick recorded in #263",
-    "rubberBand": "(1 - 1 / (x * c / d + 1)) * d with c = 0.55 and d the view extent, the UIScrollView rubber band as commonly reproduced; JUI caps it at 30 % of the view (lead decision, #263)",
-    "spring": "a critically damped spring back at 11 /s: three bounces of an HTML page in Safari, fitted, give 10.5 to 11 (12 was a decision, #263)",
-    "carry": "a flick in the same direction during a glide starts at the glide's speed plus the new flick's, up to 24,000 px/s (lead decision, #263)",
-    "flickMax": "a single flick is capped at 8000 px/s before the carried speed is added (#263)"
+    "momentum": "UIScrollView in the iOS 27.2 simulator, touches played by script, 60 pictures a second: the speed keeps 0.998 of itself per millisecond, as Apple documents for UIScrollView.DecelerationRate.normal. 2219 glides lie on the curve to the pixel. It rests when the speed without the gain is .01 px/ms",
+    "release": "UIScrollView in the iOS 27.2 simulator, touches played by script, 60 pictures a second: .05 of the last move's speed, .35 of the one before, .6 of the one before that, each a move that was told. 2373 lifts, worst error .0003 px/ms. No glide when .2 of the last and .8 of the one before are .25 px/ms or less",
+    "speedUp": "UIScrollView in the iOS 27.2 simulator, touches played by script, 60 pictures a second: the first three flicks of a series have the gain 1; from the fourth on it grows by (flicks before - 1) times the finger's way after the slop over 480, of which at most 216 count, up to 16. Quinn, Malacria and Cockburn read the same table from iOS 5.1.1 (Touch scrolling transfer functions, UIST 2013)",
+    "rubberBand": "UIScrollView in the iOS 27.2 simulator, touches played by script, 60 pictures a second: (1 - 1 / (x * c / d + 1)) * d with c = 0.55, d the height of the view and x the finger's way past the end after the slop, without a cap. 690 touches within half a pixel",
+    "spring": "UIScrollView in the iOS 27.2 simulator, touches played by script, 60 pictures a second: mass 1, stiffness 120, damping 22. A finger that lifts past the end starts it at its own speed less 10 /s times the place",
+    "slop": "UIScrollView in the iOS 27.2 simulator, touches played by script, 60 pictures a second: the list waits for 10 px of the finger and never makes them up",
+    "carry": "none: the new glide starts at the finger's speed, in UIKit as in Safari on an iPhone"
   },
   "momentum": {
     "model": "exponential",
     "keepPerMs": 0.998,
-    "stopSpeed": 20,
-    "maxSpeed": 24000,
-    "flickMax": 8000
+    "stopSpeed": 10
+  },
+  "release": {
+    "weights": [0.05, 0.35, 0.6],
+    "smooth": [0.2, 0.8],
+    "slowest": 250
+  },
+  "speedUp": {
+    "normalFlicks": 3,
+    "mostWay": 216,
+    "wholeWay": 480,
+    "mostGain": 16
   },
   "rubberBand": {
-    "constant": 0.55,
-    "capShare": 0.3
+    "constant": 0.55
   },
   "spring": {
-    "rate": 11,
-    "settleMinMs": 300,
-    "settleMaxMs": 700
+    "stiffness": 120,
+    "damping": 22,
+    "liftLoss": 10
   },
-  "carry": true,
+  "slop": 10,
+  "carry": false,
   "known": {}
 }

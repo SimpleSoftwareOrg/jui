@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "smooth.h"
 
-enum { slot_body = 4, slot_row, slot_icon, us_per_ms = 1000, pan_dev = 60, pointer_left = 300, late_ticks = 12 };
+enum { slot_body = 4, slot_row, slot_icon, us_per_ms = 1000, pan_dev = 60, pointer_left = 300, late_ticks = 12, ios_slop = 10 };
 
 static int64_t place_now(void) {
     const JuiScroll *scroll = jui_frame_scroll_of(&smooth_engine.frame, kit_node_of(&smooth_engine, 0));
@@ -114,7 +114,7 @@ static void a_finger_at_the_edge_that_does_not_move_drags_nothing(ctest_t *test)
     now = smooth_show(now);
     CHECK(test, !smooth_engine.drag.dragging);
     CHECK_EQ_I64(test, place_now(), before);
-    touch_at(records_pointer_move, sdk_point(sdk_left(edge), 3 * jui_scroll_slop + pan_dev), now);
+    touch_at(records_pointer_move, sdk_point(sdk_left(edge), scale_three * ios_slop + pan_dev), now);
     (void)smooth_show(now);
     CHECK(test, smooth_engine.drag.dragging);
     CHECK_EQ_I64(test, place_now(), before - pan_dev);

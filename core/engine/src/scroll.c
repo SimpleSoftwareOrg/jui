@@ -2,9 +2,11 @@
 
 enum {
     glide_max_speed = 20000,
+    series_fade = 15,
+    series_left = 2,
+    series_rest_us = 200000,
     rubber_percent = 55,
     hundred = 100,
-    over_percent = 30,
     any_way = 0,
     upright = 1,
     sample_parts = glide_raw_parts * jui_velocity_sub,
@@ -18,8 +20,6 @@ __attribute__((noinline)) int64_t glide_magnitude(int64_t value) {
 static int64_t rubber(int64_t pull, uint32_t extent) {
     int64_t size = rubber_percent * glide_magnitude(pull);
     int64_t shown = extent > 0 ? size * extent / (size / glide_million + hundred * (int64_t)extent) : 0;
-    int64_t most = (int64_t)(extent * over_percent / hundred) * glide_million;
-    shown = shown < most ? shown : most;
     return pull < 0 ? -shown : shown;
 }
 
@@ -127,9 +127,9 @@ __attribute__((minsize)) bool scroll_wheel(JuiEngine *engine, SdkPoint point, ui
 
 static void catch_motion(JuiEngine *engine) {
     JuiDrag *drag = &engine->drag;
-    bool carry = drag->gliding && glide_ios(engine);
-    drag->carried = carry ? drag->speed : 0;
     drag->carried_forward = drag->forward;
+    drag->flicks = drag->gliding && drag->speed > drag->velocity * drag->gain / series_fade * series_left ? drag->flicks : 0;
+    drag->travelled = 0;
     drag->springing = false;
     drag->gliding = false;
 }
@@ -165,6 +165,7 @@ static void grab(JuiEngine *engine, const JuiScroll *scroll) {
     if (!jui_frame_stands(&engine->frame, scroll->node, drag->place)) {
         glide_rest(engine);
         drag->over = 0;
+        drag->flicks = 0;
     }
     drag->place = jui_frame_place(&engine->frame, scroll->node);
     drag->axis = scroll->axis;
@@ -176,7 +177,12 @@ static uint32_t raw_of(const JuiEngine *engine, uint32_t place) {
 }
 
 static void sample(JuiEngine *engine, uint32_t raw, uint64_t time) {
-    jui_velocity_add(&engine->drag_samples, time, raw * sample_parts / glide_scale(engine));
+    uint32_t place = raw * sample_parts / glide_scale(engine);
+    if (glide_ios(engine)) {
+        jui_velocity_told(&engine->drag_samples, time, place);
+    } else {
+        jui_velocity_add(&engine->drag_samples, time, place);
+    }
 }
 
 static void hold_at(JuiEngine *engine, const JuiScroll *scroll, uint32_t raw, uint64_t time) {
@@ -274,7 +280,6 @@ static void decide(JuiEngine *engine, SdkPoint point) {
     drag->pan.armed = drag->pan.armed && (across || drag->undecided);
     drag->pressed = scroll != 0;
     if (scroll != 0 && !jui_frame_stands(&engine->frame, scroll->node, drag->place)) {
-        drag->carried = 0;
         hold_at(engine, scroll, raw_of(engine, scroll_along(drag->pan.start, scroll->axis)), drag->motion_clock);
     }
 }
@@ -318,11 +323,15 @@ static void follow(JuiEngine *engine, const JuiScroll *scroll, uint32_t position
     scroll_mark(engine, scroll->node);
 }
 
+static uint32_t slop_of(const JuiEngine *engine) {
+    return glide_ios(engine) ? ios_slop : jui_scroll_slop;
+}
+
 static void start_drag(JuiEngine *engine, uint32_t raw) {
     JuiDrag *drag = &engine->drag;
-    if (drag->bar_hold) {
+    if (drag->bar_hold || (glide_ios(engine) && !drag->dragging)) {
         bool down = (int32_t)(raw - drag->start) > 0;
-        uint32_t slop = down ? jui_scroll_slop : 0u - jui_scroll_slop;
+        uint32_t slop = down ? slop_of(engine) : 0u - slop_of(engine);
         drag->start += slop * (glide_scale(engine) / glide_raw_parts);
         drag->last += slop;
     }
@@ -330,23 +339,33 @@ static void start_drag(JuiEngine *engine, uint32_t raw) {
 }
 
 static bool moved_past_slop(const JuiEngine *engine, uint32_t raw) {
-    uint32_t both = raw_of(engine, jui_scroll_slop + jui_scroll_slop);
-    return raw - engine->drag.start + raw_of(engine, jui_scroll_slop) > both;
+    uint32_t slop = raw_of(engine, slop_of(engine)) - (glide_ios(engine) ? 1 : 0);
+    return raw - engine->drag.start + slop > slop + slop;
 }
 
-__attribute__((minsize)) bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time) {
+static bool series_on(JuiEngine *engine, uint32_t position, uint64_t time) {
+    JuiDrag *drag = &engine->drag;
+    int32_t way = (int32_t)(scroll_along(drag->pan.start, drag->axis) - position);
+    way = drag->carried_forward ? way : -way;
+    drag->travelled = way > (int32_t)drag->travelled ? (uint32_t)way : drag->travelled;
+    bool turned = way + ios_slop <= (int32_t)drag->travelled;
+    return !turned && (drag->dragging || time <= engine->press.down + series_rest_us);
+}
+
+__attribute__((minsize)) bool scroll_move(JuiEngine *engine, SdkPoint point, uint64_t time, bool between) {
     JuiDrag *drag = &engine->drag;
     decide(engine, point);
     const JuiScroll *scroll = drag->pressed ? scroll_of_place(&engine->frame, drag->place) : 0;
     uint32_t position = scroll_along(point, drag->axis);
     uint32_t raw = drag->raw[drag->axis];
-    if (scroll != 0) {
+    if (scroll != 0 && !(between && glide_ios(engine))) {
         sample(engine, raw, time);
     }
     if (scroll == 0 || drag->undecided || (!drag->dragging && !moved_past_slop(engine, raw))) {
         return false;
     }
     parts_cancel_press(engine);
+    drag->flicks = series_on(engine, position, time) ? drag->flicks : 0;
     start_drag(engine, raw);
     follow(engine, scroll, position);
     drag->bar_hold = false;
@@ -356,14 +375,16 @@ __attribute__((minsize)) bool scroll_move(JuiEngine *engine, SdkPoint point, uin
 bool scroll_release(JuiEngine *engine, uint64_t time) {
     JuiDrag *drag = &engine->drag;
     bool dragged = drag->dragging;
-    int64_t estimate = dragged ? jui_velocity_estimate(&engine->drag_samples, time) : 0;
+    int64_t estimate = 0;
+    if (dragged) {
+        estimate = glide_ios(engine) ? jui_velocity_ios(&engine->drag_samples, time) : jui_velocity_estimate(&engine->drag_samples, time);
+    }
     drag->velocity = parts_min(jui_unsigned_part(glide_magnitude(estimate)), glide_max_speed);
     drag->forward = estimate != 0 ? estimate < 0 : drag->forward;
     drag->motion_clock = time;
     if (!glide_fling(engine, dragged) && !drag->springing) {
         glide_rest(engine);
     }
-    drag->carried = 0;
     drag->start_pull = 0;
     drag->dragging = false;
     drag->pressed = false;

@@ -230,7 +230,7 @@ static void a_lift_that_waited_begins_with_a_small_step(ctest_t *test) {
 static void a_fling_glides_like_ios(ctest_t *test) {
     ios_screen(records_motion_full);
     flick(150, 118);
-    CHECK_EQ_U64(test, engine.drag.speed, 2000000);
+    CHECK_EQ_U64(test, engine.drag.speed, 1998000);
     uint32_t released = offset_now();
     uint32_t ticks = 0;
     while (in_motion() && ticks < 1000) {
@@ -242,25 +242,28 @@ static void a_fling_glides_like_ios(ctest_t *test) {
     CHECK(test, ticks * 8 > 2250 && ticks * 8 < 2800);
 }
 
-static void two_flicks_go_further(ctest_t *test) {
-    ios_screen(records_motion_full);
-    flick(140, 100);
-    uint32_t once = run_for(31);
-    ios_screen(records_motion_full);
-    flick(140, 100);
-    run_for(4);
-    flick(140, 100);
-    uint32_t twice = run_for(25);
-    CHECK(test, twice > once + once / 2);
+static void a_flick_into_a_glide_starts_at_its_own_speed(ctest_t *test) {
+    uint32_t once = glide_speed_after(1);
+    CHECK_EQ_U64(test, once, 1873125);
+    CHECK_EQ_U64(test, glide_speed_after(2), once);
+    CHECK_EQ_U64(test, glide_speed_after(3), once);
 }
 
-static void repeated_flicks_speed_up(ctest_t *test) {
-    uint32_t once = glide_speed_after(1);
-    uint32_t twice = glide_speed_after(2);
-    uint32_t thrice = glide_speed_after(3);
-    CHECK_EQ_U64(test, once, 1875000);
-    CHECK(test, twice > once && thrice > twice);
-    CHECK(test, thrice <= 24000u * 1000u);
+static uint32_t release_speed_of_a_sharp_flick(uint32_t profile) {
+    items_screen();
+    kit_preferences(&engine, records_motion_full, profile);
+    jui_engine_frame(&engine);
+    kit_pointer_at(&engine, records_pointer_down, (KitPlace){50, 190, start_time});
+    for (uint32_t i = 1; i <= 7; i++) {
+        kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190 - 3 * i * i, start_time + i * move_time});
+    }
+    kit_pointer_at(&engine, records_pointer_up, (KitPlace){50, 43, start_time + 7 * move_time});
+    return engine.drag.velocity;
+}
+
+static void a_sharp_flick_glides_slower_in_the_ios_feel(ctest_t *test) {
+    CHECK_EQ_U64(test, release_speed_of_a_sharp_flick(records_scroll_android), 5250);
+    CHECK_EQ_U64(test, release_speed_of_a_sharp_flick(records_scroll_ios), 3712);
 }
 
 static void pull_past_the_top_is_bounded_and_springs_back(ctest_t *test) {
@@ -269,7 +272,7 @@ static void pull_past_the_top_is_bounded_and_springs_back(ctest_t *test) {
     kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190, clock_now + move_time});
     jui_engine_frame(&engine);
     int32_t pulled = engine.drag.over;
-    CHECK(test, pulled < 0 && pulled >= -60);
+    CHECK(test, pulled < -60 && pulled >= -64);
     CHECK_EQ_U64(test, (uint64_t)only_scroll()->over, (uint64_t)pulled);
     CHECK(test, jui_frame_content_shift(&engine.frame, engine.frame.first[only_scroll()->node]).down == pulled);
     kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190, clock_now + 7 * move_time});
@@ -296,9 +299,9 @@ static void a_finger_that_catches_the_bounce_holds_it(ctest_t *test) {
     kit_touch_at(&engine, records_pointer_down, (KitPlace){50, 100, clock_now});
     run_for(3);
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, (uint64_t)caught);
-    kit_touch_at(&engine, records_pointer_move, (KitPlace){50, 98, clock_now});
+    kit_touch_at(&engine, records_pointer_move, (KitPlace){50, 88, clock_now});
     CHECK(test, engine.drag.over > caught && engine.drag.over < 0);
-    kit_touch_at(&engine, records_pointer_up, (KitPlace){50, 98, clock_now});
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){50, 88, clock_now});
     run_for(200);
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
     CHECK(test, !in_motion());
@@ -319,8 +322,8 @@ static uint32_t moved_after_catch(uint32_t scroll) {
     return offset_now() - caught;
 }
 
-static void a_caught_list_follows_the_first_move(ctest_t *test) {
-    CHECK_EQ_U64(test, moved_after_catch(records_scroll_ios), 3);
+static void a_caught_list_follows_the_first_move_but_on_ios(ctest_t *test) {
+    CHECK_EQ_U64(test, moved_after_catch(records_scroll_ios), 0);
     CHECK_EQ_U64(test, moved_after_catch(records_scroll_android), 3);
 }
 
@@ -349,11 +352,11 @@ static void a_fling_into_the_end_bounces(ctest_t *test) {
     flick(150, 110);
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
     int32_t most = 0;
-    for (uint32_t i = 0; i < 100; i++) {
+    for (uint32_t i = 0; i < 120; i++) {
         run_for(1);
         most = engine.drag.over > most ? engine.drag.over : most;
     }
-    CHECK(test, most > 0 && most <= 60);
+    CHECK(test, most > 70 && most <= 75);
     CHECK(test, !in_motion());
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
     CHECK_EQ_U64(test, offset_now(), limit);
@@ -468,11 +471,11 @@ CTEST_SUITE("scroll",
            { "a_leave_after_the_release_keeps_the_glide", a_leave_after_the_release_keeps_the_glide },
            { "keys_page_and_jump", keys_page_and_jump },
            { "ios_fling_slows_down_and_stops", ios_fling_slows_down_and_stops },
-           { "repeated_flicks_speed_up", repeated_flicks_speed_up },
-           { "two_flicks_go_further", two_flicks_go_further },
+           { "a_flick_into_a_glide_starts_at_its_own_speed", a_flick_into_a_glide_starts_at_its_own_speed },
+           { "a_sharp_flick_glides_slower_in_the_ios_feel", a_sharp_flick_glides_slower_in_the_ios_feel },
            { "a_fling_glides_like_ios", a_fling_glides_like_ios },
            { "a_finger_that_catches_the_bounce_holds_it", a_finger_that_catches_the_bounce_holds_it },
-           { "a_caught_list_follows_the_first_move", a_caught_list_follows_the_first_move },
+           { "a_caught_list_follows_the_first_move_but_on_ios", a_caught_list_follows_the_first_move_but_on_ios },
            { "pull_past_the_top_is_bounded_and_springs_back", pull_past_the_top_is_bounded_and_springs_back },
            { "a_fling_into_the_end_bounces", a_fling_into_the_end_bounces },
            { "the_digest_sees_the_rubber_band", the_digest_sees_the_rubber_band },

@@ -1017,24 +1017,33 @@ the lines with the records' times. Every case runs twice, and the two traces mus
 - the same 2000 px/s flick with ticks every 8, 16 and 33 ms, released 20 ms after a tick;
 - wheel steps past the bottom, then past the top, then a 4000 px/s fling back into the top;
 - reduced motion: a flick, wheel steps and a pull past the top;
-- iOS only: pulls of 40, 200 and 800 px past the top, held, then released; a second 2000 px/s flick 200 ms into the first one's glide.
+- ios and android: a finger that speeds up from 1000 to 4000 px/s over its last 80 ms, one that slows from 2000 to 1000, and one that brakes to
+  a stop, each released at once;
+- iOS only: pulls of 40, 200 and 800 px past the top, held, then released; a second 2000 px/s flick 200 ms into the first one's glide; seven quick
+  flicks of 1000 px/s, each into the glide before.
 
 **The reference curves** are `tools/scenario/physics/<profile>.json`. Each holds `sources` (where every number comes from), `momentum`,
-`rubberBand`, `spring`, `carry` and `known`:
+`release`, `speedUp`, `rubberBand`, `spring`, `slop`, `carry` and `known`. The numbers of `ios.json` are UIKit's own, measured in the iOS 27.2 simulator
+([how an iOS list scrolls](gestures.md#how-an-ios-list-scrolls)):
 
 - `momentum.model` `exponential` (ios): the speed keeps `keepPerMs` of itself per ms and the glide ends under `stopSpeed`;
   x(t) = v₀·(1 − keepᵗ)/(−ln keep)/1000.
 - `momentum.model` `spline` (android): Android's `SplineOverScroller`, built from `inflexion`, `startTension`, `endTension`, `friction` and
   the physical coefficient `gravity · inchesPerMetre · ppi · tuning`.
 - `momentum.model` `none` (desktop): no glide.
-- `flickMax` caps the speed the reference starts from; `rubberBand` is `c·x·d/(c·x + d)`, capped at `capShare` of the view; `spring.rate`
-  is the critically damped spring's ω, x(t) = x₀·(1 + ωt)·e^(−ωt).
+- `release` (ios): the speeds of the last three moves, the newest first, times `weights`; no glide when the last two times `smooth` are `slowest` px/s or
+  less. Without it the reference is the speed at the lift.
+- `speedUp` (ios): from flick `normalFlicks` + 1 of a series on, the start is the finger's speed times a gain, which grows by (flicks before - 1) times
+  the finger's way after the slop (at most `mostWay`) over `wholeWay`, up to `mostGain`.
+- `flickMax` caps the speed the reference starts from; `rubberBand` is `c·x·d/(c·x + d)` for x after the `slop`; `spring`
+  is a mass of 1 with `stiffness` and `damping`, which a lift past the end starts with the finger's speed less `liftLoss` times the place.
 
 The glide is compared from the release velocity the engine measured, so a wrong estimate fails `release:*` and not the curve.
 
 | check | passes when | tolerance |
 |---|---|---|
-| `release:<v>` | the engine's release velocity is near the finger's | ±10 % |
+| `release:<v>` | the engine's release velocity is near the finger's; ios: it follows `release` for the moves as they were told | ±10 %; ios: ±1 % and 1 px/s |
+| `release:sharp`, `release:half`, `release:braked` | the release velocity of a finger that changes its speed does so too | ±10 % of its highest speed; ios: ±1 % and 1 px/s |
 | `distance:<v>` | the glide's distance matches the reference | ±10 % |
 | `rest:<v>` | the glide stops when the reference does | ±15 % |
 | `curve:<v>` | every frame's offset is near the reference curve | 10 % of the distance |
@@ -1042,20 +1051,21 @@ The glide is compared from the release velocity the engine measured, so a wrong 
 | `jerk:<v>` | the speed between frames changes by at most 10 % plus 2 px of rounding per frame | |
 | `still:<v>` | desktop: the offset does not move after the release | exact |
 | `rates` | ticks of 8, 16 and 33 ms give the same offsets every 528 ms | ±1 px |
-| `rubber:<x>` | ios: a pull of x px shows the rubber band, capped | ±1 px |
-| `spring:<x>` | ios: the spring back follows the critically damped curve, never crossing the bound | ±2 px |
-| `bounce`, `bounce settle` | ios: a fling into the top overshoots and settles within 1 px, between 300 and 700 ms after it hits | |
+| `rubber:<x>` | ios: a pull of x px shows the rubber band | ±1 px |
+| `spring:<x>` | ios: the spring back follows the curve of `spring`, never crossing the bound | ±2 px |
+| `bounce`, `bounce settle` | ios: a fling into the top overshoots and settles within 1 px, between 300 and 900 ms after it hits | |
 | `edge clamp` | no rubber band: a fling into the top shows no overscroll | exact |
 | `wheel clamp` | wheel steps past either end leave the offset exactly at the bound on every frame | exact |
-| `carry` | ios: the second flick starts at the glide's speed plus its own, up to `maxSpeed` | ±15 % |
+| `carry` | ios: the second flick, into the glide of the first, starts at its own speed | ±15 % |
+| `series:<n>` | ios: flick n of a quick series starts at its own speed times the gain of `speedUp` | ±2 % |
 | `reduced glide`, `reduced overscroll` | reduced motion: no glide, no overscroll, no spring | exact |
 | `deterministic:<case>` | two runs give the same trace | exact |
 
 **Known.** A failing check listed in the profile's `known` (`"check": "#issue"`) passes with a note. A listed check that passes, or a key
 no check has, fails, so the fix deletes the entry. All four first findings are fixed in `core/scroll` and no profile lists any: #423 (the
-release velocity came from the last two samples; now a least-squares fit over the last 100 ms, as Android's `VelocityTracker`), #424 (the
-android glide is now the OverScroller spline), #425 (the iOS glide stops under 20 px/s) and #426 (the glide counts time from the
-release, so it does not depend on the frame rate).
+release velocity came from the last two samples; now a least-squares fit over the last 100 ms, as Android's `VelocityTracker`, and in the
+iOS feel UIKit's weights for the last three moves), #424 (the android glide is now the OverScroller
+spline), #425 (the iOS glide stops under 10 px/s) and #426 (the glide counts time from the release, so it does not depend on the frame rate).
 
 ## The demo agent
 

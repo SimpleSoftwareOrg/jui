@@ -357,7 +357,8 @@ async function catchBar(runner, target, distance, mode) {
   const immediate = mode === 'pull' || mode === 'glide_pull';
   const toStartFirst = mode !== 'glide_pull' || (cause === 'spring' ? thumb.offset >= thumb.room / 2 : dir > 0);
   const [first, second] = toStartFirst ? [thumb.trackStart, thumb.trackStart + thumb.track] : [thumb.trackStart + thumb.track, thumb.trackStart];
-  const lines = [runner.at({ pointer: ['down', ...point] })];
+  // The press comes at the time of the picture: on a short list a glide is a bounce one frame later, and there the same way means the page.
+  const lines = [runner.at({ pointer: ['down', ...point] }, mode.startsWith('glide') ? 0 : stepMicroseconds)];
   if (!immediate) {
     for (const [dx, dy] of barTrembles) lines.push(runner.at({ pointer: ['move', point[0] + dx, point[1] + dy] }));
     lines.push(runner.at({ frame: wall }, wait));

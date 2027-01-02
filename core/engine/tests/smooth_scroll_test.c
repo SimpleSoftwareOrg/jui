@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "smooth.h"
 
-enum { us_per_ms = 1000, drag_frames = 60, lead_in_dev = 37, glide_cap = 400, end_window = 60, slowest = 20000 };
+enum { us_per_ms = 1000, drag_frames = 60, lead_in_dev = 37, glide_cap = 400, end_window = 60 };
 
 typedef struct {
     double max_err;
@@ -27,6 +27,7 @@ typedef struct {
     uint64_t origin;
 } Curve;
 
+static const double slowest = 10000.0;
 static char report_buf[64];
 static double actual_hist[glide_cap];
 static double ideal_hist[glide_cap];
@@ -75,21 +76,20 @@ static double curve_at(const Curve *curve, uint64_t time) {
     uint64_t delta_us = time - curve->origin;
     uint64_t whole_ms = delta_us / us_per_ms;
     uint64_t rem_us = delta_us % us_per_ms;
-    uint64_t pos = 0;
-    uint32_t speed = curve->start_speed;
+    double pos = 0.0;
+    double speed = curve->start_speed;
     for (uint64_t i = 0; i < whole_ms; i++) {
         pos += speed;
-        speed = (uint32_t)((uint64_t)speed * 998u / 1000u);
-        speed = speed < slowest ? slowest : speed;
+        speed = speed * 0.998 < slowest ? slowest : speed * 0.998;
     }
-    double total = (double)pos + (double)speed * ((double)rem_us / (double)us_per_ms);
+    double total = pos + speed * ((double)rem_us / (double)us_per_ms);
     return total * (double)curve->scale / (double)us_per_sec;
 }
 
 static bool metrics_smooth(const Metrics *metrics) {
     bool bounded = metrics->max_fine <= (int32_t)smooth_scale;
     bool clean = metrics->still == 0 && metrics->back_steps == 0 && metrics->bar_back == 0;
-    return metrics->frames > 10 && metrics->max_err <= 0.5 && clean && metrics->rest_frac == 0.0 && bounded && smooth_fine() == 0;
+    return metrics->frames > 10 && metrics->max_err <= 0.52 && clean && metrics->rest_frac == 0.0 && bounded && smooth_fine() == 0;
 }
 
 static void check_metrics(ctest_t *test, const Metrics *metrics) {

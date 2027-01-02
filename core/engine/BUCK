@@ -653,6 +653,18 @@ c_test(
 )
 
 c_test(
+    name = "series_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/series_test.c",
+    ],
+    deps = [
+        ":engine",
+        "//core/host:text",
+    ],
+)
+
+c_test(
     name = "kept_words_test",
     srcs = [
         "tests/kept_words_test.c",
@@ -1507,6 +1519,60 @@ c_test(
         "tests/kit.c",
         "tests/smooth.c",
         "tests/smooth_bounce_test.c",
+    ],
+    deps = [
+        ":engine",
+        ":smooth_kit",
+        "//core/components/basic:basic",
+        "//core/draw:draw",
+        "//core/host:host",
+        "//core/host:text",
+        "//theme:theme",
+    ],
+)
+
+c_test(
+    name = "uikit_glide_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/smooth.c",
+        "tests/uikit_glide_test.c",
+    ],
+    deps = [
+        ":engine",
+        ":smooth_kit",
+        "//core/components/basic:basic",
+        "//core/draw:draw",
+        "//core/host:host",
+        "//core/host:text",
+        "//theme:theme",
+    ],
+)
+
+c_test(
+    name = "uikit_edge_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/smooth.c",
+        "tests/uikit_edge_test.c",
+    ],
+    deps = [
+        ":engine",
+        ":smooth_kit",
+        "//core/components/basic:basic",
+        "//core/draw:draw",
+        "//core/host:host",
+        "//core/host:text",
+        "//theme:theme",
+    ],
+)
+
+c_test(
+    name = "uikit_slop_test",
+    srcs = [
+        "tests/kit.c",
+        "tests/smooth.c",
+        "tests/uikit_slop_test.c",
     ],
     deps = [
         ":engine",

@@ -312,7 +312,7 @@ static uint64_t swipe_and_catch(uint32_t scroll, uint32_t from, uint32_t onto) {
 static void a_finger_that_catches_a_glide_and_lifts_does_nothing_else(ctest_t *test) {
     static const uint32_t profiles[] = {records_scroll_ios, records_scroll_android};
     for (uint32_t i = 0; i < 2; i++) {
-        uint64_t time = swipe_and_catch(profiles[i], 150, 100);
+        uint64_t time = swipe_and_catch(profiles[i], i == 0 ? 160 : 150, 100);
         uint32_t caught = offset_now();
         CHECK(test, caught > 0);
         kit_touch_at(&engine, records_pointer_up, (KitPlace){50, 100, time});

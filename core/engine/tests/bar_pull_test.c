@@ -382,11 +382,11 @@ static void short_flick_move_keeps_hold_timer_live(ctest_t *test) {
     check_short_flick_rest_and_reverse(test, left);
     uint32_t top = begin_short_flick(left);
     uint32_t caught = only_scroll()->offset;
-    touch(records_pointer_move, left, top - 9, 8000);
+    touch(records_pointer_move, left, top - 11, 8000);
     CHECK(test, !engine.drag.thumb && !engine.drag.bar_hold);
     CHECK(test, engine.drag.dragging);
     CHECK_EQ_U64(test, only_scroll()->offset, caught + 1);
-    touch(records_pointer_up, left, top - 9, 0);
+    touch(records_pointer_up, left, top - 11, 0);
 }
 
 CTEST_SUITE("bar_pull",
