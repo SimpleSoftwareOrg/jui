@@ -166,7 +166,7 @@ static int64_t uikit_speed(const Finger *finger, double lift) {
     jui_velocity_clear(&velocity);
     for (uint32_t i = 0; i < touch_count && finger->touches[i].time >= 0.0; i++) {
         uint32_t place = (uint32_t)(finger->touches[i].place * (double)jui_velocity_sub + 0.5);
-        jui_velocity_add(&velocity, start_time + (uint64_t)(finger->touches[i].time * (double)us_per_ms + 0.5), place);
+        jui_velocity_told(&velocity, start_time + (uint64_t)(finger->touches[i].time * (double)us_per_ms + 0.5), place);
     }
     return -jui_velocity_ios(&velocity, start_time + (uint64_t)(lift * (double)us_per_ms + 0.5));
 }
@@ -196,6 +196,15 @@ static void a_rest_cuts_off_what_was_before_it(ctest_t *test) {
     static const Finger middle = {{{0.0, 500.0}, {8.333, 480.0}, {77.0, 479.0}, {85.333, 478.0}}, 0.0, 0.0};
     CHECK_EQ_I64(test, uikit_speed(&last, 81.5), 0);
     CHECK_EQ_I64(test, uikit_speed(&middle, 90.0), 0);
+}
+
+static void a_move_that_goes_nowhere_is_no_move_for_ios(ctest_t *test) {
+    static const Finger silent = {{{0.0, 500.0}, {8.333, 480.0}, {-1.0, 0.0}}, 0.0, 0.0};
+    static const Finger resting = {{{0.0, 500.0}, {8.333, 480.0}, {16.667, 480.0}, {25.0, 480.0}}, 0.0, 0.0};
+    for (uint32_t tenths = 250; tenths < 3000; tenths++) {
+        double lift = (double)tenths / 10.0;
+        CHECK_EQ_I64(test, uikit_speed(&resting, lift), uikit_speed(&silent, lift));
+    }
 }
 
 static void no_touch_or_one_gives_no_ios_speed(ctest_t *test) {
@@ -259,6 +268,7 @@ CTEST_SUITE("scroll",
            { "the_ios_release_has_the_speed_that_uikit_tells", the_ios_release_has_the_speed_that_uikit_tells },
            { "touches_missed_before_the_lift_stop_an_ios_list", touches_missed_before_the_lift_stop_an_ios_list },
            { "a_rest_cuts_off_what_was_before_it", a_rest_cuts_off_what_was_before_it },
+           { "a_move_that_goes_nowhere_is_no_move_for_ios", a_move_that_goes_nowhere_is_no_move_for_ios },
            { "no_touch_or_one_gives_no_ios_speed", no_touch_or_one_gives_no_ios_speed },
            { "the_android_spline_matches_overscroller", the_android_spline_matches_overscroller },
            { "no_speed_no_fling", no_speed_no_fling },

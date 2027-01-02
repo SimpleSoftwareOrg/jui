@@ -8,8 +8,11 @@ enum {
     frames_most = 400,
     us_per_ms = 1000,
     strokes_most = 12,
-    full_gain = 1000
+    full_gain = 1000,
+    touch_us = 8333
 };
+
+enum { in_silence, told_in_place, trembling };
 
 typedef struct {
     double after_ms;
@@ -132,7 +135,46 @@ static void a_slow_finger_leaves_no_glide(ctest_t *test) {
     CHECK(test, smooth_engine.drag.gliding && smooth_engine.drag.gain == full_gain);
 }
 
+static uint32_t speed_after_rest(uint32_t rest_us, uint32_t way_of_rest) {
+    static const double places[] = {700.0, 680.0, 660.0, 640.0, 620.0};
+    double unit = (double)(scale_three * jui_pointer_unit);
+    long_page();
+    uint64_t now = start_time;
+    smooth_touch(records_pointer_down, (int32_t)(places[0] * unit), now);
+    for (uint32_t i = 1; i < sizeof places / sizeof places[0]; i++) {
+        now += touch_us;
+        smooth_touch(records_pointer_move, (int32_t)(places[i] * unit), now);
+    }
+    double last = places[4];
+    for (uint32_t i = 1; way_of_rest != in_silence && i * touch_us < rest_us; i++) {
+        last = places[4] + (way_of_rest == trembling && i % 2 == 1 ? 1.0 : 0.0);
+        smooth_touch(records_pointer_move, (int32_t)(last * unit), now + (uint64_t)i * touch_us);
+    }
+    smooth_touch(records_pointer_up, (int32_t)(last * unit), now + rest_us);
+    return smooth_engine.drag.gliding ? smooth_engine.drag.velocity : 0;
+}
+
+static void a_finger_that_rests_leaves_no_glide_told_or_not(ctest_t *test) {
+    static const uint32_t rests_ms[] = {50, 100, 300};
+    for (uint32_t i = 0; i < sizeof rests_ms / sizeof rests_ms[0]; i++) {
+        for (uint32_t way = in_silence; way <= trembling; way++) {
+            CHECK_EQ_U64(test, speed_after_rest(rests_ms[i] * us_per_ms, way), 0);
+        }
+    }
+}
+
+static void a_move_in_place_before_the_lift_keeps_the_flick(ctest_t *test) {
+    uint32_t flick = speed_after_rest(touch_us / 2, in_silence);
+    CHECK(test, flick > 2390 && flick < 2410);
+    for (uint32_t rest_us = touch_us + 1; rest_us < 60u * us_per_ms; rest_us += us_per_ms) {
+        CHECK_EQ_U64(test, speed_after_rest(rest_us, told_in_place), speed_after_rest(rest_us, in_silence));
+    }
+    CHECK(test, speed_after_rest(touch_us + touch_us / 2, told_in_place) * 20u >= flick * 19u - 20u);
+}
+
 CTEST_SUITE("uikit_glide",
+           { "a_finger_that_rests_leaves_no_glide_told_or_not", a_finger_that_rests_leaves_no_glide_told_or_not },
+           { "a_move_in_place_before_the_lift_keeps_the_flick", a_move_in_place_before_the_lift_keeps_the_flick },
            { "a_glide_is_where_uikit_has_it", a_glide_is_where_uikit_has_it },
            { "each_glide_of_a_series_goes_as_far_as_in_uikit", each_glide_of_a_series_goes_as_far_as_in_uikit },
            { "a_glide_rests_when_uikit_says", a_glide_rests_when_uikit_says },

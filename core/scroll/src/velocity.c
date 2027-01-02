@@ -47,6 +47,12 @@ __attribute__((noinline)) static uint32_t slot_back(const JuiVelocity *velocity,
     return (velocity->next + jui_velocity_samples - 1 - back) % jui_velocity_samples;
 }
 
+void jui_velocity_told(JuiVelocity *velocity, uint64_t time, uint32_t place) {
+    if (velocity->count == 0 || velocity->place[slot_back(velocity, 0)] != place) {
+        jui_velocity_add(velocity, time, place);
+    }
+}
+
 static int64_t within(int64_t value, int64_t reach) {
     return value > reach ? reach : (value < -reach ? -reach : value);
 }

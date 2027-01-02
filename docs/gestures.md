@@ -39,8 +39,9 @@ points (px), speeds in points per ms. Android and desktop have their own rules.
 
 Ours, because the measurement leaves it open:
 
-- **Silence stops the list.** UIKit counts a resting finger only when it is told one, and Safari tells a page no move that goes nowhere. So JUI counts a move of
-  0 for each touch that should have come before the lift, 8.33 to 16.67 ms apart as the last two were; and what was before a rest of more than 40 ms between
+- **Silence stops the list.** UIKit counts a resting finger only when it is told one, and Safari tells a page no move that goes nowhere, while other browsers
+  may. So JUI, as UIKit, drops a move to the place of the last one, and counts a move of 0 for each touch that should have come between the last move that went
+  somewhere and the lift, 8.33 to 16.67 ms apart as the last two were; and what was before a rest of more than 40 ms between
   two moves does not count.
 - A finger has turned when it came back 10 points (60 are measured).
 - A flick is too slow for a series below .55 (.5 ends it, .6 does not), and a finger waited when its 10 points took more than 200 ms (117 do not, 308 do).

@@ -177,7 +177,12 @@ static uint32_t raw_of(const JuiEngine *engine, uint32_t place) {
 }
 
 static void sample(JuiEngine *engine, uint32_t raw, uint64_t time) {
-    jui_velocity_add(&engine->drag_samples, time, raw * sample_parts / glide_scale(engine));
+    uint32_t place = raw * sample_parts / glide_scale(engine);
+    if (glide_ios(engine)) {
+        jui_velocity_told(&engine->drag_samples, time, place);
+    } else {
+        jui_velocity_add(&engine->drag_samples, time, place);
+    }
 }
 
 static void hold_at(JuiEngine *engine, const JuiScroll *scroll, uint32_t raw, uint64_t time) {
