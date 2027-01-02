@@ -72,7 +72,7 @@ bool bind_step_hash(JuiBytes path, uint32_t *offset, uint32_t *hash) {
 }
 
 __attribute__((minsize)) void jui_tables_init(JuiTables *tables) {
-    JuiArenaStorage storage = {tables->bytes, jui_row_arena_capacity, tables->offsets, jui_arena_handles};
+    JuiArenaStorage storage = {tables->bytes, tables->offsets, jui_row_arena_capacity, jui_arena_handles};
     jui_arena_init(&tables->arena, storage);
     for (uint32_t slot = 0; slot < records_cap_component; slot++) {
         keep_row_of(tables, slot, jui_row_none);

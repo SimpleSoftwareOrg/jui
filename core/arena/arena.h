@@ -8,8 +8,8 @@ static const uint32_t jui_arena_none = UINT32_MAX;
 
 typedef struct {
     uint8_t *bytes;
-    uint32_t capacity;
     uint32_t *offsets;
+    uint32_t capacity;
     uint32_t handle_count;
 } JuiArenaStorage;
 

@@ -10,7 +10,7 @@ static uint32_t test_offsets[test_handles];
 static JuiArena arena;
 
 static void fresh(void) {
-    JuiArenaStorage storage = {test_bytes, test_capacity, test_offsets, test_handles};
+    JuiArenaStorage storage = {test_bytes, test_offsets, test_capacity, test_handles};
     jui_arena_init(&arena, storage);
 }
 

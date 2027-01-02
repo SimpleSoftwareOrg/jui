@@ -4,7 +4,7 @@
 #include "tree.h"
 
 __attribute__((minsize)) void jui_data_init(JuiData *data) {
-    JuiArenaStorage storage = {data->bytes, jui_data_arena_capacity, data->offsets, jui_data_handle_cap};
+    JuiArenaStorage storage = {data->bytes, data->offsets, jui_data_arena_capacity, jui_data_handle_cap};
     jui_arena_init(&data->arena, storage);
     for (uint32_t node = 0; node < jui_data_node_cap; node++) {
         data->kind[node] = jui_kind_absent;
