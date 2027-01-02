@@ -37,7 +37,7 @@ points (px), speeds in points per ms. Android and desktop have their own rules.
 | past the end | the list shows d·(1 - 1/(1 + .55·x/d)) of the finger's way x, with d the height of the list |
 | bounce | a spring of mass 1, stiffness 120 and damping 22 per second. A glide that hits the end starts it without the gain; a lift past the end with its speed less a hundredth of the place. When it is thrown back in, the glide goes on past the edge |
 
-Ours, because the measurement leaves it open:
+These numbers and rules are ours, not UIKit's, because the measurement leaves them open. This is the one list of them:
 
 - **Silence stops the list.** UIKit counts a resting finger only when it is told one, and Safari tells a page no move that goes nowhere, while other browsers
   may. So JUI, as UIKit, drops a move to the place of the last one, and counts a move of 0 for each touch that should have come between the last move that went
@@ -45,7 +45,10 @@ Ours, because the measurement leaves it open:
   two moves does not count.
 - A finger has turned when it came back 10 points (60 are measured).
 - A flick is too slow for a series below .55 (.5 ends it, .6 does not), and a finger waited when its 10 points took more than 200 ms (117 do not, 308 do).
-- A bounce goes at most as far as the list is high.
+- A bounce goes at most as far as the list is high. Caught there, the list stays under the finger, and its pull counts from 1/3,500 of the height before the
+  stop, as the formula has no pull for the stop itself.
+- A finger counts as no faster than 20 points per ms at the lift.
+- A change of the feel (`scroll` of the [preferences](records.md)) ends a glide and a bounce, and the series.
 
 ## The scroll bar
 

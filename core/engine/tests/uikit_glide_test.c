@@ -172,9 +172,42 @@ static void a_move_in_place_before_the_lift_keeps_the_flick(ctest_t *test) {
     CHECK(test, speed_after_rest(touch_us + touch_us / 2, told_in_place) * 20u >= flick * 19u - 20u);
 }
 
+static bool stands_still(void) {
+    return !smooth_engine.drag.gliding && !smooth_engine.drag.springing && smooth_engine.drag.over == 0 && smooth_engine.drag.fine == 0;
+}
+
+static void a_change_of_the_feel_ends_the_glide(ctest_t *test) {
+    static const uint32_t feels[] = {records_scroll_ios, records_scroll_android, records_scroll_desktop};
+    for (uint32_t pair = 0; pair < 9; pair++) {
+        long_page();
+        kit_preferences(&smooth_engine, records_motion_full, feels[pair / 3]);
+        uint64_t lift = smooth_flick(start_time, smooth_scale);
+        bool glides = smooth_engine.drag.gliding;
+        kit_tick(&smooth_engine, lift + release_us);
+        double way = shown_at();
+        kit_preferences(&smooth_engine, records_motion_full, feels[pair % 3]);
+        CHECK(test, glides == (feels[pair / 3] != records_scroll_desktop));
+        CHECK(test, smooth_engine.drag.gliding == (glides && pair / 3 == pair % 3));
+        CHECK(test, smooth_size(shown_at() - way) <= 1.0);
+        (void)way_until_rest(lift + release_us);
+        CHECK(test, stands_still());
+    }
+}
+
+static void a_change_of_the_feel_ends_the_bounce(ctest_t *test) {
+    long_page();
+    uint64_t lift = stroke(start_time, -40.0, 5);
+    kit_tick(&smooth_engine, lift + release_us);
+    CHECK(test, smooth_engine.drag.springing && smooth_engine.drag.over < 0);
+    kit_preferences(&smooth_engine, records_motion_full, records_scroll_android);
+    CHECK(test, stands_still() && shown_at() == 0.0);
+}
+
 CTEST_SUITE("uikit_glide",
            { "a_finger_that_rests_leaves_no_glide_told_or_not", a_finger_that_rests_leaves_no_glide_told_or_not },
            { "a_move_in_place_before_the_lift_keeps_the_flick", a_move_in_place_before_the_lift_keeps_the_flick },
+           { "a_change_of_the_feel_ends_the_glide", a_change_of_the_feel_ends_the_glide },
+           { "a_change_of_the_feel_ends_the_bounce", a_change_of_the_feel_ends_the_bounce },
            { "a_glide_is_where_uikit_has_it", a_glide_is_where_uikit_has_it },
            { "each_glide_of_a_series_goes_as_far_as_in_uikit", each_glide_of_a_series_goes_as_far_as_in_uikit },
            { "a_glide_rests_when_uikit_says", a_glide_rests_when_uikit_says },
