@@ -64,9 +64,9 @@ static uint32_t stroke_held(uint32_t from, int32_t way, uint64_t held) {
     return engine.drag.gliding ? (engine.drag.gain + 5) / 10 : 0;
 }
 
-static uint32_t stroke_turned(uint32_t from, int32_t out, int32_t back, int32_t on) {
+static uint32_t stroke_turned(uint32_t from, int32_t out, int32_t back, int32_t onward) {
     int32_t place = (int32_t)from;
-    const int32_t ways[3] = {out, back, on};
+    const int32_t ways[3] = {out, back, onward};
     kit_touch_at(&engine, records_pointer_down, (KitPlace){50, from, clock_now});
     for (uint32_t i = 0; i < 24; i++) {
         place += ways[i / 8] / 8;
