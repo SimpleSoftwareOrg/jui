@@ -103,6 +103,8 @@ tools/looks/BUCK	sealed
 tools/looks/contrast.h	sealed
 tools/looks/src	sealed
 tools/modules/check.sh	sealed
+tools/modules/layers.sh	sealed
+tools/modules/layers.tsv	sealed
 tools/modules/sizes.tsv	lines_open
 tools/modules/tests	sealed
 tools/nopython/check-test.sh	sealed
