@@ -393,7 +393,7 @@ __attribute__((minsize)) static bool left_out(JuiEngine *engine, uint32_t node) 
     return false;
 }
 
-__attribute__((minsize)) static void expand(JuiEngine *engine, uint32_t node) {
+__attribute__((noinline, minsize)) static void expand(JuiEngine *engine, uint32_t node) {
     JuiFrame *frame = &engine->frame;
     frame->first[node] = frame->nodes;
     if (diagnose_node(engine, node) || frame->depth[node] + 1 >= jui_frame_level_cap || left_out(engine, node)) {

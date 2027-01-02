@@ -6,6 +6,7 @@ c_library(
     name = "distance",
     srcs = ["src/artifacts.c", "src/crossings.c", "src/distance.c", "src/maths.c"],
     headers = ["msdf.h", "src/internal.h"],
+    visibility = ["PUBLIC"],
 )
 
 c_library(

@@ -163,11 +163,12 @@ bool render_list_fill(struct render_list *list, const struct render_path *path, 
         return path->count == 0;
     }
     const struct fill_job job = {list, path, paint};
-    struct fill_strip strip = {.right = first_column(&job)};
-    float last = strip.right;
+    const float first = first_column(&job);
+    struct fill_strip strip = {.right = first};
+    float last = first;
     bool done = true;
     for (bool more = next_column(&job, strip.right, &last); more && done; more = next_column(&job, strip.right, &last)) {
-        uint32_t sides = strip.right == first_column(&job) ? render_code_left_side : 0u;
+        uint32_t sides = strip.right == first ? render_code_left_side : 0u;
         strip.left = strip.right;
         strip.right = last;
         float beyond = last;

@@ -169,12 +169,7 @@ __attribute__((noinline)) void msdf_probe_open(struct msdf_probe *probe, const s
     }
 }
 
-void msdf_channel_hits_raw(struct msdf_probe *probe, double horizontal, double vertical, const struct msdf_hit *hits[hit_count]) {
-    const struct msdf_hit *found = probe->found;
-    probe->point = point_make(horizontal, vertical);
-    for (int32_t index = 0; index < msdf_colour_classes; index++) {
-        class_hit(probe, index);
-    }
+__attribute__((noinline)) static void closest_hits(const struct msdf_hit *found, const struct msdf_hit *hits[hit_count]) {
     const struct msdf_hit *places[place_count] = {&found[class_white], &found[class_yellow], &found[class_cyan], &found[class_other]};
     for (int32_t index = 0; index < round_count; index++) {
         const struct msdf_hit *first = places[rounds[index].first];
@@ -184,6 +179,14 @@ void msdf_channel_hits_raw(struct msdf_probe *probe, double horizontal, double v
     for (int32_t index = 0; index < hit_count; index++) {
         hits[index] = places[round_count + index];
     }
+}
+
+void msdf_channel_hits_raw(struct msdf_probe *probe, double horizontal, double vertical, const struct msdf_hit *hits[hit_count]) {
+    probe->point = point_make(horizontal, vertical);
+    for (int32_t index = 0; index < msdf_colour_classes; index++) {
+        class_hit(probe, index);
+    }
+    closest_hits(probe->found, hits);
 }
 
 static struct msdf_point prepared_end(const struct msdf_segment *segment) {
