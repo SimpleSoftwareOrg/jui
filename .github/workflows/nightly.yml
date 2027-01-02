@@ -381,7 +381,9 @@ jobs:
       - name: One library, broken on purpose one place at a time - which changes does no test notice? (.github/ci/mutants.sh)
         env:
           MODULE: ${{ inputs.only == 'mutants' && inputs.names || '' }}
-        run: .github/ci/mutants.sh "$RUNNER_TEMP/mutants" ${MODULE:+"$MODULE"}
+        run: |
+          (while :; do echo "watch $(date +%T) $(free -m | awk '/Mem/{print "used", $3, "free", $7}') $(pgrep -c apport)"; sleep 30; done) &
+          .github/ci/mutants.sh "$RUNNER_TEMP/mutants" ${MODULE:+"$MODULE"}
   webgl:
     if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'webgl' }}
     runs-on: ubuntu-24.04
