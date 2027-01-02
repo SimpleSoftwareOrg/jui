@@ -29,9 +29,13 @@ const releaseMs = 2112;
 const rateShiftMs = 20;
 const pulls = [40, 200, 800];
 const tolerance = {
-  distance: 0.1, rest: 0.15, curve: 0.1, release: 0.1, rubber: 1, settleMinMs: 300, settleMaxMs: 700, carry: 0.15, rates: 1, spring: 2,
+  distance: 0.1, rest: 0.15, curve: 0.1, release: 0.1, rubber: 1, settleMinMs: 300, settleMaxMs: 900, carry: 0.15, series: 0.02, told: 0.01, rates: 1, spring: 2,
   jerkShare: 0.1, jerkPixels: 2,
 };
+
+const seriesFlicks = 7;
+const endingMs = 80;
+const endings = [{ ending: 'sharp', from: 1000, until: 4000 }, { ending: 'half', from: 2000, until: 1000 }, { ending: 'braked', from: 2000, until: 0 }];
 
 const kinds = { pointer: 13, frame: 17 };
 
@@ -105,6 +109,14 @@ function flickCase(profile, speed, { every = tickMs, jitter = true, seed = speed
     releaseMs: releaseAt, speed };
 }
 
+function endingCase(profile, { ending, from, until }) {
+  const way = (at) => (from * at + ((until - from) * at * at) / (2 * endingMs)) / 1000;
+  const lines = [{ pointer: ['down', 200, 700], time: (releaseMs - endingMs) * 1000 }];
+  for (let at = moveMs; at <= endingMs; at += moveMs) lines.push({ pointer: ['move', 200, 700 - Math.round(way(at))], time: (releaseMs - endingMs + at) * 1000 });
+  const body = [...lines, release(releaseMs, 700 - Math.round(way(endingMs))), ...ticks(releaseMs - 2 * endingMs, releaseMs + 200, tickMs)];
+  return { name: `${ending} end`, lines: scenario(profile, `a finger from ${from} to ${until} px/s`, body), releaseMs, ending, until, most: Math.max(from, until) };
+}
+
 function pullCase(profile, pull) {
   const startMs = 1008;
   const held = drag({ startMs, from: 100, speed: (pull * 1000) / dragMs, sign: 1, random: null, most: pull, holdMs: 48 });
@@ -129,6 +141,19 @@ function carryCase(profile) {
   const body = [...first.lines, release(first.endMs, first.place), ...second.lines, release(second.endMs, second.place),
     ...ticks(1000, second.endMs + glideMs, tickMs)];
   return { name: 'second flick', lines: scenario(profile, 'a second flick during the glide', body), firstMs: first.endMs, pressMs: secondStart, releaseMs: second.endMs };
+}
+
+function seriesCase(profile) {
+  const lines = [];
+  const lifts = [];
+  for (let startMs = 1000, index = 0; index < seriesFlicks; index += 1) {
+    const flick = drag({ startMs, from: 700, speed: 1000, sign: -1, random: null });
+    lines.push(...flick.lines, release(flick.endMs, flick.place));
+    lifts.push({ atMs: flick.endMs, way: 700 - flick.place });
+    startMs = flick.endMs + 200;
+  }
+  const endMs = lifts.at(-1).atMs;
+  return { name: 'quick flicks', lines: scenario(profile, 'a series of quick flicks, each into the glide before', [...lines, ...ticks(1000, endMs + 200, tickMs)]), releaseMs: endMs, lifts };
 }
 
 function reducedCase(profile) {
@@ -263,6 +288,20 @@ function glideOf(trace, releaseAt) {
     end: after.at(-1).offset };
 }
 
+function toldSpeed(lines, { weights, smooth, slowest }) {
+  const told = lines.filter((line) => line.pointer && line.pointer[0] !== 'up').slice(-4).map((line) => ({ place: line.pointer[2], at: line.time }));
+  const speeds = told.slice(1).map((each, index) => (1e6 * (told[index].place - each.place)) / (each.at - told[index].at)).reverse();
+  const sum = (shares) => shares.reduce((all, each, index) => all + each * speeds[Math.min(index, speeds.length - 1)], 0);
+  return Math.abs(sum(smooth)) <= slowest ? 0 : Math.abs(sum(weights));
+}
+
+function checkRelease(report, outcome, velocity, speed) {
+  const { release } = report.profile;
+  const wanted = release ? toldSpeed(outcome.lines, release) : speed;
+  const most = release ? tolerance.told * wanted + 1 : tolerance.release * (outcome.most ?? speed);
+  report.check(`release:${outcome.ending ?? speed}`, Math.abs(velocity - wanted) <= most, `release velocity ${velocity} px/s against ${round(wanted)} px/s (±${round(most)} px/s)`);
+}
+
 function checkFlick(report, curve, outcome, speed, profileMax) {
   const { trace } = outcome;
   const glide = glideOf(trace, outcome.releaseMs);
@@ -271,8 +310,7 @@ function checkFlick(report, curve, outcome, speed, profileMax) {
       `the offset moved after the release: ${glide.start} -> ${glide.end}`);
     return;
   }
-  report.check(`release:${speed}`, share(glide.velocity, speed) <= tolerance.release,
-    `release velocity ${glide.velocity} px/s for a ${speed} px/s flick with ±${jitterMs} ms jitter (±${tolerance.release * 100} %)`);
+  checkRelease(report, outcome, glide.velocity, speed);
   const estimated = Math.min(glide.velocity, profileMax);
   const wanted = curve(estimated);
   const distance = glide.end - glide.start;
@@ -308,18 +346,27 @@ function checkRates(report, outcomes) {
     `ticks of ${tickRates.join(', ')} ms give offsets ${worst.offsets.join(', ')} at ${worst.ms - releaseMs - rateShiftMs} ms after a release between ticks`);
 }
 
+function springBack(start, { stiffness, damping, liftLoss }) {
+  const mean = damping / 2;
+  const spread = Math.sqrt(mean * mean - stiffness);
+  return (ms) => {
+    const at = ms / 1000;
+    return start * Math.exp(-mean * at) * (Math.cosh(spread * at) + ((mean - liftLoss) / spread) * Math.sinh(spread * at));
+  };
+}
+
 function checkPull(report, outcome, view, band, spring) {
   const held = outcome.trace.findLast((line) => line.kind === kinds.pointer && line.time < outcome.releaseMs);
-  const wanted = Math.min(rubber(outcome.pull, view, band.constant), band.capShare * view);
+  const wanted = rubber(outcome.pull - report.profile.slop, view, band.constant);
   report.check(`rubber:${outcome.pull}`, Math.abs(-held.over - wanted) <= tolerance.rubber,
     `a pull of ${outcome.pull} px shows ${-held.over} px against ${round(wanted)} px (±${tolerance.rubber} px)`);
   const { up, after } = afterRelease(outcome.trace, outcome.releaseMs);
   const start = -up.over;
-  const curve = (ms) => start * (1 + (spring.rate * ms) / 1000) * Math.exp((-spring.rate * ms) / 1000);
+  const curve = springBack(start, spring);
   const worst = after.reduce((most, line) => Math.max(most, Math.abs(-line.over - curve(line.time - outcome.releaseMs))), 0);
   const crossed = after.some((line) => line.over > 0);
   report.check(`spring:${outcome.pull}`, worst <= tolerance.spring && !crossed,
-    `the spring back is ${round(worst)} px from the critically damped curve at ${spring.rate} /s at worst (±${tolerance.spring} px)${crossed ? ', crossing the bound' : ''}`);
+    `the spring back is ${round(worst)} px from the curve of the spring at worst (±${tolerance.spring} px)${crossed ? ', crossing the bound' : ''}`);
 }
 
 function checkSettle(report, key, outcome) {
@@ -358,11 +405,22 @@ function checkEdge(report, outcome, profile) {
 function checkCarry(report, outcome, profile) {
   const pressed = outcome.trace.find((line) => line.kind === kinds.pointer && line.time === outcome.pressMs);
   const before = outcome.trace.findLast((line) => line.kind === kinds.frame && line.time <= outcome.pressMs);
+  const glided = profile.carry ? before.speed : 0;
   const up = outcome.trace.findLast((line) => line.kind === kinds.pointer && line.time <= outcome.releaseMs);
-  const fresh = Math.min(up.velocity, profile.momentum.flickMax);
-  const wanted = Math.min(before.speed + fresh, profile.momentum.maxSpeed);
-  report.check('carry', pressed && share(up.speed, wanted) <= tolerance.carry,
-    `the second flick starts at ${round(up.speed)} px/s against ${round(before.speed)} + ${fresh} = ${round(wanted)} px/s (±${tolerance.carry * 100} %)`);
+  const fresh = Math.min(up.velocity, profile.momentum.flickMax ?? Infinity);
+  const wanted = glided + fresh;
+  report.check('carry', pressed && before.gliding && share(up.speed, wanted) <= tolerance.carry,
+    `the second flick starts at ${round(up.speed)} px/s against ${round(glided)} + ${fresh} = ${round(wanted)} px/s, out of a glide of ${round(before.speed)} (±${tolerance.carry * 100} %)`);
+}
+
+function checkSeries(report, outcome, { normalFlicks, mostWay, wholeWay, mostGain }, slop) {
+  let gain = 1;
+  outcome.lifts.forEach(({ atMs, way }, before) => {
+    if (before >= normalFlicks) gain = Math.min(gain + ((before - 1) * Math.min(way - slop, mostWay)) / wholeWay, mostGain);
+    const { up } = afterRelease(outcome.trace, atMs);
+    report.check(`series:${before + 1}`, up.gliding && share(up.speed, up.velocity * gain) <= tolerance.series,
+      `flick ${before + 1} starts at ${round(up.speed)} px/s against ${up.velocity} · ${round(gain)} (±${tolerance.series * 100} %)`);
+  });
 }
 
 function checkReduced(report, outcome) {
@@ -376,9 +434,11 @@ function profileCases(profile) {
   const name = profile.profile;
   const cases = flickSpeeds.map((speed) => ({ ...flickCase(name, speed), kind: 'flick' }));
   cases.push(...tickRates.map((every) => ({ ...flickCase(name, 2000, { every, jitter: false, releaseAt: releaseMs + rateShiftMs }), kind: 'rate' })));
+  if (profile.momentum.model !== 'none') cases.push(...endings.map((each) => ({ ...endingCase(name, each), kind: 'ending' })));
   if (profile.rubberBand) cases.push(...pulls.map((pull) => ({ ...pullCase(name, pull), kind: 'pull' })));
   cases.push({ ...edgeCase(name), kind: 'edge' }, { ...reducedCase(name), kind: 'reduced' });
-  if (profile.carry) cases.push({ ...carryCase(name), kind: 'carry' });
+  if (profile.momentum.model === 'exponential') cases.push({ ...carryCase(name), kind: 'carry' });
+  if (profile.speedUp) cases.push({ ...seriesCase(name), kind: 'series' });
   return cases;
 }
 
@@ -388,10 +448,13 @@ function judge(profile, outcomes) {
   for (const outcome of outcomes.filter((each) => each.kind === 'flick')) checkFlick(report, curve, outcome, outcome.speed, profile.momentum.flickMax ?? Infinity);
   if (curve) checkRates(report, outcomes.filter((each) => each.kind === 'rate'));
   for (const outcome of outcomes.filter((each) => each.kind === 'pull')) checkPull(report, outcome, view[1], profile.rubberBand, profile.spring);
+  for (const outcome of outcomes.filter((each) => each.kind === 'ending')) checkRelease(report, outcome, afterRelease(outcome.trace, outcome.releaseMs).up.velocity, outcome.until);
   checkEdge(report, outcomes.find((each) => each.kind === 'edge'), profile);
   checkReduced(report, outcomes.find((each) => each.kind === 'reduced'));
   const carry = outcomes.find((each) => each.kind === 'carry');
   if (carry) checkCarry(report, carry, profile);
+  const series = outcomes.find((each) => each.kind === 'series');
+  if (series) checkSeries(report, series, profile.speedUp, profile.slop);
   for (const outcome of outcomes) report.check(`deterministic:${outcome.name}`, outcome.same, 'two runs give other traces');
   report.finish();
   return report;

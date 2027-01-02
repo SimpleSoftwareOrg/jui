@@ -6,8 +6,8 @@
 {"version": "1.0", "updateComponents": {"surfaceId": "main", "components": [{"id": "root", "component": "List", "children": {"path": "/items", "componentId": "row"}}, {"id": "row", "component": "Button", "variant": "borderless", "child": "label", "action": {"event": {"name": "pick", "context": {"index": {"@call": "@index"}}}}}, {"id": "label", "component": "Text", "text": {"@path": "name"}}]}}
 {"preferences": {"scroll": "ios"}}
 {"expect": {"golden": "top"}}
-{"pointer": ["down", 100, 40], "time": 2000000}
-{"pointer": ["move", 100, 52], "time": 2008000}
+{"pointer": ["down", 100, 40], "time": 1930000}
+{"pointer": ["move", 100, 52], "time": 1950000}
 {"pointer": ["move", 100, 140], "time": 2016000}
 {"pointer": ["move", 100, 140], "time": 2032000}
 {"expect": {"golden": "pulled", "actions": []}}
@@ -206,6 +206,9 @@
 {"frame": 1766000004964, "time": 10964000}
 {"frame": 1766000005000, "time": 11000000}
 {"key": "Home"}
+{"frame": 1766000005300, "time": 11300000}
+{"frame": 1766000005600, "time": 11600000}
+{"frame": 1766000005900, "time": 11900000}
 {"preferences": {"scroll": "ios", "motion": "reduced"}}
 {"expect": {"golden": "top-focused"}}
 {"pointer": ["down", 100, 40], "time": 12000000}
