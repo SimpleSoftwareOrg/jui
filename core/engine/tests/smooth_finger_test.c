@@ -4,7 +4,7 @@
 #include "ctest/ctest.h"
 #include "smooth.h"
 
-enum { new_rows = 40, past_all = INT32_MAX };
+enum { new_rows = 40, past_all = INT32_MAX, ios_slop = 10 };
 
 static void a_finger_that_catches_a_glide_holds_the_picture(ctest_t *test) {
     for (uint32_t scale = 2; scale <= scale_three; scale++) {
@@ -18,7 +18,7 @@ static void a_finger_that_catches_a_glide_holds_the_picture(ctest_t *test) {
             CHECK(test, smooth_card(caught, true) == caught);
             smooth_touch(records_pointer_move, place, now);
         }
-        smooth_touch(records_pointer_move, place - 4 * jui_pointer_unit, now);
+        smooth_touch(records_pointer_move, place - (4 + ios_slop * (int32_t)scale) * jui_pointer_unit, now);
         now = smooth_show(now);
         CHECK(test, smooth_card(caught, true) == caught - 4.0);
     }
@@ -68,7 +68,7 @@ static void a_place_past_every_screen_stops_at_its_edge(ctest_t *test) {
     smooth_touch(records_pointer_move, -past_all, now);
     now = smooth_show(now);
     const JuiScroll *scroll = &smooth_engine.frame.scrolls[0];
-    CHECK_EQ_U64(test, scroll->offset, drag_start_dev / scale_three);
+    CHECK_EQ_U64(test, scroll->offset, drag_start_dev / scale_three - ios_slop);
     CHECK_EQ_I64(test, smooth_fine(), 0);
     smooth_touch(records_pointer_move, past_all, now);
     now = smooth_show(now);
@@ -76,7 +76,7 @@ static void a_place_past_every_screen_stops_at_its_edge(ctest_t *test) {
     CHECK(test, scroll->over < 0 && scroll->over >= -view_css_height);
     smooth_touch(records_pointer_move, -past_all, now);
     (void)smooth_show(now);
-    CHECK_EQ_U64(test, scroll->offset, drag_start_dev / scale_three);
+    CHECK_EQ_U64(test, scroll->offset, drag_start_dev / scale_three - ios_slop);
 }
 
 static uint32_t speed_with(uint32_t profile, int32_t made_up) {

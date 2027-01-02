@@ -147,6 +147,8 @@ static void a_series_lasts_a_second_and_no_slow_or_late_drag(ctest_t *test) {
     CHECK(test, stroke_up(70) > 325);
     five_flicks();
     CHECK_EQ_U64(test, stroke_after(100000), 505);
+    five_flicks();
+    CHECK_EQ_U64(test, stroke_after(300000), 100);
 }
 
 static void a_flick_that_turns_ends_its_series(ctest_t *test) {

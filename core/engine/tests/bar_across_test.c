@@ -22,6 +22,7 @@ enum {
     rest_time = 600000,
     first_way = 10,
     swipe_way = 60,
+    ios_slop = 10,
     swipe_steps = 6,
     profile_total = 2,
     change_total = 4,
@@ -182,6 +183,10 @@ static void check_bar_thins(ctest_t *test) {
     CHECK_EQ_U64(test, engine.drag.bar_wide_share, 0);
 }
 
+static uint32_t slop_of(uint32_t profile) {
+    return profile == records_scroll_ios ? ios_slop : 0;
+}
+
 static void across_the_page_bar(ctest_t *test, uint32_t profile, uint32_t rise) {
     list_in_page(profile);
     show_page_bar();
@@ -191,7 +196,7 @@ static void across_the_page_bar(ctest_t *test, uint32_t profile, uint32_t rise) 
     CHECK(test, engine.drag.bar_wide_share > 0);
     finger(records_pointer_up, bar_x, list_y);
     swipe(bar_x, list_y, swipe_way, rise);
-    CHECK_EQ_U64(test, list_passed(), swipe_way);
+    CHECK_EQ_U64(test, list_passed(), swipe_way - slop_of(profile));
     CHECK_EQ_U64(test, page_passed(), before);
     finger(records_pointer_up, bar_x - swipe_way, list_y - rise);
     check_bar_thins(test);
@@ -239,7 +244,7 @@ static void a_swipe_up_from_a_lying_bar_scrolls_the_page(ctest_t *test) {
         JuiThumb thumb = thumb_of(slot_across);
         CHECK(test, before > 0 && thumb.length > 0);
         swipe(thumb.start + 20, thumb.edge, 0, thumb.edge);
-        CHECK_EQ_U64(test, page_passed(), thumb.edge);
+        CHECK_EQ_U64(test, page_passed(), thumb.edge - slop_of(profiles[i]));
         CHECK_EQ_U64(test, list_passed(), before);
         finger(records_pointer_up, thumb.start + 20, 0);
         check_bar_thins(test);

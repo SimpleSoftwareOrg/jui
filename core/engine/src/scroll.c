@@ -318,11 +318,15 @@ static void follow(JuiEngine *engine, const JuiScroll *scroll, uint32_t position
     scroll_mark(engine, scroll->node);
 }
 
+static uint32_t slop_of(const JuiEngine *engine) {
+    return glide_ios(engine) ? ios_slop : jui_scroll_slop;
+}
+
 static void start_drag(JuiEngine *engine, uint32_t raw) {
     JuiDrag *drag = &engine->drag;
-    if (drag->bar_hold) {
+    if (drag->bar_hold || (glide_ios(engine) && !drag->dragging)) {
         bool down = (int32_t)(raw - drag->start) > 0;
-        uint32_t slop = down ? jui_scroll_slop : 0u - jui_scroll_slop;
+        uint32_t slop = down ? slop_of(engine) : 0u - slop_of(engine);
         drag->start += slop * (glide_scale(engine) / glide_raw_parts);
         drag->last += slop;
     }
@@ -330,8 +334,8 @@ static void start_drag(JuiEngine *engine, uint32_t raw) {
 }
 
 static bool moved_past_slop(const JuiEngine *engine, uint32_t raw) {
-    uint32_t both = raw_of(engine, jui_scroll_slop + jui_scroll_slop);
-    return raw - engine->drag.start + raw_of(engine, jui_scroll_slop) > both;
+    uint32_t slop = raw_of(engine, slop_of(engine)) - (glide_ios(engine) ? 1 : 0);
+    return raw - engine->drag.start + slop > slop + slop;
 }
 
 static bool series_on(JuiEngine *engine, uint32_t position, uint64_t time) {

@@ -5,7 +5,7 @@ enum {
     release_us = 16667,
     us_per_ms = 1000,
     pull_from = 100,
-    finger_slop = 0,
+    finger_slop = 10,
     bands_most = 5,
     ticks_most = 1200,
     view_phone = 690,

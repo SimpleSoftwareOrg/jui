@@ -299,9 +299,9 @@ static void a_finger_that_catches_the_bounce_holds_it(ctest_t *test) {
     kit_touch_at(&engine, records_pointer_down, (KitPlace){50, 100, clock_now});
     run_for(3);
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, (uint64_t)caught);
-    kit_touch_at(&engine, records_pointer_move, (KitPlace){50, 98, clock_now});
+    kit_touch_at(&engine, records_pointer_move, (KitPlace){50, 88, clock_now});
     CHECK(test, engine.drag.over > caught && engine.drag.over < 0);
-    kit_touch_at(&engine, records_pointer_up, (KitPlace){50, 98, clock_now});
+    kit_touch_at(&engine, records_pointer_up, (KitPlace){50, 88, clock_now});
     run_for(200);
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
     CHECK(test, !in_motion());
@@ -322,8 +322,8 @@ static uint32_t moved_after_catch(uint32_t scroll) {
     return offset_now() - caught;
 }
 
-static void a_caught_list_follows_the_first_move(ctest_t *test) {
-    CHECK_EQ_U64(test, moved_after_catch(records_scroll_ios), 3);
+static void a_caught_list_follows_the_first_move_but_on_ios(ctest_t *test) {
+    CHECK_EQ_U64(test, moved_after_catch(records_scroll_ios), 0);
     CHECK_EQ_U64(test, moved_after_catch(records_scroll_android), 3);
 }
 
@@ -475,7 +475,7 @@ CTEST_SUITE("scroll",
            { "a_sharp_flick_glides_slower_in_the_ios_feel", a_sharp_flick_glides_slower_in_the_ios_feel },
            { "a_fling_glides_like_ios", a_fling_glides_like_ios },
            { "a_finger_that_catches_the_bounce_holds_it", a_finger_that_catches_the_bounce_holds_it },
-           { "a_caught_list_follows_the_first_move", a_caught_list_follows_the_first_move },
+           { "a_caught_list_follows_the_first_move_but_on_ios", a_caught_list_follows_the_first_move_but_on_ios },
            { "pull_past_the_top_is_bounded_and_springs_back", pull_past_the_top_is_bounded_and_springs_back },
            { "a_fling_into_the_end_bounces", a_fling_into_the_end_bounces },
            { "the_digest_sees_the_rubber_band", the_digest_sees_the_rubber_band },

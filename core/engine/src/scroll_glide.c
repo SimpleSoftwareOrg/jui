@@ -216,7 +216,7 @@ static void let_go(JuiEngine *engine) {
     if (!drag->pressed) {
         glide_rest(engine);
     }
-    drag->over = drag->dragging ? drag->over : 0;
+    drag->over = drag->pressed ? drag->over : 0;
 }
 
 static void forget_stall(JuiEngine *engine, uint64_t time) {
