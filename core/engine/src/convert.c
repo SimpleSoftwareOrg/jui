@@ -260,7 +260,6 @@ static JuiApplyStatus preferences(JuiEngine *engine, const RecordsPreferences *r
     bool chosen = jui_host_preferences(record->scheme, record->contrast, record->motion, record->text_scale);
     if (chosen && record->scroll != engine->preferences_record.scroll) {
         scroll_let_go(engine);
-        engine->drag.flicks = 0;
     }
     engine->preferences_record = chosen ? *record : engine->preferences_record;
     return chosen ? jui_apply_ok : jui_apply_malformed;
