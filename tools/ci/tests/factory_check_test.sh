@@ -324,6 +324,7 @@ git rm -q --cached tools/scenario/explore/swipe.mjs && rm tools/scenario/explore
 judge 1 "CHECKS RED: sweeps of changed scenarios"
 "$root/tools/ci/tests/factory_closing_test.sh"
 "$root/tools/ci/tests/factory_early_test.sh"
+"$root/tools/ci/tests/factory_warm_test.sh"
 "$root/tools/ci/tests/factory_counts_test.sh"
 "$root/tools/ci/tests/factory_live_test.sh"
 echo "factory_check_test: ok"

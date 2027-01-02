@@ -19,6 +19,7 @@ stop() { echo "CHECKS RED: $*"; exit 1; }
 [ "$#" -le 1 ] || stop "closing.sh takes one commit at most"
 mkdir -p "$place" && exec 9> "$place/lock" || stop "$place cannot be written"
 flock -n 9 || stop "another closing.sh runs in this tree"
+[ ! -x .github/factory/warm.sh ] || .github/factory/warm.sh end 9>&- || stop "the build in the background stands in the way" # it makes room
 rm -rf "$logs" && mkdir "$logs" || stop "$logs cannot be written"
 
 declare -A script=([gate]=.github/ci/gate_job.sh [build]=.github/ci/build.sh [check]=.github/factory/check.sh
