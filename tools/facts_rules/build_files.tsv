@@ -1,0 +1,21 @@
+# What the build files may call and load besides the macros of the gate (gate/tools/buildfiles.sh): kind, name, place, reason, a tab between them.
+# A row that nothing needs is red. A new row needs a second reader.
+file	.buckconfig	*	where Buck2 finds the gate and the compiler
+file	.buckroot	*	the top of the build
+file	.github/ci/local.buckconfig	*	the settings of CI: local work only
+file	conformance/defs.bzl	*	c_binary for the program of the conformance suite, only built when its case table was written
+load	:defs.bzl	conformance	the same macro
+file	tools/packages/package.bzl	*	how a package for the browser and its release are made from wasm modules
+load	:package.bzl	tools/packages	the same file, from its own folder
+load	//tools/packages:package.bzl	*	the same file
+call	window_module	*	a wasm module of a package
+call	package_release	catalogs	the files of a release
+call	export_file	catalogs	catalogs as text, which the release takes
+call	export_file	tools/packages	scripts and texts of the release
+call	wasm_opt	tools/packages	makes a wasm module smaller
+call	tree_ref	tools/llvm	the unpacked compiler tools of a fetched archive
+call	tree_ref	tools/packages	the unpacked tools of a fetched archive
+load	@toolchains//:fetch.bzl	tools	the rule for these archives, which the toolchains of the gate pin by hash
+call	gate_programs	tools/facts_rules	the judge of the gate, built here
+load	@gate//native:tools.bzl	tools/facts_rules	the same
+call	genrule	platform/linux/wayland	writes the C of the Wayland protocol files

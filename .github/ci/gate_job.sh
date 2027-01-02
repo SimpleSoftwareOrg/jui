@@ -60,6 +60,7 @@ check "Package windows and catalogs (tools/packages/tests)" 'tools/packages/test
 check "Triage and ledger of the nightly fuzz campaign (tools/fuzz/tests)" 'tools/fuzz/tests/triage_test.sh > /dev/null'
 check "Shared numbers are used once and only appended (tools/registry)" '[ -z "${BASE:-}" ] || git cat-file -e "$BASE^{commit}" 2> /dev/null || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE"; tools/registry/tests/check_test.sh > /dev/null; tools/registry/check.sh'
 check "No module grows past its size (tools/modules)" 'tools/modules/tests/check_test.sh > /dev/null; tools/modules/check.sh'
+check "The build files call only the macros of the gate (gate/tools/buildfiles.sh)" 'BUILDFILES_ALLOW=tools/facts_rules/build_files.tsv gate/tools/buildfiles.sh .'
 check "Each folder uses only the folders below it (tools/modules)" 'tools/modules/tests/layers_test.sh > /dev/null; tools/modules/layers.sh'
 check "No new Python, and the list of what is left only gets shorter (tools/nopython)" 'tools/nopython/check-test.sh > /dev/null; if [ -n "${BASE:-}" ]; then git cat-file -e "$BASE^{commit}" 2> /dev/null || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE"; tools/nopython/check.sh --base "$BASE"; else tools/nopython/check.sh; fi'
 check "No script of a test reads a real clock or waits for a fixed time (gate/tools/testtime.sh)" 'if [ -n "${BASE:-}" ]; then git cat-file -e "$BASE^{commit}" 2> /dev/null || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE"; gate/tools/testtime.sh --base "$BASE"; else gate/tools/testtime.sh; fi'
