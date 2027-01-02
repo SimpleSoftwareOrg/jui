@@ -40,7 +40,7 @@ called() { # called WHAT WORDS: the tool of the gate got these words in the last
 }
 expect "a list" 0 "### //a:a: 3 changes"
 called "the number of the day takes the turn" "choose $work/.github/ci/mutants.txt $work/out.targets 10"
-called "the judge and the report" "report $work/judge/rigor //a:a $work/report.json"
+called "the judge and the report" "report $work/judge/rigor //a:a $work/report.json grade/jui/gate-mutants/left.txt"
 expect "a library by name" 0 "### //b:b: 3 changes" //b:b
 expect "the summary of the run" 0 "3 changes" "GITHUB_STEP_SUMMARY=$work/summary"
 cases=$((cases + 1)); grep -q '### //a:a' "$work/summary" || { echo "mutants-test: the summary is empty"; fail=1; }
