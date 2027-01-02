@@ -46,9 +46,9 @@ const flushMicrotasks = async () => {
 
 const workerStart = () => (virtual.actor === 'worker' ? virtual.workerStart : 0);
 const fakePerformance = {
-  get timeOrigin() { return 1000 + workerStart(); },
   now: () => virtual.now - workerStart(),
 };
+Object.defineProperties(fakePerformance, { timeOrigin: { get: () => 1000 + workerStart() } });
 Object.defineProperty(globalThis, 'performance', { value: fakePerformance, configurable: true, writable: true });
 
 const after = (delay, callback, args = []) => {

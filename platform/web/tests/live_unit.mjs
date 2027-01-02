@@ -153,16 +153,18 @@ for (const [phase, x, y] of lines) {
 assert.deepEqual([most, fingers.held.length], [2, 0], 'the scenario of two fingers plays with two and leaves none');
 console.log('ok   a second finger comes down, moves and lifts beside the first');
 
-// What the page says of its focus, one answer after the other, the last one again and again; the clock moves with every question.
+// What the page says of its focus, one answer after the other, the last one again and again; the guard of the wait ends it after ten.
 const plainField = { editing: true, textarea: true, keyboard: true, flags: 0, field: [10, 10, 1, 20], caret: [10, 10, 1, 20], visible: [0, 0, 300, 300], scroll: [0, 0], inputMode: 'text', type: 'textarea', autocomplete: 'off' };
-const startedAt = 1766000000000;
+const patience = 10;
 async function follows(...answers) {
   const live = new Live(null, null, 'planted');
-  const saved = Date.now;
-  let asked = 0;
+  const { setTimeout: saved } = globalThis;
+  let [asked, limit, late] = [0, 0, null];
   live.focusNow = async () => answers[Math.min(asked++, answers.length - 1)];
-  Date.now = () => startedAt + asked * 500;
-  try { await live.keyboardFollows(9); } finally { Date.now = saved; }
+  live.goesOn = async () => { if (asked === patience) late(); };
+  globalThis.setTimeout = (call, milliseconds) => { [late, limit] = [call, milliseconds]; };
+  try { await live.keyboardFollows(9); } finally { globalThis.setTimeout = saved; }
+  assert.equal(limit, 5000, 'the guard is that of a digest');
   return { asked, failures: live.failures.map((failure) => failure.replace(/^.*line 9: /, '')) };
 }
 const between = { ...plainField, flags: 1 };
@@ -173,7 +175,7 @@ assert.deepEqual(await follows(elsewhere, plainField), { asked: 2, failures: [] 
 const [never, astray] = [await follows(between), await follows(elsewhere)];
 assert.deepEqual(never.failures, ['the element that takes the keys is a textarea, not a password; autocomplete off, not one-time-code']);
 assert.match(astray.failures[0], /^the textarea at 10,90,1,20 is not on the caret at 10,10,1,20$/);
-assert.equal(never.asked, 10, 'the deadline is that of a digest, 5 s');
+assert.equal(never.asked, patience + 1, 'asked once more after the guard');
 assert.deepEqual((await follows({ ...plainField, keyboard: false })).failures, ['the keyboard is down while a text field edits']);
 console.log('ok   the element that takes the keys is compared once it agrees with the last answer, or at the deadline');
 

@@ -1,15 +1,18 @@
 // What a live scenario expects of the page.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { cursors } from '../../../../tools/scenario/js/check.mjs';
-import { evaluate, until } from '../browser.mjs';
+import { askedUntil, evaluate, until } from '../browser.mjs';
 import { ownKeysEdit, dayMilliseconds, settleWait, digestWait, nothingDrawn, firstFrameWait, NothingDrawn, settleReads, cssCursor, webkit, slack, numberEdit, maskedEdit, stage } from './config.mjs';
 import { subset } from './report.mjs';
 import { LiveInput } from './input.mjs';
 import { wrongNamesQuery } from './names.mjs';
 
 // The mirror writes a value that no reader says into the name, after it (a group's into the label, a button's into its text): this is the name alone.
+// How many frames a picture stays the same before it counts as the last one, and after how many a held clock gives the core one frame.
+const stillFrames = settleReads * 2;
+const nudgeFrames = 60;
+
 const named = '(box) => { const [role, label, value] = ["role", "aria-label", "aria-valuetext"].map((each) => box.getAttribute(each)); '
   + 'const said = label ?? (role === "textbox" ? null : box.textContent); '
   + 'return !["slider", "progressbar"].includes(role) && value && said?.endsWith(" " + value) ? said.slice(0, -value.length - 1) : said; }';
@@ -47,39 +50,27 @@ export class LiveChecks extends LiveInput {
   }
 
   // Every wait for an answer of the page: asks until it holds, and gives the last answer.
-  async becomes(read, holds, limit = digestWait) {
-    const deadline = Date.now() + limit;
-    let answer = await read();
-    while (!holds(answer) && Date.now() < deadline) {
-      await sleep(25);
-      answer = await read();
-    }
-    return answer;
+  becomes(read, holds, limit = digestWait) {
+    return askedUntil(() => this.goesOn(), read, holds, limit);
   }
 
   holds(expression, what, limit = digestWait) {
     return until(this.session, expression, limit, what).catch(() => false);
   }
 
+  // The wall clock to a day: the time the browser was started at.
   wallNow() {
-    return Date.now();
+    return this.session.launched;
   }
 
-  async reachDigest(wanted) {
-    const deadline = Date.now() + digestWait;
-    // A held clock runs nothing, so a wake-up the core asked for never comes by itself: one that still differs after a
-    // second gets one frame at the held clock, as a running clock would have given it (the look a press leaves for one frame).
-    let nudge = this.heldFrom !== undefined ? Date.now() + 1000 : Infinity;
-    let digest = await this.page('digest()');
-    while (digest !== wanted && Date.now() < deadline) {
-      if (Date.now() >= nudge) {
-        nudge = Infinity;
-        await this.page('frame()');
-      }
-      await sleep(25);
-      digest = await this.page('digest()');
-    }
-    return digest;
+  reachDigest(wanted) {
+    // A held clock runs nothing, so a wake-up the core asked for never comes by itself: one that still differs after many
+    // frames gets one at the held clock, as a running clock would have given it (the look a press leaves for one frame).
+    let looks = 0;
+    return this.becomes(async () => {
+      if (this.heldFrom !== undefined && ++looks === nudgeFrames) await this.page('frame()');
+      return this.page('digest()');
+    }, (digest) => digest === wanted);
   }
 
   // Only Chrome says which name it computed.
@@ -176,14 +167,13 @@ export class LiveChecks extends LiveInput {
   }
 
   async settle() {
-    const deadline = Date.now() + digestWait;
     let [last, same] = [await this.page('digest()'), 0];
-    while (same < settleReads && Date.now() < deadline) {
-      await sleep(25);
+    await this.becomes(async () => {
       const digest = await this.page('digest()');
       same = digest === last && !(await this.page('busy()')) ? same + 1 : 0;
       last = digest;
-    }
+      return same;
+    }, (count) => count >= stillFrames);
   }
 
   async focusNow() {
@@ -206,7 +196,7 @@ export class LiveChecks extends LiveInput {
   // A held clock draws nothing by itself, so the picture is asked for.
   async nextPicture(held) {
     if (held) await this.page('frame()');
-    await sleep(25);
+    await this.goesOn();
     return this.page('digest()');
   }
 
@@ -225,14 +215,14 @@ export class LiveChecks extends LiveInput {
     const before = await this.page('digest()');
     await this.page(`messages(${JSON.stringify(file)})`);
     if (before === nothingDrawn) await this.firstFrame(line, this.native.digests[this.checks]);
-    const changedBy = Date.now() + settleWait;
-    let digest = await this.page('digest()');
-    while (digest === before && Date.now() < changedBy) digest = await this.nextPicture(held);
-    for (let same = 0; same < settleReads && Date.now() < changedBy + settleWait; ) {
+    let digest = await askedUntil(() => this.goesOn(), () => this.nextPicture(held), (now) => now !== before, settleWait);
+    let same = 0;
+    await askedUntil(() => this.goesOn(), async () => {
       const next = await this.nextPicture(held);
       same = next === digest && !(await this.page('busy()')) ? same + 1 : 0;
       digest = next;
-    }
+      return same;
+    }, (count) => count >= settleReads, settleWait);
   }
 
   async sent() {
