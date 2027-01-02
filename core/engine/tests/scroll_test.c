@@ -272,7 +272,7 @@ static void pull_past_the_top_is_bounded_and_springs_back(ctest_t *test) {
     kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190, clock_now + move_time});
     jui_engine_frame(&engine);
     int32_t pulled = engine.drag.over;
-    CHECK(test, pulled < 0 && pulled >= -60);
+    CHECK(test, pulled < -60 && pulled >= -64);
     CHECK_EQ_U64(test, (uint64_t)only_scroll()->over, (uint64_t)pulled);
     CHECK(test, jui_frame_content_shift(&engine.frame, engine.frame.first[only_scroll()->node]).down == pulled);
     kit_pointer_at(&engine, records_pointer_move, (KitPlace){50, 190, clock_now + 7 * move_time});
@@ -352,11 +352,11 @@ static void a_fling_into_the_end_bounces(ctest_t *test) {
     flick(150, 110);
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
     int32_t most = 0;
-    for (uint32_t i = 0; i < 100; i++) {
+    for (uint32_t i = 0; i < 120; i++) {
         run_for(1);
         most = engine.drag.over > most ? engine.drag.over : most;
     }
-    CHECK(test, most > 0 && most <= 60);
+    CHECK(test, most > 70 && most <= 75);
     CHECK(test, !in_motion());
     CHECK_EQ_U64(test, (uint64_t)engine.drag.over, 0);
     CHECK_EQ_U64(test, offset_now(), limit);

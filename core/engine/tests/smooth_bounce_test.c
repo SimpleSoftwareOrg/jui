@@ -51,7 +51,7 @@ static void check_way_back(ctest_t *test, uint32_t scale) {
     CHECK(test, way.most < -20.0 * scale);
     CHECK(test, way.back > 20 && way.back < longest);
     CHECK(test, way.past == 0.0);
-    CHECK(test, way.step <= 1.0 && way.step >= 0.0);
+    CHECK(test, way.step <= 0.5 * scale + 0.5 && way.step >= 0.0);
 }
 
 static void a_bounce_comes_back_evenly_and_settles_without_a_jump(ctest_t *test) {
@@ -151,7 +151,7 @@ static void a_finger_that_lifts_from_a_held_bounce_lets_it_go_on(ctest_t *test) 
     CHECK(test, drawn_past() == past);
     for (uint32_t i = 0; i < longest && past < 0.0; i++) {
         now = smooth_show(now);
-        CHECK(test, drawn_past() >= past && drawn_past() - past <= 8.0);
+        CHECK(test, drawn_past() >= past && drawn_past() - past <= 11.0);
         past = drawn_past();
     }
     CHECK(test, past == 0.0 && smooth_engine.frame.scrolls[0].offset == 0);
@@ -263,8 +263,8 @@ static void a_flick_of_6000_points_a_second_turns_before_the_stop(ctest_t *test)
 }
 
 static void a_bounce_that_hits_the_stop_turns_in_the_next_frame(ctest_t *test) {
-    double stop = (double)(phone_height * 30 / 100 * scale_three);
-    for (uint32_t speed = 7500; speed <= 12000; speed += 500) {
+    double stop = (double)(phone_height * scale_three);
+    for (uint32_t speed = 26000; speed <= 40000; speed += 2000) {
         uint64_t now = smooth_show(fling_into_the_top(speed, phone_height) + frame_us);
         double past = drawn_past();
         now = smooth_show(now);
@@ -273,11 +273,11 @@ static void a_bounce_that_hits_the_stop_turns_in_the_next_frame(ctest_t *test) {
             now = smooth_show(now);
         }
         double step = drawn_past() - past;
-        CHECK(test, past >= -stop && past < 16.0 - stop && step > 0.0);
+        CHECK(test, past >= -stop && past < 32.0 - stop && step > 0.0);
         for (uint32_t i = 0; i < 3; i++) {
             past = drawn_past();
             now = smooth_show(now);
-            CHECK(test, drawn_past() - past > step && drawn_past() - past < step + 26.0);
+            CHECK(test, drawn_past() - past > step && drawn_past() - past < step + 64.0);
             step = drawn_past() - past;
         }
     }

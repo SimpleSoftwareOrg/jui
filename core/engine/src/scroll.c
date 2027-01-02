@@ -7,7 +7,6 @@ enum {
     series_rest_us = 200000,
     rubber_percent = 55,
     hundred = 100,
-    over_percent = 30,
     any_way = 0,
     upright = 1,
     sample_parts = glide_raw_parts * jui_velocity_sub,
@@ -21,8 +20,6 @@ __attribute__((noinline)) int64_t glide_magnitude(int64_t value) {
 static int64_t rubber(int64_t pull, uint32_t extent) {
     int64_t size = rubber_percent * glide_magnitude(pull);
     int64_t shown = extent > 0 ? size * extent / (size / glide_million + hundred * (int64_t)extent) : 0;
-    int64_t most = (int64_t)(extent * over_percent / hundred) * glide_million;
-    shown = shown < most ? shown : most;
     return pull < 0 ? -shown : shown;
 }
 

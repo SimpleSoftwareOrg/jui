@@ -14,13 +14,14 @@ enum {
     gain_way = 216,
     gain_whole = 480,
     series_slowest = 550,
-    bounce_min_speed = 60,
-    hundred = 100,
-    over_percent = 30,
-    spring_rate = 11,
+    spring_pull = 118778,
+    spring_damping = 21760,
+    step_gain = 90,
+    lift_loss = 10,
+    edge_loss = 22,
     settle_place = 500000,
+    settle_speed = 10 * per_million,
     settle_age = 50,
-    critical_factor = 2,
     halves = 2,
     travel_whole = 8 * per_million,
     travel_parts = glide_raw_parts * per_million
@@ -59,7 +60,7 @@ static void spring_from(JuiDrag *drag, int64_t place, int64_t speed) {
     drag->springing = true;
     drag->spring_age = 0;
     drag->spring_place = place;
-    drag->spring_speed = speed;
+    drag->spring_speed = speed + speed / step_gain;
     drag->gliding = false;
 }
 
@@ -77,7 +78,8 @@ static void fling_ios(JuiEngine *engine, bool dragged) {
     JuiDrag *drag = &engine->drag;
     int64_t outward = drag->forward ? (int64_t)drag->velocity * per_million : -(int64_t)drag->velocity * per_million;
     if (drag->over != 0) {
-        spring_from(drag, glide_exact(engine, drag->over), dragged ? outward : 0);
+        int64_t place = glide_exact(engine, drag->over);
+        spring_from(drag, place, (dragged ? outward : 0) - place * lift_loss);
         return;
     }
     speed_up(drag);
@@ -120,8 +122,8 @@ static bool spline_glide(JuiEngine *engine, const JuiScroll *scroll, uint64_t ti
 
 static void bounce_at_edge(JuiEngine *engine, const JuiScroll *scroll) {
     JuiDrag *drag = &engine->drag;
-    int64_t speed = (int64_t)drag->speed * per_mille;
-    if (scroll->row == 0 && glide_bouncy(engine) && drag->speed >= bounce_min_speed * per_mille) {
+    int64_t speed = (int64_t)drag->speed * per_mille / drag->gain * per_mille;
+    if (scroll->row == 0 && glide_bouncy(engine)) {
         spring_from(drag, 0, drag->forward ? speed : -speed);
     }
 }
@@ -163,20 +165,35 @@ static bool ios_glide_part(JuiEngine *engine, const JuiScroll *scroll, uint32_t 
 }
 
 static int64_t bounded(int64_t place, uint32_t extent) {
-    int64_t most = (int64_t)extent * over_percent / hundred * per_million;
+    int64_t most = (int64_t)extent * per_million;
     return place > most ? most : (place < -most ? -most : place);
 }
 
-static void spring_step(JuiEngine *engine) {
-    JuiDrag *drag = &engine->drag;
-    int64_t pull = spring_rate * spring_rate * drag->spring_place + critical_factor * spring_rate * drag->spring_speed;
-    drag->spring_speed -= pull / per_mille;
+static void glide_back(JuiDrag *drag) {
+    int64_t speed = glide_magnitude(drag->spring_speed) / per_mille;
+    drag->speed = jui_unsigned_part(speed - speed / edge_loss);
+    drag->forward = drag->spring_speed > 0;
+    drag->travel = 0;
+    drag->gain = per_mille;
+    drag->flicks = 0;
+    drag->springing = false;
+    drag->gliding = true;
+}
+
+static void spring_step(JuiDrag *drag) {
+    int64_t start = drag->spring_place;
+    int64_t pull = spring_pull * drag->spring_place + spring_damping * drag->spring_speed;
+    drag->spring_speed -= pull / per_million;
     int64_t place = drag->spring_place + drag->spring_speed / per_mille;
     drag->spring_place = bounded(place, drag->extent);
     drag->spring_speed = drag->spring_place == place ? drag->spring_speed : 0;
     drag->spring_age++;
-    bool near = glide_magnitude(drag->spring_place) * glide_scale(engine) < (int64_t)settle_place * jui_scale_unit;
-    drag->springing = drag->spring_age < settle_age || !near;
+    if ((start < 0 && place > 0) || (start > 0 && place < 0)) {
+        glide_back(drag);
+        return;
+    }
+    bool slow = glide_magnitude(drag->spring_speed) < settle_speed;
+    drag->springing = drag->spring_age < settle_age || !slow || glide_magnitude(place) >= settle_place;
 }
 
 static void glide_one(JuiEngine *engine, const JuiScroll *scroll) {
@@ -184,7 +201,7 @@ static void glide_one(JuiEngine *engine, const JuiScroll *scroll) {
         engine->drag.gliding = ios_glide_step(engine, scroll);
     }
     if (engine->drag.springing) {
-        spring_step(engine);
+        spring_step(&engine->drag);
     }
 }
 
