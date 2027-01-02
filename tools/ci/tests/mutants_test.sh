@@ -17,7 +17,7 @@ echo "$@" >> "$WORK/asked"
 case "$1" in
   choose) echo //next:one ;;
   plan) mkdir -p "$2/grade/jui/gate-mutants"; echo jui//grade/jui/gate-mutants:mutants ;;
-  report) echo "### $3: 3 changes that no test noticed" ;;
+  report) [ "$(cat "$WORK/breaks")" = empty ] || echo "### $3: 3 changes that no test noticed" ;;
 esac
 TOOL
 cat > "$work/gate/tools/buck2" << 'IMAGE'
@@ -53,5 +53,6 @@ expect "no plan" plan 1 "no plan for //next:one"
 expect "no build" build 1 "the changes of //next:one did not build"
 expect "a build without a report" silent 1 "no report of //next:one"
 expect "no list" report 1 "no list of //next:one"
+expect "an empty list" empty 1 "an empty list of //next:one"
 [ "$fail" = 0 ] && echo "mutants_test: $cases cases ok"
 exit "$fail"

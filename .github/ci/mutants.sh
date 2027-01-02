@@ -19,5 +19,6 @@ report="$(awk -v target="$target" '$1 == target && /report[.]json$/ { print $2 }
 rigor="$(awk -v target="$judge" '$1 == target { print $2 }' "$out.listing")"
 [ -f "$report" ] || fail "no report of $module"
 "$tool" report "$rigor/rigor" "$module" "$report" > "$out.md" || fail "no list of $module"
+[ -s "$out.md" ] || fail "an empty list of $module"
 head -n 3 "$out.md"
 [ -z "${GITHUB_STEP_SUMMARY:-}" ] || cat "$out.md" >> "$GITHUB_STEP_SUMMARY"
