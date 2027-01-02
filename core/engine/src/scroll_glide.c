@@ -7,8 +7,8 @@ enum {
     android_max_speed = 8000,
     per_mille = 1000,
     per_million = glide_million,
-    ios_keep = 998,
-    ios_stop_speed = 20,
+    ios_loss = 500,
+    ios_stop_speed = 10,
     normal_flicks = 3,
     gain_most = 16 * per_mille,
     gain_way = 216,
@@ -81,7 +81,8 @@ static void fling_ios(JuiEngine *engine, bool dragged) {
         return;
     }
     speed_up(drag);
-    drag->speed = drag->velocity * drag->gain;
+    uint32_t speed = drag->velocity * drag->gain;
+    drag->speed = speed - speed / per_mille;
     drag->travel = jui_signed_part((int64_t)drag->fine * (drag->forward ? travel_parts : -travel_parts) / glide_scale(engine));
     drag->gliding = dragged && !reduced(engine) && drag->velocity > 0;
 }
@@ -142,11 +143,12 @@ static bool ios_glide_step(JuiEngine *engine, const JuiScroll *scroll) {
     if (!ios_glide_on(engine, scroll, drag->speed)) {
         return false;
     }
-    drag->speed = jui_unsigned_of((uint64_t)drag->speed * ios_keep / per_mille);
-    if (drag->speed >= ios_stop_speed * per_mille) {
+    uint32_t slowest = ios_stop_speed * drag->gain;
+    drag->speed -= (drag->speed + ios_loss / halves) / ios_loss;
+    if (drag->speed >= slowest) {
         return true;
     }
-    drag->speed = ios_stop_speed * per_mille;
+    drag->speed = slowest;
     return engine->scale > jui_scale_unit && (uint32_t)drag->travel >= drag->speed;
 }
 

@@ -230,7 +230,7 @@ static void a_lift_that_waited_begins_with_a_small_step(ctest_t *test) {
 static void a_fling_glides_like_ios(ctest_t *test) {
     ios_screen(records_motion_full);
     flick(150, 118);
-    CHECK_EQ_U64(test, engine.drag.speed, 2000000);
+    CHECK_EQ_U64(test, engine.drag.speed, 1998000);
     uint32_t released = offset_now();
     uint32_t ticks = 0;
     while (in_motion() && ticks < 1000) {
@@ -244,7 +244,7 @@ static void a_fling_glides_like_ios(ctest_t *test) {
 
 static void a_flick_into_a_glide_starts_at_its_own_speed(ctest_t *test) {
     uint32_t once = glide_speed_after(1);
-    CHECK_EQ_U64(test, once, 1875000);
+    CHECK_EQ_U64(test, once, 1873125);
     CHECK_EQ_U64(test, glide_speed_after(2), once);
     CHECK_EQ_U64(test, glide_speed_after(3), once);
 }
