@@ -504,6 +504,7 @@ function isLater(time, bytes) {
   touch.forEach((to, index) => { finger[index] += Math.round(part * (to - finger[index])); });
   when[0] = BigInt(finger[0]);
   [, words[4], words[5]] = finger;
+  words[7] = -(part < 1); // no touch of its own: a glide in the iOS feel does not count its speed
   if (phase % 2) return part < 1 && bytes;
   if (part < 1) return true;
   finger = 0; // up or cancel: what comes now may be a mouse

@@ -23,3 +23,6 @@ Repository-specific additions:
    for a new icon, regenerate the generated headers (`tools/records/gen.sh`, `tools/sdk/gen.sh`), and run `tools/registry/check.sh` against your base.
 9. **In the factory's box.** An agent that works in a box of the software factory reads [`.github/factory/brief.md`](.github/factory/brief.md) before it
    changes anything: how to build there, which checks play the scenarios, and what often goes wrong.
+10. **No deploy waits for a time.** A deploy, a release or a merge follows an event: a finished and green change, a report of a user, a metric. Never
+   the clock: no quiet hours, no window, no closed days, no scheduled deploy, no hold until a date. Do not propose such a wait, and do not build or
+   keep code, workflows or settings for it. What may refuse a deploy or take it back is what is seen of it: a red check, the rehearsal, health, the watch.

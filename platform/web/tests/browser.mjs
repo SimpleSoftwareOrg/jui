@@ -254,13 +254,35 @@ async function waitFrame(session, deadline, what) {
   if (!waited) await new Promise((next) => { setImmediate(next); });
 }
 
+const outermost = () => Date.now() + outerWait;
+export async function nextFrames(session, count = 1) {
+  for (let each = 0; each < count; each++) await waitFrame(session, outermost(), 'the next frame of the page');
+}
+
+// Asks again until the answer holds, after `next` each time (a new frame of the page), and gives the last answer. The guard ends only a wait for what never
+// comes; who asked says then what was missing.
+export async function askedUntil(next, read, holds, milliseconds) {
+  let late = false;
+  const release = hangGuard(milliseconds, () => { late = true; });
+  try {
+    let answer = await read();
+    while (!holds(answer) && !late) {
+      await next();
+      answer = await read();
+    }
+    return answer;
+  } finally {
+    release();
+  }
+}
+
 export async function frames(session, count = 1) {
   if (count <= 0) return true;
   return answered(session, `new Promise((resolve) => {
     let left = ${count};
     function juiStepFrame() { if (--left > 0) requestAnimationFrame(juiStepFrame); else resolve(true); }
     requestAnimationFrame(juiStepFrame);
-  })`, Date.now() + outerWait, `${count} frames`, true);
+  })`, outermost(), `${count} frames`, true);
 }
 
 export async function until(session, expression, third, fourth, fifth = outerWait) {

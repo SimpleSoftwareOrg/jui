@@ -1,4 +1,7 @@
 platform/android/tests/emulator.sh	test-sleep	2	pause between two questions to the emulator while it starts; the answer decides
 platform/android/tests/motion.mjs	test-sleep	2	the rest is what it measures: no frame, no thread and a Toast that leaves while nobody asks the device; its vsync counter stands still at rest, so it cannot count one
+platform/linux/atspi/tests/live.sh	test-sleep	1	the one helper of this script that asks again until the accessibility bus has the answer, 100 times at most
 platform/web/tests/browser.mjs	test-real-clock	13	outer guards against a hung browser and the time a request took in a failure message; no check compares a time
 platform/web/tests/browser.mjs	test-sleep	4	one is the guard against a browser that hangs (hangGuard), which only ends a run red or asks Chrome to start once more; three are no waits: the clock of the tests in place of the browser's Atomics.waitAsync
+platform/web/tests/live/player.mjs	test-sleep	2	the player in real time is for what only a real browser clock shows; the same scenarios run on the clock of the test in own_time.mjs
+platform/web/tests/scenario_live.mjs	test-real-clock	3	the seconds of a scenario, by which CI deals them out to its jobs, and the day the browser was started, which the stamp of an action has to name

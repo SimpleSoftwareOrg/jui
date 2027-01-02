@@ -221,13 +221,13 @@ static void released_before_hold_during_glide(ctest_t *test) {
 
 static void check_bar_flick_scroll(ctest_t *test, bool forward, uint32_t top, uint32_t caught) {
     int32_t way = forward ? -1 : 1;
-    touch(records_pointer_move, bar_x, (uint32_t)((int32_t)top + way * 9), step_time);
+    touch(records_pointer_move, bar_x, (uint32_t)((int32_t)top + way * 11), step_time);
     CHECK(test, !engine.drag.bar_hold);
     CHECK(test, engine.drag.dragging);
     CHECK(test, !engine.drag.thumb);
     CHECK_EQ_U64(test, offset_now(), (uint64_t)((int32_t)caught - way));
     touch(records_pointer_move, bar_x, (uint32_t)((int32_t)top + way * 21), step_time);
-    CHECK_EQ_U64(test, offset_now(), (uint64_t)((int32_t)caught - way * 13));
+    CHECK_EQ_U64(test, offset_now(), (uint64_t)((int32_t)caught - way * 11));
     touch(records_pointer_up, bar_x, (uint32_t)((int32_t)top + way * 33), step_time);
     uint32_t released = offset_now();
     CHECK(test, !engine.drag.thumb && engine.drag.gliding);
@@ -380,7 +380,7 @@ static void hidden_bar_drag_fades_in(ctest_t *test) {
     tick(engine.drag.moved_at + 1900000 - engine.clock);
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), 0);
     touch(records_pointer_down, 100, 100, 0);
-    touch(records_pointer_move, 100, 109, 0);
+    touch(records_pointer_move, 100, 111, 0);
     CHECK(test, engine.drag.dragging && jui_scroll_bar_shown(&engine, only_scroll(), engine.clock) == 0);
     tick(100000);
     CHECK_EQ_U64(test, jui_scroll_bar_shown(&engine, only_scroll(), engine.clock), jui_scroll_bar_opaque);

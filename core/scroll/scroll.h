@@ -25,7 +25,9 @@ typedef struct {
 
 void jui_velocity_clear(JuiVelocity *velocity);
 void jui_velocity_add(JuiVelocity *velocity, uint64_t time, uint32_t place);
+void jui_velocity_told(JuiVelocity *velocity, uint64_t time, uint32_t place);
 __attribute__((warn_unused_result)) int64_t jui_velocity_estimate(const JuiVelocity *velocity, uint64_t now);
+__attribute__((warn_unused_result)) int64_t jui_velocity_ios(const JuiVelocity *velocity, uint64_t now);
 __attribute__((warn_unused_result)) uint64_t jui_square_root(uint64_t value);
 __attribute__((warn_unused_result)) JuiFling jui_fling_spline(uint32_t speed);
 __attribute__((warn_unused_result)) uint64_t jui_fling_travel(JuiFling fling, uint64_t elapsed);

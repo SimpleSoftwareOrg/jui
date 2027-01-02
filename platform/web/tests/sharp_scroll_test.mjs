@@ -73,7 +73,7 @@ globalThis.setTimeout = (call, delay = 0, ...given) => at(world.now + (Number(de
 globalThis.clearTimeout = (number) => { world.waiting = world.waiting.filter((each) => each.number !== number); };
 globalThis.setInterval = () => 0;
 globalThis.clearInterval = () => {};
-globalThis.requestAnimationFrame = (call) => at(world.now + 15, () => call(performance.now()));
+globalThis.requestAnimationFrame = (call) => at(world.now + 15, () => call(clockOf(world.now - workerLate)));
 
 // What the graphics chip is given: the instances of a picture, 22 numbers each, its place first.
 const floats = 22;
@@ -126,8 +126,10 @@ function overheard(core, imports) {
 
 // Who waits for news in shared memory is woken in the world's order, not by another thread.
 const sleepers = [];
-Atomics.waitAsync = (array, index, value) => (Atomics.load(array, index) === value ? { async: true, value: new Promise((wake) => { sleepers.push({ buffer: array.buffer, wake }); }) } : { async: false });
-Atomics.notify = ({ buffer }) => sleepers.filter((each) => each.buffer === buffer).forEach((each) => { sleepers.splice(sleepers.indexOf(each), 1)[0].wake(); });
+Object.assign(Atomics, {
+  waitAsync: (array, index, value) => (Atomics.load(array, index) === value ? { async: true, value: new Promise((wake) => { sleepers.push({ buffer: array.buffer, wake }); }) } : { async: false }),
+  notify: ({ buffer }) => sleepers.filter((each) => each.buffer === buffer).forEach((each) => { sleepers.splice(sleepers.indexOf(each), 1)[0].wake(); }),
+});
 
 // The page's side: its frames, and the two ways to the worker.
 const port = () => {

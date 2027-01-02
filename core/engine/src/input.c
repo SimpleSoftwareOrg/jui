@@ -1,3 +1,4 @@
+#include "glide.h"
 #include "press.h"
 
 #include "core/frame/panels.h"
@@ -164,7 +165,7 @@ static void move(JuiEngine *engine, const PointerInput *pointer) {
     bool barred = bar_move(engine, pointer);
     press_drag(engine, pointer);
     bool taken = barred || capture_move(engine, pointer->point) || select_drag(engine, pointer->point) || pan_move(engine, pointer->point);
-    bool scrolled = !taken && scroll_move(engine, pointer->point, pointer->time);
+    bool scrolled = !taken && scroll_move(engine, pointer->point, pointer->time, pointer->amount != 0);
     if (scrolled) {
         hover_clear(engine);
     } else if (!taken) {
@@ -199,7 +200,7 @@ static void pointer_down(JuiEngine *engine, const PointerInput *pointer) {
         return;
     }
     bool caught = catches(engine, pointer) && engine->focus.finger;
-    engine->drag.dragging = caught && !engine->drag.bar_hold;
+    engine->drag.dragging = caught && !engine->drag.bar_hold && !glide_ios(engine);
     engine->drag.undecided = engine->drag.undecided && !caught;
     pan_press(engine, pointer->point);
     press_begin(engine, pointer);

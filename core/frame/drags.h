@@ -60,8 +60,9 @@ typedef struct {
     int32_t rest;
     uint32_t speed;
     int32_t travel;
-    uint32_t carried;
     bool carried_forward;
+    uint32_t flicks;
+    uint32_t gain;
     bool springing;
     bool held;
     bool hovering;

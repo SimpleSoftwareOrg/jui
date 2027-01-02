@@ -20,6 +20,33 @@ Two quick taps of two thumbs count as two only when the first has lifted before 
 - **A lift that never came.** The drivers give the number 0 to a finger that comes down alone, and the core takes that one always. So a lost `up` or `cancel`, or a
   page restored in the middle of a drag, costs at most the drag that was open. The number the core follows is part of the snapshot.
 
+## How an iOS list scrolls
+
+In the `ios` profile a list follows UIKit's `UIScrollView`. The numbers are UIKit's: measured in the iOS 27.2 simulator with touches played by script, at 60
+pictures a second. `core/scroll/tests/scroll_test.c` and the tests `uikit_*` and `series_test` of `core/engine` hold JUI to the measured places. Lengths are in
+points (px), speeds in points per ms. Android and desktop have their own rules.
+
+| What | Rule |
+| --- | --- |
+| start | the list waits until the finger is 10 points away, then moves one to one; the 10 points are never made up. A glide or a bounce stops at the touch, and needs the 10 points again |
+| speed at the lift | .05 of the speed of the last move, .35 of the one before, .6 of the one before that; only moves that were told count, not a place the web driver makes up between two (`delta_y` of its [record](records.md)) |
+| no glide | when .2 of the last and .8 of the one before are .25 or less |
+| glide | the speed keeps .998 of itself per ms, and the list rests at .01 |
+| quick flicks | the first three of a series have the gain 1; from the fourth on it grows by (flicks before - 1) times the finger's way after the 10 points, at most 216, over 480, up to 16. The gain stretches the glide, not its time |
+| end of a series | more than 1,000 ms from lift to touch, a tap, a flick the other way, a finger that turns, one that leaves slowly, one that waits before it moves |
+| past the end | the list shows d·(1 - 1/(1 + .55·x/d)) of the finger's way x, with d the height of the list |
+| bounce | a spring of mass 1, stiffness 120 and damping 22 per second. A glide that hits the end starts it without the gain; a lift past the end with its speed less a hundredth of the place. When it is thrown back in, the glide goes on past the edge |
+
+Ours, because the measurement leaves it open:
+
+- **Silence stops the list.** UIKit counts a resting finger only when it is told one, and Safari tells a page no move that goes nowhere, while other browsers
+  may. So JUI, as UIKit, drops a move to the place of the last one, and counts a move of 0 for each touch that should have come between the last move that went
+  somewhere and the lift, 8.33 to 16.67 ms apart as the last two were; and what was before a rest of more than 40 ms between
+  two moves does not count.
+- A finger has turned when it came back 10 points (60 are measured).
+- A flick is too slow for a series below .55 (.5 ends it, .6 does not), and a finger waited when its 10 points took more than 200 ms (117 do not, 308 do).
+- A bounce goes at most as far as the list is high.
+
 ## The scroll bar
 
 On a phone (`ios` and `android` touch profiles) the bar shows while a page scrolls and 1,500 ms after it, then it fades in 300 ms. The shortest thumb is 44 px
