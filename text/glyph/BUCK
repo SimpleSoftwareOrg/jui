@@ -5,6 +5,7 @@ c_library(
     small_wasm = True,
     srcs = ["src/glyph.c"],
     headers = ["glyph.h"],
-    exported_deps = ["//text/font:font", "//text/msdf:msdf"],
+    deps = ["//text/msdf:msdf"],
+    exported_deps = ["//text/font:font", "//text/msdf:distance"],
     visibility = ["PUBLIC"],
 )

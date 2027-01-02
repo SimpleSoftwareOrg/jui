@@ -55,7 +55,6 @@ c_test(
     name = "motion_test",
     srcs = ["tests/motion_test.c"],
     deps = [
-        ":core",
         "//core/frame:frame",
         "//core/host:host",
         "//platform/web/host:host",

@@ -38,7 +38,6 @@ c_library(
     headers = ["tests/kit.h"],
     deps = [
         ":nav",
-        "//core/host:host",
         "//core/host:text",
         "//records:records",
         "//theme:theme",

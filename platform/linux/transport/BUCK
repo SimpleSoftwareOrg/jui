@@ -19,7 +19,7 @@ c_library(
 c_binary(
     name = "a2ui_fetch",
     srcs = ["tools/fetch.c"],
-    deps = [":transport", ":describe", "//records:records", "gate//rt:conv", "gate//rt:require"],
+    deps = [":transport", ":describe", "gate//rt:conv", "gate//rt:require"],
 )
 
 c_library(

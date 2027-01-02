@@ -60,6 +60,8 @@ check "Package windows and catalogs (tools/packages/tests)" 'tools/packages/test
 check "Triage and ledger of the nightly fuzz campaign (tools/fuzz/tests)" 'tools/fuzz/tests/triage_test.sh > /dev/null'
 check "Shared numbers are used once and only appended (tools/registry)" '[ -z "${BASE:-}" ] || git cat-file -e "$BASE^{commit}" 2> /dev/null || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE"; tools/registry/tests/check_test.sh > /dev/null; tools/registry/check.sh'
 check "No new Python, and the list of what is left only gets shorter (tools/nopython)" 'tools/nopython/check-test.sh > /dev/null; if [ -n "${BASE:-}" ]; then git cat-file -e "$BASE^{commit}" 2> /dev/null || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE"; tools/nopython/check.sh --base "$BASE"; else tools/nopython/check.sh; fi'
+check "No script of a test reads a real clock or waits for a fixed time (gate/tools/testtime.sh)" 'if [ -n "${BASE:-}" ]; then git cat-file -e "$BASE^{commit}" 2> /dev/null || git fetch -q --no-recurse-submodules --depth=1 origin "$BASE"; gate/tools/testtime.sh --base "$BASE"; else gate/tools/testtime.sh; fi'
+check "The build files name what the sources use, and nothing else (gate/tools/links.sh)" 'LINKS_CONFIG=.github/ci/local.buckconfig gate/tools/links.sh'
 check "The list of the files that judge a change has a place for every file a check calls (tools/guard)" 'tools/guard/tests/names_every_check_test.sh; tools/guard/tests/names_every_check.sh .'
 check "No answer of the judge is no green (tools/facts_rules/tests; build.sh runs the check on the real facts)" 'tools/facts_rules/tests/check_test.sh'
 check "The gate's structure check, no baseline (.github/ci/gate.sh)" '.github/ci/gate.sh'

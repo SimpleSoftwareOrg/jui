@@ -9,9 +9,9 @@ c_library(
     deps = [
         "//core/components/basic:basic",
         "//packages/nav:nav",
+        "//platform/native/packages:packages",
         "//protocol/catalogs:nav",
     ],
-    exported_deps = ["//platform/native/packages:packages"],
     visibility = ["//platform/..."],
 )
 
@@ -19,8 +19,7 @@ c_library(
     name = "desktop",
     srcs = ["src/desktop.c"],
     headers = ["apps.h"],
-    deps = ["//core/components/basic:basic"] + ["//packages/{}:{}".format(name, name) for name in packages] + ["//protocol/catalogs:{}".format(name) for name in packages],
-    exported_deps = ["//platform/native/packages:packages"],
+    deps = ["//core/components/basic:basic", "//platform/native/packages:packages"] + ["//packages/{}:{}".format(name, name) for name in packages] + ["//protocol/catalogs:{}".format(name) for name in packages],
     visibility = ["//platform/..."],
 )
 

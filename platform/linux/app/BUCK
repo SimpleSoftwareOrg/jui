@@ -4,26 +4,26 @@ c_library(
     name = "exit_code",
     srcs = ["src/exit_code.c"],
     headers = ["src/exit_code.h"],
-    exported_deps = ["//platform/linux/launch:launch"],
+    deps = ["//platform/linux/launch:launch"],
     visibility = ["//platform/linux/..."],
 )
 
 c_test(
     name = "exit_code_test",
     srcs = ["tests/exit_code_test.c"],
-    deps = [":exit_code"],
+    deps = [":exit_code", "//platform/linux/launch:launch"],
 )
 
 c_library(
     name = "status",
     srcs = ["src/status.c"],
     headers = ["src/status.h"],
-    exported_deps = [
+    deps = [
         "//core/sdk:sdk",
         "//platform/linux/access:access",
         "//platform/linux/transport:transport",
-        "//render:render",
         "//render/raster:raster",
+        "//render:render",
         "//text/atlas:atlas",
         "//text/layout:layout",
     ],
@@ -35,6 +35,8 @@ c_test(
     srcs = ["tests/status_test.c"],
     deps = [
         ":status",
+        "//platform/linux/access:access",
+        "//platform/linux/transport:transport",
         "//render/raster:raster",
         "//text/atlas:atlas",
         "//text/font:font",
@@ -64,11 +66,9 @@ c_library(
     headers = ["src/hold.h"],
     deps = [
         "//core/sdk:sdk",
-        "//records:records",
-    ],
-    exported_deps = [
         "//platform/linux/access:access",
         "//platform/linux/atspi:atspi",
+        "//records:records",
     ],
     visibility = ["//platform/linux/..."],
 )
@@ -79,6 +79,7 @@ c_test(
     deps = [
         ":hold",
         "//core/sdk:sdk",
+        "//platform/linux/atspi:atspi",
         "//records:records",
     ],
 )
@@ -87,15 +88,14 @@ c_library(
     name = "reach",
     srcs = ["src/reach.c"],
     headers = ["src/reach.h"],
-    deps = ["//core/sdk:sdk"],
-    exported_deps = ["//platform/linux/access:access"],
+    deps = ["//core/sdk:sdk", "//platform/linux/access:access"],
     visibility = ["//platform/linux/..."],
 )
 
 c_test(
     name = "reach_test",
     srcs = ["tests/reach_test.c"],
-    deps = [":reach", "//core/sdk:sdk"],
+    deps = [":reach", "//core/sdk:sdk", "//platform/linux/access:access"],
 )
 
 c_library(
@@ -116,15 +116,13 @@ c_library(
     srcs = ["src/fonts.c"],
     headers = ["src/app.h"],
     deps = [
-        "//core/host:text",
-        "//theme:theme",
-    ],
-    exported_deps = [
         ":font_files",
         ":hold",
         ":over",
         ":status",
+        "//core/host:text",
         "//platform/linux/access:access",
+        "//platform/linux/atspi:atspi",
         "//platform/linux/client:client",
         "//platform/linux/input:input",
         "//platform/linux/launch:launch",
@@ -132,6 +130,7 @@ c_library(
         "//platform/native/save:save",
         "//render:render",
         "//text/layout:layout",
+        "//theme:theme",
     ],
     visibility = ["//platform/linux/..."],
 )
@@ -140,22 +139,63 @@ c_library(
     name = "wheel",
     srcs = ["src/wheel.c"],
     headers = ["src/wheel.h"],
-    deps = [":fonts"],
-    exported_deps = ["//platform/linux/wayland:api"],
+    deps = [
+        ":font_files",
+        ":fonts",
+        ":hold",
+        ":over",
+        ":status",
+        "//platform/linux/access:access",
+        "//platform/linux/atspi:atspi",
+        "//platform/linux/client:client",
+        "//platform/linux/input:input",
+        "//platform/linux/launch:launch",
+        "//platform/linux/wayland:api",
+        "//platform/native/save:save",
+        "//text/layout:layout",
+    ],
     visibility = ["//platform/linux/..."],
 )
 
 c_test(
     name = "wheel_test",
     srcs = ["tests/wheel_test.c"],
-    deps = [":wheel", ":fonts"],
+    deps = [
+        ":font_files",
+        ":fonts",
+        ":hold",
+        ":over",
+        ":status",
+        ":wheel",
+        "//platform/linux/access:access",
+        "//platform/linux/atspi:atspi",
+        "//platform/linux/client:client",
+        "//platform/linux/input:input",
+        "//platform/linux/launch:launch",
+        "//platform/linux/wayland:api",
+        "//platform/native/save:save",
+        "//text/layout:layout",
+    ],
 )
 
 c_library(
     name = "script_text",
     srcs = ["src/script_text.c"],
     headers = ["src/script_text.h"],
-    deps = [":fonts"],
+    deps = [
+        ":font_files",
+        ":fonts",
+        ":hold",
+        ":over",
+        ":status",
+        "//platform/linux/access:access",
+        "//platform/linux/atspi:atspi",
+        "//platform/linux/client:client",
+        "//platform/linux/input:input",
+        "//platform/linux/launch:launch",
+        "//platform/native/save:save",
+        "//text/layout:layout",
+    ],
     visibility = ["//platform/linux/..."],
 )
 
@@ -182,10 +222,21 @@ c_library(
     srcs = ["src/replay.c"],
     headers = ["src/replay_main.h"],
     deps = [
+        ":font_files",
         ":fonts",
+        ":hold",
+        ":over",
         ":replay_read",
+        ":status",
+        "//platform/linux/access:access",
+        "//platform/linux/atspi:atspi",
+        "//platform/linux/client:client",
+        "//platform/linux/input:input",
+        "//platform/linux/launch:launch",
         "//platform/native/apps:desktop",
         "//platform/native/replay:replay",
+        "//platform/native/save:save",
+        "//text/layout:layout",
         "//theme:theme",
     ],
     visibility = ["//platform/linux/..."],

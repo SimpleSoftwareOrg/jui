@@ -58,6 +58,5 @@ c_test(
     deps = [
         ":atspi",
         "//core/sdk:sdk",
-        "//records:records",
     ],
 )

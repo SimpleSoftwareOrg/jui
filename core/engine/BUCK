@@ -70,8 +70,8 @@ c_library(
     name = "walk",
     srcs = ["src/walk.c"],
     headers = ["walk.h"],
-    deps = ["//core/components/basic:basic"],
-    exported_deps = [":engine"],
+    deps = [":engine", "//core/components/basic:basic"],
+    exported_deps = ["//core/frame:frame"],
     visibility = ["PUBLIC"],
     small_wasm = True,
 )
@@ -453,7 +453,6 @@ c_test(
         ":engine",
         ":row_keys_kit",
         "//core/components/basic:basic",
-        "//core/host:host",
         "//core/host:text",
     ],
 )
@@ -469,7 +468,6 @@ c_test(
         ":engine",
         ":row_keys_kit",
         "//core/components/basic:basic",
-        "//core/host:host",
         "//core/host:text",
     ],
 )
@@ -481,6 +479,7 @@ c_test(
         "tests/rows_test.c",
     ],
     deps = [
+        ":engine",
         ":walk",
         "//core/host:host",
         "//core/host:text",
@@ -609,7 +608,6 @@ c_test(
     ],
     deps = [
         ":engine",
-        "//core/host:host",
         "//core/host:text",
     ],
 )
@@ -809,7 +807,6 @@ c_test(
     ],
     deps = [
         ":engine",
-        "//core/host:host",
         "//core/host:text",
         "//core/snapshot:snapshot",
         "//theme:theme",
@@ -824,7 +821,6 @@ c_test(
     ],
     deps = [
         ":engine",
-        "//core/host:host",
         "//core/host:text",
         "//core/snapshot:snapshot",
         "//theme:theme",
@@ -839,7 +835,6 @@ c_test(
     ],
     deps = [
         ":engine",
-        "//core/host:host",
         "//core/host:text",
         "//core/snapshot:snapshot",
         "//theme:theme",
@@ -1275,6 +1270,7 @@ c_test(
         "tests/mounted_test.c",
     ],
     deps = [
+        ":engine",
         ":walk",
         "//core/components/basic:basic",
         "//core/host:text",
