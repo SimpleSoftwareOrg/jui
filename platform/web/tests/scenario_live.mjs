@@ -56,9 +56,8 @@
 // Usage: RING_CHECK=... node scenario_live.mjs ROOT STAGE PROFILE ICD RUNNER SCENARIO.jsonl...
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { readScenario } from '../../../tools/scenario/js/compile.mjs';
-import { consoleEvents, launch, serve, webgl } from './browser.mjs';
+import { consoleEvents, hangGuard, launch, serve, webgl } from './browser.mjs';
 import { launchWebkit, Unsupported } from './webkit.mjs';
 import { stagedFontFailures, webFontGap } from './font_gap.mjs';
 import { root, stage, profile, icd, paths, stubOpen, nothingDrawnRuns, NothingDrawn, webkit, browserName, touch, scenarioLimit, core, ownClock } from './live/config.mjs';
@@ -75,12 +74,12 @@ const nameOf = (path) => relative(join(root, 'scenarios'), path).replace(/\.json
 const ownList = ownClock ? readFileSync(new URL('./live/own_time.tsv', import.meta.url), 'utf8') : '';
 
 async function within(limit, name, run) {
-  let timer;
+  let release;
   const late = new Promise((resolve, reject) => {
-    timer = setTimeout(() => reject(Object.assign(new Error(`hung: no end after ${limit / 1000} s, at line ${running?.name === name ? running.line ?? '-' : '-'}`), { hung: true })), limit);
+    release = hangGuard(limit, () => reject(Object.assign(new Error(`hung: no end after ${limit / 1000} s, at line ${running?.name === name ? running.line ?? '-' : '-'}`), { hung: true })));
   });
   run.catch(() => {});
-  return Promise.race([run, late]).finally(() => clearTimeout(timer));
+  return Promise.race([run, late]).finally(() => release());
 }
 
 // The job summary of a CI run, when there is one.
@@ -96,6 +95,7 @@ async function main() {
   const server = await serve(stage);
   const open = async () => {
     const browser = await (webkit ? launchWebkit() : launch(profile, icd));
+    browser.session.launched = Date.now();
     await browser.session.send('Page.addScriptToEvaluateOnNewDocument', { source: stubOpen });
     return { ...browser, time: ownClock ? await ownTime(browser.session, server) : null };
   };
@@ -144,8 +144,8 @@ async function main() {
         }
         outcome = { ...summaryOf(live), hung, thrown: true, nothing, skipped: error instanceof Unsupported && error.message };
         if (hung) {
-          chrome.kill('SIGKILL');
-          await sleep(1000);
+          const gone = webkit || new Promise((resolve) => { chrome.once('exit', resolve); });
+          if (await chrome.kill('SIGKILL') !== false) await gone;
           ({ chrome, session, time } = await open());
         }
       }

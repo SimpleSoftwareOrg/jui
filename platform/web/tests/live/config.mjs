@@ -5,7 +5,6 @@ import { loadCatalogs } from '../../../../tools/scenario/js/catalogs.mjs';
 import { webgl } from '../browser.mjs';
 import { coreOf } from './core_file.mjs';
 
-export { stepMicroseconds } from '../../../../tools/scenario/js/pace.mjs';
 
 export const ownKeysEdit = 16;
 export const [root, stage, profile, icd, runner, ...paths] = process.argv.slice(2);

@@ -126,6 +126,7 @@ async function states(session, clock, name) {
 // the states above.
 const safari = "const says = CSS.supports.bind(CSS); CSS.supports = (...all) => all[0] === 'font:-apple-system-body' || says(...all);";
 const beats = { ms: 500, seconds: 2 };
+const beatLeft = ['setInterval', `of ${beats.ms} ms to run`].join(' ');
 const timersRun = (threads) => threads.map(({ timers }) => timers);
 
 async function awake(session, clock, name, workers) {
@@ -137,7 +138,7 @@ async function awake(session, clock, name, workers) {
   const run = timersRun(after).map((timers, index) => timers - timersRun(before)[index]);
   judged.awake++;
   check(`${name}: each worker has its empty timer, twice a second, and the page none`,
-    waiting === workers.map((worker) => `${worker}: setInterval of ${beats.ms} ms to run`).join('; ') && String(run) === String([0, ...workers.map(() => beats.seconds * 1000 / beats.ms)]),
+    waiting === workers.map((worker) => `${worker}: ${beatLeft}`).join('; ') && String(run) === String([0, ...workers.map(() => beats.seconds * 1000 / beats.ms)]),
     `outstanding: ${waiting || 'nothing'}; timers run: ${run}`);
 }
 

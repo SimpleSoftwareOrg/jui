@@ -1,9 +1,15 @@
 // The input of a live scenario: what a mouse, a finger, keys and the accessibility tree send to the page.
-import { setTimeout as sleep } from 'node:timers/promises';
-import { evaluate } from '../browser.mjs';
-import { pointerUnit, stepMicroseconds, table, cdpModifier, recordModifier, named, mirrorKeys, textPhase, pointerPhase, touchButton, mousePointer, keyDown, desktopScreen, webkit, digestWait } from './config.mjs';
+import { evaluate, hangGuard, nextFrames } from '../browser.mjs';
+import { pointerUnit, table, cdpModifier, recordModifier, named, mirrorKeys, textPhase, pointerPhase, touchButton, mousePointer, keyDown, desktopScreen, webkit, digestWait } from './config.mjs';
+
+const framesAfterResize = 12; // the record of a new size has reached the core by then
 
 export class LiveInput {
+  // The page draws so many frames more.
+  goesOn(count = 1) {
+    return nextFrames(this.session, count);
+  }
+
   mouse(type, x, y, modifiers = [], extra = {}) {
     this.mixed = this.touch;
     this.mouseAt = [x, y];
@@ -77,13 +83,14 @@ export class LiveInput {
   // The `route` record is the way back: the person goes back in the browser, to an entry that the page made
   // (docs/web-driver.md, Host calls).
   async back(route, line) {
-    const came = await evaluate(this.session, `new Promise((resolve) => {
+    let release;
+    const late = new Promise((resolve) => { release = hangGuard(digestWait, () => resolve(false)); });
+    const came = await Promise.race([late, evaluate(this.session, `new Promise((resolve) => {
       const own = window.navigation ? navigation.entries()[navigation.currentEntry.index - 1]?.sameDocument : history.state !== null;
       if (!own) return resolve(null);
       addEventListener('popstate', (event) => resolve(event.state ?? decodeURIComponent(location.hash.slice(1))), { once: true });
-      setTimeout(resolve, ${digestWait}, false);
       return history.back();
-    })`);
+    })`)]).finally(release);
     if (came === null) this.fail(`line ${line}: the page made no history entry to go back to`);
     else if (came !== route) this.fail(`line ${line}: the way back led to ${JSON.stringify(came)}, expected ${JSON.stringify(route)}`);
   }
@@ -115,7 +122,7 @@ export class LiveInput {
   }
 
   stays() {
-    return sleep(stepMicroseconds / 1000);
+    return this.goesOn();
   }
 
   async a11y([name, , argument = 0]) {
@@ -193,7 +200,7 @@ export class LiveInput {
   }
 
   resized() {
-    return sleep(200);
+    return this.goesOn(framesAfterResize);
   }
 
   async preferences(value) {
