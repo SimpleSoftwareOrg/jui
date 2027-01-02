@@ -392,6 +392,12 @@ static void a_composition_is_never_broken_off_by_the_early_word(ctest_t *test) {
     close(window.wire.socket);
 }
 
+__attribute__((noinline)) static void press_button(ctest_t *test) {
+    struct wayland_input press = {.kind = wayland_input_button, .pressed = true};
+    window_push(&window, &press);
+    take_one(test, wayland_input_button);
+}
+
 static void a_dropped_composition_starts_the_input_method_anew(ctest_t *test) {
     uint32_t hints = UINT32_MAX;
     int reader = entered_window(test, &hints);
@@ -401,9 +407,7 @@ static void a_dropped_composition_starts_the_input_method_anew(ctest_t *test) {
     take_one(test, wayland_input_preedit);
     wayland_text_composes(&window, true);
     CHECK_EQ_U64(test, content_sent(reader, &hints), UINT32_MAX);
-    struct wayland_input press = {.kind = wayland_input_button, .pressed = true};
-    window_push(&window, &press);
-    take_one(test, wayland_input_button);
+    press_button(test);
     uint32_t before = window.text.commits;
     wayland_text_composes(&window, false);
     CHECK_EQ_U64(test, content_sent(reader, &hints), zwp_text_input_v3_content_purpose_normal);

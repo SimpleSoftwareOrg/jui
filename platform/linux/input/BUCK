@@ -33,6 +33,5 @@ c_test(
     deps = [
         ":input",
         "//platform/native/keys:keys",
-        "//records:records",
     ],
 )

@@ -1,0 +1,8 @@
+# Folders whose libraries .github/ci/mutants.sh takes in turn, one each night.
+core
+packages
+protocol
+records
+render
+text
+theme

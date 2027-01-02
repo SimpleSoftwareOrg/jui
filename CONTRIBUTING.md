@@ -58,6 +58,9 @@ of 500 lines, lines of 160 characters, no recursion, no VLAs, every return value
   prefer `enum` and `static const`, and functions over function-like macros.
 - **Self-documenting names.** No name shorter than three characters but `i` and `j`.
 - **Short functions, small interfaces.** One public header per module, as few functions in it as the callers need.
+- **Modules that stay small, and use only what is below them.** A folder with a `BUCK` file holds at most 2,000 lines of code without its tests;
+  `tools/modules/sizes.tsv` names the larger ones with a limit of their own, and that list only gets shorter. `tools/modules/layers.tsv` says which
+  folder may use which. The gate job checks both.
 - **Static memory.** No `malloc` or any other allocation, ever: fixed pools sized at startup, caller storage handed in.
 
 `tools/style/check.sh` checks the text rules (comments, pragmas, macros, short names, allocation calls, a text drawn without the width it was measured with) on every C file but those of

@@ -363,7 +363,7 @@ static void rows_under_pointer(ctest_t *test, const char *where) {
     }
 }
 
-static void lint(ctest_t *test, uint32_t theme, uint32_t mode, uint32_t contrast) {
+__attribute__((noinline)) static void lint(ctest_t *test, uint32_t theme, uint32_t mode, uint32_t contrast) {
     static char where[name_capacity];
     bool set = jui_host_preferences(mode, contrast, 0, plain_text) &&
                jui_host_theme(theme, mode, JUI_THEME_DENSITY_COMFORTABLE);
@@ -386,6 +386,15 @@ static void lint(ctest_t *test, uint32_t theme, uint32_t mode, uint32_t contrast
     rows_under_pointer(test, where);
 }
 
+__attribute__((noinline)) static void known_entries_are_used(ctest_t *test) {
+    for (uint32_t i = 0; i < known_cap && known[i].finding != 0; i++) {
+        if (!known[i].used) {
+            printf("looks: fixed, remove the known entry of #%u: %s\n", known[i].issue, known[i].finding);
+            CHECK(test, false);
+        }
+    }
+}
+
 static void every_theme_keeps_its_looks(ctest_t *test) {
     looks_open();
     findings = 0;
@@ -396,12 +405,7 @@ static void every_theme_keeps_its_looks(ctest_t *test) {
             }
         }
     }
-    for (uint32_t i = 0; i < known_cap && known[i].finding != 0; i++) {
-        if (!known[i].used) {
-            printf("looks: fixed, remove the known entry of #%u: %s\n", known[i].issue, known[i].finding);
-            CHECK(test, false);
-        }
-    }
+    known_entries_are_used(test);
     printf("looks: %u findings outside the known list\n", findings);
 }
 

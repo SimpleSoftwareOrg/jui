@@ -46,14 +46,12 @@ c_library(
     ],
     deps = [
         ":host",
+        ":tokens",
         "//core/sdk:sdk",
         "//text/edit:edit",
         "//theme:theme",
     ],
-    exported_deps = [
-        ":tokens",
-        "//render/paint:paint",
-    ],
+    exported_deps = ["//render/paint:paint"],
     small_wasm = True,
     visibility = ["PUBLIC"],
 )

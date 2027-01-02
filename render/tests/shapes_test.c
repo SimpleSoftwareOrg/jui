@@ -4,13 +4,12 @@
 #include "render/render.h"
 
 static struct render_instance storage[64];
+static struct render_list list;
 static const struct render_surface surface = {200, 100, 64, 64};
 static const struct render_colour blue = {22, 119, 255, 255};
 
-static struct render_list fresh_list(uint32_t capacity) {
-    struct render_list list;
+static void start_list(uint32_t capacity) {
     render_list_reset(&list, storage, capacity, &surface);
-    return list;
 }
 
 static struct render_point spot(int32_t left, int32_t top) {
@@ -19,7 +18,7 @@ static struct render_point spot(int32_t left, int32_t top) {
 }
 
 static void a_polyline_is_one_segment_per_edge_with_joints(ctest_t *test) {
-    struct render_list list = fresh_list(64);
+    start_list(64);
     const struct render_point points[] = {spot(10, 10), spot(50, 10), spot(50, 50)};
     struct render_path path = {points, 3, false, NULL, {0, 0}};
     struct render_stroke_style style = {64 * 4, 0, 0, 0, render_cap_round, render_join_bevel, blue};
@@ -32,7 +31,7 @@ static void a_polyline_is_one_segment_per_edge_with_joints(ctest_t *test) {
 }
 
 static void a_closed_path_joins_its_ends_and_skips_repeats(ctest_t *test) {
-    struct render_list list = fresh_list(64);
+    start_list(64);
     const struct render_point points[] = {spot(10, 10), spot(50, 10), spot(50, 10), spot(30, 40)};
     struct render_path path = {points, 4, true, NULL, {0, 0}};
     struct render_stroke_style style = {64 * 2, 64 * 3, 64 * 2, 0, render_cap_butt, render_join_miter, blue};
@@ -43,7 +42,7 @@ static void a_closed_path_joins_its_ends_and_skips_repeats(ctest_t *test) {
 }
 
 static void an_even_odd_star_splits_at_crossings(ctest_t *test) {
-    struct render_list list = fresh_list(64);
+    start_list(64);
     const struct render_point star[] = {spot(40, 8), spot(52, 48), spot(16, 22), spot(64, 22), spot(28, 48)};
     struct render_path path = {star, 5, true, NULL, {0, 0}};
     struct render_paint paint = render_paint_solid(blue);
@@ -55,7 +54,7 @@ static void an_even_odd_star_splits_at_crossings(ctest_t *test) {
 }
 
 static void a_fill_refuses_more_points_than_it_holds(ctest_t *test) {
-    struct render_list list = fresh_list(64);
+    start_list(64);
     static struct render_point points[render_fill_points + 1];
     for (uint32_t index = 0; index <= render_fill_points; index++) {
         points[index] = spot((int32_t)index, (int32_t)(index % 2) * 10);
@@ -67,7 +66,7 @@ static void a_fill_refuses_more_points_than_it_holds(ctest_t *test) {
 }
 
 static void an_area_splits_where_the_line_crosses_the_baseline(ctest_t *test) {
-    struct render_list list = fresh_list(64);
+    start_list(64);
     const struct render_point line[] = {spot(0, 20), spot(40, 60), spot(80, 50)};
     struct render_path path = {line, 3, false, NULL, {0, 0}};
     struct render_paint paint = render_paint_solid(blue);
@@ -79,7 +78,7 @@ static void an_area_splits_where_the_line_crosses_the_baseline(ctest_t *test) {
 }
 
 static void arcs_keep_their_part_and_skip_empty_sweeps(ctest_t *test) {
-    struct render_list list = fresh_list(64);
+    start_list(64);
     struct render_arc_style style = {spot(50, 50), 64 * 20, 64 * 10, 0, render_turn * 3 / 4, blue};
     CHECK(test, render_list_arc(&list, &style));
     style.sweep = render_turn;
@@ -92,7 +91,7 @@ static void arcs_keep_their_part_and_skip_empty_sweeps(ctest_t *test) {
 }
 
 static void an_arc_carries_its_ring_and_directions(ctest_t *test) {
-    struct render_list list = fresh_list(64);
+    start_list(64);
     struct render_arc_style style = {spot(50, 50), 64 * 20, 64 * 10, 0, render_turn * 3 / 4, blue};
     CHECK(test, render_list_arc(&list, &style));
     CHECK(test, storage[0].radii[0] == 0.0f);
@@ -103,7 +102,7 @@ static void an_arc_carries_its_ring_and_directions(ctest_t *test) {
 }
 
 static void a_layer_escapes_the_clip_and_pops_back(ctest_t *test) {
-    struct render_list list = fresh_list(64);
+    start_list(64);
     struct render_area window = {64 * 10, 64 * 10, 64 * 50, 64 * 30};
     struct render_area inner = {64 * 40, 64 * 0, 64 * 50, 64 * 20};
     CHECK(test, render_list_push_clip(&list, &window));
@@ -126,7 +125,7 @@ static void a_layer_escapes_the_clip_and_pops_back(ctest_t *test) {
 }
 
 static void the_clip_stack_refuses_past_its_depth(ctest_t *test) {
-    struct render_list list = fresh_list(64);
+    start_list(64);
     for (uint32_t level = 0; level < render_clip_depth; level++) {
         CHECK(test, render_list_push_layer(&list));
     }
@@ -135,7 +134,7 @@ static void the_clip_stack_refuses_past_its_depth(ctest_t *test) {
 }
 
 static void scrim_and_elevation_cover_what_they_should(ctest_t *test) {
-    struct render_list list = fresh_list(64);
+    start_list(64);
     render_list_shift(&list, 64 * 5, 64 * 7);
     struct render_area card = {64 * 20, 64 * 20, 64 * 40, 64 * 30};
     CHECK(test, render_list_scrim(&list, (struct render_colour){0, 0, 0, 115}));

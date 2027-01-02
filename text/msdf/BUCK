@@ -6,17 +6,21 @@ c_library(
     name = "distance",
     srcs = ["src/artifacts.c", "src/crossings.c", "src/distance.c", "src/maths.c"],
     headers = ["msdf.h", "src/internal.h"],
+    visibility = ["PUBLIC"],
 )
 
 c_library(
     name = "msdf",
     srcs = ["src/colour.c", "src/correct.c", "src/field.c", "src/shape.c"],
     small_wasm = True,
-    deps = ["gate//rt:conv"],
-    exported_deps = [":distance"],
+    deps = [":distance", "gate//rt:conv"],
     visibility = ["PUBLIC"],
 )
 
-c_test(name = "msdf_test", srcs = ["tests/msdf_test.c"], deps = [":msdf"])
+c_test(
+    name = "msdf_test",
+    srcs = ["tests/msdf_test.c"],
+    deps = [":distance", ":msdf"],
+)
 
 c_test(name = "solver_test", srcs = ["tests/solver_test.c"], deps = [":distance"])

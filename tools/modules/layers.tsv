@@ -1,0 +1,23 @@
+# Who may use whom in the product: a folder, and the folders whose libraries its code may use besides its own, tab, blank between them. layers.sh
+# holds the build files to it, and gate/tools/links.sh holds the code to the build files. A target in the first column counts before its folder.
+# From below to above: the records and the theme, what draws, the protocol, the core, the packages, the platforms. tests/ may use everything.
+records	
+theme	
+render	core icons text
+text	render
+icons	render text
+protocol	records
+core	records render text theme
+packages	core
+platform/native	core packages protocol records render text theme
+platform/android	core platform/native protocol records render text theme
+platform/linux	core platform/native protocol records render text theme
+platform/web	protocol records theme
+# The programs for the browser: the core with the web platform's side of it.
+jui//core:core	platform/web records
+jui//core:plain	platform/web records
+# Tools: nothing above may use them.
+tools/fonts	core icons render text
+tools/frame_cost	core records render tools/scenario
+tools/looks	core render
+tools/scenario	core packages protocol records render theme tools/fonts tools/looks

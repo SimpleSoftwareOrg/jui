@@ -4,9 +4,8 @@ c_library(
     name = "probe",
     srcs = ["probe/src/chunks.c", "probe/src/components.c", "probe/src/icons.c", "probe/src/probe.c", "probe/src/samples.c"],
     headers = ["probe/probe.h", "probe/src/internal.h"],
-    exported_deps = ["//render:render"],
+    exported_deps = ["//render:render", "//text/layout:layout"],
     deps = [
-        "//text/layout:layout",
         "//icons:icons",
         "//render/paint:paint",
         "//render/raster:raster",

@@ -34,8 +34,7 @@ c_library(
     name = "rest",
     srcs = ["src/rest.c"],
     headers = ["src/rest.h"],
-    exported_deps = ["//core/engine:engine"],
-    deps = ["//core/draw:draw"],
+    deps = ["//core/draw:draw", "//core/engine:engine"],
 )
 
 c_binary(
@@ -143,7 +142,6 @@ c_test(
         ":fonts",
         "//core/host:host",
         "//core/host:text",
-        "//core/sdk:sdk",
         "//theme:theme",
     ],
 )
@@ -153,6 +151,7 @@ c_test(
     srcs = ["tests/rest_test.c"],
     deps = [
         ":rest",
+        "//core/engine:engine",
         "//core/host:text",
         "//core/sdk:sdk",
         "//records:records",

@@ -47,7 +47,7 @@ c_test(
 c_test(
     name = "pace_bar_test",
     srcs = ["tests/pace_bar_test.c"],
-    deps = [":work", "//packages/shared:scene", "//records:records"],
+    deps = [":work", "//core/engine:engine", "//core/host:text", "//records:records"],
 )
 
 c_test(
@@ -59,7 +59,7 @@ c_test(
 c_test(
     name = "split_bar_test",
     srcs = ["tests/split_bar_test.c"],
-    deps = [":work", "//packages/shared:scene", "//records:records", "//core/host:host", "//theme:theme"],
+    deps = [":work", "//core/engine:engine", "//core/host:host", "//core/host:text", "//records:records", "//theme:theme"],
 )
 
 c_test(
@@ -84,26 +84,26 @@ c_library(
     name = "kit",
     srcs = ["tests/kit.c"],
     headers = ["tests/kit.h"],
-    deps = ["//packages/shared:scene", "gate//rt:conv"],
+    deps = ["gate//rt:conv"],
     exported_deps = [":work", "//core/engine:engine", "//records:records"],
 )
 
 c_test(
     name = "palette_take_test",
     srcs = ["tests/palette_take_test.c"],
-    deps = [":kit"],
+    deps = [":kit", "//core/host:text"],
 )
 
 c_test(
     name = "palette_test",
     srcs = ["tests/palette_test.c"],
-    deps = [":kit"],
+    deps = [":kit", "//core/host:text"],
 )
 
 c_test(
     name = "palette_rows_test",
     srcs = ["tests/palette_rows_test.c"],
-    deps = [":kit"],
+    deps = [":kit", "//core/host:text"],
 )
 
 c_test(

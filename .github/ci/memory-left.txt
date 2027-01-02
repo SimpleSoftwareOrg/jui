@@ -1,0 +1,3 @@
+# Tests that do not end under MemorySanitizer in the 120 s that the gate gives a test there, for `build.sh memory`, one per line:
+# "<results target> <test id>  <reason>". Only their running out of time is forgiven: release and san run them in full in every pull request.
+jui//core/engine:told_limits_test_results told_limits/a_page_updated_for_hours_is_never_refused  750 updates of the largest page

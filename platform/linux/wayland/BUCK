@@ -15,8 +15,7 @@ c_library(
         "src/wire.h",
         "src/xkb.h",
     ],
-    deps = ["gate//rt:conv"],
-    exported_deps = [":api"],
+    deps = [":api", "gate//rt:conv"],
     visibility = ["//platform/linux/..."],
 )
 
@@ -31,7 +30,7 @@ c_library(
 c_test(
     name = "wayland_test",
     srcs = ["tests/wayland_test.c"],
-    deps = [":wayland"],
+    deps = [":api", ":wayland"],
 )
 
 genrule(

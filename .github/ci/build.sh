@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # .github/ci/build.sh TARGET OUT: build and test JUI for TARGET on this machine (local.buckconfig: every action here, no cache):
-#   linux    every target in release, then in san (linux_release, linux_san); building a c_test's <name>_results runs the test. Then two stages of the
-#            gate over the facts that the release build left (tools/facts_rules/check.sh)
+#   linux    every target in release, then in san (linux_release, linux_san); building a c_test's <name>_results runs the test. Then the tests that
+#            declare `threads = True` under ThreadSanitizer (linux_tsan), which sees two threads that touch the same data, and two stages of the gate over
+#            the facts that the release build left (tools/facts_rules/check.sh)
+#   memory   every test under MemorySanitizer (linux_msan), which sees a byte that is read although nobody wrote it: the job memory of nightly.yml. A test
+#            that runs out of its time there is no finding when memory-left.txt names it; any other end of it is (memory.sh)
 #   wasm32   every c_wasm module, every package window module and the package release (tools/packages) for toolchains//:wasm32_release
 #   android  every target for toolchains//:android_release (c_android_so and the libraries; tests do not run there)
 # Writes OUT.<platform>.listing (Buck2's --show-full-output) and OUT.<platform>.actions (its action ends) for each build; Buck2's console goes to stderr. Then checks the test results
@@ -26,10 +29,17 @@ case "$target" in
     mapfile -t extra <<< "$extra_text"
     build linux_release //... "${extra[@]}"
     build linux_san //...
+    mapfile -t threaded < <("$buck2" uquery --config-file .github/ci/local.buckconfig 'attrfilter(threads, True, kind("^ctest_results$", //...))' 2> /dev/null)
+    [ "${#threaded[@]}" -gt 0 ] || { echo "build: no test declares threads" >&2; exit 1; }
+    build linux_tsan "${threaded[@]}"
     if [ "$code" = 0 ]; then # both, so that a finding does not hide a failed test
       "$here/../../tools/facts_rules/check.sh" "$out.linux_release.listing" "$out.facts_rules" || code=$?
       "$here/results.sh" "$out".linux_*.listing || { status=$?; [ "$code" != 0 ] || code=$status; }
     fi
+    ;;
+  memory)
+    build linux_msan //...
+    "$here/memory.sh" "$out.linux_msan.listing" "$out.results" || { status=$?; [ "$code" != 0 ] || code=$status; }
     ;;
   wasm32)
     mapfile -t modules < <("$buck2" uquery --config-file .github/ci/local.buckconfig 'kind("^(wasm_module|window_module|package_release)$", //...)' 2> /dev/null)

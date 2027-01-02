@@ -147,7 +147,6 @@ c_test(
         ":form_inline_kit",
         "//core/engine:engine",
         "//core/host:text",
-        "//records:records",
     ],
 )
 
@@ -159,7 +158,6 @@ c_test(
         ":form_inline_kit",
         "//core/engine:engine",
         "//core/host:text",
-        "//records:records",
     ],
 )
 
@@ -171,7 +169,6 @@ c_test(
         ":form_inline_kit",
         "//core/engine:engine",
         "//core/host:text",
-        "//records:records",
     ],
 )
 
@@ -244,7 +241,6 @@ c_test(
     deps = [
         ":form",
         ":month_kit",
-        "//core/host:host",
     ],
 )
 
@@ -323,12 +319,12 @@ c_library(
     srcs = ["tests/overlay_kit.c"],
     headers = ["tests/overlay_kit.h"],
     deps = [
-        ":form",
         "//core/host:text",
         "//packages/overlay:overlay",
         "//records:records",
     ],
     exported_deps = [
+        ":form",
         "//core/a11y:a11y",
         "//core/engine:engine",
     ],

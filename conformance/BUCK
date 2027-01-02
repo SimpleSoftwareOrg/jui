@@ -26,8 +26,15 @@ c_library(
             "tests/runner/route_pump.c", "tests/runner/route_double.c", "tests/runner/route_eval.c", "tests/runner/dispatch.c",
             "tests/runner/nodes.c", "tests/runner/nodes_lines.c", "tests/runner/nodes_tap.c", "tests/runner/nodes_tree.c", "tests/runner/rows.c"],
     headers = ["tests/runner/runner.h", "tests/runner/internal.h", "tests/runner/route.h", "tests/runner/nodes.h"],
-    deps = [":model", "//core/engine:walk", "//core/eval:eval", "//core/host:text", "gate//rt:conv"],
-    exported_deps = ["//protocol:protocol"],
+    deps = ["//core/host:text", "gate//rt:conv"],
+    exported_deps = [
+        ":model",
+        "//core/data:data",
+        "//core/engine:engine",
+        "//core/engine:walk",
+        "//core/eval:eval",
+        "//protocol:protocol",
+    ],
 )
 
 c_test(
