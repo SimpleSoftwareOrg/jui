@@ -10,6 +10,7 @@
 # The fuzz jobs (#77) give each c_fuzz target 14 minutes of fork-mode libFuzzer under ASan + UBSan (tools/fuzz/campaign.sh); the grown
 # corpus and the ledger of nights live in the Actions cache, and a finding on main is filed as an issue with its reproducer.
 # The memory job runs every C test under MemorySanitizer (.github/ci/build.sh memory): a byte that is read although nobody wrote it.
+# The mutants job lists, for the library whose turn it is, the changes that no test noticed (.github/ci/mutants.sh); the list itself is never red.
 # The fonts job fetches the pinned Unicode files the tables of the fonts are made from, without the cache, and keeps them for ci.yml (tools/fonts/fetch.sh, #1876).
 # By hand, on any branch: `only` runs one job; `names` (paths below scenarios/ without .jsonl) narrows variants, webkit and flaky to those
 # scenarios; `times` plays each of them that often in webkit and flaky (flaky: in Chrome and on WebGL2, by mouse and by touch). Such a run
@@ -23,7 +24,7 @@ on:
       only:
         description: One job, or all of them
         type: choice
-        options: [all, variants, webkit, webgl, plain, android, fuzz, memory, flaky, fonts]
+        options: [all, variants, webkit, webgl, plain, android, fuzz, memory, mutants, flaky, fonts]
         default: all
       names:
         description: Scenarios for variants, webkit and flaky (basic/tabs demo/till), empty for all
@@ -359,6 +360,23 @@ jobs:
           if [ "$code" != 0 ]; then grep -E -A 12 'Action failed|BUILD FAILED|^Error|Command failed' "$RUNNER_TEMP/memory.err" | head -n 200 || true; fi
           echo "::notice title=nightly memory::$((SECONDS - start))s exit=$code"
           exit "$code"
+  mutants:
+    if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'mutants' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Standard free runner
+        env:
+          PRIVATE: ${{ github.event.repository.private }}
+        run: .github/ci/guard.sh
+      - name: Gate and pinned Buck2
+        run: .github/ci/setup.sh
+      - uses: ./.github/actions/llvm-tree
+      - name: One library, broken on purpose one place at a time - which changes does no test notice? (.github/ci/mutants.sh)
+        run: .github/ci/mutants.sh "$RUNNER_TEMP/mutants"
   webgl:
     if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'webgl' }}
     runs-on: ubuntu-24.04
@@ -563,7 +581,7 @@ jobs:
 
   issues:
     name: nightly issues
-    needs: [variants, webkit, webgl, plain, android, fuzz, memory, flaky, llvm-tree, fonts]
+    needs: [variants, webkit, webgl, plain, android, fuzz, memory, mutants, flaky, llvm-tree, fonts]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.only || 'all') == 'all' && !inputs.names && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

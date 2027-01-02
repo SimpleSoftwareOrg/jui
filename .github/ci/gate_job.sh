@@ -37,6 +37,7 @@ check "The meter of the check work counts right (tools/work/tests)" 'node tools/
 check "Main reuses only a green merge group run (tools/ci/tests)" 'tools/ci/tests/reuse_test.sh'
 check "ci green is green only when every job succeeded (tools/ci/tests)" 'tools/ci/tests/green_test.sh'
 check "A results file that is cut short and a fuzz target that nobody read are red (tools/ci/tests)" 'tools/ci/tests/results_test.sh'
+check "The nightly list of changes that no test noticed is made, or is red (tools/ci/tests)" 'tools/ci/tests/mutants_test.sh'
 check "The factory's own checks name what is red (tools/ci/tests)" 'tools/ci/tests/factory_check_test.sh'
 check "The recorder of a run keeps what was left behind, and masks it (.github/ci)" '.github/ci/gate-record-test.sh'
 check "A stalled apt-get is retried and ends (tools/ci/tests)" 'tools/ci/tests/apt_test.sh'
