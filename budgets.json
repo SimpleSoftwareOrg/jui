@@ -20,13 +20,13 @@
       "ships_minified": true,
       "total_why": "160 KiB, raised once from 162,879 for the lists that scroll inside their panel (#1556, 679 B): with them and what lands before them the total was 30 B over; it does not go above this",
       "buys": {
-        "gz_bytes": "a quick tap while one page takes the place of another reaches the new page instead of being lost",
+        "gz_bytes": "on an iPhone a list starts, speeds up over several flicks, comes to rest, gives way past its end and bounces by the rules measured in UIKit",
         "js_gz_bytes": "in Safari the lines follow a finger evenly and go on as it left them: no picture stands still, and a glide begins with the step that it goes on with"
       },
       "budgets": {
         "owned_ram_bytes": 1048576,
         "linear_memory_bytes": 1048576,
-        "gz_bytes": 141312,
+        "gz_bytes": 142592,
         "js_gz_bytes": 20400,
         "total_gz_bytes": 163840
       }
@@ -37,12 +37,12 @@
       "over": "//catalogs/core:wasm",
       "over_why": "the replay ring and its snapshots are 3,146 to 3,316 B gz, as gzip packs the rest of the core differently from change to change (#1537, #1569), and 292 B more since a snapshot carries up to seven boxes on their way, so that a replay begins with a colour half way (3,294 to 3,586, #1501); with letters that an answer must not take away (#1610), what the person was told (#1750) and the values of a page in one dense entry (#1627) it is 3,390, and 307 B more since a letter typed into an obscured field is a stand-in (#1072): 3,697, and 103 B to move in: what grows only here is seen; 3,811 B since a snapshot also holds the presses that wait for an answer, the ring or ripple of a press and which surfaces have sent (#525, #299, #1583); 3,871 B since a snapshot holds stand-ins for a password (#1072)",
       "ram_from": ["//core:core", "//core/replay:replay"],
-      "gz_why": "the limit of the plain core and over_gz_bytes, 141,312 + 3,900: this one must not hold the plain core below its own limit",
+      "gz_why": "the limit of the plain core and over_gz_bytes, 142,592 + 3,900: this one must not hold the plain core below its own limit",
       "buys": {
-        "gz_bytes": "the recording core carries the same quick taps over a change of page as the plain core does"
+        "gz_bytes": "the recording core scrolls by the same UIKit rules, so a recording made on an iPhone replays to the same places"
       },
       "budgets": {
-        "gz_bytes": 145212,
+        "gz_bytes": 146492,
         "over_gz_bytes": 3900
       }
     },
