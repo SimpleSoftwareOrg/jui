@@ -6,6 +6,7 @@ enum {
     series_left = 2,
     series_rest_us = 200000,
     rubber_percent = 55,
+    rubber_end = 64,
     hundred = 100,
     any_way = 0,
     upright = 1,
@@ -26,7 +27,8 @@ static int64_t rubber(int64_t pull, uint32_t extent) {
 static int64_t unrubber(int64_t past, uint32_t extent) {
     int64_t size = glide_magnitude(past);
     int64_t left = rubber_percent * ((int64_t)extent * glide_million - size) / glide_million;
-    int64_t pull = left > 0 ? hundred * (int64_t)extent * size / left : 0;
+    int64_t least = extent / rubber_end + 1;
+    int64_t pull = hundred * (int64_t)extent * size / (left > least ? left : least);
     return past < 0 ? -pull : pull;
 }
 

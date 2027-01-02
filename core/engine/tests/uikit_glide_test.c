@@ -135,10 +135,9 @@ static void a_slow_finger_leaves_no_glide(ctest_t *test) {
     CHECK(test, smooth_engine.drag.gliding && smooth_engine.drag.gain == full_gain);
 }
 
-static uint32_t speed_after_rest(uint32_t rest_us, uint32_t way_of_rest) {
+static void flick_then_rest(uint32_t rest_us, uint32_t way_of_rest) {
     static const double places[] = {700.0, 680.0, 660.0, 640.0, 620.0};
     double unit = (double)(scale_three * jui_pointer_unit);
-    long_page();
     uint64_t now = start_time;
     smooth_touch(records_pointer_down, (int32_t)(places[0] * unit), now);
     for (uint32_t i = 1; i < sizeof places / sizeof places[0]; i++) {
@@ -151,6 +150,11 @@ static uint32_t speed_after_rest(uint32_t rest_us, uint32_t way_of_rest) {
         smooth_touch(records_pointer_move, (int32_t)(last * unit), now + (uint64_t)i * touch_us);
     }
     smooth_touch(records_pointer_up, (int32_t)(last * unit), now + rest_us);
+}
+
+static uint32_t speed_after_rest(uint32_t rest_us, uint32_t way_of_rest) {
+    long_page();
+    flick_then_rest(rest_us, way_of_rest);
     return smooth_engine.drag.gliding ? smooth_engine.drag.velocity : 0;
 }
 
@@ -172,9 +176,83 @@ static void a_move_in_place_before_the_lift_keeps_the_flick(ctest_t *test) {
     CHECK(test, speed_after_rest(touch_us + touch_us / 2, told_in_place) * 20u >= flick * 19u - 20u);
 }
 
+static bool stands_still(void) {
+    return !smooth_engine.drag.gliding && !smooth_engine.drag.springing && smooth_engine.drag.over == 0 && smooth_engine.drag.fine == 0;
+}
+
+static void a_change_of_the_feel_ends_the_glide(ctest_t *test) {
+    static const uint32_t feels[] = {records_scroll_ios, records_scroll_android, records_scroll_desktop};
+    for (uint32_t pair = 0; pair < 9; pair++) {
+        long_page();
+        kit_preferences(&smooth_engine, records_motion_full, feels[pair / 3]);
+        uint64_t lift = smooth_flick(start_time, smooth_scale);
+        bool glides = smooth_engine.drag.gliding;
+        kit_tick(&smooth_engine, lift + release_us);
+        double way = shown_at();
+        kit_preferences(&smooth_engine, records_motion_full, feels[pair % 3]);
+        CHECK(test, glides == (feels[pair / 3] != records_scroll_desktop));
+        CHECK(test, smooth_engine.drag.gliding == (glides && pair / 3 == pair % 3));
+        CHECK(test, smooth_size(shown_at() - way) <= 1.0);
+        (void)way_until_rest(lift + release_us);
+        CHECK(test, stands_still());
+    }
+}
+
+static void a_change_of_the_feel_ends_the_bounce(ctest_t *test) {
+    long_page();
+    uint64_t lift = stroke(start_time, -40.0, 5);
+    kit_tick(&smooth_engine, lift + release_us);
+    CHECK(test, smooth_engine.drag.springing && smooth_engine.drag.over < 0);
+    kit_preferences(&smooth_engine, records_motion_full, records_scroll_android);
+    CHECK(test, stands_still() && shown_at() == 0.0);
+}
+
+static uint32_t speed_of_feel(uint32_t feel, uint32_t way_of_rest) {
+    long_page();
+    kit_preferences(&smooth_engine, records_motion_full, feel);
+    flick_then_rest(30u * us_per_ms, way_of_rest);
+    return smooth_engine.drag.velocity;
+}
+
+static void only_ios_drops_a_move_in_place(ctest_t *test) {
+    CHECK_EQ_U64(test, speed_of_feel(records_scroll_ios, told_in_place), speed_of_feel(records_scroll_ios, in_silence));
+    CHECK(test, speed_of_feel(records_scroll_android, in_silence) > 2300 && speed_of_feel(records_scroll_android, told_in_place) < 1200);
+    CHECK(test, speed_of_feel(records_scroll_desktop, in_silence) > 2300 && speed_of_feel(records_scroll_desktop, told_in_place) < 1200);
+}
+
+static uint32_t speed_of_last_steps(const double *steps, uint32_t count, uint32_t step_us) {
+    double unit = (double)(scale_three * jui_pointer_unit);
+    double place = 700.0;
+    long_page();
+    uint64_t now = start_time;
+    smooth_touch(records_pointer_down, (int32_t)(place * unit), now);
+    for (uint32_t i = 0; i < 30 + count; i++) {
+        now += step_us;
+        place -= i < 30 ? steps[0] : steps[i - 30];
+        smooth_touch(records_pointer_move, (int32_t)(place * unit), now);
+    }
+    smooth_touch(records_pointer_up, (int32_t)(place * unit), now + us_per_ms);
+    return smooth_engine.drag.gliding ? smooth_engine.drag.velocity : 0;
+}
+
+static void a_move_of_less_than_a_point_counts(ctest_t *test) {
+    static const double slowing[] = {3.0, 0.9, 0.9};
+    static const double slow[] = {0.9, 0.9, 0.9};
+    static const double lets_go[] = {3.0, 0.25, 0.25};
+    uint32_t slowed = speed_of_last_steps(slowing, 3, 3u * us_per_ms);
+    uint32_t steady = speed_of_last_steps(slow, 3, 3u * us_per_ms);
+    CHECK(test, slowed > 690 && slowed < 750);
+    CHECK(test, steady > 290 && steady < 315);
+    CHECK_EQ_U64(test, speed_of_last_steps(lets_go, 3, touch_us), 0);
+}
+
 CTEST_SUITE("uikit_glide",
+           { "only_ios_drops_a_move_in_place", only_ios_drops_a_move_in_place },
+           { "a_move_of_less_than_a_point_counts", a_move_of_less_than_a_point_counts },
            { "a_finger_that_rests_leaves_no_glide_told_or_not", a_finger_that_rests_leaves_no_glide_told_or_not },
            { "a_move_in_place_before_the_lift_keeps_the_flick", a_move_in_place_before_the_lift_keeps_the_flick },
+           { "a_change_of_the_feel_ends_the_glide", a_change_of_the_feel_ends_the_glide },
+           { "a_change_of_the_feel_ends_the_bounce", a_change_of_the_feel_ends_the_bounce },
            { "a_glide_is_where_uikit_has_it", a_glide_is_where_uikit_has_it },
            { "each_glide_of_a_series_goes_as_far_as_in_uikit", each_glide_of_a_series_goes_as_far_as_in_uikit },
            { "a_glide_rests_when_uikit_says", a_glide_rests_when_uikit_says },
