@@ -102,6 +102,9 @@ tools/llvm	sealed
 tools/looks/BUCK	sealed
 tools/looks/contrast.h	sealed
 tools/looks/src	sealed
+tools/modules/check.sh	sealed
+tools/modules/sizes.tsv	lines_open
+tools/modules/tests	sealed
 tools/nopython/check-test.sh	sealed
 tools/nopython/check.sh	sealed
 tools/nopython/left.tsv	lines_open

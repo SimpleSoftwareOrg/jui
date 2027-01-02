@@ -1,0 +1,15 @@
+# Modules that were larger than 2,000 lines of code on 2 January 2027: module, tab, the most lines it may have (then its size and 250). check.sh says how.
+core/components/basic	2900
+core/engine	8764
+core/eval	2772
+core/frame	9666
+packages/chart	2954
+packages/form	5710
+packages/table	5094
+packages/work	2324
+platform/android	2904
+platform/linux/app	2824
+platform/linux/atspi	2308
+protocol	10053
+tools/scenario	2782
+tools/scenario/invariants	3568
