@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # tools/modules/layers.sh [TARGETS [LIST]]: no library or program of the product uses a folder that LIST (layers.tsv) does not allow for its own. TARGETS
-# is the answer of Buck2's uquery with buck.type, srcs, deps and exported_deps of the C targets; without it the script asks Buck2. Targets with a source
-# below a tests/ folder are left out. A row that no target needs any more is red, too, so the list says what is true.
+# is the answer of Buck2's uquery with buck.type, srcs, deps and exported_deps of the C targets; without it the script asks Buck2. Tests, and targets whose
+# sources are all below a tests/ folder, are left out. A row that no target needs any more is red, too, so the list says what is true.
 # Exit 0: every use is allowed; 1: some are not, one per line; 2: the check could not run.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -18,7 +18,7 @@ if [ -z "$targets" ]; then
 fi
 jq -r --rawfile list "$list" '
   def folder: sub("^[^/]*//"; "") | sub(":.*"; "") | split("/") | if .[0] == "platform" or .[0] == "tools" then .[0:2] | join("/") else .[0] end;
-  def of_tests: .value."buck.type" == "cxx_test" or (.key | test("/tests[/:]")) or (.value.srcs // [] | tojson | test("(^|[/\" ])tests/"));
+  def of_tests: .value."buck.type" == "cxx_test" or (.key | test("/tests[/:]")) or (.value.srcs // [] | length > 0 and all(.[]; test("(^|/)tests/")));
   ($list | split("\n") | map(select(test("^(#|$)") | not) | split("\t"))) as $rows
   | (reduce $rows[] as $row ({}; .[$row[0]] = ($row[1] // "" | split(" ") | map(select(. != ""))))) as $may
   | [to_entries[] | select(of_tests | not) | .key as $from | (.key | folder) as $at | (if $may[$from] then $from else $at end) as $row

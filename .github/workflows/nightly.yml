@@ -13,8 +13,8 @@
 # The mutants job lists, for the library whose turn it is, the changes that no test noticed (.github/ci/mutants.sh); the list itself is never red.
 # The fonts job fetches the pinned Unicode files the tables of the fonts are made from, without the cache, and keeps them for ci.yml (tools/fonts/fetch.sh, #1876).
 # By hand, on any branch: `only` runs one job; `names` (paths below scenarios/ without .jsonl) narrows variants, webkit and flaky to those
-# scenarios; `times` plays each of them that often in webkit and flaky (flaky: in Chrome and on WebGL2, by mouse and by touch). Such a run
-# is a group of its own, so it neither waits for the night nor holds it up, and it files no issue.
+# scenarios, and with `only` mutants it is the library (//core/eval:eval); `times` plays each scenario that often in webkit and flaky (flaky: in
+# Chrome and on WebGL2, by mouse and by touch). Such a run is a group of its own, so it neither waits for the night nor holds it up, and it files no issue.
 name: nightly
 on:
   schedule:
@@ -27,7 +27,7 @@ on:
         options: [all, variants, webkit, webgl, plain, android, fuzz, memory, mutants, flaky, fonts]
         default: all
       names:
-        description: Scenarios for variants, webkit and flaky (basic/tabs demo/till), empty for all
+        description: Scenarios for variants, webkit and flaky (basic/tabs demo/till), empty for all; for mutants a library
         type: string
       times:
         description: How often webkit and flaky play each named scenario (1 to 100)
@@ -376,7 +376,9 @@ jobs:
         run: .github/ci/setup.sh
       - uses: ./.github/actions/llvm-tree
       - name: One library, broken on purpose one place at a time - which changes does no test notice? (.github/ci/mutants.sh)
-        run: .github/ci/mutants.sh "$RUNNER_TEMP/mutants"
+        env:
+          MODULE: ${{ inputs.only == 'mutants' && inputs.names || '' }}
+        run: .github/ci/mutants.sh "$RUNNER_TEMP/mutants" ${MODULE:+"$MODULE"}
   webgl:
     if: ${{ (inputs.only || 'all') == 'all' || inputs.only == 'webgl' }}
     runs-on: ubuntu-24.04

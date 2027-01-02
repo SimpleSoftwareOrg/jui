@@ -12,11 +12,11 @@ expect() { # expect WHAT CODE WORDS LIST
   local code=0 said
   cases=$((cases + 1))
   printf '%b' "$4" > "$work/list"
-  said="$("$here/check.sh" "$work" "$work/list" 2>&1)" || code=$?
+  said="$("$here/check.sh" ${base:+--base "$base"} "$work" "$work/list" 2>&1)" || code=$?
   if [ "$code" != "$2" ] || [[ "$said" != *"$3"* ]]; then echo "check_test: $1: exit $code, $said"; fail=1; fi
 }
 module a; lines a/a.h 10; lines a/src/a.c 1990; lines a/tests/a_test.c 900
-module a/below; lines a/below/b.c 700
+module a/below; lines a/below/b.c 700; : > "$work/BUCK"; module tests/kit; lines tests/kit/kit.c 2500
 expect "2,000 lines, its tests and the module below it do not count" 0 "2 modules fit" ""
 lines a/a.h 11
 expect "one line more" 1 "a: 2001 lines of code, the most is 2000" ""
@@ -31,5 +31,19 @@ rm "$work/a/src/a.c"
 git -C "$work" add -A
 rm "$work/a/a.h"
 expect "a file that git knows and that is gone" 0 "1 modules fit" ""
+lines a/a.h 300; lines a/src/a.c 1990
+put() { printf '%b' "$1" > "$work/list"; git -C "$work" add -A; git -C "$work" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "$2"; } # put LIST WHAT
+rm -f "$work/list"; git -C "$work" add -A; git -C "$work" -c user.name=t -c user.email=t@t commit -q -m none
+base="$(git -C "$work" rev-parse HEAD)"
+put 'a\t2500\n' first
+expect "a base without the list begins it" 0 "2 modules fit" 'a\t2500\n'
+base="$(git -C "$work" rev-parse HEAD)"
+expect "the same number as before" 0 "2 modules fit" 'a\t2500\n'
+expect "a lower number" 0 "2 modules fit" 'a\t2400\n'
+expect "a higher number" 1 "2501 in sizes.tsv, it was 2500" 'a\t2501\n'
+lines a/below/b.c 2100
+expect "a new line" 1 "a/below: a new line in sizes.tsv" 'a\t2500\na/below\t2200\n'
+base=nothing
+expect "a base that is not there" 2 "no revision nothing" 'a\t2500\n'
 [ "$fail" = 0 ] && echo "check_test: $cases cases ok"
 exit "$fail"
