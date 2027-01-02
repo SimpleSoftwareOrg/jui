@@ -209,7 +209,7 @@ __attribute__((noinline)) bool jui_engine_gliding(const JuiEngine *engine) {
     return engine->drag.gliding || engine->drag.springing;
 }
 
-static void let_go(JuiEngine *engine) {
+void scroll_let_go(JuiEngine *engine) {
     JuiDrag *drag = &engine->drag;
     drag->gliding = false;
     drag->springing = false;
@@ -250,7 +250,7 @@ __attribute__((minsize)) void scroll_tick(JuiEngine *engine, uint64_t told) {
     JuiDrag *drag = &engine->drag;
     const JuiScroll *scroll = jui_engine_gliding(engine) ? scroll_of_place(&engine->frame, drag->place) : 0;
     if (scroll == 0) {
-        let_go(engine);
+        scroll_let_go(engine);
         return;
     }
     drag->fine = 0;

@@ -163,7 +163,51 @@ static void a_bounce_never_has_the_gain(ctest_t *test) {
     CHECK(test, smooth_size(peak - 73.33) <= 1.0);
 }
 
+static void view_of(uint32_t height) {
+    smooth_page(1);
+    kit_viewport(&smooth_engine, view_css_width, height);
+    jui_engine_frame(&smooth_engine);
+}
+
+static uint64_t bounce_to_its_stop(void) {
+    uint64_t now = start_time;
+    JuiDrag *drag = &smooth_engine.drag;
+    smooth_touch(records_pointer_down, 10 * jui_pointer_unit, now);
+    for (int32_t i = 1; i <= 3; i++) {
+        now += release_us;
+        smooth_touch(records_pointer_move, (10 + i * 30) * jui_pointer_unit, now);
+    }
+    smooth_touch(records_pointer_up, 100 * jui_pointer_unit, now);
+    for (uint32_t i = 0; i < ticks_most && drag->over != -(int32_t)drag->extent; i++) {
+        drag->spring_speed = -(int64_t)drag->extent * us_per_sec * us_per_ms;
+        kit_tick(&smooth_engine, now += us_per_ms);
+    }
+    return now;
+}
+
+static void a_bounce_caught_at_its_stop_goes_on_from_there(ctest_t *test) {
+    static const uint32_t heights[] = {160, 200, view_phone, view_tall, 2000, 4000};
+    for (uint32_t i = 0; i < sizeof heights / sizeof heights[0]; i++) {
+        view_of(heights[i]);
+        uint64_t now = bounce_to_its_stop();
+        jui_engine_frame(&smooth_engine);
+        double height = (double)heights[i];
+        CHECK(test, past_end() == height);
+        smooth_touch(records_pointer_down, 100 * jui_pointer_unit, now);
+        for (int32_t step = 1; step <= 40; step++) {
+            now += us_per_ms;
+            smooth_touch(records_pointer_move, (100 - step) * jui_pointer_unit, now);
+            jui_engine_frame(&smooth_engine);
+            CHECK(test, past_end() <= height && past_end() >= height - 1.0 - height / 3000.0);
+        }
+        CHECK(test, smooth_engine.drag.dragging);
+        smooth_touch(records_pointer_up, 60 * jui_pointer_unit, now);
+        CHECK(test, smooth_engine.drag.springing);
+    }
+}
+
 CTEST_SUITE("uikit_edge",
+           { "a_bounce_caught_at_its_stop_goes_on_from_there", a_bounce_caught_at_its_stop_goes_on_from_there },
            { "a_list_thrown_back_in_glides_on_as_in_uikit", a_list_thrown_back_in_glides_on_as_in_uikit },
            { "a_bounce_never_has_the_gain", a_bounce_never_has_the_gain },
            { "a_pulled_list_gives_way_as_in_uikit", a_pulled_list_gives_way_as_in_uikit },
